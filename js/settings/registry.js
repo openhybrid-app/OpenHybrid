@@ -24,6 +24,7 @@ import { SEX_VALUES, sexLabel } from '../profile/sex.js';
 import { defaultShareStudioPrefs, isCanonicalShareStudioPrefs } from '../share/studio-prefs.js';
 import { restPresetFor } from './rest-presets.js';
 import { cardsFor, hasCustomHomeOrder, homePreviewDensity, normalizeUi } from '../ui/customize.js';
+import { formatHeightInput } from './numeric.js';
 
 /**
  * @typedef {'text'|'number'|'select'|'toggle'|'time'|'object'|'system'} SettingType
@@ -88,13 +89,13 @@ export const SETTINGS_REGISTRY = freeze([
     const rounded = Math.round(display * 10) / 10;
     return `${rounded > 0 ? '+' : ''}${rounded} ${normalizeWeightUnit(s?.settings?.weightUnit || 'kg') === 'lbs' ? 'lb' : 'kg'}/wk`;
   } },
-  { key: 'heightCm', label: 'Height', type: 'number', group: 'profile', section: 'profile', page: 'profile.body', default: null, min: 50, max: 300, step: 0.1, keywords: ['height', 'body'], summary: (s) => s?.settings?.heightCm ? `${s.settings.heightCm} cm` : '' },
+  { key: 'heightCm', label: 'Height', type: 'number', group: 'profile', section: 'profile', page: 'profile.body', default: null, min: 50, max: 300, step: 0.1, keywords: ['height', 'body'], summary: (s) => s?.settings?.heightCm ? `${formatHeightInput(s.settings.heightCm, s.settings.measurementUnit === 'in' ? 'in' : 'cm')} ${s.settings.measurementUnit === 'in' ? 'in' : 'cm'}` : '' },
   { key: 'birthDate', label: 'Date of birth', type: 'text', group: 'profile', section: 'profile', page: 'profile.body', default: null, keywords: ['birth', 'dob', 'age'], footer: 'Optional. Stored only for future calculations; nothing currently derives from it.', summary: (s) => s?.settings?.birthDate || '' },
   { key: 'sex', label: 'Sex', type: 'select', group: 'profile', section: 'profile', page: 'profile.body', default: null, required: true, choices: SEX_VALUES, keywords: ['sex', 'gender'], footer: 'Required. Used to ensure physiological and fitness calculations use the appropriate parameters.', summary: (s) => sexLabel(s?.settings?.sex) },
-  { key: 'trainingStartDate', label: 'Training start', type: 'text', group: 'profile', section: 'profile', page: 'profile.training-goal', default: null, keywords: ['start', 'member', 'training'], summary: (s) => s?.settings?.trainingStartDate || '' },
+  { key: 'trainingStartDate', label: 'Training start', type: 'text', group: 'profile', section: 'profile', page: 'profile.training-goal', default: null, keywords: ['start', 'member', 'training'], footer: 'Optional personal record. Active program dates drive plans and schedules.', summary: (s) => s?.settings?.trainingStartDate || '' },
   { key: 'prGoals', path: 'prGoals', storage: 'root', label: 'Lift targets', type: 'object', group: 'profile', section: 'profile', page: 'profile.training-goal', default: {}, keywords: ['pr', 'goal', 'target', 'lift'], summary: (s) => `${Object.keys(s?.prGoals || {}).length} targets` },
-  { key: 'weeklyFrequency', label: 'Training days per week', type: 'select', group: 'profile', section: 'training', page: 'training.schedule', default: 'some', choices: ['low', 'some', 'high', 'daily'], keywords: ['frequency', 'schedule', 'days'], summary: (s) => ({ low: '1–2 days / week', some: '3–4 days / week', high: '5–6 days / week', daily: 'Daily' }[String(s?.settings?.weeklyFrequency || 'some')] || '3–4 days / week') },
-  { key: 'sessionMinutes', label: 'Typical session length', type: 'number', group: 'profile', section: 'training', page: 'training.schedule', default: 45, choices: [30, 45, 60, 90], min: 15, max: 240, step: 5, keywords: ['time', 'minutes', 'length'], summary: (s) => `${s?.settings?.sessionMinutes || 45} min` },
+  { key: 'weeklyFrequency', label: 'Training days per week', type: 'select', group: 'profile', section: 'training', page: 'training.schedule', default: 'some', choices: ['low', 'some', 'high', 'daily'], keywords: ['frequency', 'schedule', 'days'], footer: 'Starter-plan preference from setup. It does not change your active program.', summary: (s) => ({ low: '1–2 days / week', some: '3–4 days / week', high: '5–6 days / week', daily: 'Daily' }[String(s?.settings?.weeklyFrequency || 'some')] || '3–4 days / week') },
+  { key: 'sessionMinutes', label: 'Typical session length', type: 'number', group: 'profile', section: 'training', page: 'training.schedule', default: 45, min: 15, max: 240, step: 1, keywords: ['time', 'minutes', 'length'], footer: 'Starter-plan preference from setup. It does not change your active program.', summary: (s) => `${s?.settings?.sessionMinutes || 45} min` },
   { key: 'equipmentTier', label: 'Equipment access', type: 'select', group: 'profile', section: 'once', page: 'once.equipment', default: 'gym', choices: ['home', 'gym'], keywords: ['home', 'gym'], footer: 'Derived from the active equipment profile.', summary: (s) => titleCase(s?.settings?.equipmentTier || 'gym') },
   { key: 'onboardingComplete', label: 'Setup complete', type: 'system', group: 'system', section: 'system', page: 'system', default: false, keywords: ['setup', 'onboarding'], summary: (s) => s?.settings?.onboardingComplete ? 'Yes' : 'No' },
 
@@ -105,10 +106,10 @@ export const SETTINGS_REGISTRY = freeze([
   // never rendered in Settings 3.0; a stored value is still validated and
   // preserved through backups.
   { key: 'completeSetOnEffort', label: 'Complete set when rating effort', type: 'toggle', group: 'training', section: 'training', page: 'training.workout', default: true, deprecated: true, keywords: ['effort', 'complete', 'rating', 'rest', 'logging'], footer: 'Rating an incomplete working set completes it and starts rest once. Editing a rating never restarts rest.', summary: () => 'On' },
-  { key: 'progressionIncrement', label: 'Progression step', type: 'number', group: 'training', section: 'training', page: 'training.workout', default: 2.5, min: 0.25, max: 20, step: 0.25, canonicalWeight: true, keywords: ['increment', 'load', 'progression'], footer: 'Used for barbell plates and equipment without an owned ladder. An exercise setup can set its own step or weight ladder.', summary: (s) => weightUnitText(s?.settings?.progressionIncrement, s?.settings?.weightUnit || 'kg') },
-  { key: 'progressionStrategy', label: 'Default progression strategy', type: 'select', group: 'training', section: 'training', page: 'training.workout', default: 'double', choices: ['double', 'linear', 'rep-first', 'autoregulated'], keywords: ['progression', 'strategy', 'coach', 'double', 'linear', 'rir'], footer: 'Applies when neither the plan nor an exercise chooses a style. Auto lets recorded effort steer the step; plan and exercise choices override this default.', summary: (s) => ({ double: 'Double', linear: 'Linear', 'rep-first': 'Rep-first', autoregulated: 'Autoregulated' }[String(s?.settings?.progressionStrategy || 'double')] || 'Double') },
-  { key: 'progressionGoal', label: 'Resistance training focus', type: 'select', group: 'training', section: 'training', page: 'training.workout', default: 'strength', choices: ['strength', 'hypertrophy', 'endurance'], keywords: ['progression', 'hypertrophy', 'endurance', 'strength', 'goal'], footer: 'Builds an extra rep buffer before adding load: Strength +0, Hypertrophy +1, Endurance +2. Autoregulated uses recorded effort when ratings are valid.', summary: (s) => ({ strength: 'Strength', hypertrophy: 'Hypertrophy', endurance: 'Endurance' }[String(s?.settings?.progressionGoal || 'strength')] || 'Strength') },
-  { key: 'recoveryAwareProgression', label: 'Recovery-aware progression', type: 'toggle', group: 'training', section: 'training', page: 'training.workout', default: true, keywords: ['recovery', 'readiness', 'fatigue', 'progression', 'hold'], footer: 'On holds load increases when existing readiness or load signals suggest caution. Home readiness and risk warnings still appear when Off.', summary: (s) => s?.settings?.recoveryAwareProgression === false ? 'Off' : 'On' },
+  { key: 'progressionIncrement', label: 'Progression step', type: 'number', group: 'training', section: 'training', page: 'training.progression', default: 2.5, min: 0.25, max: 20, step: 0.25, canonicalWeight: true, keywords: ['increment', 'load', 'progression'], footer: 'Used for barbell plates and equipment without an owned ladder. An exercise setup can set its own step or weight ladder.', summary: (s) => weightUnitText(s?.settings?.progressionIncrement, s?.settings?.weightUnit || 'kg') },
+  { key: 'progressionStrategy', label: 'Default progression strategy', type: 'select', group: 'training', section: 'training', page: 'training.progression', default: 'double', choices: ['double', 'linear', 'rep-first', 'autoregulated'], keywords: ['progression', 'strategy', 'coach', 'double', 'linear', 'rir'], footer: 'Applies when neither the plan nor an exercise chooses a style. Auto lets recorded effort steer the step; plan and exercise choices override this default.', summary: (s) => ({ double: 'Double', linear: 'Linear', 'rep-first': 'Rep-first', autoregulated: 'Autoregulated' }[String(s?.settings?.progressionStrategy || 'double')] || 'Double') },
+  { key: 'progressionGoal', label: 'Resistance training focus', type: 'select', group: 'training', section: 'training', page: 'training.progression', default: 'strength', choices: ['strength', 'hypertrophy', 'endurance'], keywords: ['progression', 'hypertrophy', 'endurance', 'strength', 'goal'], footer: 'Builds an extra rep buffer before adding load: Strength +0, Hypertrophy +1, Endurance +2. Autoregulated uses recorded effort when ratings are valid.', summary: (s) => ({ strength: 'Strength', hypertrophy: 'Hypertrophy', endurance: 'Endurance' }[String(s?.settings?.progressionGoal || 'strength')] || 'Strength') },
+  { key: 'recoveryAwareProgression', label: 'Recovery-aware progression', type: 'toggle', group: 'training', section: 'training', page: 'training.progression', default: true, keywords: ['recovery', 'readiness', 'fatigue', 'progression', 'hold'], footer: 'On holds load increases when existing readiness or load signals suggest caution. Home readiness and risk warnings still appear when Off.', summary: (s) => s?.settings?.recoveryAwareProgression === false ? 'Off' : 'On' },
   { key: 'autoAdvanceWeek', label: 'Auto-advance week', type: 'toggle', group: 'training', section: 'training', page: 'training.schedule', default: true, keywords: ['program week', 'advance', 'schedule'], summary: (s) => on(s, 'autoAdvanceWeek') ? 'On' : 'Off' },
   { key: 'previousValuesScope', label: 'Previous values', type: 'select', group: 'training', section: 'training', page: 'training.workout', default: 'all', choices: ['all', 'program'], keywords: ['history', 'last time', 'previous'], summary: (s) => s?.settings?.previousValuesScope === 'program' ? 'This program' : 'Any workout' },
   { key: 'showPlateHints', label: 'Plate hints', type: 'toggle', group: 'training', section: 'training', page: 'training.workout', default: false, keywords: ['plates', 'bar', 'hints', 'input'], summary: (s) => on(s, 'showPlateHints') ? 'On' : 'Off' },
@@ -156,7 +157,7 @@ export const SETTINGS_REGISTRY = freeze([
   { key: 'activeWorkoutLockScreen', label: 'Lock-screen detail', type: 'select', group: 'notifications', section: 'training', page: 'training.reminders', default: 'summary', choices: ['full', 'summary', 'hidden'], keywords: ['privacy', 'lock screen', 'notification', 'workout', 'detail'], enabledWhen: (s) => ({ ok: on(s, 'activeWorkoutNotification'), reason: 'Turn the active workout notification on first.' }), summary: (s) => ({ full: 'Full details', summary: 'Summary', hidden: 'Hidden' }[String(s?.settings?.activeWorkoutLockScreen || 'summary')] || 'Summary') },
 
   // ── Modules / fasting / appearance / data model ───────────────────────────
-  { key: 'fastingDefault', label: 'Default fast length', type: 'number', group: 'health', section: 'once', page: 'once.modules', default: 16, choices: [12, 16, 18, 20], min: 1, max: 72, step: 1, keywords: ['fasting', 'hours', 'protocol'], visibleWhen: (s) => moduleOn(s, 'fasting'), summary: (s) => `${s?.settings?.fastingDefault || 16} h` },
+  { key: 'fastingDefault', label: 'Default fast length', type: 'number', group: 'health', section: 'once', page: 'once.modules', default: 16, min: 1, max: 72, step: 1, keywords: ['fasting', 'hours', 'protocol'], visibleWhen: (s) => moduleOn(s, 'fasting'), footer: 'Used when you start a fast without choosing a different length.', summary: (s) => `${s?.settings?.fastingDefault || 16} h` },
   { key: 'theme', label: 'Theme', type: 'select', group: 'appearance', section: 'once', page: 'once.look', default: 'dark', choices: ['dark', 'light', 'system'], keywords: ['light', 'dark', 'system', 'theme'], summary: (s) => titleCase(s?.settings?.theme || 'dark') },
   { key: 'palette', label: 'Palette', type: 'select', group: 'appearance', section: 'once', page: 'once.look', default: 'midnight', choices: PALETTES.map(p => p.id), keywords: ['colour', 'color', 'palette', 'accent'], summary: (s) => PALETTES.find(p => p.id === normalizePalette(s?.settings?.palette))?.label || 'Studio dark' },
   { key: 'reducedMotion', label: 'Motion', type: 'select', group: 'appearance', section: 'once', page: 'once.look', default: 'system', choices: ['system', 'reduce', 'full'], keywords: ['reduced motion', 'animation', 'accessibility'], summary: (s) => titleCase(s?.settings?.reducedMotion || 'system') },
@@ -230,6 +231,7 @@ export const NON_SETTINGS_STATE_KEYS = Object.freeze([
  */
 export const SETTINGS_PAGES = Object.freeze([
   { id: 'training.workout', label: 'Workout', route: 'workout', section: 'training' },
+  { id: 'training.progression', label: 'Progression', route: 'progression', section: 'training' },
   { id: 'training.timers', label: 'Timer alerts', route: 'timer-alerts', section: 'training' },
   { id: 'training.schedule', label: 'Plan & schedule', route: 'plan-schedule', section: 'training' },
   { id: 'training.reminders', label: 'Reminders', route: 'reminders', section: 'training' },
@@ -440,7 +442,14 @@ function paceText(seconds, unit) {
 function bandSummary(weights, unit) {
   const values = weights || {};
   if (!values.L && !values.M && !values.H) return '';
-  return `L ${values.L || 0} · M ${values.M || 0} · H ${values.H || 0} ${unit}`;
+  const normalized = normalizeWeightUnit(unit);
+  const display = (value) => {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    const shown = fromCanonicalWeight(n, normalized);
+    return shown == null ? 0 : Math.round(Number(shown) * 10) / 10;
+  };
+  return `L ${display(values.L)} · M ${display(values.M)} · H ${display(values.H)} ${normalized === 'lbs' ? 'lb' : 'kg'}`;
 }
 
 function activeProfileName(state) {

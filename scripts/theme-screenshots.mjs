@@ -66,8 +66,6 @@ try {
     await page.waitForSelector('#settingsOverlay.active');
     await page.waitForTimeout(350);
     await shot(page, `settings-${theme}-${width}`);
-    await page.click('#settingsPageHost [data-action="open-settings-category"][data-context="athlete"]');
-    await page.waitForSelector('#settingsPageHost [data-action="open-settings-profile"]');
     await page.click('#settingsPageHost [data-action="open-settings-profile"]');
     await page.waitForSelector('#settingsProfilePanel.active');
     await page.waitForTimeout(300);

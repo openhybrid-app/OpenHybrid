@@ -136,13 +136,31 @@ test('search returns leaves and exact settings with a category path', () => {
 
   const profile = searchSettings(state(), 'name');
   const profileSetting = profile.find((result) => result.context === 'name');
-  assert.equal(profileSetting?.summary, 'Profile · Profile');
+  assert.equal(profileSetting?.summary, 'Profile');
   assert.equal(profileSetting?.value, 'Alex');
 
   const units = searchSettings(state(), 'kg');
   assert.equal(units[0]?.context, 'once.units');
   assert.ok(!units.some((result) => result.label === 'Timer alerts'), 'short queries do not match inside unrelated words');
   assert.equal(searchSettings(state(), '   ').length, 0);
+});
+
+test('search ranks an exact setting label above a page keyword and finds provider details', () => {
+  const height = searchSettings(state(), 'height');
+  assert.equal(height[0]?.context, 'heightCm', 'exact Height label outranks the Profile page keyword');
+  assert.ok(height.some((result) => result.kind === 'page' && result.context === 'profile'));
+
+  const profile = searchSettings(state(), 'profile');
+  assert.equal(profile[0]?.context, 'profile');
+  assert.equal(profile.find((result) => result.context === 'name')?.summary, 'Profile');
+  assert.ok(!profile.some((result) => /Profile · Profile/.test(`${result.summary} ${result.ariaLabel}`)));
+
+  const garmin = searchSettings(state(), 'garmin');
+  assert.ok(garmin.some((result) => result.kind === 'page' && result.context === 'connections.garmin'));
+  const health = searchSettings(state(), 'health connect');
+  assert.ok(health.some((result) => result.kind === 'page' && result.context === 'connections.health-connect'));
+  const matching = searchSettings(state(), 'activity matching');
+  assert.ok(matching.some((result) => result.kind === 'page' && result.context === 'connections.matching'));
 });
 
 test('module-disabled settings and integration leaf never appear in search', () => {
@@ -153,6 +171,7 @@ test('module-disabled settings and integration leaf never appear in search', () 
   assert.ok(!health.some((result) => result.kind === 'page' && result.context === 'connections.integrations'));
   assert.ok(!health.some((result) => result.context === 'healthConnect.stepGoal'));
   assert.ok(!health.some((result) => result.context === 'healthConnect.syncFields'));
+  assert.ok(!health.some((result) => ['connections.garmin', 'connections.health-connect', 'connections.matching'].includes(result.context)));
   assert.ok(health.some((result) => result.context === 'modules.health'), 'the module switch stays reachable');
 
   const runningOff = state({
@@ -201,7 +220,7 @@ test('search synonyms, category labels and live value previews stay truthful', (
 test('legacy Watches and AI Coach routes resolve as redirects, not category leaves', () => {
   assert.deepEqual(
     SETTINGS_PAGES.map((page) => page.id).sort(),
-    ['about', 'connections.diagnostics', 'connections.integrations', 'data.backup', 'once.equipment', 'once.look', 'once.modules', 'once.units', 'training.reminders', 'training.schedule', 'training.timers', 'training.workout'],
+    ['about', 'connections.diagnostics', 'connections.integrations', 'data.backup', 'once.equipment', 'once.look', 'once.modules', 'once.units', 'training.progression', 'training.reminders', 'training.schedule', 'training.timers', 'training.workout'],
   );
   assert.equal(settingsCategoryForPage('connections.watches'), null);
   assert.equal(settingsCategoryForPage('connections.coach'), null);

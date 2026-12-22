@@ -50,8 +50,11 @@ const backToHome = async (page) => {
 const openPage = async (page, id) => {
   if (!(await page.locator('#settingsPageHost .s-home').count())) await backToHome(page);
   const category = settingsCategoryForPage(id);
-  await page.click(`#settingsPageHost [data-action="open-settings-category"][data-context="${category.id}"]`);
-  await page.waitForSelector('#settingsPageHost .s-page');
+  const direct = category.leaves.length === 1 && category.leaves[0] !== 'profile';
+  if (!direct) {
+    await page.click(`#settingsPageHost [data-action="open-settings-category"][data-context="${category.id}"]`);
+    await page.waitForSelector('#settingsPageHost .s-page');
+  }
   await page.click(`#settingsPageHost [data-action="open-settings-page"][data-context="${id}"]`);
   await page.waitForSelector('#settingsPageHost .s-page');
   await page.waitForTimeout(220);

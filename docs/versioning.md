@@ -18,9 +18,11 @@ first complete, stable public GitHub release.
 clones therefore produce the same deterministic code. The migration baseline
 floor is **1646**; the first new-identity candidate was **1647** (0.33.0), the
 security-hardening candidate was **1648** (0.33.1), the 0.33.2 registration
-candidate was **1649** and the current public beta release is **1650**
+candidate was **1649**, the current public beta release is **1650**
 (0.34.0, Onboarding 2.0 + complete backup restoration continuity, published as
-a GitHub pre-release APK + checksums). Production web is on 0.34.0.
+a GitHub pre-release APK + checksums), and the unreleased 0.35.0 Settings 4.0
+acceptance candidate is **1651** (private for owner testing and upgrade
+validation only; not published). Production web remains on 0.34.0.
 
 ## Increment rules
 

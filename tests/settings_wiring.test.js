@@ -59,7 +59,7 @@ test('Health Connect rows are attribute-wired and dispatched', () => {
   }
   assert.match(CONNECTED, /data-hc-field="\$\{field\.id\}"/, 'the Health Connect switch is not field-keyed');
   assert.ok(referencesId(sources(), 'hcToggleSyncField') || sources().includes('hcToggleSyncField'));
-  assert.match(CONNECTED, /id="settingsStepGoal"/);
+  assert.match(CONNECTED, /id: 'settingsStepGoal'/);
   assert.ok(referencesId(sources(), 'settingsStepGoal'));
 });
 

@@ -342,8 +342,8 @@ try {
     await page.waitForSelector('#settingsOverlay.active', { timeout: 5000 });
     await page.waitForTimeout(200);
     await page.click('#settingsPageHost [data-action="open-settings-category"][data-context="training"]');
-    await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="training.workout"]', { timeout: 4000 });
-    await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="training.workout"]');
+    await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="training.progression"]', { timeout: 4000 });
+    await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="training.progression"]');
     await page.waitForSelector('#settingsPageHost [data-setting-key="progressionStrategy"]', { timeout: 5000 });
     await page.waitForTimeout(200);
     await page.locator('#settingsPageHost [data-setting-key="progressionStrategy"]').evaluate((el) => el.scrollIntoView({ block: 'center' }));

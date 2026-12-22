@@ -599,6 +599,9 @@ async function updateTrainLibrary(options = {}) {
 }
 
 export function openExerciseLibrary(trigger) {
+  if (document.getElementById('settingsOverlay')?.classList.contains('active')) {
+    closeSettings({ replaceHash: true });
+  }
   let picker = suspendManagedModal(trigger);
   if (!picker) {
     closeAddExerciseModal();
@@ -2815,9 +2818,11 @@ else if (action === 'export-bodyweight-csv') triggerBodyweightCSVExport();
       const el = document.getElementById('settingsNotifStatus');
       const rt = appState.settings?.reminderTime || { hour: 7, minute: 30 };
       const time = `${String(rt.hour ?? 7).padStart(2, '0')}:${String(rt.minute ?? 30).padStart(2, '0')}`;
+      if (!granted) setNotificationsEnabled(false);
       if (el) el.textContent = granted
         ? `Reminders active — one nudge at ${time} on planned training days you haven't logged.`
         : 'Permission denied — enable notifications for openHybrid in your device settings.';
+      document.dispatchEvent(new Event('app:settings-refresh'));
     });
   }
   else if (action === 'request-rest-alert-permissions') {
@@ -2836,6 +2841,9 @@ else if (action === 'export-bodyweight-csv') triggerBodyweightCSVExport();
     renderAnalytics();
   }
   else if (action === 'open-volume-guide') {
+    if (document.getElementById('settingsOverlay')?.classList.contains('active')) {
+      closeSettings({ replaceHash: true });
+    }
     try { sessionStorage.setItem('hybrid_engine_ui_volume_guide_return', '1'); } catch { /* optional UI state */ }
     openAnalyticsView('strength_pr', 'volumeGuideHeading', { parentContext: 'muscle-load', preserveWeek: true });
   }
@@ -2852,6 +2860,7 @@ document.addEventListener('keydown', (e) => {
 
 document.addEventListener('change', (e) => {
   const target = e.target;
+  if (target?.matches?.('[data-setting-number], [data-setting-duration], [data-setting-time]')) return;
 
   // ID-based handlers (No data-action required)
   if (target.id === 'analyticsThresholdPaceInput') {
@@ -2923,7 +2932,6 @@ document.addEventListener('change', (e) => {
   if (target.getAttribute?.('data-plate-count')) { savePlateCounts(); return; }
   if (target.id === 'settingsDumbbells') { saveDumbbells(); return; }
   if (target.id === 'settingsShowPlateHints') { setShowPlateHints(target.checked); return; }
-  if (target.id === 'settingsRestWarmup' || target.id === 'settingsRestCompound' || target.id === 'settingsRestAccessory' || target.id === 'settingsRestIsolation') { saveRestPeriods(); return; }
   if (target.id === 'settingsRestEnabled') { setRestTimerEnabledSetting(target.checked); return; }
   if (target.id === 'settingsRestAlertSound') { setRestAlertSoundSetting(target.checked); return; }
   if (target.id === 'settingsRestAlertVolume') { setRestAlertVolumeSetting(Number(target.value) / 100); return; }
@@ -2944,11 +2952,13 @@ document.addEventListener('change', (e) => {
           const time = `${String(rt.hour ?? 7).padStart(2, '0')}:${String(rt.minute ?? 30).padStart(2, '0')}`;
           if (el) el.textContent = `Reminders active — one nudge at ${time} on planned training days you haven't logged.`;
         }
+        document.dispatchEvent(new Event('app:settings-refresh'));
       });
     } else {
       setNotificationsEnabled(false);
       const el = document.getElementById('settingsNotifStatus');
       if (el) el.textContent = 'Reminders are off.';
+      document.dispatchEvent(new Event('app:settings-refresh'));
     }
     return;
   }
@@ -2961,16 +2971,22 @@ document.addEventListener('change', (e) => {
 });
 
 document.addEventListener('blur', (e) => {
+  if (e.target?.matches?.('[data-setting-number]')) return;
   const id = e.target.id;
   if (id === 'settingsNameInput') saveName();
-  else if (id === 'settingsBodyWeight') saveBodyWeight();
   else if (id === 'settingsThresholdPace') {
-    const saved = saveThresholdPaceForUnit(e.target.value, appState.settings?.distanceUnit);
+    const input = e.target;
+    const saved = saveThresholdPaceForUnit(input.value, appState.settings?.distanceUnit);
+    const error = input.closest('.s-number')?.querySelector('.s-number__error');
+    if (error) {
+      error.textContent = saved ? '' : 'Use mm:ss, e.g. 4:30.';
+      error.hidden = saved;
+    }
+    if (saved) { input.removeAttribute('aria-invalid'); input.defaultValue = input.value; }
+    else input.setAttribute('aria-invalid', 'true');
     showToast(saved ? 'Threshold pace saved' : 'Enter pace as mm:ss', !saved);
   }
   else if (id === 'settingsStepGoal') saveStepGoal();
-  else if (id === 'settingsReminderTime')    saveReminderTime();
-  else if (id === 'settingsStreakAlertTime') saveStreakAlertTime();
 }, true);
 
 document.addEventListener('input', (e) => {

@@ -94,8 +94,13 @@ const openPage = async (page, id) => {
   if (!(await page.locator('#settingsPageHost .s-home').count())) await backToHome(page);
   const category = settingsCategoryForPage(id);
   if (!category) throw new Error(`No Settings category for ${id}`);
-  await openCategory(page, category.id);
-  await page.click(`#settingsPageHost [data-action="open-settings-page"][data-context="${id}"]`);
+  if (category.leaves.length === 1 && category.leaves[0] !== 'profile') {
+    // Single-leaf categories open directly from the landing.
+    await page.click(`#settingsPageHost [data-action="open-settings-page"][data-context="${id}"]`);
+  } else {
+    await openCategory(page, category.id);
+    await page.click(`#settingsPageHost [data-action="open-settings-page"][data-context="${id}"]`);
+  }
   await page.waitForSelector('#settingsPageHost .s-page');
   await page.waitForTimeout(120);
 };
@@ -106,7 +111,11 @@ try {
   // Deterministic permission state for the reminders warning.
   await context.addInitScript(() => {
     if (typeof Notification !== 'undefined') {
-      try { Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' }); } catch (_) {}
+      let permission = 'default';
+      try {
+        Object.defineProperty(Notification, 'permission', { configurable: true, get: () => permission });
+        Notification.requestPermission = () => { permission = 'granted'; return Promise.resolve('granted'); };
+      } catch (_) {}
     }
   });
   const page = await context.newPage();
@@ -126,36 +135,58 @@ try {
     search: !!document.querySelector('#settingsSearch'),
     dataPanel: !!document.querySelector('#settingsPageHost .s-data-panel'),
     manageData: document.querySelectorAll('#settingsPageHost .s-data-panel [data-action="open-settings-page"]').length,
+    aboutSummary: document.querySelector('#settingsPageHost [data-action="open-settings-page"][data-context="about"] .s-row__value')?.textContent?.trim() || '',
+    aboutLabel: document.querySelector('#settingsPageHost [data-action="open-settings-page"][data-context="about"] .s-row__label')?.textContent?.trim() || '',
+    notificationsLabel: document.querySelector('#settingsPageHost [data-action="open-settings-page"][data-context="training.reminders"] .s-row__label')?.textContent?.trim() || '',
+    dataLabel: document.querySelector('#settingsPageHost [data-action="open-settings-page"][data-context="data.backup"] .s-row__label')?.textContent?.trim() || '',
   }));
-  ok(home.categories.join('|') === 'athlete|training|connected-apps|notifications|personalisation|data-storage|app-support',
-    `seven categories in task order (${home.categories.join('|')})`);
-  ok(home.labels.join('|') === 'Profile|Training|Connected apps|Notifications|Appearance|Data & privacy|About',
+  ok(home.categories.join('|') === 'training|connected-apps|personalisation',
+    `multi-leaf categories stay directory rows in task order (${home.categories.join('|')})`);
+  ok(home.labels.join('|') === 'Training|Connected apps|Appearance',
     `category labels (${home.labels.join('|')})`);
-  ok(home.pages.length === 1 && home.pages[0] === 'data.backup', `the data panel is the only direct leaf link (${home.pages.join('|')})`);
+  ok(home.pages.slice(0, 3).join('|') === 'training.reminders|data.backup|about'
+    && home.pages.at(-1) === 'data.backup' && home.manageData === 1,
+    `single-leaf categories open their leaf directly, and the data panel links Data & backup (${home.pages.join('|')})`);
+  ok(home.notificationsLabel === 'Reminders' && home.dataLabel === 'Data & backup' && home.aboutLabel === 'About',
+    `single-leaf rows keep their destination labels (${home.notificationsLabel} / ${home.dataLabel} / ${home.aboutLabel})`);
   ok(home.tabs === 0, 'no filter tabs remain');
-  ok(home.search && home.dataPanel && home.manageData === 1, 'search and the quiet data summary are present');
-  ok(home.profile === 0, 'the landing has no duplicate profile entry');
+  ok(home.search && home.dataPanel, 'search and the quiet data summary are present');
+  ok(home.profile === 1, 'the landing opens Profile from its summary card');
 
-  // About category shows the installed running version prominently.
-  await openCategory(page, 'app-support');
+  // About opens directly from the landing and shows the installed version.
+  await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="about"]');
+  await page.waitForSelector('#settingsPageHost .s-page');
   const versionDisplay = await page.evaluate(() => ({
     title: document.querySelector('#settingsInstalledVersionTitle')?.textContent?.trim() || '',
     buildId: document.querySelector('#settingsInstalledBuildId')?.textContent?.trim() || '',
     detail: document.querySelector('#settingsPageHost .s-version-panel .s-data-panel__detail')?.textContent?.trim() || '',
-    aboutSummary: document.querySelector('#settingsPageHost [data-action="open-settings-page"][data-context="about"] .s-row__value')?.textContent?.trim() || '',
+    pageTitle: document.querySelector('#settingsPageHost .s-page__title')?.textContent?.trim() || '',
   }));
+  ok(versionDisplay.pageTitle === 'About', `About opens in one tap from the landing (${versionDisplay.pageTitle})`);
   ok(/^openHybrid v\d+\.\d+\.\d+(-rc\.[1-9]\d*)?$/.test(versionDisplay.title),
     `About prominently shows the installed semantic version (${versionDisplay.title})`);
   ok(/^b[0-9a-f]{12}$/.test(versionDisplay.buildId) && versionDisplay.buildId === APP_BUILD_ID,
     `About shows the running internal build identifier (${versionDisplay.buildId})`);
-  ok(versionDisplay.aboutSummary === versionDisplay.title,
-    `About summary agrees with the installed version (${versionDisplay.aboutSummary})`);
+  ok(home.aboutSummary === versionDisplay.title,
+    `About landing summary agrees with the installed version (${home.aboutSummary})`);
   ok(/running on this device/i.test(versionDisplay.detail), 'version copy identifies the running build');
+  await page.evaluate(() => { location.hash = '#/settings/app-support'; });
+  await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="about"]');
+  ok(await page.locator('#settingsPageHost .s-page__title').textContent() === 'About',
+    'the compatibility About category route still renders');
   await backToHome(page);
 
-  // Profile category owns the single profile entry.
-  await openCategory(page, 'athlete');
-  ok(await page.locator('#settingsPageHost .s-page__title').textContent() === 'Profile', 'Profile category renders');
+  // Profile summary card opens the dedicated editor; the legacy category route
+  // still renders a single profile entry for deep links.
+  await page.click('#settingsPageHost [data-action="open-settings-profile"]');
+  await page.waitForSelector('#settingsProfilePanel.active');
+  ok(await page.evaluate(() => location.hash === '#/settings/profile'), 'Profile summary card opens the editor');
+  ok(await page.locator('#settingsProfilePanel .s-profile-editor').count() === 1, 'Profile editor renders');
+  await page.click('#settingsProfilePanel [data-action="back-to-settings"]');
+  await page.waitForSelector('#settingsPageHost .s-home');
+  await page.evaluate(() => { location.hash = '#/settings/athlete'; });
+  await page.waitForSelector('#settingsPageHost .s-page');
+  ok(await page.locator('#settingsPageHost .s-page__title').textContent() === 'Profile', 'Profile category renders for deep links');
   ok(await page.locator('#settingsPageHost [data-action="open-settings-profile"]').count() === 1,
     'Profile category has exactly one profile entry');
   ok(await page.locator('#settingsPageHost [data-action="open-settings-page"]').count() === 0,
@@ -346,6 +377,22 @@ try {
   const custom = await presetState();
   ok(custom.every((preset) => !preset.selected && preset.pressed === 'false'),
     `custom rest leaves all presets unselected (${JSON.stringify(custom)})`);
+  const restError = page.locator('#settingsRestCompound').locator('xpath=../span[contains(@class,"s-number__error")]');
+  await page.fill('#settingsRestCompound', '2:75');
+  await page.locator('#settingsRestCompound').press('Enter');
+  await page.waitForTimeout(100);
+  ok(/Seconds must be 00–59/.test(await restError.textContent() || '')
+    && await restError.isVisible()
+    && await page.evaluate(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.restPeriods?.compound) === 135,
+  'rest duration rejects out-of-range seconds inline without writing');
+  await page.locator('#settingsRestCompound').press('Escape');
+  ok((await page.inputValue('#settingsRestCompound')) === '2:15' && !(await restError.isVisible()),
+    'Escape restores the last committed rest duration');
+  await page.fill('#settingsRestCompound', '2:30');
+  await page.locator('#settingsRestCompound').press('Enter');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.restPeriods?.compound === 150);
+  ok(await page.evaluate(() => document.activeElement?.getAttribute?.('data-setting-duration') === 'restPeriods.compound'),
+    'committing a rest duration keeps focus on that tier');
 
   // Reset and reload both re-establish the exact preset state.
   await page.click('[data-action="reset-settings-page"][data-page="training.timers"]');
@@ -381,6 +428,37 @@ try {
   ok(notif.permission, 'the reminders page warns about permission');
   ok(notif.allow, 'the permission warning offers an Allow action');
   ok(/permission|notification/i.test(notif.text), `the permission warning explains itself (${notif.text})`);
+  // Toggling the master switch asks for permission and refreshes the prompt.
+  const notifToggle = page.locator('label.s-switch', { has: page.locator('input[data-setting-key="notificationsEnabled"]') });
+  await notifToggle.click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.notificationsEnabled === false);
+  ok(await page.locator('#settingsNotifPermission').count() === 0, 'turning reminders off removes the permission prompt');
+  await notifToggle.click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.notificationsEnabled === true);
+  await page.waitForFunction(() => /Reminders active/.test(document.getElementById('settingsNotifStatus')?.textContent || ''));
+  ok(await page.locator('#settingsNotifPermission').count() === 0,
+    'turning reminders on requests permission and clears the prompt once granted');
+  ok(/Reminders active/.test(await page.textContent('#settingsNotifStatus') || ''),
+    'granted permission shows one active reminder status');
+  // Reminder time accepts native keyboard edits, refuses empty time and reverts on Escape.
+  await page.fill('#settingsReminderTime', '06:45');
+  await page.locator('#settingsReminderTime').dispatchEvent('change');
+  await page.waitForFunction(() => {
+    const rt = JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.reminderTime;
+    return rt?.hour === 6 && rt?.minute === 45;
+  });
+  const timeError = page.locator('#settingsReminderTime').locator('xpath=../span[contains(@class,"s-number__error")]');
+  await page.evaluate(() => {
+    const input = document.getElementById('settingsReminderTime');
+    input.value = '';
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.waitForTimeout(80);
+  ok(/Choose a time/.test(await timeError.textContent() || '') && await timeError.isVisible(),
+    'an empty reminder time shows an inline error');
+  await page.locator('#settingsReminderTime').press('Escape');
+  ok((await page.inputValue('#settingsReminderTime')) === '06:45' && !(await timeError.isVisible()),
+    'Escape restores the committed reminder time');
   await backToHome(page);
   await openPage(page, 'once.modules');
   await page.locator('label.s-switch', { has: page.locator('input[data-setting-key="modules.fasting"]') }).click();
@@ -414,12 +492,33 @@ try {
     profile: !!document.querySelector('#settingsEquipmentProfile'),
     plates: !!document.querySelector('#settingsPlates'),
     bands: !!document.querySelector('#settingsBandLight'),
+    grid: !!document.querySelector('#settingsPageHost .s-equipment-grid'),
     kit: document.querySelectorAll('[data-equipment]').length,
     overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
   }));
   ok(equipment.profile && equipment.plates && equipment.bands, 'equipment profile, plates and bands render');
   ok(equipment.kit >= 9, 'all equipment switches render');
+  ok(equipment.grid, 'equipment kit renders as a compact selectable grid');
   ok(!equipment.overflow, 'equipment page does not overflow');
+  const bandInput = page.locator('#settingsBandLight');
+  const bandError = bandInput.locator('xpath=../span[contains(@class,"s-number__error")]');
+  const bandBefore = await bandInput.inputValue();
+  await bandInput.fill('abc');
+  await bandInput.press('Enter');
+  await page.waitForTimeout(100);
+  ok(await bandError.isVisible() && (await bandError.textContent() || '').length > 0,
+    'invalid band weight shows an inline error');
+  await bandInput.press('Escape');
+  ok((await bandInput.inputValue()) === bandBefore && !(await bandError.isVisible()),
+    'Escape restores the committed band weight');
+  await bandInput.fill('12.5');
+  await bandInput.press('Enter');
+  await page.waitForFunction(() => {
+    const saved = JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}');
+    const active = saved?.settings?.bandWeights;
+    return active && Math.abs(Number(active.L) - 12.5) < 0.01;
+  });
+  ok(true, 'a valid band weight commits in canonical kilograms');
 
   // Data & backup exposes every export/import action, storage and danger.
   await backToHome(page);
@@ -436,6 +535,12 @@ try {
   }
   ok(await page.locator('#settingsPageHost #settingsImportFile').count() === 1, 'the import file input exists');
   ok(!dataActions.includes('import-fit-files'), 'Data & privacy no longer duplicates the Connected apps FIT import');
+  const backupButtons = await page.evaluate(() => ({
+    download: getComputedStyle(document.getElementById('settingsDownloadBackupBtn')).display,
+    restore: getComputedStyle(document.getElementById('settingsRestoreBackupBtn')).display,
+  }));
+  ok(backupButtons.download === 'none' && backupButtons.restore === 'none',
+    `previous-import backup actions are hidden until a copy exists (${JSON.stringify(backupButtons)})`);
 
   // Connected services links to the dedicated Health Connect detail page.
   await backToHome(page);
@@ -468,8 +573,10 @@ try {
   await page.press('#settingsStepGoal', 'Tab');
   await page.waitForTimeout(120);
   const keptGoal = await page.evaluate(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}').healthConnect?.stepGoal);
-  const revertedGoal = await page.inputValue('#settingsStepGoal');
-  ok(keptGoal === 12500 && revertedGoal === '12,500', `an implausible step goal is refused and the field reverts (${keptGoal}/${revertedGoal})`);
+  const invalidGoal = await page.inputValue('#settingsStepGoal');
+  const stepGoalError = await page.locator('#settingsStepGoal').locator('xpath=../span[contains(@class,"s-number__error")]').textContent();
+  ok(keptGoal === 12500 && invalidGoal === '10' && /between/i.test(stepGoalError),
+    `an implausible step goal is refused with an inline error and never saved (${keptGoal}/${invalidGoal}/${stepGoalError})`);
 
   // Search no-results is announced, and closing/reopening clears it.
   await backToHome(page);
@@ -540,8 +647,72 @@ try {
   ok(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
   await context.close();
 
-  // An optional numeric profile value that has never been set reads as unset,
-  // not as a fabricated 0 cm, and the stepper can still enter a real height.
+  // Direct read-only rows navigate out of Settings; provider pages are honest
+  // without native bridges; History opens above the closed Settings overlay.
+  {
+    const navState = {
+      ...state,
+      settings: {
+        sex: 'male', ...state.settings,
+        modules: { running: true, fasting: true, health: true, recovery: true },
+        equipmentProfiles: [], equipmentTier: 'gym',
+      },
+      healthConnect: { connected: false, syncFields: { steps: true, restingHR: true, hrv: true, sleep: true } },
+    };
+    const ctx = await createBrowserContext(browser, { viewport: { width: 390, height: 844 }, timezoneId: 'Australia/Sydney', colorScheme: 'dark' });
+    await ctx.addInitScript(([key, value]) => localStorage.setItem(key, value), ['hybrid_engine_v2_state', JSON.stringify(navState)]);
+    await ctx.addInitScript(pinClock, Date.parse('2026-11-20T09:00:00+11:00'));
+    const p = await ctx.newPage();
+    const navErrors = [];
+    p.on('pageerror', (error) => navErrors.push(String(error)));
+    const openSettings = async () => {
+      await p.goto(base, { waitUntil: 'networkidle' });
+      await p.waitForSelector('#homeWeekStrip');
+      await p.click('#homeSettingsBtn');
+      await p.waitForSelector('#settingsOverlay.active');
+    };
+
+    await openSettings();
+    await openPage(p, 'training.workout');
+    await p.click('#settingsPageHost [data-setting-key="exercisePrefs"]');
+    await p.waitForSelector('#trainLibraryScreen:not([hidden])');
+    await p.waitForFunction(() => !document.getElementById('settingsOverlay')?.classList.contains('active'));
+    ok(true, 'Exercise options closes Settings and opens the Exercise Library');
+
+    await openSettings();
+    await openPage(p, 'training.schedule');
+    await p.click('#settingsPageHost [data-setting-key="musclePriorities"]');
+    await p.waitForSelector('#volumeGuideHeading');
+    await p.waitForFunction(() => !document.getElementById('settingsOverlay')?.classList.contains('active'));
+    ok(true, 'Muscle priorities closes Settings and opens the Volume Guide');
+
+    await openSettings();
+    await openPage(p, 'connections.integrations');
+    await p.click('#settingsPageHost [data-action="open-settings-page"][data-context="connections.garmin"]');
+    await p.waitForSelector('#settingsPageHost .s-page[aria-label="Garmin Connect"]');
+    ok(/Android app only/.test(await p.textContent('#settingsPageHost') || '')
+      && await p.locator('#settingsPageHost [data-action="garmin-sync-now"]').count() === 0
+      && await p.locator('#settingsPageHost #garminApiKeyInput').count() === 0,
+    'Garmin detail explains browser availability without dead controls');
+    await p.click('#settingsPageHost .s-back');
+    await p.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="connections.health-connect"]');
+    await p.click('#settingsPageHost [data-action="open-settings-page"][data-context="connections.health-connect"]');
+    await p.waitForSelector('#settingsPageHost .s-page[aria-label="Health Connect"]');
+    ok(/openHybrid Android app/.test(await p.textContent('#settingsPageHost') || '')
+      && await p.locator('#settingsPageHost #hcConnectBtn').count() === 0,
+    'Health Connect detail explains browser availability without a dead Connect button');
+    await p.click('#settingsPageHost .s-back');
+    await p.waitForSelector('#settingsPageHost [data-action="open-activities"]');
+    await p.click('#settingsPageHost [data-action="open-activities"]');
+    await p.waitForSelector('#activitiesScreen', { state: 'visible' });
+    await p.waitForFunction(() => !document.getElementById('settingsOverlay')?.classList.contains('active'));
+    ok(true, 'Imported activities closes Settings before opening History');
+    ok(navErrors.length === 0, `navigation/provider states have no page errors (${navErrors.join('; ') || 'none'})`);
+    await ctx.close();
+  }
+
+  // An optional numeric profile value that has never been set is blank, not a
+  // fabricated 0 cm, and direct keyboard entry commits a real height.
   {
     const ctx = await createBrowserContext(browser, { viewport: { width: 390, height: 844 }, timezoneId: 'Australia/Sydney' });
     await ctx.addInitScript(([key, value]) => localStorage.setItem(key, value), ['hybrid_engine_v2_state', JSON.stringify({ ...state, settings: { sex: 'male', ...state.settings } })]);
@@ -549,20 +720,260 @@ try {
     const p = await ctx.newPage();
     await p.goto(`${base}/#/settings/profile`, { waitUntil: 'networkidle' });
     await p.waitForSelector('#settingsProfilePanel.active', { timeout: 10000 });
-    const heightBefore = await p.evaluate(() => ({
-      text: document.querySelector('#settingsProfilePanel [data-setting-output="heightCm"]')?.textContent?.trim() || '',
+    const heightInput = '#settingsProfilePanel [data-setting-number="heightCm"]';
+    const heightBefore = await p.evaluate((sel) => {
+      const input = document.querySelector(sel);
+      return {
+        value: input?.value ?? null,
+        placeholder: input?.getAttribute('placeholder') || '',
+        stored: JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.heightCm ?? null,
+      };
+    }, heightInput);
+    ok(heightBefore.value === '' && /e\.g\. 175/.test(heightBefore.placeholder) && heightBefore.stored == null,
+      `Profile leaves an unset height blank with a placeholder, not 0 cm (${JSON.stringify(heightBefore)})`);
+    await p.fill(heightInput, '175');
+    await p.press(heightInput, 'Enter');
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.heightCm === 175);
+    const heightAfter = await p.evaluate((sel) => ({
+      value: document.querySelector(sel)?.value ?? '',
       stored: JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.heightCm ?? null,
-    }));
-    ok(heightBefore.text === 'Not set' && !/0\s*cm/.test(heightBefore.text) && heightBefore.stored == null,
-      `Profile shows an unset height placeholder, not 0 cm (${JSON.stringify(heightBefore)})`);
-    await p.click('#settingsProfilePanel [data-setting-step="heightCm"][data-direction="1"]');
-    await p.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.heightCm >= 50);
-    const heightAfter = await p.evaluate(() => ({
-      text: document.querySelector('#settingsProfilePanel [data-setting-output="heightCm"]')?.textContent?.trim() || '',
-      stored: JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.heightCm ?? null,
-    }));
-    ok(/\d+(\.\d+)?\s*cm/.test(heightAfter.text) && !/Not set/.test(heightAfter.text) && heightAfter.stored >= 50 && heightAfter.stored <= 300,
-      `Height can be entered from unset and persists in cm (${JSON.stringify(heightAfter)})`);
+    }), heightInput);
+    ok(heightAfter.value === '175' && heightAfter.stored === 175,
+      `Height commits from direct keyboard entry and persists in cm (${JSON.stringify(heightAfter)})`);
+    await ctx.close();
+  }
+
+  // Settings 4.0 direct numeric entry, imperial conversion, inline errors,
+  // cancel/persistence and the focused Progression page.
+  {
+    const seedState = {
+      ...state,
+      settings: {
+        sex: 'male', name: 'Numeric Athlete', theme: 'dark', palette: 'midnight', weightUnit: 'kg', distanceUnit: 'km',
+        measurementUnit: 'cm', onboardingComplete: true, weekStartDay: 'mon', equipmentProfiles: [],
+        restPeriods: { warmup: 45, compound: 180, accessory: 120, isolation: 90 },
+        restTimerEnabled: true, restAlertSound: true, restAlertVolume: 0.4,
+        progressionIncrement: 2.5, progressionStrategy: 'double', progressionGoal: 'strength',
+        recoveryAwareProgression: true, heightCm: null, defaultBodyWeight: null, targetWeight: null,
+        birthDate: '', notificationsEnabled: false,
+        ...state.settings,
+      },
+      bodyWeightLog: [{ date: '2026-11-02', weight: 80 }],
+      bodyMeasurements: [],
+    };
+    // Explicitly clear options that the shared fixture does not need to inherit.
+    seedState.settings.heightCm = null;
+    seedState.settings.defaultBodyWeight = null;
+    seedState.settings.targetWeight = null;
+    seedState.settings.birthDate = '';
+    const ctx = await createBrowserContext(browser, { viewport: { width: 390, height: 844 }, timezoneId: 'Australia/Sydney', colorScheme: 'dark' });
+    await ctx.addInitScript(([key, value]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, value); }, ['hybrid_engine_v2_state', JSON.stringify(seedState)]);
+    await ctx.addInitScript(pinClock, Date.parse('2026-11-20T09:00:00+11:00'));
+    const p = await ctx.newPage();
+    const errs = [];
+    p.on('pageerror', (error) => errs.push(String(error)));
+    const readState = () => p.evaluate(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}'));
+    const fieldError = (selector) => p.locator(`${selector}`).locator('xpath=../span[contains(@class,"s-number__error")]');
+    const addDays = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const TODAY = addDays(state.weeks['1'].dates.mon, 4); // 2026-11-20 in the pinned clock
+
+    await p.goto(`${base}/#/settings/profile`, { waitUntil: 'networkidle' });
+    await p.waitForSelector('#settingsProfilePanel.active', { timeout: 10000 });
+    const heightSel = '#settingsProfilePanel [data-setting-number="heightCm"]';
+    const weightSel = '#settingsProfilePanel [data-setting-number="defaultBodyWeight"]';
+
+    // Invalid draft: inline error, no write, Escape restores the committed value.
+    await p.fill(heightSel, 'abc');
+    await p.press(heightSel, 'Enter');
+    await p.waitForTimeout(100);
+    ok((await fieldError(heightSel).textContent()) === 'Enter a valid number.'
+      && (await fieldError(heightSel).isVisible()) && (await readState()).settings.heightCm == null,
+      'height invalid draft shows an inline error and never writes a value');
+    await p.fill(heightSel, '');
+    await p.press(heightSel, 'Enter');
+    await p.waitForTimeout(100);
+    ok((await fieldError(heightSel).textContent()) === 'Enter a height.' && (await readState()).settings.heightCm == null,
+      'empty height is refused, not saved as zero');
+    await p.press(heightSel, 'Escape');
+    ok((await p.inputValue(heightSel)) === '' && !(await fieldError(heightSel).isVisible())
+      && await p.locator('#settingsOverlay.active').count() === 1,
+      'Escape cancels a numeric draft without closing Settings');
+
+    // Decimal entry commits on Enter and keeps focus on the same numeric row.
+    await p.fill(heightSel, '175.5');
+    await p.press(heightSel, 'Enter');
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.heightCm === 175.5);
+    ok((await p.inputValue(heightSel)) === '175.5', 'metric height commits from direct decimal entry');
+    ok(await p.evaluate(() => {
+      const active = document.activeElement;
+      return active?.getAttribute?.('data-setting-number') === 'heightCm';
+    }), 'committing a numeric field restores focus to its replacement field');
+    await p.fill(heightSel, '40');
+    await p.press(heightSel, 'Enter');
+    await p.waitForTimeout(100);
+    ok(/between 50 cm and 300 cm/.test(await fieldError(heightSel).textContent())
+      && (await readState()).settings.heightCm === 175.5,
+      'out-of-range height shows a unit-aware inline error and keeps the stored value');
+    await p.press(heightSel, 'Escape');
+    ok((await p.inputValue(heightSel)) === '175.5', 'Escape restores the last committed height');
+
+    // Weight saves today's weigh-in with decimal comma and rejects nonsense.
+    await p.fill(weightSel, '78,4');
+    await p.press(weightSel, 'Enter');
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.defaultBodyWeight === 78.4);
+    const weightSaved = await readState();
+    ok(weightSaved.bodyWeightLog.some((entry) => entry.date === TODAY && entry.weight === 78.4),
+      'body weight saves a dated weigh-in from direct entry');
+    await p.fill(weightSel, '0');
+    await p.press(weightSel, 'Enter');
+    await p.waitForTimeout(100);
+    ok(/between 20 kg and 500 kg/.test(await fieldError(weightSel).textContent())
+      && (await readState()).settings.defaultBodyWeight === 78.4,
+      'zero/out-of-range body weight is refused without overwriting history');
+    await p.press(weightSel, 'Escape');
+    ok((await p.inputValue(weightSel)) === '78.4', 'Escape reverts an invalid weight draft');
+
+    // Native date control persists ISO dates; clearing stores an optional null.
+    const birthSel = '#settingsProfilePanel [data-setting-date="birthDate"]';
+    await p.fill(birthSel, '1990-04-12');
+    await p.locator(birthSel).dispatchEvent('change');
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.birthDate === '1990-04-12');
+    ok(true, 'date of birth commits from the native date control');
+    await p.fill(birthSel, '');
+    await p.locator(birthSel).dispatchEvent('change');
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.birthDate == null);
+    ok(true, 'clearing an optional date stores null');
+
+    // Progression has its own focused page with direct increment entry.
+    await p.goto(`${base}/#/settings/training`, { waitUntil: 'networkidle' });
+    await p.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="training.progression"]');
+    await p.click('#settingsPageHost [data-action="open-settings-page"][data-context="training.progression"]');
+    await p.waitForSelector('#settingsPageHost [data-setting-key="progressionIncrement"]');
+    await p.waitForFunction(() => document.querySelector('#settingsPageHost .s-page__title')?.textContent === 'Progression');
+    ok((await p.locator('#settingsPageHost .s-page__title').textContent()) === 'Progression', 'Progression renders as its own Settings page');
+    ok((await p.locator('#settingsPageHost [data-setting-key="progressionIncrement"]').count()) === 1
+      && (await p.locator('#settingsPageHost [data-setting-key="progressionStrategy"]').count()) === 1
+      && (await p.locator('#settingsPageHost .s-row[data-setting-key="recoveryAwareProgression"]').count()) === 1,
+    'Progression page owns step, strategy/focus and recovery-aware controls');
+    const incSel = '#settingsPageHost [data-setting-number="progressionIncrement"]';
+    ok((await p.inputValue(incSel)) === '2.5' && /kg/.test(await p.locator(incSel).locator('xpath=..').innerText()),
+      'Progression step shows its committed kg value and unit');
+    await p.fill(incSel, '3.25');
+    await p.press(incSel, 'Enter');
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.progressionIncrement === 3.25);
+    ok(true, 'Progression step commits a decimal kg value');
+    await p.fill(incSel, 'abc');
+    await p.press(incSel, 'Enter');
+    await p.waitForTimeout(100);
+    ok((await fieldError(incSel).textContent()) === 'Enter a valid number.'
+      && (await readState()).settings.progressionIncrement === 3.25,
+      'invalid progression step shows an inline error and keeps the stored value');
+    await p.press(incSel, 'Escape');
+    ok((await p.inputValue(incSel)) === '3.25', 'Escape reverts the progression step draft');
+    await p.fill(incSel, '4');
+    await p.locator(incSel).blur();
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.progressionIncrement === 4);
+    ok(true, 'blur commits a direct numeric edit');
+    await p.click('#settingsPageHost [data-setting-segment="progressionStrategy"][data-value="linear"]');
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.progressionStrategy === 'linear');
+    ok(true, 'Progression strategy uses the existing segmented owner');
+
+    await p.goto(`${base}/#/settings/training`, { waitUntil: 'networkidle' });
+    await p.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="training.workout"]');
+    await p.click('#settingsPageHost [data-action="open-settings-page"][data-context="training.workout"]');
+    await p.waitForSelector('#settingsPageHost .s-page');
+    ok((await p.locator('#settingsPageHost [data-setting-key="progressionIncrement"]').count()) === 0
+      && (await p.locator('#settingsPageHost [data-setting-key="progressionStrategy"]').count()) === 0,
+    'Workout page no longer duplicates Progression settings');
+    ok((await p.locator('#settingsPageHost .s-stepper, #settingsPageHost [data-setting-step]').count()) === 0,
+      'Workout page renders no stepper-only controls');
+
+    // Search finds the Progression page; opening it raises the Workout parent.
+    await p.goto(`${base}/#/settings`, { waitUntil: 'networkidle' });
+    await p.waitForSelector('#settingsPageHost .s-home');
+    await p.fill('#settingsSearch', 'progression');
+    await p.waitForSelector('#settingsPageHost [data-action="open-settings-result"][data-context="training.progression"]');
+    await p.click('#settingsPageHost [data-action="open-settings-result"][data-context="training.progression"]');
+    await p.waitForSelector('#settingsPageHost .s-page');
+    ok((await p.locator('#settingsPageHost .s-page__title').textContent()) === 'Progression'
+      && (await p.locator('#settingsPageHost .s-back').getAttribute('aria-label')) === 'Back to Settings',
+    'search opens Progression and Back returns to the Settings results');
+
+    // Rest alert volume is a percent field stored as a 0..1 fraction.
+    await p.goto(`${base}/#/settings/timer-alerts`, { waitUntil: 'networkidle' });
+    await p.waitForSelector('#settingsPageHost .s-page');
+    const volSel = '#settingsPageHost [data-setting-number="restAlertVolume"]';
+    ok((await p.inputValue(volSel)) === '40', 'rest alert volume shows its percent value');
+    await p.fill(volSel, '55');
+    await p.press(volSel, 'Enter');
+    await p.waitForFunction(() => Math.abs((JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.restAlertVolume ?? 0) - 0.55) < 1e-9);
+    ok((await p.inputValue(volSel)) === '55', 'rest alert volume commits percent and stores the fraction');
+    await p.fill(volSel, '120');
+    await p.press(volSel, 'Enter');
+    await p.waitForTimeout(100);
+    ok(/between 0 % and 100 %/.test(await fieldError(volSel).textContent())
+      && Math.abs((await readState()).settings.restAlertVolume - 0.55) < 1e-9,
+    'out-of-range rest alert volume is refused with an inline error');
+    await p.press(volSel, 'Escape');
+    ok((await p.inputValue(volSel)) === '55', 'Escape reverts the rest alert volume draft');
+
+    // Imperial display and ft/in entry convert once into canonical storage.
+    await p.goto(`${base}/#/settings/units`, { waitUntil: 'networkidle' });
+    await p.waitForSelector('#settingsPageHost .s-page');
+    await p.click('#settingsPageHost [data-setting-segment="weightUnit"][data-value="lbs"]');
+    await p.waitForTimeout(120);
+    await p.click('#settingsPageHost [data-setting-segment="measurementUnit"][data-value="in"]');
+    await p.waitForTimeout(120);
+    const afterUnit = await readState();
+    ok(afterUnit.settings.weightUnit === 'lbs' && afterUnit.settings.measurementUnit === 'in'
+      && afterUnit.settings.defaultBodyWeight === 78.4,
+    'switching to imperial units is display-only and does not rewrite stored kg');
+    await p.goto(`${base}/#/settings/profile`, { waitUntil: 'networkidle' });
+    await p.waitForSelector('#settingsProfilePanel.active');
+    ok((await p.inputValue(heightSel)) === '69.1', 'stored height displays in inches after the unit switch');
+    ok((await p.inputValue(weightSel)) === '172.8', 'stored weight displays in pounds after the unit switch');
+    await p.fill(heightSel, '5\'10"');
+    await p.press(heightSel, 'Enter');
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.heightCm === 177.8);
+    ok((await p.inputValue(heightSel)) === '70', 'feet/inches entry stores canonical 177.8 cm and shows 70 in');
+    await p.fill(heightSel, '70.5');
+    await p.press(heightSel, 'Enter');
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.heightCm === 179.1);
+    ok((await p.inputValue(heightSel)) === '70.5', 'plain decimal inches convert into canonical cm');
+    await p.fill(heightSel, '5\'12"');
+    await p.press(heightSel, 'Enter');
+    await p.waitForTimeout(100);
+    ok(/inches under 12/.test(await fieldError(heightSel).textContent())
+      && (await readState()).settings.heightCm === 179.1,
+    'invalid feet/inches shows an inline error and keeps stored height');
+    await p.press(heightSel, 'Escape');
+    ok((await p.inputValue(heightSel)) === '70.5', 'Escape restores the imperial display draft');
+
+    await p.fill(weightSel, '170 lb');
+    await p.press(weightSel, 'Enter');
+    const convertedWeight = await readState();
+    ok(Math.abs(convertedWeight.settings.defaultBodyWeight - 77.11) < 0.02
+      && convertedWeight.bodyWeightLog.some((entry) => entry.date === TODAY && Math.abs(entry.weight - 77.11) < 0.02)
+      && convertedWeight.bodyWeightLog.some((entry) => entry.date === '2026-11-02' && entry.weight === 80),
+    'pound entry converts once to canonical kg for today without rewriting history');
+    ok((await p.inputValue(weightSel)) === '170', 'entered pounds display as the stored kg value in lb');
+    await p.fill(weightSel, '');
+    await p.press(weightSel, 'Enter');
+    await p.waitForTimeout(100);
+    ok((await fieldError(weightSel).textContent()) === 'Enter a value.'
+      && Math.abs((await readState()).settings.defaultBodyWeight - 77.11) < 0.02,
+    'empty weight never writes zero or a new weigh-in');
+
+    // Reload keeps the converted values, unit preferences and progression step.
+    await p.reload({ waitUntil: 'networkidle' });
+    await p.waitForSelector('#settingsProfilePanel.active');
+    ok((await p.inputValue(heightSel)) === '70.5' && (await p.inputValue(weightSel)) === '170',
+      'converted height and weight persist across reload');
+    const reloaded = await readState();
+    ok(reloaded.settings.heightCm === 179.1 && reloaded.settings.weightUnit === 'lbs'
+      && reloaded.settings.progressionIncrement === 4,
+    'canonical storage, display units and progression step all survive reload');
+    ok(errs.length === 0, `numeric entry matrix has no page errors (${errs.join('; ') || 'none'})`);
     await ctx.close();
   }
 
@@ -664,4 +1075,4 @@ if (failures.length) {
   for (const failure of failures) console.error(`  - ${failure}`);
   process.exit(1);
 }
-console.log('\nsettings-nav-browser-check: PASS — seven categories, 12 leaves, search, anchors, units, modules and data.');
+console.log('\nsettings-nav-browser-check: PASS — six directory categories plus profile summary, 13 leaves, search, anchors, units, modules and data.');

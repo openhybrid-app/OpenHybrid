@@ -40,7 +40,7 @@ test('the repository version sources are synced and remain pre-1.0 from the 0.9.
   const result = validateVersionSources(sources);
   assert.deepEqual(result.errors, []);
   assert.equal(result.version, sources.packageVersion);
-  assert.equal(sources.packageVersionCode, 1650);
+  assert.equal(sources.packageVersionCode, 1651);
   assert.equal(sources.androidUsesPackageVersionCode, true);
   assert.equal(sources.appVersion, sources.packageVersion);
   assert.equal(sources.lockVersion, sources.packageVersion);
@@ -91,24 +91,24 @@ test('the version check CLI passes on the repository', () => {
   assert.match(result.stdout, /version check passed: openHybrid \d+\.\d+\.\d+/);
 });
 
-test('App & support shows the running version and internal build identifier, and About repeats them', () => {
+test('About shows the running version and internal build identifier, and the category route links to it', () => {
   const state = { settings: {}, healthConnect: {}, prGoals: {} };
   const store = { summary: () => '' };
-  const support = { innerHTML: '', querySelector: () => null };
-  renderSettingsPage(support, 'app-support', state, store);
-  assert.match(support.innerHTML, /class="s-data-panel s-version-panel"/);
-  assert.match(support.innerHTML, /id="settingsInstalledVersionTitle"[^>]*>openHybrid v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[1-9][0-9]*)?</);
-  assert.match(support.innerHTML, new RegExp(`openHybrid v${APP_VERSION.replace(/\./g, '\\.')}`));
-  assert.match(support.innerHTML, new RegExp(`id="settingsInstalledBuildId">${APP_BUILD_ID}<`));
-  assert.match(APP_BUILD_ID, /^b[0-9a-f]{12}$/);
-  assert.match(support.innerHTML, /This public version and internal build identify the app running on this device/);
-  assert.match(support.innerHTML, /data-context="about"/);
-
   const about = { innerHTML: '', querySelector: () => null };
   renderSettingsPage(about, 'about', state, store);
-  assert.match(about.innerHTML, /Installed version/);
+  assert.match(about.innerHTML, /class="s-data-panel s-version-panel"/);
+  assert.match(about.innerHTML, /id="settingsInstalledVersionTitle"[^>]*>openHybrid v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[1-9][0-9]*)?</);
   assert.match(about.innerHTML, new RegExp(`openHybrid v${APP_VERSION.replace(/\./g, '\\.')}`));
+  assert.match(about.innerHTML, new RegExp(`id="settingsInstalledBuildId">${APP_BUILD_ID}<`));
+  assert.match(APP_BUILD_ID, /^b[0-9a-f]{12}$/);
+  assert.match(about.innerHTML, /This public version and internal build identify the app running here/);
+  assert.match(about.innerHTML, /Installed version/);
   assert.match(about.innerHTML, /Internal build/);
-  assert.match(about.innerHTML, new RegExp(APP_BUILD_ID));
   assert.match(about.innerHTML, /The version running on this device/);
+
+  const support = { innerHTML: '', querySelector: () => null };
+  renderSettingsPage(support, 'app-support', state, store);
+  assert.match(support.innerHTML, /data-action="open-settings-page" data-context="about"/);
+  assert.match(support.innerHTML, new RegExp(`openHybrid v${APP_VERSION.replace(/\./g, '\\.')}`));
+  assert.doesNotMatch(support.innerHTML, /class="s-data-panel s-version-panel"/);
 });

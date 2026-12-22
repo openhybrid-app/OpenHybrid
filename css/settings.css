@@ -292,6 +292,88 @@
 .s-segmented__chip:disabled { opacity: 0.55; cursor: default; }
 .s-segmented__chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
+/* Direct keyboard numeric fields — no stepper-only controls. The unit stays
+   beside the value and errors grow the row rather than painting over a label. */
+.s-number {
+  display: inline-grid;
+  grid-template-columns: minmax(0, auto) auto;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 4px;
+  max-width: 100%;
+}
+.s-number__input,
+input.s-input.s-number__input {
+  width: 5.5rem;
+  max-width: 46vw;
+  min-height: 48px;
+  padding: 0 10px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.s-number__unit {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.s-number__error {
+  grid-column: 1 / -1;
+  color: var(--danger-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.s-number__error[hidden] { display: none; }
+.s-number__input[aria-invalid="true"],
+.s-row input.s-input[aria-invalid="true"] {
+  border-color: var(--danger-text);
+}
+.s-number--date .s-number__input,
+.s-number--date input.s-input.s-number__input,
+input.s-input.s-number__date {
+  width: 11.5rem;
+  max-width: 65vw;
+  text-align: left;
+}
+.s-number__input::placeholder { color: var(--text-secondary); opacity: 1; }
+.s-number--duration .s-number__input,
+.s-number--duration input.s-input.s-number__input {
+  width: 5.5rem;
+  text-align: left;
+}
+.s-number--wide .s-number__input,
+.s-number--wide input.s-input.s-number__input {
+  width: min(100%, 260px);
+  max-width: 100%;
+}
+.s-number--wide .s-number__error { text-align: left; }
+.s-number--pace .s-number__input,
+.s-number--pace input.s-input.s-number__input,
+.s-number--time .s-number__input,
+.s-number--time input.s-input.s-number__input {
+  width: 6.5rem;
+  text-align: left;
+}
+.s-number--time .s-time { width: 8.75rem; max-width: 62vw; text-align: left; }
+.s-number--pace .s-input__unit,
+.s-number--time .s-number__unit { color: var(--text-secondary); font-size: 0.8125rem; font-weight: 650; }
+.s-number--pace { column-gap: 5px; }
+.s-number--time { column-gap: 0; }
+.s-number--time .s-number__error { grid-column: 1 / -1; }
+.s-wide-input,
+input.s-input.s-wide-input {
+  width: min(100%, 240px);
+  max-width: 100%;
+  text-align: left;
+}
+select.s-input.s-profile-select { min-width: 152px; width: min(100%, 220px); }
+.s-action:disabled { opacity: 0.5; cursor: default; }
+
+
 .s-stepper { display: inline-flex; align-items: center; gap: 0; padding: 0 2px; border-radius: 12px; background: var(--surface-2); }
 .s-stepper__btn {
   width: 48px;
@@ -577,6 +659,65 @@ select.s-input--select { width: auto; min-width: 120px; max-width: 190px; text-a
 .settings-profile-card__meta { color: var(--text-secondary); font-size: 0.8125rem; font-weight: 550; line-height: 1.35; overflow-wrap: anywhere; }
 .settings-profile-card .settings-profile-status { color: var(--text-secondary); font-size: 0.75rem; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
 .settings-profile-card .s-row__chevron { align-self: center; color: var(--text-tertiary); }
+/* Settings 4.0 profile summary at the top of the directory and the dedicated editor. */
+.s-home__profile { margin: 0 0 14px; }
+.settings-profile-card.s-profile-card--hero {
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  min-height: 84px;
+  padding: 15px 16px;
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--divider));
+  background: var(--bg-card);
+}
+.settings-profile-card.s-profile-card--hero .settings-avatar-large { width: 52px; height: 52px; font-size: 1.05rem; }
+.settings-profile-card__eyebrow {
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+.s-profile-editor { display: flex; flex-direction: column; width: 100%; }
+.s-profile-hero {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid var(--divider);
+  border-radius: 18px;
+  background: var(--bg-card);
+}
+.s-profile-hero__avatar {
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 50%;
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+.s-profile-hero__copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.s-profile-hero__name { color: var(--text-primary); font-size: 1.12rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.2; overflow-wrap: anywhere; }
+.s-profile-hero__meta { color: var(--text-secondary); font-size: 0.8125rem; font-weight: 550; line-height: 1.35; overflow-wrap: anywhere; }
+.s-profile-hero__note { color: var(--text-secondary); font-size: 0.75rem; font-weight: 500; line-height: 1.35; }
+.s-profile-editor .s-profile-program { margin: 0 0 18px; }
+.s-profile-editor .profile-section-title { margin: 0 2px 8px; color: var(--text-secondary); font-size: 0.85rem; font-weight: 650; letter-spacing: -0.005em; text-transform: none; }
+.s-profile-editor .profile-active-program { border: 1px solid var(--divider); border-radius: 16px; background: var(--surface-1); cursor: default; }
+.s-profile-editor .profile-active-prog-cover { background: var(--surface-2); border-radius: 12px; }
+.s-profile-editor .profile-active-prog-fill { background: var(--accent); }
+.s-profile-editor .profile-active-program { align-items: flex-start; }
+.s-profile-editor .profile-active-prog-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.s-profile-editor .profile-active-prog-meta { line-height: 1.35; overflow-wrap: anywhere; }
+.s-profile-editor .profile-active-program:active { transform: none; }
+.s-profile-editor .s-group:last-child { margin-bottom: 8px; }
+
 .settings-profile-panel #settingsProfileContent { width: 100%; max-width: 680px; margin-inline: auto; padding-inline: 16px; }
 .settings-profile-panel .settings-body { padding-top: 4px; }
 
@@ -616,6 +757,69 @@ select.s-input--select { width: auto; min-width: 120px; max-width: 190px; text-a
 .s-stack-list { padding: 0 14px 10px; }
 .s-preset-row { display: flex; flex-wrap: wrap; gap: 2px; padding: 10px 14px 4px; }
 .s-plate-counts { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.s-plate-count-wrap { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; }
+.s-plate-count-wrap .s-plate-counts { justify-content: flex-start; }
+.s-plate-count-wrap .s-number__error { text-align: left; }
+.s-equipment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--divider);
+}
+.s-equipment-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 14px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.s-equipment-option:has(input:checked) { background: color-mix(in srgb, var(--accent) 7%, var(--bg-card)); }
+.s-equipment-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.s-equipment-option__mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+.s-equipment-option input:checked + .s-equipment-option__mark {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.s-equipment-option input:checked + .s-equipment-option__mark::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid var(--on-accent);
+  border-bottom: 2px solid var(--on-accent);
+  transform: rotate(-45deg) translate(0, -1px);
+}
+.s-equipment-option input:focus-visible + .s-equipment-option__mark {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.s-equipment-option__label { min-width: 0; }
+.s-equipment-option:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@container (max-width: 22em) {
+  .s-equipment-grid { grid-template-columns: 1fr; }
+}
+
 .is-pulse { animation: s-pulse 1.1s ease; }
 @keyframes s-pulse {
   0%, 100% { background: transparent; }
@@ -775,6 +979,7 @@ select.s-input--select { width: auto; min-width: 120px; max-width: 190px; text-a
      say"): it is only a few pixels over the control at 390/320 with the old
      8px padding, and a Linux font is wider than the macOS system font. 4px
      padding + a 1px gap keeps ~30px of headroom without shrinking the type. */
+  .s-number__error { text-align: left; }
   .s-segmented { gap: 1px; }
   .s-segmented__chip { padding: 0 4px; border-width: 0; }
   .s-segmented__chip.is-selected { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent); }
@@ -1406,3 +1611,30 @@ input.bkp-input, select.bkp-input, input.s-input.bkp-input {
 .imp__cat span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .imp__cat strong { font-size: var(--text-sm); color: var(--text); }
 .imp__cat small { font-size: var(--text-xs); color: var(--text-2); line-height: 1.4; }
+
+/* Direct-input width fixes: long equipment lists, selects and native time
+   pickers must show their full value in the wider mobile control column. */
+.s-number.s-number--wide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  width: 100%;
+  min-width: 0;
+}
+.s-number.s-number--wide input.s-input.s-number__input {
+  flex: 1 1 220px;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.s-number.s-number--wide .s-number__error { flex: 1 0 100%; }
+input.s-input.s-wide-input { width: min(100%, 280px); max-width: 100%; }
+select.s-input.s-profile-select { width: min(100%, 280px); max-width: 100%; min-width: 0; }
+.s-number--time input.s-input.s-number__input {
+  width: min(8.75rem, 100%);
+  max-width: 100%;
+  text-align: left;
+}
+
+#settingsStackExercise { width: min(100%, 280px); max-width: 100%; }

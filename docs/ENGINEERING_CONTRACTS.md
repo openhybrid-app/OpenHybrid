@@ -97,18 +97,45 @@ clips at 320–430px in Light or Studio dark. Verification:
   NEVER rewrites the four module switches, so Running/Recovery/Health/Fasting stay
   the athlete's own choices. It is deliberately separate from
   `settings.fitnessGoal`, which drives recommendations and Hybrid Score weights.
-- Settings navigation (V3 directory and search): `js/settings/categories.js` is the pure
-  six-category presentation map — Athlete, Training, Personalisation,
-  Notifications & integrations, Data & storage, App & support — with every
-  `SETTINGS_PAGES` leaf plus Profile assigned exactly once. `js/settings/search.js`
-  is the pure local search over leaves and visible registered settings; it
+- Settings navigation (V3 directory and search; Settings 4.0 profile/progression
+  and direct numeric entry): `js/settings/categories.js` is the pure
+  seven-category presentation map — Profile/athlete, Training, Connected apps,
+  Notifications, Appearance/personalisation, Data & privacy/data-storage and
+  About/app-support — with every `SETTINGS_PAGES` leaf (13 including the focused
+  `training.progression` split) plus Profile assigned exactly once. The landing
+  renders the Profile summary card above search, directory rows for the
+  multi-leaf categories plus direct single-leaf rows for Notifications, Data &
+  privacy and About (their compatibility category hashes still render), and the
+  quiet data panel; `#/settings/athlete` remains for deep links.
+  `training.progression` owns Progression step, strategy, resistance focus and
+  recovery-aware progression and is removed from `training.workout`. Direct
+  numeric entry is owned by `js/settings/numeric.js` (`parseNumericInput`,
+  `parseHeightInput`, `parseGroupedInteger`, `parseRestInput`, `parseClockTime`
+  and formatters) and `numberControl`/`dateControl`/`durationControl`/
+  `timeControl` in `components.js`: decimal/numeric inputmode, target-visible
+  unit label, inline `role="alert"` error, Enter/blur commit, Escape revert
+  (without closing Settings), empty/incomplete drafts never write zero, and
+  canonical weight (kg) / height (cm) conversion happens once at the existing
+  `_applySettingControl` boundary. Imperial height accepts plain inches or
+  feet/inches. Rest alert volume displays percent but stores its fraction;
+  rest tiers validate `m:ss` with focus restoration; native reminder times
+  reject empty/invalid drafts; Health Connect step goal groups integer digits
+  and validates its range; equipment bands display in the chosen unit over
+  canonical kg and plates/dumbbells/stacks/pair counts validate without erasing
+  stored setup. Connected provider pages state Android-only availability when
+  their native bridges are absent and never render dead Connect controls.
+  Notifications group the permission prompt and request permission when the
+  master switch is turned on. `js/settings/search.js`
+  is the pure local search over leaves, provider detail pages and visible
+  registered settings; literal label matches outrank page keyword matches and
+  duplicate Profile paths collapse; it
   scores one field/word at a time (so `thm` still finds Theme without `backup`
   matching Equipment), includes category paths, and skips module-hidden leaves
   and settings (`settingVisible` plus the leaf `module` gate). `js/settings.js`
   renders the live query with focus preserved, opens the exact leaf or setting
   row, and restores the query and focused result/row on Back; `settings.js`
-  never rewrites a stored key. The six category routes are presentation routes
-  over the existing leaf routes (`#/settings/athlete`, `training`,
+  never rewrites a stored key. The seven category routes remain compatible presentation routes
+  over the leaf routes (`#/settings/athlete`, `training`, `connected-apps`,
   `personalisation`, `notifications`, `data-storage`, `app-support`); leaf
   routes, aliases, `SETTINGS_PAGES` IDs and `settings/store.js` paths are
   unchanged. The old `js/settings/nav.js` filter model remains as a legacy
@@ -124,7 +151,7 @@ clips at 320–430px in Light or Studio dark. Verification:
   `.settings-body` is the ONE scroller for the panel: `.s-page__body` grows with
   its content and must NOT declare its own `overflow-y` — a nested scroll
   container with `overscroll-behavior: contain` swallowed every wheel/touch
-  gesture and froze all 13 detail pages while programmatic `scrollTop` still
+  gesture and froze all detail pages while programmatic `scrollTop` still
   worked. `scripts/settings-scroll-browser-check.mjs` drives a REAL wheel at
   390/320 to keep it that way. Threshold pace accepts strict `mm:ss` (60–3600 s)
   or legacy seconds and leaves the stored value untouched on invalid input.

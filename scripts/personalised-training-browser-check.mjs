@@ -467,7 +467,7 @@ try {
     await ctx.close();
   }
 
-  // Settings → Training → Workout exposes the recovery-aware progression
+  // Settings → Training → Progression exposes the recovery-aware progression
   // opt-out, default On, and persists the explicit Off choice.
   {
     const context = await createBrowserContext(browser, {
@@ -485,8 +485,8 @@ try {
     await page.waitForSelector('#settingsOverlay.active', { timeout: 5000 });
     await page.waitForTimeout(200);
     await page.click('#settingsPageHost [data-action="open-settings-category"][data-context="training"]');
-    await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="training.workout"]', { timeout: 4000 });
-    await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="training.workout"]');
+    await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="training.progression"]', { timeout: 4000 });
+    await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="training.progression"]');
     await page.waitForSelector('#settingsPageHost .s-row[data-setting-key="recoveryAwareProgression"]', { timeout: 5000 });
     await page.waitForTimeout(200);
     const readRecoveryRow = () => page.evaluate(() => {

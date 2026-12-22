@@ -136,8 +136,6 @@ async function openSettings({ width = 390, height = 844, theme = 'light', scale 
   if (route !== '#/settings') {
     const target = route.replace(/^#\/settings\/?/, '');
     if (target === 'profile') {
-      await page.click('#settingsPageHost [data-action="open-settings-category"][data-context="athlete"]');
-      await page.waitForSelector('#settingsPageHost [data-action="open-settings-profile"]');
       await page.click('#settingsPageHost [data-action="open-settings-profile"]');
       await page.waitForSelector('#settingsProfilePanel.active');
     } else if (settingsCategoryForRoute(target)) {

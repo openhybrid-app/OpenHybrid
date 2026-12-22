@@ -7,7 +7,8 @@
 // and destinations; dedicated detail pages own provider controls, matching and
 // diagnostics. Credentials are never rendered back to the page.
 // =============================================================================
-import { settingsGroup, settingsRow, dangerRow, escapeHTML as esc } from '../settings/components.js';
+import { settingsGroup, settingsRow, dangerRow, numberControl, escapeHTML as esc } from '../settings/components.js';
+import { formatGroupedInteger } from '../settings/numeric.js';
 import { icon } from '../ui/icons.js';
 import { HEALTH_FIELDS, normalizeSyncFields } from './health-fields.js';
 import { getGarminBridgeAvailability } from './garmin-bridge.js';
@@ -194,15 +195,19 @@ export function renderConnectedServicesBody(state) {
   const hcSelected = Object.values(normalizeSyncFields(hc.syncFields)).filter(Boolean).length;
   const counts = matchingCounts(state);
   const imported = importedCount(state);
-  const audit = diag.providers.garmin.activityStates || {};
+  const garminAvailability = getGarminBridgeAvailability();
+  const healthAvailable = isHealthBridgeAvailable();
+  const garminPlatform = garminAvailability === 'DISABLED' ? 'Not enabled in this build' : 'Android app only';
   const garminSummary = gStatus.key === 'ok'
     ? `Connected${g.lastSync ? ` · Synced ${formatWhen(g.lastSync)}` : ''}`
-    : gStatus.key === 'warn'
-      ? gStatus.label
-      : 'Not connected';
+    : garminAvailability !== 'AVAILABLE'
+      ? (gStatus.key === 'warn' ? `${gStatus.label} · ${garminPlatform}` : `Not connected · ${garminPlatform}`)
+      : gStatus.key === 'warn'
+        ? gStatus.label
+        : 'Not connected';
   const hcSummary = hcConnected
     ? `Connected${hc.lastSync ? ` · Synced ${formatWhen(hc.lastSync)}` : ''}`
-    : 'Not connected';
+    : healthAvailable ? 'Not connected' : 'Not connected · Android app only';
   const matchSummary = counts.review
     ? `${counts.review} activit${counts.review === 1 ? 'y needs' : 'ies need'} review`
     : counts.errors
@@ -287,17 +292,29 @@ export function renderGarminDetailBody(state) {
   const availability = getGarminBridgeAvailability();
   if (availability !== 'AVAILABLE') {
     const disabled = availability === 'DISABLED';
-    return settingsGroup({
+    return `${settingsGroup({
       label: 'Connection',
       id: 'garminConnect',
       rows: [settingsRow({
         label: 'Garmin Connect', icon: 'activity', tone: 'teal',
-        summary: disabled ? 'Not enabled in this build' : 'Android build',
+        summary: disabled ? 'Not enabled in this build' : 'Android app only',
         footnote: disabled
-          ? 'This build does not include the personal Garmin Personal API bridge.'
-          : 'The Android app can import Garmin health and activities using your own Personal API key — no watch app or cloud account.',
+          ? 'This build does not include the personal Garmin Personal API bridge. No Garmin credentials or data are handled here.'
+          : 'Garmin Connect sync runs in the openHybrid Android app using your own Personal API key. This browser cannot connect, sync or import Garmin data.',
       })],
-    });
+      footnote: disabled
+        ? 'Choose an Android build with the Garmin bridge enabled to sync Garmin health and activities.'
+        : 'Other on-device data and FIT imports remain available in this browser.',
+    })}
+    ${settingsGroup({
+      label: 'Data',
+      id: 'garminUnavailableData',
+      rows: [settingsRow({
+        label: 'Data sources & diagnostics', icon: 'info', tone: 'teal',
+        summary: 'Field availability · export', nav: true,
+        action: 'open-settings-page', context: 'connections.diagnostics',
+      })],
+    })}`;
   }
   const diag = connectedDiag(state);
   const g = state?.garmin || {};
@@ -306,15 +323,16 @@ export function renderGarminDetailBody(state) {
   const lastError = typeof g.lastError === 'string' && g.lastError
     ? `<p class="cs-error" role="alert" id="garminErrorCopy">${esc(describeProviderError(g.lastError))}</p>` : '';
   const syncStatus = buildGarminSyncStatusModel(state, { now: Date.now() });
-  const syncCopy = syncStatus.key === 'attention' && g.lastError
-    ? describeProviderError(g.lastError)
-    : [syncStatus.label, syncStatus.copy].filter(Boolean).join(' · ');
-  const syncLine = `<p class="cs-sync-status" id="garminSyncStatus" data-state="${esc(syncStatus.key)}" role="status">${esc(syncCopy)}</p>`;
+  const syncCopy = g.lastError ? '' : [syncStatus.label, syncStatus.copy].filter(Boolean).join(' · ');
+  const syncLine = syncCopy
+    ? `<p class="cs-sync-status" id="garminSyncStatus" data-state="${esc(syncStatus.key)}" role="status">${esc(syncCopy)}</p>`
+    : '';
+  const headCopy = g.lastError ? 'Review the connection issue below, then sync again.' : status.copy;
   const statusHead = `<div class="cs-status-head" id="garminProviderCard" data-state="${esc(status.key)}">
     <span class="cs-dot cs-dot--${esc(status.key)}" aria-hidden="true"></span>
     <div class="cs-status-head__copy">
       <strong id="garminStatusLabel">${esc(status.label)}</strong>
-      <small id="garminStatusCopy">${esc(status.copy)}</small>
+      <small id="garminStatusCopy">${esc(headCopy)}</small>
     </div>
     ${configured
       ? '<button type="button" class="cs-primary" data-action="garmin-sync-now">Sync now</button>'
@@ -426,22 +444,30 @@ export function renderHealthConnectDetailBody(state) {
   const diag = connectedDiag(state);
   const hc = state?.healthConnect || {};
   const connected = hc.connected === true;
+  const available = isHealthBridgeAvailable();
   const norm = normalizeSyncFields(hc.syncFields);
   const fieldStatus = hc.fieldStatus || {};
   const backgrounds = hc.background || {};
+  const storedTotal = diag.providers.healthConnect.healthFields.reduce((sum, field) => sum + (Number(field.readings) || 0), 0);
   const bgText = backgrounds.syncedAt
     ? `Background check ${formatWhen(Date.parse(backgrounds.syncedAt)) || 'recent'}`
     : 'Background check has not run yet';
-  const reason = connected ? '' : '<p class="cs-help cs-help--warn" id="hcConnectReason">Connect Health Connect first. Data types stay disabled until the phone grants permission.</p>';
+  const reason = connected ? '' : `<p class="cs-help cs-help--warn" id="hcConnectReason">${available ? 'Connect Health Connect first. Data types stay disabled until the phone grants permission.' : 'Connect Health Connect first. Health Connect sync runs in the openHybrid Android app; data types stay disabled until the phone grants permission.'}</p>`;
+  const statusCopy = connected
+    ? (hc.lastSync
+      ? `Last sync ${formatWhen(hc.lastSync)}`
+      : (available ? 'Android Health Connect reads the fields you enable.' : 'Stored connection metadata. Health Connect sync runs in the openHybrid Android app.'))
+    : (available ? 'Android Health Connect reads the fields you enable.' : 'Health Connect sync runs in the openHybrid Android app.');
+  const primaryControl = connected
+    ? '<button type="button" class="cs-secondary" id="hcSyncNowBtn" data-action="hc-sync-now">Sync now</button>'
+    : (available ? '<button type="button" class="cs-primary" id="hcConnectBtn" data-action="hc-toggle-connect">Connect</button>' : '');
   const statusHead = `<div class="cs-status-head" id="hcStatusCard" data-setting-key="healthConnect.connected" data-state="${connected ? 'ok' : 'off'}">
     <span class="cs-dot cs-dot--${connected ? 'ok' : 'off'}" id="hcStatusIndicator" aria-hidden="true"></span>
     <div class="cs-status-head__copy">
       <strong id="hcStatusLabel">${connected ? 'Connected' : 'Not connected'}</strong>
-      <small id="hcLastSync">${hc.lastSync ? `Last sync ${formatWhen(hc.lastSync)}` : 'Android Health Connect reads the fields you enable.'}</small>
+      <small id="hcLastSync">${esc(statusCopy)}</small>
     </div>
-    ${connected
-      ? '<button type="button" class="cs-secondary" id="hcSyncNowBtn" data-action="hc-sync-now">Sync now</button>'
-      : '<button type="button" class="cs-primary" id="hcConnectBtn" data-action="hc-toggle-connect">Connect</button>'}
+    ${primaryControl}
   </div>
   <p class="cs-help" id="hcBackgroundStatus">${esc(bgText)}</p>`;
   const connection = settingsGroup({
@@ -451,9 +477,10 @@ export function renderHealthConnectDetailBody(state) {
   const fieldRows = HEALTH_FIELDS.map((field) => {
     const status = fieldStatus[field.id] || null;
     const selected = norm[field.id];
-    let fieldNote = 'Off — OpenHybrid will not request or read this field.';
+    let fieldNote = 'Off — not requested.';
     if (selected) {
-      if (!connected || !status) fieldNote = 'Requested when you connect Health Connect.';
+      if (!connected) fieldNote = available ? 'Selected · requested after you connect.' : 'Selected · activates in the Android app after connecting.';
+      else if (!status) fieldNote = 'No data returned yet.';
       else if (status.permission === 'denied') fieldNote = 'Permission needed.';
       else if (status.error) fieldNote = 'Last read failed; stored readings stay.';
       else if (status.days > 0) fieldNote = `${status.days} day${status.days === 1 ? '' : 's'} stored${status.lastDate ? ` · latest ${formatDate(status.lastDate)}` : ''}`;
@@ -466,7 +493,6 @@ export function renderHealthConnectDetailBody(state) {
       tone: field.id === 'steps' ? 'green' : field.id === 'sleep' ? 'blue' : field.id === 'hrv' ? 'purple' : 'red',
       footnote: fieldNote,
       disabled: !connected,
-      disabledReason: connected ? '' : 'Connect Health Connect first.',
       control: `<label class="s-switch${connected ? '' : ' is-disabled'}">
         <input type="checkbox" id="hcSync_${field.id}" data-hc-field="${field.id}" ${selected ? 'checked' : ''} ${connected ? '' : 'disabled'} aria-label="Sync ${esc(field.label)}">
         <span class="s-switch__track"></span>
@@ -482,9 +508,13 @@ export function renderHealthConnectDetailBody(state) {
     rows: [
       settingsRow({
         label: 'Imported Health Connect data', icon: 'download', tone: 'slate',
-        summary: diag.providers.healthConnect.healthFields.reduce((sum, field) => sum + (Number(field.readings) || 0), 0) + ' readings stored',
-        footnote: 'Deleting removes stored Health Connect readings from this phone. Logged workouts, Garmin data and activity recordings are not touched.',
-        control: '<button type="button" class="s-action" data-action="hc-delete-data">Delete</button>',
+        summary: storedTotal > 0 ? `${storedTotal} reading${storedTotal === 1 ? '' : 's'} stored` : 'No stored readings',
+        footnote: storedTotal > 0
+          ? 'Deleting removes stored Health Connect readings from this phone. Logged workouts, Garmin data and activity recordings are not touched.'
+          : (connected ? 'No Health Connect readings are stored on this phone yet.' : 'Readings appear here after the Android app connects and syncs.'),
+        control: storedTotal > 0
+          ? '<button type="button" class="s-action" data-action="hc-delete-data">Delete</button>'
+          : '',
       }),
     ],
   });
@@ -495,11 +525,21 @@ export function renderHealthConnectDetailBody(state) {
         settingKey: 'healthConnect.stepGoal',
         label: 'Daily step goal', icon: 'activity', tone: 'green',
         summary: 'Used by the Steps card only',
-        control: '<span class="s-input-wrap"><input id="settingsStepGoal" class="s-input" type="text" inputmode="numeric" value="10,000" aria-label="Daily step goal"><span class="s-input__unit">steps</span></span>',
+        control: numberControl({
+          key: 'healthConnect.stepGoal',
+          id: 'settingsStepGoal',
+          label: 'Daily step goal',
+          value: formatGroupedInteger(state?.healthConnect?.stepGoal ?? 10000),
+          unit: 'steps',
+          inputmode: 'numeric',
+          integer: true,
+          decimals: 0,
+          kind: 'steps',
+        }),
       }),
       settingsRow({
         label: 'Health Connect app', icon: 'info', tone: 'slate',
-        summary: 'Requires the openHybrid Android app with Health Connect permission granted.',
+        summary: available ? 'Runs in this Android app · permission required' : 'Requires the openHybrid Android app.',
         footnote: 'Stored history stays on this phone until deleted. Only the types you enable are requested.',
       }),
     ],
@@ -705,7 +745,6 @@ export function renderActivityMatchingBody(state) {
       label: 'Review', id: 'activityMatching',
       rows: [settingsRow({
         label: 'No recordings need review', icon: 'check', tone: 'green',
-        summary: 'Everything is matched',
         footnote: 'High-confidence recordings link or import automatically. Ambiguous matches wait here for your decision instead of double counting.',
       })],
     });
@@ -714,7 +753,9 @@ export function renderActivityMatchingBody(state) {
     ? settingsGroup({ label: 'Other activity states', id: 'activityMatchingOther', rows: [otherRows] })
     : '';
   const counts = { review: review.length, errors: errors.length };
-  const summaryStrip = `<div class="cs-match-summary-wrap"><p class="cs-match-summary" id="activityMatchingSummary">${counts.review ? `${counts.review} recording${counts.review === 1 ? '' : 's'} waiting for your decision` : 'No recordings need review'}${counts.errors ? ` · ${counts.errors} sync issue${counts.errors === 1 ? '' : 's'}` : ''}</p>${counts.review ? '<p class="cs-match-intro">Choose what happens to each proposed match. Nothing changes until you choose; leave it unresolved to review later.</p>' : ''}</div>`;
+  const summaryStrip = counts.review || counts.errors
+    ? `<div class="cs-match-summary-wrap"><p class="cs-match-summary" id="activityMatchingSummary">${counts.review ? `${counts.review} recording${counts.review === 1 ? '' : 's'} waiting for your decision` : ''}${counts.review && counts.errors ? ' · ' : ''}${counts.errors ? `${counts.errors} sync issue${counts.errors === 1 ? '' : 's'}` : ''}</p>${counts.review ? '<p class="cs-match-intro">Choose what happens to each proposed match. Nothing changes until you choose; leave it unresolved to review later.</p>' : ''}</div>`
+    : '';
   return `${summaryStrip}${reviewSection}${other}
     <p class="s-page__footer">Each Garmin activity is counted at most once. Manual FIT imports, Health Connect and native runs share the same history.</p>`;
 }

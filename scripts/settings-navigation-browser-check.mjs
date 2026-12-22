@@ -97,37 +97,38 @@ try {
     const back = await page.$eval('#settingsOverlay [data-action="close-settings"]', (el) => ({ text: el.textContent.trim(), h: Math.round(el.getBoundingClientRect().height) }));
     ok(/Home/.test(back.text) && back.h >= 48, `${width}px: back chevron is labelled Home and 48px`);
 
-    // Seven-category directory → Profile → single profile entry.
-    const categories = await page.evaluate(() => [...document.querySelectorAll('#settingsPageHost [data-action="open-settings-category"]')].map((el) => el.getAttribute('data-context')));
-    ok(categories.join('|') === 'athlete|training|connected-apps|notifications|personalisation|data-storage|app-support',
-      `${width}px: Settings shows the seven categories (${categories.join('|')})`);
-    ok(await page.locator('#settingsOverlay [data-action="open-settings-profile"]').count() === 0,
-      `${width}px: the landing has no duplicate profile card`);
-    await page.click('#settingsOverlay [data-action="open-settings-category"][data-context="athlete"]');
-    await page.waitForSelector('#settingsPageHost .s-page');
-    ok(await page.locator('#settingsPageHost .s-page__title').textContent() === 'Profile', `${width}px: Profile category renders`);
-    ok(await page.locator('#settingsPageHost [data-action="open-settings-profile"]').count() === 1,
-      `${width}px: Profile category has one profile entry`);
-    ok(await page.locator('#settingsPageHost .s-back').getAttribute('aria-label') === 'Back to Settings',
-      `${width}px: category Back names Settings`);
-    await page.click('#settingsPageHost [data-action="open-settings-profile"]');
+    // Profile summary card at the top of the Settings directory opens Profile.
+    const directory = await page.evaluate(() => ({
+      categories: [...document.querySelectorAll('#settingsPageHost [data-action="open-settings-category"]')].map((el) => el.getAttribute('data-context')),
+      singleLeaves: [...document.querySelectorAll('#settingsPageHost [data-action="open-settings-page"]')].map((el) => el.getAttribute('data-context')),
+    }));
+    ok(directory.categories.join('|') === 'training|connected-apps|personalisation',
+      `${width}px: multi-leaf directory categories render in task order (${directory.categories.join('|')})`);
+    ok(directory.singleLeaves.slice(0, 3).join('|') === 'training.reminders|data.backup|about',
+      `${width}px: single-leaf categories open their destination directly (${directory.singleLeaves.join('|')})`);
+    ok(await page.locator('#settingsOverlay [data-action="open-settings-profile"]').count() === 1,
+      `${width}px: the landing has exactly one profile summary card`);
+    const profileCard = await page.evaluate(() => {
+      const card = document.querySelector('#settingsOverlay [data-action="open-settings-profile"]');
+      const search = document.querySelector('#settingsSearch');
+      const rect = card?.getBoundingClientRect();
+      return { aboveSearch: !!rect && !!search && rect.bottom <= search.getBoundingClientRect().top + 1, h: Math.round(rect?.height || 0) };
+    });
+    ok(profileCard.aboveSearch && profileCard.h >= 64, `${width}px: profile summary card sits above search (${JSON.stringify(profileCard)})`);
+    await page.click('#settingsOverlay [data-action="open-settings-profile"]');
     await page.waitForSelector('#settingsProfilePanel.active');
     const profile = await routeState(page);
-    ok(profile.hash === '#/settings/profile', `${width}px: profile entry routes to #/settings/profile (${profile.hash})`);
+    ok(profile.hash === '#/settings/profile', `${width}px: profile card routes to #/settings/profile (${profile.hash})`);
     ok(profile.profilePanel && !profile.rootPanel, `${width}px: Profile is the active panel`);
     ok(profile.navHidden && profile.htmlClass, `${width}px: the tab bar stays hidden on Profile`);
     ok(profile.profileText.length > 0, `${width}px: Profile content rendered`);
 
-    // Profile → Profile category → Settings root.
+    // Profile → Back returns to the Settings root.
     await page.click('#settingsProfilePanel [data-action="back-to-settings"]');
-    await page.waitForFunction(() => location.hash === '#/settings/athlete');
-    const backToCategory = await routeState(page);
-    ok(backToCategory.rootPanel && !backToCategory.profilePanel, `${width}px: Profile Back returns to the Profile category`);
-    ok(await page.locator('#settingsPageHost .s-page__title').textContent() === 'Profile', `${width}px: Profile category restored`);
-    await page.click('#settingsPageHost .s-back');
     await page.waitForFunction(() => location.hash === '#/settings');
     const backToSettings = await routeState(page);
-    ok(backToSettings.rootPanel && !backToSettings.profilePanel, `${width}px: category Back returns to Settings`);
+    ok(backToSettings.rootPanel && !backToSettings.profilePanel, `${width}px: Profile Back returns to Settings`);
+    ok(await page.locator('#settingsPageHost .s-home').count() === 1, `${width}px: Settings root restored`);
 
     // Browser Back from Settings returns Home and restores scroll.
     await page.goBack();

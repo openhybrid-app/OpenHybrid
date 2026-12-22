@@ -72,7 +72,10 @@ async function openPage(page, contextId) {
   await backToHome(page);
   const category = settingsCategoryForPage(contextId);
   if (!category) throw new Error(`No Settings category for ${contextId}`);
-  await page.click(`#settingsPageHost [data-action="open-settings-category"][data-context="${category.id}"]`);
+  const direct = category.leaves.length === 1 && category.leaves[0] !== 'profile';
+  if (!direct) {
+    await page.click(`#settingsPageHost [data-action="open-settings-category"][data-context="${category.id}"]`);
+  }
   await page.waitForSelector(`#settingsPageHost [data-action="open-settings-page"][data-context="${contextId}"]`, { timeout: 4000 });
   await page.click(`#settingsPageHost [data-action="open-settings-page"][data-context="${contextId}"]`);
   await page.waitForSelector('#settingsPageHost .s-page', { timeout: 4000 });

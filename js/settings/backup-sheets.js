@@ -251,15 +251,15 @@ export function openRemoteBackupSetupSheet(options) {
       <div class="bkp-inline-fields">
         <label class="bkp-field bkp-field--compact">
           <span class="bkp-field__label">Daily</span>
-          <input class="s-input" id="remoteRetainDaily" type="number" min="1" max="365" step="1" value="${retention.daily}">
+          <input class="s-input" id="remoteRetainDaily" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="${retention.daily}" aria-label="Keep daily backups for days">
         </label>
         <label class="bkp-field bkp-field--compact">
           <span class="bkp-field__label">Weekly</span>
-          <input class="s-input" id="remoteRetainWeekly" type="number" min="1" max="365" step="1" value="${retention.weekly}">
+          <input class="s-input" id="remoteRetainWeekly" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="${retention.weekly}" aria-label="Keep weekly backups for weeks">
         </label>
         <label class="bkp-field bkp-field--compact">
           <span class="bkp-field__label">Monthly</span>
-          <input class="s-input" id="remoteRetainMonthly" type="number" min="1" max="365" step="1" value="${retention.monthly}">
+          <input class="s-input" id="remoteRetainMonthly" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="${retention.monthly}" aria-label="Keep monthly backups for months">
         </label>
       </div>
       <p class="bkp-hint">Automatic backups are kept by daily, weekly and monthly periods; a single backup can satisfy more than one. Manual and protected backups are never deleted automatically, and older backups are removed only after a new backup is verified.</p>
@@ -301,6 +301,12 @@ export function openRemoteBackupSetupSheet(options) {
   });
 
   const validate = (values) => {
+    for (const [id, label] of [['remoteRetainDaily', 'Daily'], ['remoteRetainWeekly', 'Weekly'], ['remoteRetainMonthly', 'Monthly']]) {
+      const raw = val(root, id);
+      if (!/^\d+$/.test(raw) || Number(raw) < 1 || Number(raw) > 365) {
+        return `${label} retention must be a whole number from 1 to 365.`;
+      }
+    }
     if (!values.url) return 'Enter the WebDAV server address.';
     if (!/^https:\/\//i.test(values.url)) return 'Use an HTTPS WebDAV address. Unencrypted HTTP is not allowed.';
     if (!values.username) return 'Enter the WebDAV username.';

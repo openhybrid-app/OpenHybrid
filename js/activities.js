@@ -268,8 +268,7 @@ export function openActivities(options = {}, trigger = null) {
   // first or it would present underneath the still-active Settings overlay.
   const settingsOverlay = document.getElementById('settingsOverlay');
   if (settingsOverlay?.classList.contains('active')) {
-    const close = settingsOverlay.querySelector('[data-action="close-settings"]');
-    if (close instanceof HTMLElement) close.click();
+    document.dispatchEvent(new CustomEvent('app:dismiss-settings'));
   }
   closeHistoryDaySheet();
   const source = activeHistorySource(trigger);

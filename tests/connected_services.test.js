@@ -211,8 +211,42 @@ test('Health Connect detail keeps field controls, sync, delivery and deletion se
   const off = renderHealthConnectDetailBody(disconnected);
   assert.match(off, /Connect Health Connect first/);
   assert.match(off, /Not connected/);
-  assert.match(off, /id="hcConnectBtn"/);
+  assert.match(off, /openHybrid Android app/);
+  assert.equal(off.includes('id="hcConnectBtn"'), false, 'no dead Connect button without the Android bridge');
+  assert.equal(off.includes('data-action="hc-toggle-connect"'), false);
+  assert.equal((off.match(/Connect Health Connect first/g) || []).length, 1, 'disabled reason is stated once, not repeated per row');
   assert.equal(off.includes('id="hcSyncNowBtn"'), false);
+
+  const available = withHealthBridge(() => renderHealthConnectDetailBody(disconnected));
+  assert.match(available, /id="hcConnectBtn"/);
+  assert.match(available, /data-action="hc-toggle-connect"/);
+  assert.doesNotMatch(available, /Android app only/);
+});
+
+function withHealthBridge(fn) {
+  const prevWindow = globalThis.window;
+  globalThis.window = {
+    ...(prevWindow || {}),
+    HybridHealthBridge: { getAvailabilityStatus: () => 'AVAILABLE' },
+  };
+  try { return fn(); } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+}
+
+test('Health Connect delete and matching empty states do not duplicate or lie', () => {
+  const empty = sampleState();
+  empty.healthConnect = { connected: false, syncFields: { steps: true, restingHR: false, hrv: false, sleep: false }, fieldStatus: {} };
+  const html = renderHealthConnectDetailBody(empty);
+  assert.match(html, /No stored readings/);
+  assert.equal(html.includes('data-action="hc-delete-data"'), false);
+
+  const clean = sampleState();
+  clean.garmin.activities = { '9001': { id: '9001', state: 'synced' } };
+  const matching = renderActivityMatchingBody(clean);
+  assert.equal((matching.match(/No recordings need review/g) || []).length, 1);
+  assert.equal(matching.includes('id="activityMatchingSummary"'), false);
 });
 
 test('activity matching compares candidates, escapes review text and offers clear actions', () => {

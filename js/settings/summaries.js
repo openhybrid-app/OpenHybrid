@@ -169,6 +169,13 @@ export function pageSummary(pageId, state) {
       const restTimer = state?.settings?.restTimerEnabled === false ? 'Rest timer off' : 'Rest timer on';
       return [effort, restTimer, step ? `Progression +${step}` : ''].filter(Boolean).join(' · ');
     }
+    case 'training.progression': {
+      const step = settingPreview(state, 'progressionIncrement');
+      const strategy = settingPreview(state, 'progressionStrategy') || 'Double';
+      const goal = settingPreview(state, 'progressionGoal');
+      const cautious = state?.settings?.recoveryAwareProgression === false ? 'Recovery holds off' : '';
+      return [strategy, goal, step ? `+${step}` : '', cautious].filter(Boolean).join(' · ');
+    }
     case 'training.timers':
       return [restTierSummary(state), settingPreview(state, 'restAlertSound') ? `Sound ${settingPreview(state, 'restAlertSound')}` : '', settingPreview(state, 'restAlertVolume') ? `Volume ${settingPreview(state, 'restAlertVolume')}` : ''].filter(Boolean).join(' · ');
     case 'training.schedule':
@@ -187,6 +194,22 @@ export function pageSummary(pageId, state) {
       return connectionsSummary(state);
     case 'connections.diagnostics':
       return diagnosticsSummary(state);
+    case 'connections.garmin': {
+      const g = state?.garmin || {};
+      if (g.lastError) return 'Needs attention';
+      if (g.connected === true) return g.lastSync ? 'Connected' : 'Ready to sync';
+      return g.configured === true ? 'Key saved' : 'Not connected';
+    }
+    case 'connections.health-connect':
+      return state?.healthConnect?.connected === true ? 'Connected' : 'Not connected';
+    case 'connections.matching': {
+      const meta = state?.garmin?.activities && typeof state.garmin.activities === 'object' ? state.garmin.activities : {};
+      const values = Object.values(meta);
+      const review = values.filter((item) => item?.state === 'needs-review').length;
+      const errors = values.filter((item) => item?.state === 'error').length;
+      if (review) return `${review} need${review === 1 ? 's' : ''} review`;
+      return errors ? `${errors} sync issue${errors === 1 ? '' : 's'}` : 'All caught up';
+    }
     case 'data.backup':
       return backupSummary(state);
     case 'about':
@@ -203,6 +226,10 @@ export function pageSummary(pageId, state) {
  */
 export function pageSearchPreview(pageId, state) {
   if (pageId === 'about') return `openHybrid v${APP_VERSION}`;
+  if (pageId === 'profile') {
+    const name = String(state?.settings?.name || '').trim();
+    return name || '';
+  }
   if (pageId === 'connections.diagnostics') return integrationSettingsSummary(state);
   if (pageId === 'connections.integrations') return integrationSettingsSummary(state);
   return pageSummary(pageId, state);

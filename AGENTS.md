@@ -7,8 +7,10 @@ public OpenHybrid repository.*
   (public, AGPL-3.0-only).
 - **Production web:** <https://openhybrid.app> (Cloudflare Worker `openhybrid`;
   `www` redirects to the apex).
-- **Current baseline:** version **0.34.0**, schema **v23**, Android
-  `androidVersionCode` **1650**, package `app.openhybrid.android`.
+- **Current baseline:** package version **0.35.0** (unreleased Settings 4.0
+  acceptance candidate; the published release remains **0.34.0**), schema
+  **v23**, Android `androidVersionCode` **1651** (published release 1650),
+  package `app.openhybrid.android`.
 - Historical repositories are private maintainer archives; never target them
   for new development. Operational, CI and release details live in
   [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).

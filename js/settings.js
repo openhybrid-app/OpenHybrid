@@ -46,7 +46,7 @@ import { releaseWorkoutWakeLock } from './workout/keep-awake.js';
 import { parseWorkoutCsv, previewWorkoutCsvImport, applyWorkoutCsvImport, CSV_IMPORT_LIMITS, decodeCsvBytes } from './portability/import-workout-csv.js';
 import { moduleEnabled, setModuleEnabled, applyModuleVisibility, hybridTrainingEnabled, setHybridTraining } from './modules.js';
 import * as equipmentProfiles from './equipment-profiles.js';
-import { displayWeightString, normalizeWeightUnit, toCanonicalWeight } from './metrics/weight-unit.js';
+import { displayWeightString, fromCanonicalWeight, normalizeWeightUnit, toCanonicalWeight } from './metrics/weight-unit.js';
 import { latestWeighIn } from './metrics/bodyweight.js';
 import { listPhotos } from './photos/library.js';
 import { applyPalette, normalizePalette } from './theme.js';
@@ -125,9 +125,8 @@ const _parseRest = (str) => {
 };
 import { showToast } from './state.js';
 import { copyTextToClipboard } from './ui/clipboard.js';
-import { rearmReminder, notificationsGranted, cancelReminders } from './notifications.js';
+import { rearmReminder, notificationsGranted, notificationPermissionState, requestNotificationPermission, cancelReminders } from './notifications.js';
 import { confirmModal, textPromptModal } from './ui/confirm-modal.js';
-import { renderAthleteProfile } from './athlete-profile.js';
 import { isHealthBridgeAvailable, getHealthAvailability, getHealthBackgroundSync, connectAndSync, syncHealthConnect, describeFieldStatus } from './health/health-bridge.js';
 import { HEALTH_FIELDS, normalizeSyncFields, selectedFieldIds, isSupportedField } from './health/health-fields.js';
 import {
@@ -146,6 +145,7 @@ import {
   MAX_IMPORT_BYTES,
 } from './state/import-validate.js';
 import { SETTINGS_TABS, settingsGroupForLabel, sectionMatchesQuery, firstMatchingRow } from './settings/nav.js';
+import { formatGroupedInteger, formatHeightInput, formatNumberInput, formatRestDuration, parseClockTime, parseGroupedInteger, parseHeightInput, parseNumericInput, parseRestInput } from './settings/numeric.js';
 import { formatPaceValue, normalizePaceUnit } from './analytics/utils.js';
 import { SETTINGS_HASH, settingsHashForPage, settingsRouteFromHash } from './settings/route.js';
 import { configureSettingsStore, settingsStore } from './settings/store.js';
@@ -172,6 +172,7 @@ let _settingsPreviousFocus = null;
 let _settingsReturnScroll = 0;
 let _settingsRoute = '';
 let _settingsNavigation = null;
+let _settingsRefreshBound = false;
 
 function _applyResetEffects(page) {
   const state = _getState?.();
@@ -267,6 +268,186 @@ function _openSettingResult(key, trigger) {
   if (category) openSettings(category.route, '', trigger);
 }
 
+function _numberFieldScope(input) {
+  return input?.closest?.('.s-number') || null;
+}
+
+function _setNumberFieldError(input, message) {
+  const scope = _numberFieldScope(input);
+  const error = scope?.querySelector('.s-number__error');
+  if (error) {
+    error.textContent = message || '';
+    error.hidden = !message;
+  }
+  if (message) input?.setAttribute?.('aria-invalid', 'true');
+  else input?.removeAttribute?.('aria-invalid');
+}
+
+function _displayNumberFieldValue(input, key) {
+  const state = _getState?.();
+  const entry = settingsEntry(key);
+  if (!entry || !state) return input?.defaultValue || '';
+  if (key === 'healthConnect.stepGoal') {
+    const value = state?.healthConnect?.stepGoal ?? entry.default ?? 10000;
+    return formatGroupedInteger(value);
+  }
+  const stored = settingsStore()?.get(key);
+  if (stored == null || stored === '' || !Number.isFinite(Number(stored))) return '';
+  const decimals = Number(input?.getAttribute?.('data-number-decimals') ?? 2);
+  if (entry.canonicalWeight === true) {
+    const unit = state?.settings?.weightUnit === 'lbs' ? 'lb' : 'kg';
+    const display = fromCanonicalWeight(Number(stored), unit);
+    return display == null ? '' : formatNumberInput(display, decimals);
+  }
+  if (entry.key === 'heightCm') {
+    const unit = state?.settings?.measurementUnit === 'in' ? 'in' : 'cm';
+    return formatHeightInput(Number(stored), unit);
+  }
+  if (entry.key === 'restAlertVolume') return formatNumberInput(Number(stored) * 100, decimals);
+  return formatNumberInput(Number(stored), decimals);
+}
+
+function _revertNumberField(input) {
+  if (!input) return;
+  _setNumberFieldError(input, '');
+  input.value = input.defaultValue || '';
+}
+
+let _numberFieldCommitting = false;
+
+/** Commit a direct numeric field. Invalid/empty drafts never write zero. */
+function _commitNumberField(input) {
+  if (!input || _numberFieldCommitting) return;
+  const key = input.getAttribute('data-setting-number') || '';
+  const entry = settingsEntry(key);
+  const state = _getState?.();
+  if (!entry || !state) return;
+  const raw = input.value;
+  const kind = input.getAttribute('data-number-kind') || (entry.canonicalWeight ? 'weight' : 'number');
+  let parsed;
+  let value;
+  if (kind === 'height') {
+    const unit = state?.settings?.measurementUnit === 'in' ? 'in' : 'cm';
+    parsed = parseHeightInput(raw, unit);
+    if (parsed.ok) value = parsed.value;
+  } else if (kind === 'weight') {
+    const unit = state?.settings?.weightUnit === 'lbs' ? 'lb' : 'kg';
+    const unitLabel = unit === 'lb' ? 'lb' : 'kg';
+    const min = entry.min != null && Number.isFinite(Number(fromCanonicalWeight(entry.min, unit)))
+      ? Math.ceil(Number(fromCanonicalWeight(entry.min, unit)) * 100) / 100 : -Infinity;
+    const max = entry.max != null && Number.isFinite(Number(fromCanonicalWeight(entry.max, unit)))
+      ? Math.floor(Number(fromCanonicalWeight(entry.max, unit)) * 100) / 100 : Infinity;
+    parsed = parseNumericInput(raw, {
+      min, max, decimals: 2, unit: unitLabel,
+      unitAliases: unit === 'lb' ? ['lbs', 'pound', 'pounds'] : ['kg', 'kgs'],
+    });
+    if (parsed.ok) value = parsed.value;
+  } else if (kind === 'percent') {
+    parsed = parseNumericInput(raw, { min: 0, max: 100, decimals: 1, unit: '%' });
+    if (parsed.ok) value = parsed.value / 100;
+  } else if (kind === 'steps') {
+    parsed = parseGroupedInteger(raw, { min: entry.min ?? 1000, max: entry.max ?? 50000 });
+    if (parsed.ok) value = parsed.value;
+  } else {
+    const decimals = Number(input.getAttribute('data-number-decimals') ?? 2);
+    const integer = input.getAttribute('data-number-integer') === '1';
+    parsed = parseNumericInput(raw, {
+      min: entry.min ?? -Infinity, max: entry.max ?? Infinity, decimals, integer,
+    });
+    if (parsed.ok) value = parsed.value;
+  }
+  if (!parsed.ok) {
+    _setNumberFieldError(input, parsed.error || 'Enter a valid number.');
+    return;
+  }
+  _setNumberFieldError(input, '');
+  // Blurring before the re-render lets the change event settle before the
+  // focused input's row is replaced; otherwise removing a focused control can
+  // race its blur handler while innerHTML swaps the page.
+  _runCommittedField(input, () => _applySettingControl(key, value), `[data-setting-number="${key}"]`);
+}
+
+/** Blur a draft field, apply its save, then restore focus to its replacement row. */
+function _runCommittedField(input, apply, preferredSelector = '') {
+  if (_numberFieldCommitting) return;
+  _numberFieldCommitting = true;
+  const rowKey = input.closest?.('[data-setting-key]')?.getAttribute('data-setting-key') || '';
+  try {
+    if (document.activeElement === input) input.blur();
+    apply();
+    const scope = document.querySelector('#settingsProfilePanel.active, #settingsPanel.active') || document;
+    if (rowKey) {
+      const row = [...scope.querySelectorAll('[data-setting-key]')]
+        .find((el) => el.getAttribute('data-setting-key') === rowKey);
+      const next = (preferredSelector ? row?.querySelector(preferredSelector) : null)
+        || row?.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), button:not([disabled])');
+      next?.focus?.({ preventScroll: true });
+    } else if (preferredSelector) {
+      // Rows without their own setting key (the four rest tiers share one
+      // stored object) still restore focus to the exact replacement field.
+      scope.querySelector(preferredSelector)?.focus?.({ preventScroll: true });
+    }
+  } finally {
+    _numberFieldCommitting = false;
+  }
+}
+
+/** Commit a rest-duration field against the stored rest tiers. */
+function _commitDurationField(input) {
+  if (!input) return;
+  const key = input.getAttribute('data-setting-duration') || '';
+  const field = key.startsWith('restPeriods.') ? key.slice('restPeriods.'.length) : '';
+  if (!['warmup', 'compound', 'accessory', 'isolation'].includes(field)) return;
+  const parsed = parseRestInput(input.value, { allowZero: field === 'warmup' });
+  if (!parsed.ok) {
+    _setNumberFieldError(input, parsed.error || 'Enter a valid rest duration.');
+    return;
+  }
+  const current = settingsStore()?.get('restPeriods') || { ...DEFAULT_REST_TIERS };
+  const next = { ...current, [field]: parsed.seconds };
+  _setNumberFieldError(input, '');
+  _runCommittedField(input, () => _applySettingControl('restPeriods', next), `[data-setting-duration="${key}"]`);
+}
+
+/** Commit a native time input; empty/invalid values never overwrite storage. */
+function _commitTimeField(input) {
+  if (!input) return;
+  const key = input.getAttribute('data-setting-time') || '';
+  if (!settingsEntry(key)) return;
+  const parsed = parseClockTime(input.value);
+  if (!parsed.ok) {
+    _setNumberFieldError(input, parsed.error || 'Choose a time.');
+    return;
+  }
+  _setNumberFieldError(input, '');
+  _runCommittedField(input, () => _applySettingControl(key, parsed.value));
+}
+
+/** Revert a plain draft field (Escape) without letting the overlay close. */
+function _revertDraftField(input) {
+  if (!input) return;
+  input.value = input.defaultValue || '';
+  _setNumberFieldError(input, '');
+}
+
+function _commitDateField(input) {
+  if (!input) return;
+  const key = input.getAttribute('data-setting-date') || '';
+  const entry = settingsEntry(key);
+  if (!entry) return;
+  const text = String(input.value || '').trim();
+  const scope = _numberFieldScope(input);
+  const error = scope?.querySelector('.s-number__error');
+  if (text && !/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    if (error) { error.textContent = 'Use YYYY-MM-DD.'; error.hidden = false; }
+    input.setAttribute('aria-invalid', 'true');
+    return;
+  }
+  if (error) { error.hidden = true; error.textContent = ''; }
+  input.removeAttribute('aria-invalid');
+  _runCommittedField(input, () => _applySettingControl(key, text || null), `[data-setting-date="${key}"]`);
+}
+
 /**
  * Apply one registered change. Existing setters remain the owners of side
  * effects (theme application, unit conversion, timers, notifications); the
@@ -302,10 +483,81 @@ function _applySettingControl(key, value) {
       return;
     case 'fitnessGoal': setFitnessGoal(value); done(); return;
     case 'weightGoal': setWeightGoal(value); done(); return;
+    case 'defaultBodyWeight': {
+      const appState = _ensureSettings();
+      appState.settings.defaultBodyWeight = value;
+      if (!appState.bodyWeightLog) appState.bodyWeightLog = [];
+      const today = todayKey();
+      const idx = appState.bodyWeightLog.findIndex((entry) => entry.date === today);
+      if (idx >= 0) appState.bodyWeightLog[idx].weight = value;
+      else appState.bodyWeightLog.push({ date: today, weight: value });
+      saveStateToLocalStorage(true);
+      const unit = appState.settings.weightUnit === 'lbs' ? 'lbs' : 'kg';
+      showToast(`Body weight saved: ${displayWeightString(value, appState.settings.weightUnit, { decimals: 1 })} ${unit === 'lbs' ? 'lb' : 'kg'}`);
+      done();
+      return;
+    }
+    case 'healthConnect.stepGoal': {
+      try {
+        settingsStore()?.set(key, value);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'That setting could not be saved', true);
+        return;
+      }
+      showToast(`Step goal: ${formatCount(_getState?.()?.healthConnect?.stepGoal ?? value)}`);
+      done();
+      return;
+    }
+    case 'restPeriods': {
+      try {
+        settingsStore()?.set('restPeriods', value);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Rest tiers could not be saved', true);
+        return;
+      }
+      setRestTiers(value);
+      done();
+      return;
+    }
+    case 'reminderTime': {
+      const appState = _ensureSettings();
+      appState.settings.reminderTime = { hour: Number(value.hour), minute: Number(value.minute) };
+      saveStateToLocalStorage(true);
+      rearmReminder();
+      const display = `${String(value.hour).padStart(2, '0')}:${String(value.minute).padStart(2, '0')}`;
+      showToast(`Reminder set for ${display}`);
+      done();
+      return;
+    }
+    case 'streakAlertTime': {
+      const appState = _ensureSettings();
+      appState.settings.streakAlertTime = { hour: Number(value.hour), minute: Number(value.minute) };
+      saveStateToLocalStorage(true);
+      rearmReminder();
+      showToast(`Streak alert set for ${String(value.hour).padStart(2, '0')}:${String(value.minute).padStart(2, '0')}`);
+      done();
+      return;
+    }
     case 'fitnessLevel': setFitnessLevel(value); done(); return;
     case 'weekStartDay': setWeekStartDay(value); done(); return;
     case 'fastingDefault': setFastingDefault(value); done(); return;
-    case 'notificationsEnabled': setNotificationsEnabled(value); done(); return;
+    case 'notificationsEnabled': {
+      if (value !== true) { setNotificationsEnabled(false); done(); return; }
+      const permission = notificationPermissionState();
+      if (permission === 'granted') { setNotificationsEnabled(true); done(); return; }
+      if (permission === 'denied' || permission === 'unsupported') {
+        setNotificationsEnabled(false);
+        showToast(permission === 'unsupported' ? 'This browser cannot show reminders.' : 'Notifications are blocked in your device settings.', true);
+        done();
+        return;
+      }
+      requestNotificationPermission().then(({ granted }) => {
+        setNotificationsEnabled(granted === true);
+        showToast(granted ? 'Workout reminders enabled' : 'Notification permission was not granted.', !granted);
+        _refreshSettingsSurface();
+      });
+      return;
+    }
     case 'activeWorkoutNotification':
     case 'activeWorkoutSound':
     case 'activeWorkoutLockScreen':
@@ -431,6 +683,17 @@ export function initSettings(getStateFn) {
       try { _refreshSettingsSurface(); } catch (_) { /* best effort */ }
     });
   }
+  if (typeof document !== 'undefined' && !_settingsRefreshBound) {
+    _settingsRefreshBound = true;
+    document.addEventListener('app:settings-refresh', () => {
+      if (!document.getElementById('settingsOverlay')?.classList.contains('active')) return;
+      try { _refreshSettingsSurface(); } catch (_) { /* best effort */ }
+    });
+    document.addEventListener('app:dismiss-settings', () => {
+      if (!document.getElementById('settingsOverlay')?.classList.contains('active')) return;
+      closeSettings({ replaceHash: true });
+    });
+  }
   if (!_settingsHashBound && typeof window !== 'undefined') {
     _settingsHashBound = true;
     window.addEventListener('hashchange', applySettingsRouteFromHash);
@@ -522,6 +785,10 @@ export function initSettings(getStateFn) {
     document.addEventListener('change', (event) => {
       const el = event.target;
       if (!(el instanceof HTMLInputElement)) return;
+      if (el.hasAttribute('data-setting-number')) { _commitNumberField(el); return; }
+      if (el.hasAttribute('data-setting-duration')) { _commitDurationField(el); return; }
+      if (el.hasAttribute('data-setting-time')) { _commitTimeField(el); return; }
+      if (el.hasAttribute('data-setting-date')) { _commitDateField(el); return; }
       if (el.id === 'workoutEquipmentProfile') { selectEquipmentProfile(el.value); return; }
       const toggleKey = el.getAttribute('data-setting-key');
       if (toggleKey && el.type === 'checkbox') { _applySettingControl(toggleKey, el.checked); return; }
@@ -529,6 +796,7 @@ export function initSettings(getStateFn) {
       if (radioKey && el.type === 'radio') { _applySettingControl(radioKey, el.value); return; }
       const textKey = el.getAttribute('data-setting-text');
       if (textKey) {
+        if (el.id === 'settingsNameInput') return;
         const entry = settingsEntry(textKey);
         _applySettingControl(textKey, entry?.type === 'number' ? Number(el.value) : el.value);
       }
@@ -537,6 +805,14 @@ export function initSettings(getStateFn) {
     document.addEventListener('input', (event) => {
       const el = event.target;
       if (!(el instanceof HTMLInputElement)) return;
+      if (el.hasAttribute('data-setting-number') || el.hasAttribute('data-setting-duration') || el.hasAttribute('data-setting-time') || el.hasAttribute('data-setting-draft') || el.hasAttribute('data-band-field') || el.hasAttribute('data-setting-pace')) {
+        _setNumberFieldError(el, '');
+        if (el.hasAttribute('data-plate-count')) {
+          const countsError = document.getElementById('settingsPlateCountsError');
+          if (countsError) { countsError.textContent = ''; countsError.hidden = true; }
+        }
+        if (el.hasAttribute('data-setting-draft') || el.hasAttribute('data-band-field') || el.hasAttribute('data-setting-pace')) return;
+      }
       if (el.id === 'settingsSearch') {
         const host = document.getElementById('settingsPageHost');
         const state = _getState?.();
@@ -556,6 +832,45 @@ export function initSettings(getStateFn) {
     });
 
     document.addEventListener('keydown', (event) => {
+      const numberField = event.target instanceof Element ? event.target.closest('[data-setting-number]') : null;
+      if (numberField) {
+        if (event.key === 'Enter') { event.preventDefault(); _commitNumberField(numberField); return; }
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); _revertNumberField(numberField); return; }
+      }
+      const dateField = event.target instanceof Element ? event.target.closest('[data-setting-date]') : null;
+      if (dateField && event.key === 'Escape') {
+        event.preventDefault(); event.stopPropagation();
+        dateField.value = dateField.defaultValue || '';
+        const dateError = _numberFieldScope(dateField)?.querySelector('.s-number__error');
+        if (dateError) { dateError.textContent = ''; dateError.hidden = true; }
+        dateField.removeAttribute('aria-invalid');
+        return;
+      }
+      const durationField = event.target instanceof Element ? event.target.closest('[data-setting-duration]') : null;
+      if (durationField) {
+        if (event.key === 'Enter') { event.preventDefault(); _commitDurationField(durationField); return; }
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); _revertNumberField(durationField); return; }
+      }
+      const timeField = event.target instanceof Element ? event.target.closest('[data-setting-time]') : null;
+      if (timeField) {
+        if (event.key === 'Enter') { event.preventDefault(); _commitTimeField(timeField); return; }
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); _revertNumberField(timeField); return; }
+      }
+      const paceField = event.target instanceof Element ? event.target.closest('[data-setting-pace]') : null;
+      if (paceField) {
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); _revertNumberField(paceField); return; }
+        if (event.key === 'Enter') { event.preventDefault(); paceField.blur(); return; }
+      }
+      const bandField = event.target instanceof Element ? event.target.closest('[data-band-field]') : null;
+      if (bandField) {
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); _revertNumberField(bandField); return; }
+        if (event.key === 'Enter') { event.preventDefault(); bandField.blur(); return; }
+      }
+      const draftField = event.target instanceof Element ? event.target.closest('[data-setting-draft]') : null;
+      if (draftField) {
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); _revertDraftField(draftField); return; }
+        if (event.key === 'Enter') { event.preventDefault(); draftField.blur(); return; }
+      }
       const overlay = document.getElementById('settingsOverlay');
       if (!overlay?.classList.contains('active') || event.defaultPrevented || modalStackDepth()) return;
       if (event.key === 'Escape') { event.preventDefault(); backSettingsRoute(); return; }
@@ -765,16 +1080,31 @@ function _showSettings(page, anchor = '', options = {}) {
     profilePanel.classList.add('active');
     const rootHeader = document.getElementById('settingsRootHeader');
     if (rootHeader) rootHeader.hidden = true;
-    renderAthleteProfile('settingsProfileContent');
     const profileHost = document.getElementById('settingsProfileContent');
     const profileState = _getState?.();
+    const profileScroller = profilePanel.querySelector('.settings-body');
+    const previousProfileScroll = preservePosition ? (profileScroller?.scrollTop || 0) : 0;
+    const activeProfileKey = preservePosition
+      ? document.activeElement?.closest?.('[data-setting-key]')?.getAttribute('data-setting-key') || null
+      : null;
     if (profileHost && profileState) {
-      profileHost.insertAdjacentHTML('afterbegin', profileSettingsHTML(profileState, settingsStore()));
+      profileHost.innerHTML = profileSettingsHTML(profileState, settingsStore());
+      _refreshAvatar();
     }
     paintSettingsBackLabel(profilePanel, 'Settings');
-    if (!options.restoring) requestAnimationFrame(() => {
-      profilePanel.querySelector('[data-action="back-to-settings"]')?.focus?.();
-    });
+    if (preservePosition) {
+      if (profileScroller) profileScroller.scrollTop = previousProfileScroll;
+      if (activeProfileKey) {
+        const row = [...profilePanel.querySelectorAll('[data-setting-key]')]
+          .find((el) => el.getAttribute('data-setting-key') === activeProfileKey);
+        const next = row?.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), button:not([disabled])');
+        next?.focus?.({ preventScroll: true });
+      }
+    } else if (!options.restoring) {
+      requestAnimationFrame(() => {
+        profilePanel.querySelector('[data-action="back-to-settings"]')?.focus?.();
+      });
+    }
     if (anchor && !options.restoring) _scrollToSettingAnchor(profilePanel, page, anchor);
   } else {
     profilePanel.classList.remove('active');
@@ -969,7 +1299,7 @@ function _renderPlateCounts(setup, unit) {
   if (!host) return;
   host.innerHTML = setup.plates.map((plate) => {
     const count = setup.counts?.[String(plate)];
-    return `<label class="settings-plate-count"><span>${plate}</span><input type="number" min="0" step="1" inputmode="numeric" data-plate-count="${plate}" value="${count == null ? '' : count}" placeholder="∞" aria-label="${plate} ${unit} plates, pairs owned"></label>`;
+    return `<label class="settings-plate-count"><span>${plate}</span><input type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" data-setting-draft data-plate-count="${plate}" value="${count == null ? '' : count}" placeholder="∞" aria-label="${plate} ${unit} plates, pairs owned"></label>`;
   }).join('');
 }
 
@@ -1008,20 +1338,18 @@ function _syncPlateSetupUI(appState) {
   const unit = _plateUnit(appState);
   const setup = equipmentProfiles.getActivePlateSetup(appState, unit);
   const barInput = document.getElementById('settingsPlateBar');
-  if (barInput && document.activeElement !== barInput) barInput.value = setup.bar;
+  if (barInput && document.activeElement !== barInput) { barInput.value = setup.bar; barInput.defaultValue = String(setup.bar); _setNumberFieldError(barInput, ''); }
   const platesInput = document.getElementById('settingsPlates');
-  if (platesInput && document.activeElement !== platesInput) platesInput.value = setup.plates.join(', ');
-  const unitLabel = document.getElementById('settingsPlateSetupUnit');
-  if (unitLabel) unitLabel.textContent = unit;
+  if (platesInput && document.activeElement !== platesInput) { platesInput.value = setup.plates.join(', '); platesInput.defaultValue = platesInput.value; _setNumberFieldError(platesInput, ''); }
   const barUnit = document.getElementById('settingsPlateBarUnit');
   if (barUnit) barUnit.textContent = unit;
+  const countsError = document.getElementById('settingsPlateCountsError');
+  if (countsError) { countsError.textContent = ''; countsError.hidden = true; }
   _renderPlateCounts(setup, unit);
 
   const dumbbells = equipmentProfiles.getActiveDumbbells(appState, unit);
   const dumbbellInput = document.getElementById('settingsDumbbells');
-  if (dumbbellInput && document.activeElement !== dumbbellInput) dumbbellInput.value = dumbbells.join(', ');
-  const dumbbellUnit = document.getElementById('settingsDumbbellUnit');
-  if (dumbbellUnit) dumbbellUnit.textContent = unit;
+  if (dumbbellInput && document.activeElement !== dumbbellInput) { dumbbellInput.value = dumbbells.join(', '); dumbbellInput.defaultValue = dumbbellInput.value; _setNumberFieldError(dumbbellInput, ''); }
   _renderMachineStacks(appState, unit);
 }
 
@@ -1034,6 +1362,8 @@ function _syncSettingsUI() {
 
   const restoreBackupBtn = document.getElementById('settingsRestoreBackupBtn');
   if (restoreBackupBtn) restoreBackupBtn.style.display = hasImportBackup() ? '' : 'none';
+  const downloadBackupBtn = document.getElementById('settingsDownloadBackupBtn');
+  if (downloadBackupBtn) downloadBackupBtn.style.display = hasImportBackup() ? '' : 'none';
 
   document.querySelectorAll('[data-module-toggle]').forEach((input) => {
     input.checked = moduleEnabled(appState, input.getAttribute('data-module-toggle'));
@@ -1060,6 +1390,7 @@ function _syncSettingsUI() {
   const profileName = document.getElementById('settingsEquipmentProfileName');
   if (profileName && document.activeElement !== profileName) {
     profileName.value = activeProfile.name;
+    profileName.defaultValue = activeProfile.name;
   }
   const deleteProfileBtn = document.querySelector('[data-action="equipment-profile-delete"]');
   if (deleteProfileBtn) deleteProfileBtn.disabled = profiles.length <= 1;
@@ -1067,17 +1398,25 @@ function _syncSettingsUI() {
   const nameInput = document.getElementById('settingsNameInput');
   if (nameInput) nameInput.value = s.name || '';
 
+  const heroMeta = document.getElementById('settingsProfileHeroMeta');
+  if (heroMeta) {
+    const goal = s.fitnessGoal ? String(s.fitnessGoal).replace(/_/g, ' ') : '';
+    const level = s.fitnessLevel ? String(s.fitnessLevel).replace(/_/g, ' ') : '';
+    const meta = [goal, level].filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' · ');
+    heroMeta.textContent = meta || 'Training goal and experience';
+  }
+
   const bwInput = document.getElementById('settingsBodyWeight');
   if (bwInput) {
     const latest = latestWeighIn(appState.bodyWeightLog || []);
     // Storage is kilograms; the field shows the athlete's unit.
-    bwInput.value = latest
-      ? displayWeightString(latest.weight, s.weightUnit, { decimals: 1 })
-      : (s.defaultBodyWeight ? displayWeightString(s.defaultBodyWeight, s.weightUnit, { decimals: 1 }) : '');
+    if (document.activeElement !== bwInput) {
+      bwInput.value = latest
+        ? displayWeightString(latest.weight, s.weightUnit, { decimals: 1 })
+        : (s.defaultBodyWeight ? displayWeightString(s.defaultBodyWeight, s.weightUnit, { decimals: 1 }) : '');
+      bwInput.defaultValue = bwInput.value;
+    }
   }
-
-  const bwUnit = document.getElementById('settingsBodyWeightUnit');
-  if (bwUnit) bwUnit.textContent = s.weightUnit || 'kg';
 
   _setToggleActive('[data-action="set-unit"]',        `[data-unit="${s.weightUnit || 'kg'}"]`);
   _setToggleActive('[data-action="set-dist-unit"]',   `[data-unit="${s.distanceUnit || 'km'}"]`);
@@ -1101,9 +1440,12 @@ function _syncSettingsUI() {
   const threshEl = document.getElementById('settingsThresholdPace');
   if (threshEl) {
     const unit = normalizePaceUnit(s.distanceUnit);
-    threshEl.value = appState.thresholdPaceSeconds
-      ? formatPaceValue(appState.thresholdPaceSeconds, unit)
-      : '';
+    if (document.activeElement !== threshEl) {
+      threshEl.value = appState.thresholdPaceSeconds
+        ? formatPaceValue(appState.thresholdPaceSeconds, unit)
+        : '';
+      threshEl.defaultValue = threshEl.value;
+    }
     const unitEl = document.getElementById('settingsThresholdPaceUnit');
     if (unitEl) unitEl.textContent = `/${unit}`;
   }
@@ -1117,14 +1459,21 @@ function _syncSettingsUI() {
     if (el) el.checked = !!eq[key];
   });
 
-  // Resistance band weights (≈ kg used for volume) — active profile.
-  const bw = activeProfile.bandWeights;
+  // Resistance band weights are canonical kg; show them in the chosen unit.
+  const bw = activeProfile.bandWeights || {};
+  const bandUnit = s.weightUnit === 'lbs' ? 'lbs' : 'kg';
+  const bandDisplay = (value, fallback) => formatNumberInput(fromCanonicalWeight(Number(value ?? fallback), bandUnit) ?? fallback, 1);
   const bl = document.getElementById('settingsBandLight');
   const bm = document.getElementById('settingsBandMed');
   const bh = document.getElementById('settingsBandHeavy');
-  if (bl) bl.value = bw.L ?? '';
-  if (bm) bm.value = bw.M ?? '';
-  if (bh) bh.value = bw.H ?? '';
+  for (const [el, value, fallback] of [[bl, bw.L, 10], [bm, bw.M, 20], [bh, bw.H, 30]]) {
+    if (!el || document.activeElement === el) continue;
+    el.value = bandDisplay(value, fallback);
+    el.defaultValue = el.value;
+    const error = el.closest('.s-number')?.querySelector('.s-number__error');
+    if (error) { error.textContent = ''; error.hidden = true; }
+    el.removeAttribute('aria-invalid');
+  }
 
   // Plate setup for the active profile and current weight unit.
   _syncPlateSetupUI(appState);
@@ -1140,10 +1489,19 @@ function _syncSettingsUI() {
   const rc = document.getElementById('settingsRestCompound');
   const ra = document.getElementById('settingsRestAccessory');
   const ri = document.getElementById('settingsRestIsolation');
-  if (rw) rw.value = _fmtRest(rp.warmup ?? DEFAULT_REST_TIERS.warmup);
-  if (rc) rc.value = _fmtRest(rp.compound);
-  if (ra) ra.value = _fmtRest(rp.accessory);
-  if (ri) ri.value = _fmtRest(rp.isolation);
+  for (const [el, value] of [
+    [rw, rp.warmup ?? DEFAULT_REST_TIERS.warmup],
+    [rc, rp.compound ?? DEFAULT_REST_TIERS.compound],
+    [ra, rp.accessory ?? DEFAULT_REST_TIERS.accessory],
+    [ri, rp.isolation ?? DEFAULT_REST_TIERS.isolation],
+  ]) {
+    if (!el || document.activeElement === el) continue;
+    el.value = formatRestDuration(value);
+    el.defaultValue = el.value;
+    const error = el.closest('.s-number')?.querySelector('.s-number__error');
+    if (error) { error.textContent = ''; error.hidden = true; }
+    el.removeAttribute('aria-invalid');
+  }
   _setRestPresetActive(restPresetFor(rp));
   const rEnabled = document.getElementById('settingsRestEnabled');
   if (rEnabled) rEnabled.checked = s.restTimerEnabled !== false;
@@ -1177,30 +1535,39 @@ function _syncSettingsUI() {
 
   // Reminder time picker
   const rtEl = document.getElementById('settingsReminderTime');
-  if (rtEl) {
+  if (rtEl && document.activeElement !== rtEl) {
     const rt = s.reminderTime || { hour: 7, minute: 30 };
     rtEl.value = `${String(rt.hour).padStart(2, '0')}:${String(rt.minute).padStart(2, '0')}`;
+    rtEl.defaultValue = rtEl.value;
   }
 
   // Streak alert time picker
   const satEl = document.getElementById('settingsStreakAlertTime');
-  if (satEl) {
+  if (satEl && document.activeElement !== satEl) {
     const sat = s.streakAlertTime || { hour: 20, minute: 0 };
     satEl.value = `${String(sat.hour).padStart(2, '0')}:${String(sat.minute).padStart(2, '0')}`;
+    satEl.defaultValue = satEl.value;
   }
 
 
-  // Notification status text
+  // Notification status text (single copy; the permission group owns prompts).
   const notifStatusEl = document.getElementById('settingsNotifStatus');
   if (notifStatusEl) {
+    const permission = notificationPermissionState();
     if (!s.notificationsEnabled) {
-      notifStatusEl.textContent = 'Enable to receive a nudge on planned training days.';
-    } else if (!notificationsGranted()) {
-      notifStatusEl.textContent = 'Reminders are on, but notification permission is off. Allow notifications in your device settings.';
+      notifStatusEl.textContent = permission === 'denied'
+        ? 'Notifications are blocked in your device settings. Allow them there before turning reminders on.'
+        : permission === 'unsupported'
+          ? 'This browser cannot show notifications; reminders are unavailable here.'
+          : 'Enable Workout reminders to receive daily training nudges.';
+      notifStatusEl.hidden = false;
+    } else if (permission !== 'granted') {
+      notifStatusEl.hidden = true;
     } else {
       const rt = s.reminderTime || { hour: 7, minute: 30 };
       const display = `${String(rt.hour).padStart(2, '0')}:${String(rt.minute).padStart(2, '0')}`;
       notifStatusEl.textContent = `Reminders active — one nudge at ${display} on planned training days you haven't logged.`;
+      notifStatusEl.hidden = false;
     }
   }
 
@@ -1373,6 +1740,10 @@ function _refreshAvatar() {
   if (btnEl)   _paintAvatar(btnEl, initials, avatarUrl, '50%', false);
   if (largeEl) _paintAvatar(largeEl, initials, avatarUrl, 'inherit', false);
   if (nameEl)  nameEl.textContent = name.trim() || 'Athlete';
+  const heroAvatar = document.getElementById('settingsProfileHeroAvatar');
+  if (heroAvatar) _paintAvatar(heroAvatar, initials, avatarUrl, '50%', false);
+  const heroName = document.getElementById('settingsProfileHeroName');
+  if (heroName) heroName.textContent = name.trim() || 'Athlete';
 }
 
 export function openAvatarPicker() {
@@ -1413,9 +1784,11 @@ function _ensureSettings() {
 }
 
 export function saveName() {
-  const val = document.getElementById('settingsNameInput')?.value?.trim() || '';
+  const input = document.getElementById('settingsNameInput');
+  const val = input?.value?.trim() || '';
   const appState = _ensureSettings();
   appState.settings.name = val;
+  if (input) { input.value = val; input.defaultValue = val; }
   saveStateToLocalStorage(true);
   _refreshAvatar();
 }
@@ -1702,9 +2075,11 @@ export function saveEquipmentProfileName() {
   const active = equipmentProfiles.getActiveEquipmentProfile(appState);
   if (!equipmentProfiles.renameEquipmentProfile(appState, active.id, input.value)) {
     input.value = active.name;
+    input.defaultValue = active.name;
     return;
   }
   saveStateToLocalStorage(true);
+  input.defaultValue = input.value.trim();
   _syncSettingsUI();
 }
 
@@ -1729,42 +2104,60 @@ export async function deleteActiveEquipmentProfile() {
   document.dispatchEvent(new CustomEvent('app:equipment-changed', { detail: { id: next.id } }));
 }
 
-// Persist the nominal kg-equivalent for each resistance band. These feed the
-// cockpit's per-set band selector so band work still contributes to volume.
-// Persist the three rest tiers from the Settings inputs (clamped 30–600s).
+// Persist the three rest tiers from the Settings inputs. Invalid drafts stay
+// visible with an inline error and never replace the stored value.
 export function saveRestPeriods() {
   const appState = _ensureSettings();
   const cur = appState.settings.restPeriods || { ...DEFAULT_REST_TIERS };
-  const read = (id, fallback, min = 30) => {
-    const sec = _parseRest(document.getElementById(id)?.value);
-    return sec != null ? Math.min(600, Math.max(min, sec)) : fallback;
-  };
-  appState.settings.restPeriods = {
-    warmup:   read('settingsRestWarmup',   cur.warmup ?? DEFAULT_REST_TIERS.warmup, 0),
-    compound:  read('settingsRestCompound',  cur.compound),
-    accessory: read('settingsRestAccessory', cur.accessory),
-    isolation: read('settingsRestIsolation', cur.isolation),
-  };
-  setRestTiers(appState.settings.restPeriods);
-  _setRestPresetActive(restPresetFor(appState.settings.restPeriods));
+  const fields = [
+    ['warmup', 'settingsRestWarmup', true],
+    ['compound', 'settingsRestCompound', false],
+    ['accessory', 'settingsRestAccessory', false],
+    ['isolation', 'settingsRestIsolation', false],
+  ];
+  const next = { ...cur };
+  let valid = true;
+  for (const [field, id, allowZero] of fields) {
+    const input = document.getElementById(id);
+    if (!input) continue;
+    const parsed = parseRestInput(input.value, { allowZero });
+    if (!parsed.ok) { _setNumberFieldError(input, parsed.error || 'Enter a valid rest duration.'); valid = false; continue; }
+    _setNumberFieldError(input, '');
+    next[field] = parsed.seconds;
+    input.value = formatRestDuration(parsed.seconds);
+    input.defaultValue = input.value;
+  }
+  if (!valid) return false;
+  appState.settings.restPeriods = next;
+  setRestTiers(next);
+  _setRestPresetActive(restPresetFor(next));
   saveStateToLocalStorage(true);
+  return true;
 }
 
-// Apply a preset to the three tiers and reflect it in the inputs.
+// Apply a preset to the four tiers and reflect it in the inputs.
 export function applyRestPreset(name) {
   const preset = REST_PRESETS[name];
   if (!preset) return;
   const appState = _ensureSettings();
-  appState.settings.restPeriods = { ...preset };
-  setRestTiers(preset);
-  const rw = document.getElementById('settingsRestWarmup');
-  const rc = document.getElementById('settingsRestCompound');
-  const ra = document.getElementById('settingsRestAccessory');
-  const ri = document.getElementById('settingsRestIsolation');
-  if (rw) rw.value = _fmtRest(preset.warmup ?? DEFAULT_REST_TIERS.warmup);
-  if (rc) rc.value = _fmtRest(preset.compound);
-  if (ra) ra.value = _fmtRest(preset.accessory);
-  if (ri) ri.value = _fmtRest(preset.isolation);
+  const next = {
+    warmup: preset.warmup ?? DEFAULT_REST_TIERS.warmup,
+    compound: preset.compound,
+    accessory: preset.accessory,
+    isolation: preset.isolation,
+  };
+  appState.settings.restPeriods = { ...next };
+  setRestTiers(next);
+  for (const [field, id] of [
+    ['warmup', 'settingsRestWarmup'], ['compound', 'settingsRestCompound'],
+    ['accessory', 'settingsRestAccessory'], ['isolation', 'settingsRestIsolation'],
+  ]) {
+    const input = document.getElementById(id);
+    if (!input) continue;
+    input.value = formatRestDuration(next[field]);
+    input.defaultValue = input.value;
+    _setNumberFieldError(input, '');
+  }
   _setRestPresetActive(name);
   saveStateToLocalStorage(true);
 }
@@ -1794,39 +2187,70 @@ export function setRestAlertVolumeSetting(value) {
   saveStateToLocalStorage(true);
 }
 
+// Band weights are canonical kilograms (used by banded/assisted load maths);
+// the fields display and validate in the athlete's chosen weight unit.
 export function saveBandWeights() {
   const appState = _ensureSettings();
-  const read = (id, fallback) => {
+  const weightUnit = appState.settings.weightUnit === 'lbs' ? 'lbs' : 'kg';
+  const displayUnit = weightUnit === 'lbs' ? 'lb' : 'kg';
+  const maxDisplay = weightUnit === 'lbs' ? 2204 : 1000;
+  const read = (id) => {
     const el = document.getElementById(id);
-    const v = el ? parseFloat(el.value) : NaN;
-    return Number.isFinite(v) && v >= 0 ? v : fallback;
+    if (!el) return null;
+    const parsed = parseNumericInput(el.value, {
+      min: 0, max: maxDisplay, decimals: 2, unit: displayUnit,
+      unitAliases: weightUnit === 'lbs' ? ['lbs', 'pound', 'pounds'] : ['kg', 'kgs'],
+    });
+    if (!parsed.ok) {
+      _setNumberFieldError(el, parsed.error || `Enter 0 or more ${displayUnit}.`);
+      return null;
+    }
+    const kg = toCanonicalWeight(parsed.value, weightUnit);
+    if (kg == null || !Number.isFinite(kg)) {
+      _setNumberFieldError(el, `Enter 0 or more ${displayUnit}.`);
+      return null;
+    }
+    _setNumberFieldError(el, '');
+    el.defaultValue = formatNumberInput(parsed.value, 1);
+    return kg;
   };
+  const L = read('settingsBandLight');
+  const M = read('settingsBandMed');
+  const H = read('settingsBandHeavy');
+  if (L == null || M == null || H == null) return;
   equipmentProfiles.ensureEquipmentProfiles(appState);
-  equipmentProfiles.updateActiveBandWeights(appState, {
-    L: read('settingsBandLight', 10),
-    M: read('settingsBandMed', 20),
-    H: read('settingsBandHeavy', 30),
-  });
+  equipmentProfiles.updateActiveBandWeights(appState, { L, M, H });
   saveStateToLocalStorage(true);
 }
 
+/** @returns {Record<string, number>|null} null when a counts field is invalid */
 function _readPlateCounts() {
   /** @type {Record<string, number>} */
   const counts = {};
+  let problem = '';
   document.querySelectorAll('[data-plate-count]').forEach((input) => {
     const size = input.getAttribute('data-plate-count');
     const raw = String(input.value ?? '').trim();
-    if (!size || raw === '') return;
-    const n = Number(raw);
-    if (Number.isInteger(n) && n >= 0) counts[size] = n;
+    if (!size || raw === '') { input.removeAttribute('aria-invalid'); return; }
+    if (!/^\d+$/.test(raw) || Number(raw) > 999) {
+      problem = 'Enter whole pairs from 0 to 999.';
+      input.setAttribute('aria-invalid', 'true');
+      return;
+    }
+    input.removeAttribute('aria-invalid');
+    counts[size] = Number(raw);
   });
-  return counts;
+  const error = document.getElementById('settingsPlateCountsError');
+  if (error) { error.textContent = problem; error.hidden = !problem; }
+  return problem ? null : counts;
 }
 
 export function savePlateCounts() {
   const appState = _ensureSettings();
   const unit = _plateUnit(appState);
-  equipmentProfiles.setActivePlateSetup(appState, unit, { counts: _readPlateCounts() });
+  const counts = _readPlateCounts();
+  if (!counts) return;
+  equipmentProfiles.setActivePlateSetup(appState, unit, { counts });
   saveStateToLocalStorage(true);
   _syncPlateSetupUI(appState);
 }
@@ -1835,7 +2259,16 @@ export function saveDumbbells() {
   const appState = _ensureSettings();
   const unit = _plateUnit(appState);
   const input = document.getElementById('settingsDumbbells');
-  equipmentProfiles.setActiveDumbbells(appState, unit, input?.value || '');
+  const raw = String(input?.value ?? '').trim();
+  const tokens = raw ? raw.split(/[,\s]+/).filter(Boolean) : [];
+  const invalid = tokens.some((token) => !/^\d+(?:\.\d+)?$/.test(token) || Number(token) <= 0);
+  const list = equipmentProfiles.normalizeWeightList(raw);
+  if (invalid || (tokens.length > 0 && list.length === 0)) {
+    _setNumberFieldError(input, 'Enter positive weights like 5, 7.5, 10.');
+    return;
+  }
+  _setNumberFieldError(input, '');
+  equipmentProfiles.setActiveDumbbells(appState, unit, raw);
   saveStateToLocalStorage(true);
   _syncPlateSetupUI(appState);
 }
@@ -1844,16 +2277,22 @@ export function saveMachineStack() {
   const appState = _ensureSettings();
   const unit = _plateUnit(appState);
   const id = document.getElementById('settingsStackExercise')?.value || '';
-  const raw = document.getElementById('settingsStackWeights')?.value || '';
-  if (!id || !equipmentProfiles.normalizeWeightList(raw).length) {
-    showToast('Pick an exercise and enter its weights');
+  const input = document.getElementById('settingsStackWeights');
+  const raw = input?.value || '';
+  const list = equipmentProfiles.normalizeWeightList(raw);
+  if (!id) {
+    showToast('Pick a machine exercise first', true);
     return;
   }
+  if (!list.length) {
+    _setNumberFieldError(input, 'Enter positive weights like 10, 20, 30.');
+    return;
+  }
+  _setNumberFieldError(input, '');
   equipmentProfiles.setActiveMachineStack(appState, id, unit, raw);
   saveStateToLocalStorage(true);
   _syncPlateSetupUI(appState);
-  const input = document.getElementById('settingsStackWeights');
-  if (input) input.value = '';
+  if (input) { input.value = ''; input.defaultValue = ''; }
   showToast('Machine stack saved');
 }
 
@@ -1866,23 +2305,33 @@ export function removeMachineStack(id) {
 }
 
 // Persist the active profile's bar/plates for the current weight unit. Invalid
-// input is rejected and the stored setup is shown again rather than saved as a
-// silently empty plate list.
+// drafts show inline errors and never replace the stored setup.
 export function savePlateSetup() {
   const appState = _ensureSettings();
   const unit = _plateUnit(appState);
   equipmentProfiles.ensureEquipmentProfiles(appState);
-  const bar = parseFloat(document.getElementById('settingsPlateBar')?.value);
-  const plates = equipmentProfiles.parsePlateList(document.getElementById('settingsPlates')?.value || '');
-  if (!Number.isFinite(bar) || bar <= 0 || plates.length === 0) {
-    showToast('Enter a bar weight and at least one plate');
-    _syncPlateSetupUI(appState);
+  const barInput = document.getElementById('settingsPlateBar');
+  const platesInput = document.getElementById('settingsPlates');
+  const barParsed = parseNumericInput(barInput?.value, { min: 0.5, max: 500, decimals: 2, unit });
+  if (!barParsed.ok) {
+    _setNumberFieldError(barInput, barParsed.error || 'Enter a bar weight.');
     return;
   }
+  _setNumberFieldError(barInput, '');
+  const plateRaw = String(platesInput?.value ?? '').trim();
+  const tokens = plateRaw ? plateRaw.split(/[,\s]+/).filter(Boolean) : [];
+  const plates = equipmentProfiles.parsePlateList(plateRaw);
+  const invalidPlates = tokens.length === 0 || tokens.some((token) => !/^\d+(?:\.\d+)?$/.test(token) || Number(token) <= 0) || plates.length === 0;
+  if (invalidPlates) {
+    _setNumberFieldError(platesInput, 'Enter positive plate sizes like 25, 20, 2.5.');
+    return;
+  }
+  _setNumberFieldError(platesInput, '');
   const counts = document.querySelector('[data-plate-count]')
     ? _readPlateCounts()
     : equipmentProfiles.getActivePlateSetup(appState, unit).counts;
-  equipmentProfiles.setActivePlateSetup(appState, unit, { bar, plates, counts });
+  if (!counts) return;
+  equipmentProfiles.setActivePlateSetup(appState, unit, { bar: barParsed.value, plates, counts });
   saveStateToLocalStorage(true);
   _syncPlateSetupUI(appState);
   showToast(`Plate setup saved (${unit})`);

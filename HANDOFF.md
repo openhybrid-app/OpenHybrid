@@ -11,14 +11,32 @@
   snapshot: **0.34.0**, schema **v23**, build **`b52e61923ddb8`**, service-worker
   cache **`openhybrid-v122-merge-he311d1003e78`**; previous production Worker
   version `8da78706-d4fa-429c-90bb-676b4fb564f2` (0.33.1) is retained for rollback.
-- **Current source baseline:** `package.json` version **0.34.0**, explicit
-  Android `androidVersionCode` **1650** (migration floor **1646**; never
-  decrease); build **`b52e61923ddb8`**, service-worker cache
-  **`openhybrid-v122-merge-he311d1003e78`**. Schema **v23**. The signed
-  Garmin-enabled Android **0.34.0 Public Beta** APK and `SHA256SUMS.txt` are
-  published as GitHub pre-release `v0.34.0`; the signed AAB is retained
-  privately. Previous `0.33.2`/`1649` and `0.33.1`/`1648` candidates remain
-  preserved unchanged for upgrade/rollback testing.
+- **Current source baseline (unreleased worktree branch `opencode/settings-4.0`):**
+  `package.json` version **0.35.0**, explicit Android `androidVersionCode`
+  **1651** (migration floor **1646**; never decrease); build
+  **`b71e4d69ab116`**, service-worker cache
+  **`openhybrid-v122-merge-h2f7d9bc8ffea`**. Schema **v23**. This is the
+  **final refined Settings 4.0 acceptance candidate**, built privately for owner
+  review and upgrade validation from public 0.34.0. It is **not merged, deployed,
+  tagged or published**; production web, schema and public Android release remain
+  **0.34.0 / 1650** (`b52e61923ddb8`, cache
+  `openhybrid-v122-merge-he311d1003e78`).
+- **Public Android beta published (unchanged):** GitHub pre-release `v0.34.0`
+  ships the signed Garmin-enabled `OpenHybrid-0.34.0.apk` (`4,404,663` bytes;
+  SHA-256 `cde68d8d7c02b5cc5ef404d0321657f30f17c78798bcd29f959758211aa4dd9e`)
+  and `SHA256SUMS.txt`; the signed AAB is retained privately. Previous
+  `0.33.2`/`1649` and `0.33.1`/`1648` candidates remain preserved unchanged for
+  upgrade/rollback testing.
+- **Private 0.35.0 Settings 4.0 acceptance candidate (final refinement):** signed Garmin-enabled
+  `OpenHybrid-0.35.0.apk` (versionCode 1651, same project certificate) —
+  `4,418,662` bytes; SHA-256
+  `2544a9876b01ef7d39a772a1f9f4c88d02d0632a7f3ec0cd475b54badbc3aee1`;
+  private AAB `5,406,895` bytes; SHA-256
+  `5529cb9296fff6befe80908d986747019c1fada6fa2aac6a83d209e623d71a0e`.
+  Private maintainer copy lives in the existing outside-repository
+  `candidate-0.35.0-1651/` migration folder; the owner delivery package is the
+  dated 2026-12-23 acceptance folder outside the repository (paths omitted
+  from tracked docs).
 - **Android identity:** `app.openhybrid.android`, project signing certificate
   SHA-256 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
   Keystore/passwords and recovery archives are held privately outside the
@@ -29,9 +47,35 @@
 
 ## Current product and stable surfaces
 
-- Workout Experience 3.0, Settings 3.0, Plans 3.0, native GPS/FIT/Health
-  Connect, optional Android Garmin Connect Personal API build flag, local
-  backup/restore and WebDAV backup.
+- Public release surfaces: Workout Experience 3.0, Settings 3.0, Plans 3.0,
+  native GPS/FIT/Health Connect, optional Android Garmin Connect Personal API
+  build flag, local backup/restore and WebDAV backup.
+- **Unreleased 0.35.0 Settings 4.0 branch (final refinement):** Profile summary
+  card at the top of Settings; dedicated Profile editor (hero summary, compact
+  Current Program, Identity/Body/Training goal/History & measures); 13-page
+  information architecture with focused Training → Progression split;
+  single-leaf categories (Notifications, Data & privacy, About) opening their
+  destination directly from the landing while compatibility category hashes
+  remain; installed version/build panel on About; direct keyboard numeric,
+  date, duration and time inputs (`js/settings/numeric.js`, `numberControl`/
+  `dateControl`/`durationControl`/`timeControl`, decimal/numeric inputmode,
+  Enter/blur commit, Escape revert, inline errors, canonical unit conversion,
+  feet/inches support, validated `m:ss` rest tiers); compact two-column
+  equipment grid with full-width validated fields and visible units; reordered
+  Backup → Restore & import with previous-import actions hidden until a copy
+  exists; platform-aware connected services without dead Connect controls,
+  provider error shown once, Delete only when readings exist; grouped
+  notifications permission/status with permission requested on toggle; ranked
+  search with provider detail results and duplicated Profile paths removed;
+  read-only rows (exercise options/favourites → Exercise Library, muscle
+  priorities → Volume Guide) and clean Settings overlay dismissal before
+  History/library/analytics; retained Studio tokens, existing keys,
+  backup/restore compatibility and legacy routes. Local final-tree evidence:
+  `npm run verify` PASS (4,395 Node tests), full `npm run preflight` PASS
+  (88/88 browser checks), Android Gradle tests/lint/release PASS, emulator
+  instrumentation PASS (20 tests/3 gated skipped/0 failures), signed upgrade
+  smoke from public 0.34.0 PASS, exact-head draft PR #14 CI result recorded in the 2026-12-23
+  delivery report (draft PR remains unmerged).
 - Settings → About now provides **Help & support** (documentation, GitHub bug
   and feature reports, support@openhybrid.app, security@openhybrid.app with
   copy fallback, source code) and optional **Support OpenHybrid** linking to

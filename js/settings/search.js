@@ -9,7 +9,7 @@
 // searchable, and every result carries a truthful live value preview.
 // =============================================================================
 import { moduleEnabled } from '../modules.js';
-import { settingSummary, settingVisible, settingsEntry, settingsPageById, settingsRegistryKeys } from './registry.js';
+import { SETTINGS_SUBPAGES, settingSummary, settingVisible, settingsEntry, settingsPageById, settingsRegistryKeys } from './registry.js';
 import {
   SETTINGS_CATEGORIES, SETTINGS_CATEGORY_BY_PAGE, SETTINGS_CONTROL_ICONS,
   SETTINGS_CONTROL_TONES, SETTINGS_PAGE_META, settingsCategoryById,
@@ -159,6 +159,29 @@ function entryLeafPage(entry) {
   return settingsPageById(page) ? page : '';
 }
 
+/** Searchable provider subpages reached from Connected apps. */
+const SETTINGS_SUBPAGE_META = Object.freeze({
+  'connections.garmin': {
+    icon: 'activity', tone: 'teal', module: 'health',
+    keywords: ['garmin', 'garmin connect', 'personal api key', 'watch', 'sync', 'activities', 'health'],
+  },
+  'connections.health-connect': {
+    icon: 'heart', tone: 'green', module: 'health',
+    keywords: ['health connect', 'android', 'steps', 'sleep', 'hrv', 'heart rate', 'permissions', 'sync'],
+  },
+  'connections.matching': {
+    icon: 'check', tone: 'slate', module: 'health',
+    keywords: ['activity matching', 'review', 'recordings', 'garmin activities', 'duplicate', 'link'],
+  },
+});
+
+/** Collapse a category · page path when both names are identical. */
+function resultPath(categoryLabel, pageLabel) {
+  if (!categoryLabel) return pageLabel || '';
+  if (!pageLabel || pageLabel === categoryLabel) return categoryLabel;
+  return `${categoryLabel} · ${pageLabel}`;
+}
+
 /** @param {string} pageId */
 function pageModule(pageId) {
   const meta = SETTINGS_PAGE_META[pageId];
@@ -198,9 +221,20 @@ export function searchSettings(state, query, { limit = 16 } = {}) {
   const needle = normalize(query);
   if (!needle) return [];
   const terms = searchTerms(needle);
-  /** @type {Array<SettingsSearchResult & { _score: number, _order: number }>} */
+  /** @type {Array<SettingsSearchResult & { _score: number, _labelMatch: boolean, _order: number }>} */
   const ranked = [];
   let order = 0;
+  const baseTerm = terms[0];
+  const scoreResult = (label, keywords, categoryLabel) => {
+    const labelScore = bestFieldScore([label], '', terms);
+    const otherScore = bestFieldScore(keywords, categoryLabel || '', terms);
+    const candidates = [labelScore, otherScore].filter((value) => value != null);
+    if (!candidates.length) return null;
+    // Only a literal query match on the label gets priority; synonym-only
+    // label hits stay in normal score order alongside keyword hits.
+    const labelMatch = baseTerm ? fieldMatchScore(label, baseTerm.term) != null : false;
+    return { score: Math.min(...candidates), labelMatch };
+  };
 
   for (const category of SETTINGS_CATEGORIES) {
     for (const leafId of category.leaves) {
@@ -208,22 +242,48 @@ export function searchSettings(state, query, { limit = 16 } = {}) {
       if (!meta) continue;
       if (meta.module && !moduleEnabled(state, meta.module)) continue;
       const label = leafId === 'profile' ? 'Profile' : (settingsPageById(leafId)?.label || leafId);
-      const score = bestFieldScore([label, ...meta.keywords], category.label, terms);
-      if (score == null) continue;
+      const scored = scoreResult(label, meta.keywords, category.label);
+      if (!scored) continue;
       const value = pageSearchPreview(leafId, state);
+      const summary = category.label === label ? '' : category.label;
       ranked.push({
         kind: 'page',
         context: leafId,
         label,
         icon: meta.icon,
         tone: meta.tone,
-        summary: category.label,
+        summary,
         value,
         ariaLabel: value ? `${label}. ${category.label} · ${value}` : `${label}. ${category.label}`,
-        _score: score,
+        _score: scored.score,
+        _labelMatch: scored.labelMatch,
         _order: order++,
       });
     }
+  }
+
+  for (const subpage of SETTINGS_SUBPAGES) {
+    const meta = SETTINGS_SUBPAGE_META[subpage.id];
+    if (!meta) continue;
+    if (meta.module && !moduleEnabled(state, meta.module)) continue;
+    const category = String(subpage.id).startsWith('connections.') ? settingsCategoryById('connected-apps') : null;
+    const scored = scoreResult(subpage.label, meta.keywords, category?.label || '');
+    if (!scored) continue;
+    const value = pageSearchPreview(subpage.id, state);
+    const summary = category?.label || '';
+    ranked.push({
+      kind: 'page',
+      context: subpage.id,
+      label: subpage.label,
+      icon: meta.icon,
+      tone: meta.tone,
+      summary,
+      value,
+      ariaLabel: value ? `${subpage.label}. ${summary} · ${value}` : `${subpage.label}. ${summary}`,
+      _score: scored.score,
+      _labelMatch: scored.labelMatch,
+      _order: order++,
+    });
   }
 
   for (const key of settingsRegistryKeys()) {
@@ -237,25 +297,27 @@ export function searchSettings(state, query, { limit = 16 } = {}) {
     const category = categoryForLeaf(leafId);
     const leafMeta = SETTINGS_PAGE_META[leafId];
     const pageLabel = leafId === 'profile' ? 'Profile' : (settingsPageById(leafId)?.label || '');
-    const score = bestFieldScore([entry.label, ...(entry.keywords || [])], category?.label || '', terms);
-    if (score == null) continue;
+    const scored = scoreResult(entry.label, entry.keywords || [], category?.label || '');
+    if (!scored) continue;
     const value = settingSummary(entry, state);
+    const path = resultPath(category?.label, pageLabel);
     ranked.push({
       kind: 'setting',
       context: entry.key,
       label: entry.label,
       icon: SETTINGS_CONTROL_ICONS[entry.key] || leafMeta?.icon || 'sliders',
       tone: SETTINGS_CONTROL_TONES[entry.key] || leafMeta?.tone || 'slate',
-      summary: category ? `${category.label} · ${pageLabel}` : pageLabel,
+      summary: path,
       value,
       ariaLabel: value
-        ? `${entry.label}. ${category ? `${category.label} · ` : ''}${pageLabel} · ${value}`
-        : `${entry.label}. ${category ? `${category.label} · ` : ''}${pageLabel}`,
-      _score: score,
+        ? `${entry.label}. ${path ? `${path} · ` : ''}${value}`
+        : `${entry.label}. ${path}`,
+      _score: scored.score,
+      _labelMatch: scored.labelMatch,
       _order: order++,
     });
   }
 
-  ranked.sort((a, b) => a._score - b._score || a._order - b._order);
-  return ranked.slice(0, limit).map(({ _score, _order, ...result }) => result);
+  ranked.sort((a, b) => (Number(b._labelMatch) - Number(a._labelMatch)) || a._score - b._score || a._order - b._order);
+  return ranked.slice(0, limit).map(({ _score, _labelMatch, _order, ...result }) => result);
 }

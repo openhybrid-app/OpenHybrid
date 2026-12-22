@@ -680,28 +680,38 @@ try {
       const inspectedCategories = new Set();
       for (const { id: pageId, category } of pages) {
         const categoryRow = page.locator(`#settingsPageHost [data-action="open-settings-category"][data-context="${category}"]`).first();
-        if (!(await categoryRow.count())) {
-          failures.push(`${where}: ${pageId} category ${category} has no row on the Settings home`);
-          continue;
-        }
-        await categoryRow.click();
-        await page.waitForSelector('#settingsPageHost .s-page');
-        await page.waitForTimeout(100);
-        if (!inspectedCategories.has(category)) {
-          inspectedCategories.add(category);
-          const categoryFit = await inspect(page, '#settingsPageHost', { singleLineSegments: scale === 1 });
-          assertSurface(`${where} category ${category}`, categoryFit, { singleLineSegments: scale === 1 });
+        const direct = !(await categoryRow.count());
+        if (direct) {
+          // Single-leaf categories open their destination directly.
+          const landingRow = page.locator(`#settingsPageHost [data-action="open-settings-page"][data-context="${pageId}"]`).first();
+          if (!(await landingRow.count())) {
+            failures.push(`${where}: ${pageId} single-leaf category ${category} has no direct row on the Settings home`);
+            continue;
+          }
+        } else {
+          await categoryRow.click();
+          await page.waitForSelector('#settingsPageHost .s-page');
+          await page.waitForTimeout(100);
+          if (!inspectedCategories.has(category)) {
+            inspectedCategories.add(category);
+            const categoryFit = await inspect(page, '#settingsPageHost', { singleLineSegments: scale === 1 });
+            assertSurface(`${where} category ${category}`, categoryFit, { singleLineSegments: scale === 1 });
+          }
         }
         const row = page.locator(`#settingsPageHost [data-action="open-settings-page"][data-context="${pageId}"]`).first();
         if (!(await row.count())) {
           failures.push(`${where}: ${pageId} has no row in its ${category} category`);
-          await page.click('#settingsPageHost .s-back');
+          if (!direct) {
+            await page.click('#settingsPageHost .s-back');
+          }
           await page.waitForSelector('#settingsPageHost .s-home');
           continue;
         }
         await row.click();
         await page.waitForSelector('#settingsPageHost .s-page');
         await page.waitForTimeout(120);
+        const legacyControls = await page.locator('#settingsPageHost .s-stepper, #settingsPageHost [data-setting-step], #settingsPageHost input[type="number"]').count();
+        if (legacyControls) failures.push(`${where} ${pageId}: ${legacyControls} stepper-only/native-number control(s) remain`);
         const pageFit = await inspect(page, '#settingsPageHost', { singleLineSegments: scale === 1 });
         assertSurface(`${where} ${pageId}`, pageFit, { singleLineSegments: scale === 1 });
         const header = await page.evaluate(() => {
@@ -715,21 +725,21 @@ try {
         });
         if (header.missing || !header.inside) failures.push(`${where} ${pageId}: the title leaves the header box`);
         await page.click('#settingsPageHost .s-back');
-        await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"]');
-        await page.click('#settingsPageHost .s-back');
+        if (!direct) {
+          await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"]');
+          await page.click('#settingsPageHost .s-back');
+        }
         await page.waitForSelector('#settingsPageHost .s-home');
         await page.waitForTimeout(80);
       }
 
-      // Athlete category owns the single profile entry; the Profile panel is a
-      // separate panel using the same shared components.
-      await page.click('#settingsPageHost [data-action="open-settings-category"][data-context="athlete"]');
-      await page.waitForSelector('#settingsPageHost [data-action="open-settings-profile"]');
-      const athleteFit = await inspect(page, '#settingsPageHost', { singleLineSegments: scale === 1 });
-      assertSurface(`${where} category athlete`, athleteFit, { singleLineSegments: scale === 1 });
-      await page.locator('#settingsPageHost [data-action="open-settings-profile"]').first().click();
+      // The landing profile summary card opens the dedicated Profile editor,
+      // which uses the same shared components at every width and text scale.
+      await page.click('#settingsPageHost [data-action="open-settings-profile"]');
       await page.waitForSelector('#settingsProfilePanel.active');
       await page.waitForTimeout(200);
+      const legacyProfileControls = await page.locator('#settingsProfilePanel .s-stepper, #settingsProfilePanel [data-setting-step], #settingsProfilePanel input[type="number"]').count();
+      if (legacyProfileControls) failures.push(`${where} profile: ${legacyProfileControls} stepper-only/native-number control(s) remain`);
       const profileFit = await inspect(page, '#settingsProfilePanel', { singleLineSegments: scale === 1 });
       assertSurface(`${where} profile`, profileFit, { singleLineSegments: scale === 1 });
       const profileHeader = await page.evaluate(() => {

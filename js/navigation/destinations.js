@@ -83,6 +83,7 @@ export const TAB_LANDING = Object.freeze({
  */
 export const SETTINGS_PAGE_DESTINATIONS = Object.freeze({
   'training.workout': 'settings/training.workout',
+  'training.progression': 'settings/training.progression',
   'training.timers': 'settings/training.timers',
   'training.schedule': 'settings/training.schedule',
   'training.reminders': 'settings/training.reminders',
@@ -198,6 +199,7 @@ export const DESTINATIONS = Object.freeze([
 
   // ── Settings: root + 12 canonical pages (legacy watches/ai-coach redirect by route) ──
   { id: 'settings/training.workout', kind: 'screen', label: 'Workout', owner: 'js/settings/render.js', parent: settingsParentFor('training.workout'), module: null, open: { kind: 'hash', value: '/settings/workout' }, status: 'live' },
+  { id: 'settings/training.progression', kind: 'screen', label: 'Progression', owner: 'js/settings/render.js', parent: settingsParentFor('training.progression'), module: null, open: { kind: 'hash', value: '/settings/progression' }, status: 'live' },
   { id: 'settings/training.timers', kind: 'screen', label: 'Timer alerts', owner: 'js/settings/render.js', parent: settingsParentFor('training.timers'), module: null, open: { kind: 'hash', value: '/settings/timer-alerts' }, status: 'live' },
   { id: 'settings/training.schedule', kind: 'screen', label: 'Plan & schedule', owner: 'js/settings/render.js', parent: settingsParentFor('training.schedule'), module: null, open: { kind: 'hash', value: '/settings/plan-schedule' }, status: 'live' },
   { id: 'settings/training.reminders', kind: 'screen', label: 'Reminders', owner: 'js/settings/render.js', parent: settingsParentFor('training.reminders'), module: null, open: { kind: 'hash', value: '/settings/reminders' }, status: 'live' },

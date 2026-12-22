@@ -74,8 +74,6 @@ async function openAbout({ width, height = 844, theme, scale = 1 }) {
   await page.waitForSelector('#homeWeekStrip', { timeout: 30000 });
   await page.click('#homeSettingsBtn');
   await page.waitForSelector('#settingsOverlay.active');
-  await page.click('#settingsPageHost [data-action="open-settings-category"][data-context="app-support"]');
-  await page.waitForSelector('#settingsPageHost .s-page');
   await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="about"]');
   await page.waitForSelector('#settingsPageHost a[href="https://ko-fi.com/openhybrid"]');
   await page.waitForSelector('#settingsPageHost a[href="mailto:support@openhybrid.app"]');

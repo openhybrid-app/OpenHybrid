@@ -239,9 +239,7 @@ try {
     const { context, page } = await appPage(390);
     await page.click('#homeSettingsBtn');
     await page.waitForSelector('#settingsOverlay[aria-hidden="false"]');
-    await page.click('#settingsOverlay [data-action="open-settings-category"][data-context="data-storage"]');
-    await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="data.backup"]');
-    await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="data.backup"]');
+    await page.click('#settingsOverlay [data-action="open-settings-page"][data-context="data.backup"]');
     await page.waitForSelector('#settingsPageHost [data-action="export-training-context"]');
     await page.evaluate(() => {
       try { Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }); } catch (_) {}
