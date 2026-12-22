@@ -68,6 +68,11 @@ export const BROWSER_CHECK_TIMEOUT_SECONDS = Object.freeze({
   // hit the 180 s default on both attempts. Keep every assertion and the one
   // retry with a bounded 5-minute ceiling.
   'scripts/rest-timer-browser-check.mjs': 300,
+  // Backup/import exercises the full import sheet matrix including photo and
+  // route restoration; Linux CI measured 126.8 s on a clean run and timed out
+  // on both 180 s attempts under runner variance. Keep every assertion and
+  // the one timeout retry; only the bounded kill ceiling is sized to cost.
+  'scripts/backup-import-browser-check.mjs': 300,
 });
 
 /**

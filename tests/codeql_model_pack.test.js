@@ -57,15 +57,18 @@ test('CodeQL runs with the repository config, and the config does not ignore the
   assert.doesNotMatch(config, /\.github/, 'the CodeQL config must not ignore its own model pack');
 });
 
-test('a private repository retains a failing security gate without uploading its source', () => {
+test('public CodeQL and always-on Semgrep retain fail-closed security gates', () => {
   const workflow = read('.github/workflows/codeql.yml');
   assert.match(workflow, /if: \$\{\{ !github\.event\.repository\.private \}\}/);
-  assert.match(workflow, /if: \$\{\{ github\.event\.repository\.private \}\}/);
+  assert.doesNotMatch(workflow, /if: \$\{\{ github\.event\.repository\.private \}\}/);
+  assert.match(workflow, /name: Semgrep security scan/);
   assert.match(workflow, /semgrep==\d+\.\d+\.\d+/);
   assert.match(workflow, /--baseline-commit/);
   assert.match(workflow, /--metrics=off/);
   assert.match(workflow, /--error/);
   assert.doesNotMatch(workflow, /continue-on-error:\s*true/);
+  assert.match(workflow, /name: semgrep-security-scan/);
+  assert.doesNotMatch(workflow, /private-security-scan/);
 });
 
 test('security scanning keeps its PR/main/schedule gates and cancels superseded PR runs', () => {
