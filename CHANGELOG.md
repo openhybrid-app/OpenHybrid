@@ -3,7 +3,7 @@
 All notable changes to OpenHybrid are recorded here. Versions follow semantic
 versioning; Android `versionCode` is explicit and monotonic in `package.json`.
 
-## 0.35.0 — Settings 4.0 (unreleased acceptance candidate)
+## 0.35.0 — Settings 4.0 (public beta, 23 December 2026)
 
 - Rebuilt Settings around a Profile summary card at the top of the landing, a
   local search over the 13-page information architecture, six category rows
@@ -47,9 +47,15 @@ versioning; Android `versionCode` is explicit and monotonic in `package.json`.
   leaving Settings closes the overlay before History/library/analytics opens.
 - Expanded numeric/component/regression/browser coverage for these behaviors
   and refreshed the before/after/final screenshot set and standalone gallery.
-- **Not published:** this 0.35.0 / versionCode 1651 acceptance candidate is a
-  private build for owner review and upgrade testing from public 0.34.0. No
-  merge, deployment, tag or GitHub release has been performed.
+- **Published:** owner-approved Settings 4.0 public beta on 23 December 2026
+  — production web deployed to `https://openhybrid.app` at 0.35.0 (build
+  `b71e4d69ab116`, cache `openhybrid-v122-merge-h2f7d9bc8ffea`); annotated tag
+  `v0.35.0` on `main`; GitHub pre-release **OpenHybrid 0.35.0 — Settings 4.0
+  Public Beta** with signed Garmin-enabled `OpenHybrid-0.35.0.apk`
+  (`4,418,662` bytes; SHA-256
+  `2544a9876b01ef7d39a772a1f9f4c88d02d0632a7f3ec0cd475b54badbc3aee1`) and
+  `SHA256SUMS.txt`; the signed AAB remains private. Release notes and known
+  beta limitations are in [`docs/release-notes/0.35.0.md`](docs/release-notes/0.35.0.md).
 
 ## 0.34.0 — Onboarding 2.0 and complete backup restoration continuity
 

@@ -6,32 +6,35 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 
 ## Current delivery view
 
-The current release is **0.34.0**, schema v23, with local-first training data,
+The current release is **0.35.0**, schema v23, with local-first training data,
 88 real-Chromium product checks, 514 declared navigation intents and a staged
 production allowlist. The canonical repository and security/CI baseline are
 established on the public repository; production web at
-`https://openhybrid.app` runs 0.34.0 and is deployed manually from verified
-`main` (see `docs/DEPLOYMENT.md`). The signed Garmin-enabled **Android 0.34.0
-Public Beta** APK is published as a GitHub pre-release with checksums and
-release notes; the AAB remains private. Physical-device acceptance, live
+`https://openhybrid.app` runs 0.35.0 (build `b71e4d69ab116`, cache
+`openhybrid-v122-merge-h2f7d9bc8ffea`) and is deployed manually from verified
+`main` (see `docs/DEPLOYMENT.md`). The signed Garmin-enabled **Android 0.35.0
+Settings 4.0 Public Beta** APK is published as a GitHub pre-release `v0.35.0`
+with checksums and release notes; the AAB remains private and the previous
+0.34.0 release is preserved. Physical-device acceptance, live
 Garmin/Health Connect validation and store-oriented legal review remain
 post-release/open gates. Official support/contact channels (`contact@`,
 `support@`, `security@openhybrid.app`) and optional Support OpenHybrid
 (`https://ko-fi.com/openhybrid`) are centralised in `js/support.js` and
 `SUPPORT.md`; links open externally only when selected.
 
-**Unreleased Settings 4.0 acceptance candidate:** branch `opencode/settings-4.0`
-(draft PR #14, 0.35.0 / Android versionCode 1651, schema v23 unchanged) carries
-the final refined Settings/Profile candidate: direct single-leaf landing rows,
-About installed-version panel, complete direct validated numeric/date/duration/
-time controls, compact equipment grid and full-width fields, provider-aware
-connected services, grouped notifications permission/status, trimmed data notes
-with previous-import actions hidden until available, ranked search with provider
+**Released Settings 4.0 public beta (0.35.0):** owner-approved on 23 December
+2026 and deployed to production web at `https://openhybrid.app` plus GitHub
+pre-release `v0.35.0` (annotated tag on `main` release commit
+`317cf0fde80c5b7c106f3a7becd2124af868c41e`, Android `versionCode 1651`, schema
+v23 unchanged). Settings 4.0 delivers direct single-leaf landing rows, About
+installed-version panel, complete direct validated numeric/date/duration/time
+controls, compact equipment grid and full-width fields, provider-aware connected
+services, grouped notifications permission/status, trimmed data notes with
+previous-import actions hidden until available, ranked search with provider
 detail results, and navigation/focus fixes. Verified locally by `npm run verify`,
-full `npm run preflight`, Android Gradle/emulator checks and a signed upgrade
-smoke from public 0.34.0; details and screenshots are in the 2026-12-23 delivery
-report/gallery. It remains **unmerged, undeployed, untagged and unpublished**;
-production web and the public Android beta remain 0.34.0 / 1650.
+full `npm run preflight`, Android Gradle/emulator checks, a signed upgrade smoke
+from public 0.34.0 and exact-head GitHub CI; production assets/APK were verified
+after deployment/download, and release notes are in `docs/release-notes/0.35.0.md`.
 
 ## Delivered foundations
 
@@ -40,7 +43,7 @@ production web and the public Android beta remain 0.34.0 / 1650.
 | Plans | 58-program catalogue, weekly training calendar, executable workout copies, independent weekly layouts, progression hierarchy, hybrid activities and plan analytics |
 | Exercises | 163 canonical exercises plus ~5,555 catalogue entries, 185 reviewed instruction sets, 19-muscle anatomy map and exercise analytics |
 | Workout | Studio active cockpit, overlay rest dock, pause/resume, native Android notifications, canonical finish review, work set/RIR/RPE logging and independent sides |
-| Settings | Seven-category Settings 3.0 directory with search, previews, preserved preferences, notification controls, data/backup and About |
+| Settings | Settings 4.0: Profile summary card and dedicated Profile editor, searchable 13-page directory with direct single-leaf rows, focused Progression, direct validated numeric/date/duration/time entry, equipment grid, provider-aware connected services, grouped notification permissions, Backup → Restore & import, About version/build/support |
 | Progress & recovery | Strength/running analytics, body composition, recovery intelligence from personal baselines, hybrid training load and muscle load |
 | Data & portability | Schema v23 additive migration, encrypted OHB/JSON backups, CSV/FIT/plan/routine import-export, restore previews, local Android mirror and WebDAV optional backup |
 | Android | Tight WebView shell, GPS background run recording, Health Connect read-only fields, native notification/rest/reminder support, optional Garmin Connect Personal API bridge behind a build flag |
@@ -100,7 +103,7 @@ An athlete should be able to open the app, know what to do today, log it offline
 
 **Publish each accepted minor version after 1.0.** The version after 1.9.0 is 1.10.0. Reserve the last digit for fixes. A minor milestone describes a finished user outcome. Integrate related work on a branch so a single milestone can contain several reviewed changes. If production changes land separately, follow the repository version rules and update this table to the actual shipped numbers.
 
-The signed Android **0.34.0 Public Beta** is now published as a GitHub pre-release; its release notes record the outstanding post-release device/live-testing and legal gates. Play Store publication remains paused, AABs stay private, and the roadmap itself authorises no deployment or publication.
+The signed Android **0.35.0 Settings 4.0 Public Beta** is now published as a GitHub pre-release (`v0.35.0`); the previous **0.34.0 Public Beta** release remains preserved. Its release notes record the outstanding post-release device/live-testing and legal gates. Play Store publication remains paused, AABs stay private, and the roadmap itself authorises no deployment or publication.
 
 ### Rules that keep the app small
 
