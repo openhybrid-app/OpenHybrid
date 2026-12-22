@@ -60,8 +60,6 @@ try {
     for (const [route, name] of [['workout', 'workout'], ['look-home', 'look'], ['data', 'data'], ['equipment', 'equipment'], ['profile', 'profile']]) {
       await backToHome();
       if (route === 'profile') {
-        await page.click('#settingsPageHost [data-action="open-settings-category"][data-context="athlete"]');
-        await page.waitForSelector('#settingsPageHost [data-action="open-settings-profile"]');
         await page.click('#settingsPageHost [data-action="open-settings-profile"]');
         await page.waitForSelector('#settingsProfilePanel.active');
       } else {

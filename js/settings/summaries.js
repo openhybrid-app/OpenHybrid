@@ -169,6 +169,13 @@ export function pageSummary(pageId, state) {
       const restTimer = state?.settings?.restTimerEnabled === false ? 'Rest timer off' : 'Rest timer on';
       return [effort, restTimer, step ? `Progression +${step}` : ''].filter(Boolean).join(' · ');
     }
+    case 'training.progression': {
+      const step = settingPreview(state, 'progressionIncrement');
+      const strategy = settingPreview(state, 'progressionStrategy') || 'Double';
+      const goal = settingPreview(state, 'progressionGoal');
+      const cautious = state?.settings?.recoveryAwareProgression === false ? 'Recovery holds off' : '';
+      return [strategy, goal, step ? `+${step}` : '', cautious].filter(Boolean).join(' · ');
+    }
     case 'training.timers':
       return [restTierSummary(state), settingPreview(state, 'restAlertSound') ? `Sound ${settingPreview(state, 'restAlertSound')}` : '', settingPreview(state, 'restAlertVolume') ? `Volume ${settingPreview(state, 'restAlertVolume')}` : ''].filter(Boolean).join(' · ');
     case 'training.schedule':

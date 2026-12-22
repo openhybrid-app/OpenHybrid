@@ -39,8 +39,8 @@ export const SETTINGS_CATEGORIES = Object.freeze([
     label: 'Training',
     icon: 'dumbbell',
     tone: 'blue',
-    intro: 'Workout logging, progression, timers, modules and the equipment you train with.',
-    leaves: Object.freeze(['training.workout', 'training.timers', 'training.schedule', 'once.modules', 'once.equipment']),
+    intro: 'Workout logging, progression, timers, schedule, modules and the equipment you train with.',
+    leaves: Object.freeze(['training.workout', 'training.progression', 'training.timers', 'training.schedule', 'once.modules', 'once.equipment']),
   },
   {
     id: 'connected-apps',
@@ -48,7 +48,7 @@ export const SETTINGS_CATEGORIES = Object.freeze([
     label: 'Connected apps',
     icon: 'activity',
     tone: 'teal',
-    intro: 'Garmin Connect, Health Connect, activity matching and local activity import.',
+    intro: 'Garmin Connect, Health Connect, activity matching and diagnostics.',
     leaves: Object.freeze(['connections.integrations', 'connections.diagnostics']),
   },
   {
@@ -113,9 +113,13 @@ export const SETTINGS_PAGE_META = Object.freeze({
     icon: 'dumbbell', tone: 'blue', module: '',
     keywords: ['workout', 'logging', 'defaults', 'previous values', 'progression', 'plate hints', 'warm up', 'warmup', 'keep awake', 'live pr', 'rest timer', 'exercise options', 'favourite exercises'],
   },
+  'training.progression': {
+    icon: 'chart', tone: 'green', module: '',
+    keywords: ['progression', 'progress', 'increment', 'step', 'load', 'double', 'linear', 'rep first', 'autoregulated', 'rir', 'rpe', 'effort', 'recovery aware', 'strategy', 'goal', 'hypertrophy', 'endurance', 'strength'],
+  },
   'training.timers': {
     icon: 'clock', tone: 'orange', module: '',
-    keywords: ['timer', 'timer alerts', 'rest timer', 'rest alert', 'sound', 'volume', 'background alerts', 'rest tiers', 'rest periods', 'presets', 'rest'],
+    keywords: ['timer', 'rest', 'rest timer', 'rest alert', 'sound', 'volume', 'background alerts', 'rest tiers', 'rest periods', 'presets'],
   },
   'training.schedule': {
     icon: 'calendar', tone: 'purple', module: '',

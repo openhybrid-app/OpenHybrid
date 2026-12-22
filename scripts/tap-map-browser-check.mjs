@@ -375,13 +375,17 @@ async function openOrigin(originId) {
   if (originId === 'profile' || originId.startsWith('settings/')) {
     await openOrigin('settings');
     if (originId === 'profile') {
-      await clickVisible('#settingsPageHost [data-action="open-settings-category"][data-context="athlete"]');
-      await page.waitForSelector('#settingsPageHost [data-action="open-settings-profile"]');
       await clickVisible('#settingsPageHost [data-action="open-settings-profile"]');
     } else {
       const token = originId.slice('settings/'.length);
       const category = SETTINGS_CATEGORIES.find((item) => item.id === token);
-      if (category) {
+      if (category && category.id === 'athlete') {
+        // Settings 4.0 replaces the Profile category row with the Profile
+        // summary card; keep the compatibility category route reachable by
+        // deep link for this origin check.
+        await page.evaluate(() => { location.hash = '#/settings/athlete'; });
+        await page.waitForSelector('#settingsPageHost .s-page', { timeout: 4000 });
+      } else if (category) {
         await clickVisible(`#settingsPageHost [data-action="open-settings-category"][data-context="${category.id}"]`);
       } else {
         const owner = settingsCategoryForPage(token);

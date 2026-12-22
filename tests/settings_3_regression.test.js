@@ -124,7 +124,7 @@ test('search supports synonyms and current values without false equipment matche
 test('legacy leaf routes redirect instead of rendering dead leaves', () => {
   const legacy = Object.fromEntries(SETTINGS_LEGACY_PAGES.map((page) => [page.route, page.redirectTo]));
   assert.deepEqual(legacy, { watches: 'integrations', 'ai-coach': 'data' });
-  assert.equal(SETTINGS_PAGES.length, 12);
+  assert.equal(SETTINGS_PAGES.length, 13);
   assert.ok(!SETTINGS_CATEGORIES.some((category) => category.leaves.includes('connections.coach')));
   assert.ok(!SETTINGS_CATEGORIES.some((category) => category.leaves.includes('connections.watches')));
 });
@@ -149,7 +149,7 @@ test('every renderable setting resolves to a rendered row or honest anchor', () 
       },
     };
     const routeByPage = {
-      'training.workout': 'workout', 'training.timers': 'timer-alerts', 'training.schedule': 'plan-schedule',
+      'training.workout': 'workout', 'training.progression': 'progression', 'training.timers': 'timer-alerts', 'training.schedule': 'plan-schedule',
       'training.reminders': 'reminders', 'once.units': 'units', 'once.equipment': 'equipment',
       'once.look': 'look-home', 'once.modules': 'modules', 'connections.integrations': 'integrations',
       'connections.diagnostics': 'diagnostics', 'connections.health-connect': 'health-connect',
@@ -230,4 +230,68 @@ test('backup sanitization and merge preserve valid notification prefs and repair
   assert.equal(merged.state.settings.activeWorkoutNotification, true, 'explicit local preference wins');
   assert.equal(merged.state.settings.activeWorkoutSound, false, 'missing local preference is filled');
   assert.equal(merged.state.settings.activeWorkoutLockScreen, 'summary');
+});
+
+
+test('Settings 4.0 focuses progression on its own page and uses direct numeric fields', () => {
+  const state = baseState({ heightCm: 175, targetWeight: 70 });
+  assert.equal(settingsEntry('progressionIncrement').page, 'training.progression');
+  assert.equal(settingsEntry('progressionStrategy').page, 'training.progression');
+  assert.equal(settingsEntry('progressionGoal').page, 'training.progression');
+  assert.equal(settingsEntry('recoveryAwareProgression').page, 'training.progression');
+  assert.equal(settingsForPage('training.workout').some((entry) => entry.key === 'progressionIncrement'), false);
+  assert.equal(settingsForPage('training.progression').length, 4);
+  assert.match(pageSummary('training.progression', state), /^Double · Strength · \+2\.5 kg/);
+  assert.ok(searchSettings(state, 'progression').some((result) => result.kind === 'page' && result.context === 'training.progression'));
+  assert.ok(searchSettings(state, 'load step').some((result) => result.context === 'progressionIncrement'));
+
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  const previous = {
+    window: globalThis.window, document: globalThis.document, Element: globalThis.Element,
+    HTMLElement: globalThis.HTMLElement, getComputedStyle: globalThis.getComputedStyle,
+  };
+  Object.assign(globalThis, {
+    window: dom.window, document: dom.window.document, Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement, getComputedStyle: dom.window.getComputedStyle,
+  });
+  try {
+    const store = {
+      get: (key) => settingsEntry(key) ? state.settings[key] ?? settingsEntry(key).default : undefined,
+      summary: (key) => settingSummary(settingsEntry(key), state),
+    };
+    const host = dom.window.document.createElement('div');
+    dom.window.document.body.appendChild(host);
+    renderSettingsPage(host, 'progression', state, store);
+    const html = host.innerHTML;
+    assert.match(html, /data-setting-number="progressionIncrement"/);
+    assert.match(html, /data-number-kind="weight"/);
+    assert.match(html, /data-number-unit(?:="")?>kg</);
+    assert.doesNotMatch(html, /data-setting-step=/, 'progression uses direct numeric entry');
+
+    const profileHost = dom.window.document.createElement('div');
+    profileHost.innerHTML = profileSettingsHTML(state, store);
+    const profileHtml = profileHost.innerHTML;
+    assert.match(profileHtml, /class="s-profile-editor"/);
+    assert.match(profileHtml, /class="s-profile-hero"/);
+    assert.match(profileHtml, /data-setting-number="heightCm"/);
+    assert.match(profileHtml, /data-number-kind="height"/);
+    assert.match(profileHtml, /data-setting-number="defaultBodyWeight"/);
+    assert.match(profileHtml, /data-setting-date="birthDate"/);
+    assert.doesNotMatch(profileHtml, /data-setting-step=/, 'Profile uses direct numeric entry');
+    assert.doesNotMatch(profileHtml, /render-here|Lifetime/, 'Profile is an editor, not the analytics page');
+
+    const imperial = baseState({ heightCm: 177.8, weightUnit: 'lbs', measurementUnit: 'in', targetWeight: 70 });
+    const imperialHost = dom.window.document.createElement('div');
+    imperialHost.innerHTML = profileSettingsHTML(imperial, {
+      get: (key) => settingsEntry(key) ? imperial.settings[key] ?? settingsEntry(key).default : undefined,
+      summary: (key) => settingSummary(settingsEntry(key), imperial),
+    });
+    assert.match(imperialHost.innerHTML, /data-setting-number="heightCm"[^>]*value="70"/);
+    assert.match(imperialHost.innerHTML, /data-setting-number="targetWeight"[^>]*value="154\.32"/);
+    assert.match(imperialHost.innerHTML, /data-number-unit(?:="")?>in</);
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete globalThis[key]; else globalThis[key] = value;
+    }
+  }
 });

@@ -13,7 +13,9 @@ publicly distributed. Security-hardening candidate: **1648** — not publicly
 distributed. Previous 0.33.2 acceptance candidate: **1649** — not publicly
 distributed. Current public beta release: **1650** (0.34.0, Onboarding 2.0 +
 complete backup restoration continuity) — distributed as a GitHub
-pre-release APK. The authoritative version values live in `package.json`
+pre-release APK. Unreleased 0.35.0 Settings 4.0 acceptance candidate:
+**1651** — private acceptance build only, not publicly distributed. The
+authoritative version values live in `package.json`
 (`version` and explicit integer `androidVersionCode`), never git commit count.
 
 ## Distribution ledger
@@ -25,6 +27,7 @@ pre-release APK. The authoritative version values live in `package.json`
 | 1648 | 0.33.1 | Public identity (`app.openhybrid.android`), project signing certificate | Private security-hardening/acceptance candidate only; never published |
 | 1649 | 0.33.2 | Public identity (`app.openhybrid.android`), project signing certificate | Private pre-release acceptance candidate (optional support/contact channels and documentation accuracy); preserved for upgrade testing; never published |
 | 1650 | 0.34.0 | Public identity (`app.openhybrid.android`), project signing certificate | **Public beta pre-release published 23 Dec 2026** on GitHub Releases `v0.34.0`: `OpenHybrid-0.34.0.apk` (`4,404,663` bytes; SHA-256 `cde68d8d7c02b5cc5ef404d0321657f30f17c78798bcd29f959758211aa4dd9e`) + `SHA256SUMS.txt`; Garmin-enabled signed APK; AAB retained privately; never published as AAB |
+| 1651 | 0.35.0 | Public identity (`app.openhybrid.android`), project signing certificate | Private Settings 4.0 acceptance candidate for owner testing and upgrade validation from public 0.34.0; not published to GitHub Releases or Actions artifacts; AAB retained privately |
 
 The legacy private identity and its signing material remain outside the public
 project and are not reused for public applications. The new application

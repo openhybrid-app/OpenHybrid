@@ -11,14 +11,32 @@
   snapshot: **0.34.0**, schema **v23**, build **`b52e61923ddb8`**, service-worker
   cache **`openhybrid-v122-merge-he311d1003e78`**; previous production Worker
   version `8da78706-d4fa-429c-90bb-676b4fb564f2` (0.33.1) is retained for rollback.
-- **Current source baseline:** `package.json` version **0.34.0**, explicit
-  Android `androidVersionCode` **1650** (migration floor **1646**; never
-  decrease); build **`b52e61923ddb8`**, service-worker cache
-  **`openhybrid-v122-merge-he311d1003e78`**. Schema **v23**. The signed
-  Garmin-enabled Android **0.34.0 Public Beta** APK and `SHA256SUMS.txt` are
-  published as GitHub pre-release `v0.34.0`; the signed AAB is retained
-  privately. Previous `0.33.2`/`1649` and `0.33.1`/`1648` candidates remain
-  preserved unchanged for upgrade/rollback testing.
+- **Current source baseline (unreleased worktree branch `opencode/settings-4.0`):**
+  `package.json` version **0.35.0**, explicit Android `androidVersionCode`
+  **1651** (migration floor **1646**; never decrease); build
+  **`bf135b53cae6f`**, service-worker cache
+  **`openhybrid-v122-merge-hb770e95747ac`**. Schema **v23**. This is the
+  **Settings 4.0 acceptance candidate**, built privately for owner review and
+  upgrade validation from public 0.34.0. It is **not merged, deployed, tagged
+  or published**; production web, schema and public Android release remain
+  **0.34.0 / 1650** (`b52e61923ddb8`, cache
+  `openhybrid-v122-merge-he311d1003e78`).
+- **Public Android beta published (unchanged):** GitHub pre-release `v0.34.0`
+  ships the signed Garmin-enabled `OpenHybrid-0.34.0.apk` (`4,404,663` bytes;
+  SHA-256 `cde68d8d7c02b5cc5ef404d0321657f30f17c78798bcd29f959758211aa4dd9e`)
+  and `SHA256SUMS.txt`; the signed AAB is retained privately. Previous
+  `0.33.2`/`1649` and `0.33.1`/`1648` candidates remain preserved unchanged for
+  upgrade/rollback testing.
+- **Private 0.35.0 Settings 4.0 acceptance candidate:** signed Garmin-enabled
+  `OpenHybrid-0.35.0.apk` (versionCode 1651, same project certificate) —
+  `4,412,878` bytes; SHA-256
+  `f590a277b3a91463439404cd93ed6ec298989fa32192272c62a187e745073d7b`;
+  private AAB `5,401,115` bytes; SHA-256
+  `eedaf6f7702cafe7fd9ef78f79861ac14288099478f53d699c46fae3177bf6ff`.
+  Private maintainer copy lives in the existing outside-repository
+  `candidate-0.35.0-1651/` migration folder; the owner delivery package is the
+  dated 2026-12-23 acceptance folder outside the repository (paths omitted
+  from tracked docs).
 - **Android identity:** `app.openhybrid.android`, project signing certificate
   SHA-256 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
   Keystore/passwords and recovery archives are held privately outside the
@@ -29,9 +47,22 @@
 
 ## Current product and stable surfaces
 
-- Workout Experience 3.0, Settings 3.0, Plans 3.0, native GPS/FIT/Health
-  Connect, optional Android Garmin Connect Personal API build flag, local
-  backup/restore and WebDAV backup.
+- Public release surfaces: Workout Experience 3.0, Settings 3.0, Plans 3.0,
+  native GPS/FIT/Health Connect, optional Android Garmin Connect Personal API
+  build flag, local backup/restore and WebDAV backup.
+- **Unreleased 0.35.0 Settings 4.0 branch:** Profile summary card at the top of
+  Settings; dedicated Profile editor (hero summary, compact Current Program,
+  Identity/Body/Training goal/History & measures); 13-page information
+  architecture with focused Training → Progression split; direct keyboard
+  numeric inputs (`js/settings/numeric.js`, `numberControl`/`dateControl`,
+  decimal/numeric inputmode, Enter/blur commit, Escape revert, inline errors,
+  canonical unit conversion, feet/inches support) replacing stepper-only
+  Settings controls; reordered Backup → Restore & import; retained Studio
+  tokens, existing keys, backup/restore compatibility and legacy routes.
+  Verified in the worktree by `npm run verify`, full `npm run preflight`,
+  Android `testDebugUnitTest lintDebug`, emulator instrumentation and an
+  in-place upgrade smoke from public 0.34.0 (details in the 2026-12-23
+  Settings 4.0 report).
 - Settings → About now provides **Help & support** (documentation, GitHub bug
   and feature reports, support@openhybrid.app, security@openhybrid.app with
   copy fallback, source code) and optional **Support OpenHybrid** linking to

@@ -14,6 +14,10 @@ import { APP_BUILD_ID } from '../build-info.js';
 import { moduleEnabled, hybridTrainingEnabled } from '../modules.js';
 import { getActiveEquipmentProfile, ensureEquipmentProfiles, EQUIPMENT_KEYS } from '../equipment-profiles.js';
 import { latestWeighIn } from '../metrics/bodyweight.js';
+import { getCatalogEntry, DIFFICULTY_LABELS } from '../programs/catalog.js';
+import { resolveProgramForState } from '../programs/resolve.js';
+import { buildProgramProgress } from '../programs/program-progress.js';
+import { formatGroupedInteger, formatHeightInput, formatNumberInput } from './numeric.js';
 import { fromCanonicalWeight } from '../metrics/weight-unit.js';
 import { formatPaceValue, normalizePaceUnit } from '../analytics/utils.js';
 import { DEFAULT_REST_TIERS } from '../workout/rest-duration.js';
@@ -41,8 +45,8 @@ import {
   categorySummary as liveCategorySummary, pageSummary as livePageSummary, weeklyFrequencyLabel,
 } from './summaries.js';
 import {
-  dangerRow, escapeHTML, mountCollapsingTitle, segmentedControl, selectList, settingsGroup,
-  settingsPage, settingsRow, stepperControl, textControl, timeControl, toggleControl,
+  dangerRow, dateControl, escapeHTML, mountCollapsingTitle, numberControl, segmentedControl,
+  selectList, settingsGroup, settingsPage, settingsRow, textControl, timeControl, toggleControl,
 } from './components.js';
 
 const titleCase = (value) => {
@@ -76,30 +80,89 @@ export function workoutSettingsHTML(state, store) {
     })}`;
 }
 
+/** Compact Current Program card preserved inside the Profile editor. */
+function currentProgramEditorCard(state) {
+  if (!state?.activeProgramId) return '';
+  const activeCatalog = getCatalogEntry(state.activeProgramId);
+  const activeProgram = resolveProgramForState(state, state.activeProgramId);
+  if (!activeProgram) return '';
+  const meta = activeCatalog || activeProgram;
+  const progress = buildProgramProgress({ state, program: activeProgram, catalog: activeCatalog });
+  const pct = Math.max(0, Math.min(100, progress?.duration.pct ?? 0));
+  const metaLine = progress?.duration.completed
+    ? `Completed · ${progress.duration.caption}`
+    : `${progress?.duration.label || ''} · ${progress?.duration.pct ?? 0}% elapsed`;
+  return `<div class="profile-section s-profile-program">
+    <div class="profile-section-title">Current Program</div>
+    <div class="profile-active-program">
+      <div class="profile-active-prog-cover">
+        <span class="profile-active-prog-icon">${escapeHTML(meta.icon || '📋')}</span>
+      </div>
+      <div class="profile-active-prog-info">
+        <div class="profile-active-prog-name">${escapeHTML(meta.name || 'Current Program')}</div>
+        <div class="profile-active-prog-meta">${escapeHTML(metaLine)} · ${escapeHTML(DIFFICULTY_LABELS[meta.difficulty]?.label || 'Intermediate')}</div>
+        <div class="profile-active-prog-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+             aria-valuenow="${progress?.duration.pct ?? 0}"
+             aria-label="${escapeHTML(progress?.duration.ariaLabel || '')}">
+          <div class="profile-active-prog-fill" style="width: ${pct}%"></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function profileHero(state) {
+  const name = state?.settings?.name?.trim() || 'Athlete';
+  const initials = name === 'Athlete' ? '?' : name.split(/\s+/).map((word) => word[0]?.toUpperCase()).slice(0, 2).join('');
+  const goal = state?.settings?.fitnessGoal ? titleCase(String(state.settings.fitnessGoal).replace(/_/g, ' ')) : '';
+  const level = state?.settings?.fitnessLevel ? titleCase(String(state.settings.fitnessLevel).replace(/_/g, ' ')) : '';
+  const meta = [goal, level].filter(Boolean).join(' · ') || 'Training goal and experience';
+  return `<section class="s-profile-hero" aria-label="Profile summary">
+    <span class="settings-avatar-large s-profile-hero__avatar" id="settingsProfileHeroAvatar" aria-hidden="true">${escapeHTML(initials)}</span>
+    <span class="s-profile-hero__copy">
+      <span class="s-profile-hero__name" id="settingsProfileHeroName">${escapeHTML(name)}</span>
+      <span class="s-profile-hero__meta" id="settingsProfileHeroMeta">${escapeHTML(meta)}</span>
+      <span class="s-profile-hero__note">Saved automatically on this phone</span>
+    </span>
+  </section>`;
+}
+
 /** @param {any} state @param {any} store */
 export function profileSettingsHTML(state, store) {
   const unit = state?.settings?.weightUnit === 'lbs' ? 'lb' : 'kg';
   const latest = latestWeighIn(state?.bodyWeightLog || []);
-  return `
+  const weightKg = latest ? latest.weight : (state?.settings?.defaultBodyWeight ?? null);
+  const weightDisplay = weightKg != null && Number.isFinite(Number(weightKg))
+    ? formatNumberInput(fromCanonicalWeight(Number(weightKg), unit), 1)
+    : '';
+  return `<div class="s-profile-editor">
+    ${profileHero(state)}
+    ${currentProgramEditorCard(state)}
     ${settingsGroup({
       label: 'Identity',
       rows: [
-        settingsRow({ settingKey: 'name', label: 'Name', icon: 'user', tone: 'blue', control: `<input id="settingsNameInput" class="s-input s-input--wide" type="text" maxlength="30" value="${escapeHTML(state?.settings?.name || '')}" aria-label="Name">` }),
-        settingsRow({ settingKey: 'avatarDataUrl', label: 'Profile photo', icon: 'user', tone: 'purple', summary: state?.settings?.avatarDataUrl ? 'Photo set' : 'Initials', nav: true, action: 'pick-avatar' }),
+        settingsRow({ settingKey: 'name', label: 'Name', icon: 'user', tone: 'blue', control: textControl({ key: 'name', label: 'Name', value: state?.settings?.name || '', id: 'settingsNameInput', maxlength: 40 }) }),
+        settingsRow({ settingKey: 'avatarDataUrl', label: 'Profile photo', icon: 'user', tone: 'purple', summary: state?.settings?.avatarDataUrl ? 'Photo set' : 'Initials', footnote: 'Stored only on this device.', control: '<button type="button" class="s-action" data-action="pick-avatar">Change</button>' }),
       ],
     })}
     ${settingsGroup({
-      label: 'Body metrics',
+      label: 'Body',
       rows: [
-        settingsRow({ settingKey: 'defaultBodyWeight', label: 'Latest weight', icon: 'scale', tone: 'teal', control: `<span class="s-input-wrap"><input id="settingsBodyWeight" class="s-input" type="number" min="${unit === 'lb' ? 66 : 30}" max="${unit === 'lb' ? 661 : 300}" step="0.1" value="${latest ? fromCanonicalWeight(latest.weight, unit) : (state?.settings?.defaultBodyWeight ? fromCanonicalWeight(state.settings.defaultBodyWeight, unit) : '')}" aria-label="Body weight"><span class="s-input-unit" id="settingsBodyWeightUnit">${unit}</span></span>`, footnote: 'Saves today\'s weigh-in.' }),
+        settingsRow({
+          settingKey: 'defaultBodyWeight',
+          label: 'Latest weight',
+          icon: 'scale',
+          tone: 'teal',
+          control: numberControl({ key: 'defaultBodyWeight', label: 'Body weight', value: weightDisplay, unit, decimals: 1, kind: 'weight', id: 'settingsBodyWeight' }),
+          footnote: "Saves today's weigh-in.",
+        }),
         controlRow('heightCm', state, store, { icon: 'scale', tone: 'teal' }),
         controlRow('birthDate', state, store, { icon: 'calendar', tone: 'purple' }),
         controlRow('sex', state, store, { icon: 'user', tone: 'slate' }),
         controlRow('targetWeight', state, store, { icon: 'scale', tone: 'green' }),
         controlRow('rateGoal', state, store, { icon: 'chart', tone: 'green' }),
-        settingsRow({ label: 'Weight history', icon: 'chart', tone: 'blue', summary: 'Open the bodyweight log', nav: true, action: 'open-analytics', context: 'bodyweight' }),
-        settingsRow({ label: 'Measures', icon: 'scale', tone: 'teal', summary: 'Tape, body fat and photos', nav: true, action: 'open-analytics', context: 'measures' }),
       ],
+      footnote: 'Weight and height follow your display units; stored values stay canonical and history is unchanged.',
     })}
     ${settingsGroup({
       label: 'Training goal',
@@ -108,12 +171,20 @@ export function profileSettingsHTML(state, store) {
         controlRow('fitnessLevel', state, store, { icon: 'chart', tone: 'purple' }),
         controlRow('weightGoal', state, store, { icon: 'scale', tone: 'green' }),
         controlRow('trainingStartDate', state, store, { icon: 'calendar', tone: 'slate' }),
-        settingsRow({ settingKey: 'prGoals', label: 'Lift targets', icon: 'trophy', tone: 'orange', summary: `${Object.keys(state?.prGoals || {}).length} set`, footnote: 'Edit individual lift targets in Profile → Stats.' }),
+        settingsRow({ settingKey: 'prGoals', label: 'Lift targets', icon: 'trophy', tone: 'orange', summary: `${Object.keys(state?.prGoals || {}).length} set`, footnote: 'Edit individual lift targets in Progress.', nav: true, action: 'open-analytics', context: 'strength_pr' }),
       ],
-    })}`;
+    })}
+    ${settingsGroup({
+      label: 'History & measures',
+      rows: [
+        settingsRow({ label: 'Weight history', icon: 'chart', tone: 'blue', summary: 'Bodyweight log', nav: true, action: 'open-analytics', context: 'bodyweight' }),
+        settingsRow({ label: 'Body measures', icon: 'scale', tone: 'teal', summary: 'Tape, body fat and photos', nav: true, action: 'open-analytics', context: 'measures' }),
+      ],
+    })}
+  </div>`;
 }
 
-/** The single profile entry on the Athlete category page. */
+/** The single profile entry on the landing and Athlete category page. */
 function profileEntry(state) {
   const name = state?.settings?.name?.trim() || 'Athlete';
   const initials = name === 'Athlete' ? '?' : name.split(/\s+/).map((word) => word[0]?.toUpperCase()).slice(0, 2).join('');
@@ -121,9 +192,10 @@ function profileEntry(state) {
   const level = state?.settings?.fitnessLevel ? titleCase(String(state.settings.fitnessLevel).replace(/_/g, ' ')) : '';
   const meta = [goal, level].filter(Boolean).join(' · ') || 'Training goal and experience';
   const status = 'All data stays on this phone';
-  return `<button type="button" class="settings-profile-card s-profile-card" data-action="open-settings-profile" aria-label="Open Profile for ${escapeHTML(name)}">
+  return `<button type="button" class="settings-profile-card s-profile-card s-profile-card--hero" data-action="open-settings-profile" aria-label="Open Profile for ${escapeHTML(name)}">
     <span class="settings-avatar-large" id="settingsAvatarLarge" aria-hidden="true">${escapeHTML(initials)}</span>
     <span class="settings-profile-card__copy">
+      <span class="settings-profile-card__eyebrow">Profile</span>
       <span class="settings-name-display" id="settingsNameDisplay">${escapeHTML(name)}</span>
       <span class="settings-profile-card__meta">${escapeHTML(meta)}</span>
       <span class="settings-profile-status" id="settingsProfileStatus">${escapeHTML(status)}</span>
@@ -193,6 +265,7 @@ export function renderSettingsHome(host, state, store, query = '') {
   const rawQuery = String(query || '');
   const needle = rawQuery.trim();
   const results = needle ? searchSettings(state, needle) : [];
+  const primaryCategories = SETTINGS_CATEGORIES.filter((category) => category.id !== 'athlete');
   const body = needle
     ? (results.length
       ? settingsGroup({
@@ -214,10 +287,11 @@ export function renderSettingsHome(host, state, store, query = '') {
       label: 'Settings categories',
       id: 'settingsDirectory',
       plain: true,
-      rows: SETTINGS_CATEGORIES.map((category) => categoryRow(category.id, state, store)),
+      rows: primaryCategories.map((category) => categoryRow(category.id, state, store)),
     })}
     ${dataSummaryPanel(state)}`;
   host.innerHTML = `<div class="s-home${needle ? ' s-home--searching' : ''}">
+    ${needle ? '' : `<div class="s-home__profile">${profileEntry(state)}</div>`}
     <label class="s-search">
       <span class="s-search__icon" aria-hidden="true">${icon('search', { size: 18 })}</span>
       <input id="settingsSearch" type="search" value="${escapeHTML(rawQuery)}" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false">
@@ -258,44 +332,55 @@ function controlRow(key, state, store, meta = {}) {
     control = segmentedControl({ key, label, value, disabled: !enabled.ok, options: (entry.choices || []).map((choice) => ({ value: choice, label: optionLabel(choice) })) });
   } else if (entry.type === 'number') {
     if (entry.key === 'restAlertVolume') {
-      control = stepperControl({ key, label, value: Math.round(Number(value ?? 0.4) * 100), min: 0, max: 100, step: 5, unit: '%', disabled: !enabled.ok });
+      const percent = value == null || !Number.isFinite(Number(value)) ? 40 : Number(value) * 100;
+      control = numberControl({ key, label, value: formatNumberInput(percent, 1), unit: '%', decimals: 1, kind: 'percent', disabled: !enabled.ok });
     } else if (Array.isArray(entry.choices)) {
       control = segmentedControl({ key, label, value, disabled: !enabled.ok, options: entry.choices.map((choice) => ({ value: choice, label: String(choice) })) });
     } else if (entry.key === 'thresholdPaceSeconds') {
       const unit = normalizePaceUnit(state?.settings?.distanceUnit);
       const text = formatPaceValue(value, unit);
-      control = `<span class="s-input-wrap"><input id="settingsThresholdPace" class="s-input s-input--time" type="text" value="${escapeHTML(text)}" placeholder="4:30" aria-label="${escapeHTML(label)} in minutes per ${unit}" ${enabled.ok ? '' : 'disabled'}><span class="s-input__unit" id="settingsThresholdPaceUnit">/${unit}</span></span>`;
+      control = `<span class="s-input-wrap"><input id="settingsThresholdPace" class="s-input s-input--time" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" spellcheck="false" value="${escapeHTML(text)}" placeholder="4:30" aria-label="${escapeHTML(label)} in minutes per ${unit}" ${enabled.ok ? '' : 'disabled'}><span class="s-input__unit" id="settingsThresholdPaceUnit">/${unit}</span></span>`;
+    } else if (entry.key === 'heightCm') {
+      const heightUnit = state?.settings?.measurementUnit === 'in' ? 'in' : 'cm';
+      const hasHeight = value != null && value !== '' && Number.isFinite(Number(value)) && Number(value) > 0;
+      control = numberControl({
+        key,
+        label,
+        value: hasHeight ? formatHeightInput(value, heightUnit) : '',
+        unit: heightUnit,
+        decimals: 1,
+        kind: 'height',
+        placeholder: heightUnit === 'in' ? "e.g. 70 or 5'10\"" : 'e.g. 175',
+        disabled: !enabled.ok,
+      });
+    } else if (entry.canonicalWeight === true) {
+      const unit = state?.settings?.weightUnit === 'lbs' ? 'lb' : 'kg';
+      const unset = value == null || value === '' || !Number.isFinite(Number(value));
+      const display = unset ? null : fromCanonicalWeight(Number(value), unit);
+      control = numberControl({
+        key,
+        label,
+        value: unset || display == null ? '' : formatNumberInput(display, 2),
+        unit,
+        decimals: 2,
+        kind: 'weight',
+        placeholder: 'Not set',
+        disabled: !enabled.ok,
+      });
     } else {
-      const unit = entry.key === 'heightCm'
-        ? (state?.settings?.measurementUnit === 'in' ? 'in' : 'cm')
-        : /Weight|weight|progression/i.test(label)
-          ? (state?.settings?.weightUnit === 'lbs' ? 'lb' : 'kg')
-          : entry.key === 'sessionMinutes' ? 'min'
-            : entry.key === 'fastingDefault' ? 'h' : '';
-      // An optional numeric setting that has never been set (or holds a
-      // non-positive legacy placeholder where the domain starts above zero)
-      // reads as unset instead of a fabricated 0 cm / 0.0 kg.
-      const unset = value == null || value === ''
-        || (entry.default == null && Number(value) === 0 && (entry.min ?? 0) > 0);
-      // ST6: a canonical-weight setting is STORED in kilograms; the stepper is
-      // a display control, so its value, bounds and step are converted here and
-      // the write path converts back.
-      if (entry.canonicalWeight === true) {
-        const toDisplay = (stored) => Number(fromCanonicalWeight(stored, unit) ?? 0);
-        control = stepperControl({
-          key,
-          label,
-          value: unset ? 0 : Number(toDisplay(value).toFixed(1)),
-          min: Number(toDisplay(entry.min ?? 0).toFixed(1)),
-          max: Number(toDisplay(entry.max ?? 999).toFixed(1)),
-          step: unit === 'lb' ? 0.5 : (entry.step ?? 0.1),
-          unit,
-          unset,
-          disabled: !enabled.ok,
-        });
-      } else {
-        control = stepperControl({ key, label, value: unset ? 0 : Number(value ?? entry.default ?? 0), min: entry.min ?? 0, max: entry.max ?? 999, step: entry.step ?? 1, unit, unset, disabled: !enabled.ok });
-      }
+      const fallbackUnit = entry.key === 'sessionMinutes' ? 'min' : entry.key === 'fastingDefault' ? 'h' : '';
+      const unset = value == null || value === '' || (entry.default == null && Number(value) === 0 && (entry.min ?? 0) > 0);
+      const decimals = entry.step != null && entry.step < 1 ? 2 : 0;
+      control = numberControl({
+        key,
+        label,
+        value: unset ? '' : formatNumberInput(value ?? entry.default ?? 0, decimals),
+        unit: fallbackUnit,
+        decimals,
+        integer: decimals === 0 && entry.step != null && Number.isInteger(entry.step),
+        kind: 'number',
+        disabled: !enabled.ok,
+      });
     }
   } else if (entry.type === 'time') {
     const v = value || {};
@@ -303,8 +388,12 @@ function controlRow(key, state, store, meta = {}) {
     const id = entry.key === 'reminderTime' ? 'settingsReminderTime' : entry.key === 'streakAlertTime' ? 'settingsStreakAlertTime' : '';
     control = timeControl({ key, label, value: text, disabled: !enabled.ok, id });
   } else if (entry.type === 'text') {
-    const placeholder = entry.key === 'birthDate' ? 'YYYY-MM-DD' : entry.key === 'trainingStartDate' ? 'YYYY-MM-DD' : '';
-    control = textControl({ key, label, value: String(value ?? ''), placeholder, disabled: !enabled.ok });
+    if (entry.key === 'birthDate' || entry.key === 'trainingStartDate') {
+      control = dateControl({ key, label, value: String(value || ''), disabled: !enabled.ok });
+    } else {
+      const placeholder = entry.key === 'birthDate' ? 'YYYY-MM-DD' : entry.key === 'trainingStartDate' ? 'YYYY-MM-DD' : '';
+      control = textControl({ key, label, value: String(value ?? ''), placeholder, disabled: !enabled.ok });
+    }
   }
   return settingsRow({
     label,
@@ -331,9 +420,7 @@ function genericGroups(pageId, state, store) {
     if (rows.length) groups.push(settingsGroup({ label, rows, footnote: options.footnote, anchor: options.anchor }));
   };
   if (pageId === 'training.workout') {
-    add('Workout logging', ['effortTrackingMode', 'rateWarmupEffort']);
-    add('Logging', ['previousValuesScope', 'progressionIncrement', 'showPlateHints', 'keepAwake', 'livePR']);
-    add('Progression', ['progressionStrategy', 'progressionGoal', 'recoveryAwareProgression']);
+    add('Workout logging', ['effortTrackingMode', 'rateWarmupEffort', 'previousValuesScope', 'showPlateHints', 'keepAwake', 'livePR']);
     add('Warm-up', ['autoWarmupRamp']);
     add('Rest timer', ['restTimerEnabled']);
     const rest = state?.settings?.restPeriods || DEFAULT_REST_TIERS;
@@ -425,6 +512,12 @@ function genericGroups(pageId, state, store) {
       ],
       footnote: 'The Home header sliders button opens the same Home layout sheet.',
     }));
+  } else if (pageId === 'training.progression') {
+    add('Progression strategy', ['progressionStrategy', 'progressionGoal']);
+    add('Load step', ['progressionIncrement']);
+    add('Recovery', ['recoveryAwareProgression'], {
+      footnote: 'Recovery-aware progression holds load increases when readiness signals suggest caution; Home readiness and warnings still appear when off.',
+    });
   } else if (pageId === 'training.timers') {
     add('Rest alerts', ['restAlertSound', 'restAlertVolume']);
   } else if (pageId === 'once.modules') {
@@ -474,7 +567,7 @@ function equipmentPage(state, store) {
     ${settingsGroup({
       label: 'Barbell plates',
       rows: [
-        settingsRow({ label: 'Bar weight', icon: 'scale', tone: 'teal', control: `<span class="s-input-wrap"><input id="settingsPlateBar" class="s-input" type="number" min="1" step="0.5" value="${active.plateSetup?.[unit === 'lb' ? 'lb' : 'kg']?.bar ?? ''}" aria-label="Bar weight"><span class="s-input__unit" id="settingsPlateBarUnit">${unit}</span></span>` }),
+        settingsRow({ label: 'Bar weight', icon: 'scale', tone: 'teal', control: `<span class="s-input-wrap"><input id="settingsPlateBar" class="s-input s-number__input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" value="${escapeHTML(active.plateSetup?.[unit === 'lb' ? 'lb' : 'kg']?.bar ?? '')}" aria-label="Bar weight"><span class="s-input__unit" id="settingsPlateBarUnit">${unit}</span></span>` }),
         settingsRow({ label: 'Plates', icon: 'scale', tone: 'teal', control: `<input id="settingsPlates" class="s-input s-input--wide" type="text" value="${escapeHTML((active.plateSetup?.[unit === 'lb' ? 'lb' : 'kg']?.plates || []).join(', '))}" aria-label="Plates">` }),
         settingsRow({ label: 'Pairs you own', icon: 'slate', tone: 'slate', footnote: 'Leave blank for unlimited; 0 means none.', control: `<span class="s-plate-counts" id="settingsPlateCounts"></span>` }),
         settingsRow({ label: 'Reset plates', icon: 'activity', tone: 'slate', control: '<button type="button" class="s-action" data-action="equipment-plates-reset">Reset</button>' }),
@@ -485,9 +578,9 @@ function equipmentPage(state, store) {
       anchor: 'band-weights',
       rows: [
         settingsRow({ label: `Dumbbells (${unit})`, icon: 'dumbbell', tone: 'orange', control: `<input id="settingsDumbbells" class="s-input s-input--wide" type="text" value="${escapeHTML((active.dumbbells?.[unit === 'lb' ? 'lb' : 'kg'] || []).join(', '))}" aria-label="Dumbbell weights">` }),
-        settingsRow({ label: 'Light band', icon: 'activity', tone: 'green', control: `<input id="settingsBandLight" class="s-input" type="number" min="0" step="0.5" value="${active.bandWeights?.L ?? 10}" aria-label="Light band weight">` }),
-        settingsRow({ label: 'Medium band', icon: 'activity', tone: 'orange', control: `<input id="settingsBandMed" class="s-input" type="number" min="0" step="0.5" value="${active.bandWeights?.M ?? 20}" aria-label="Medium band weight">` }),
-        settingsRow({ label: 'Heavy band', icon: 'activity', tone: 'red', control: `<input id="settingsBandHeavy" class="s-input" type="number" min="0" step="0.5" value="${active.bandWeights?.H ?? 30}" aria-label="Heavy band weight">` }),
+        settingsRow({ label: 'Light band', icon: 'activity', tone: 'green', control: `<input id="settingsBandLight" class="s-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" value="${active.bandWeights?.L ?? 10}" aria-label="Light band weight">` }),
+        settingsRow({ label: 'Medium band', icon: 'activity', tone: 'orange', control: `<input id="settingsBandMed" class="s-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" value="${active.bandWeights?.M ?? 20}" aria-label="Medium band weight">` }),
+        settingsRow({ label: 'Heavy band', icon: 'activity', tone: 'red', control: `<input id="settingsBandHeavy" class="s-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" value="${active.bandWeights?.H ?? 30}" aria-label="Heavy band weight">` }),
       ],
     })}
     ${settingsGroup({
@@ -535,6 +628,16 @@ function dataPage(state) {
       footnote: 'Backup archives do not include progress photo images. Use Progress → Measures → Export photos for the separate photo ZIP. Unencrypted archives are readable by anyone who has the file; credentials are never included. Device-bound Android permissions, the automatic backup folder, remote-backup server credentials and Health Connect permissions are not portable — set them up again on a new device.',
     })}
     ${settingsGroup({
+      label: 'Restore & import',
+      rows: [
+        settingsRow({ label: 'Import backup', icon: 'download', tone: 'blue', summary: 'Merge or replace · OHB or JSON · encrypted or unencrypted', nav: true, action: 'import-data' }),
+        settingsRow({ label: 'Download previous import backup', icon: 'download', tone: 'orange', summary: 'The copy taken before your last import', nav: true, action: 'download-import-backup' }),
+        settingsRow({ label: 'Restore previous import backup', icon: 'activity', tone: 'orange', nav: true, action: 'restore-import-backup', id: 'settingsRestoreBackupBtn' }),
+        settingsRow({ label: 'Import from another app', icon: 'download', tone: 'green', summary: 'OpenGym · Strong · Hevy CSV', nav: true, action: 'import-external-csv' }),
+      ],
+      footnote: 'Merge adds what is missing; replace backs up your current data first and keeps a recoverable pre-restore copy. Strength sets, cardio runs and weigh-ins import. Re-importing the same file is safe. Activity files such as FIT import from Connected apps → Connected services.',
+    })}
+    ${settingsGroup({
       label: 'Automatic backup',
       rows: [
         `<div class="s-status" id="settingsAutoBackupStatus"><span class="auto-backup-status__indicator" id="settingsAutoBackupIndicator" aria-hidden="true"></span><span><strong id="settingsAutoBackupLabel">Checking automatic backup…</strong><small id="settingsAutoBackupDetail"></small></span></div>`,
@@ -561,16 +664,6 @@ function dataPage(state) {
         settingsRow({ label: 'Measurements (CSV)', icon: 'scale', tone: 'teal', summary: 'Tape and body fat', nav: true, action: 'export-measurements-csv' }),
       ],
       footnote: 'These are separate from the backup archive and are not designed to restore the whole app.',
-    })}
-    ${settingsGroup({
-      label: 'Import',
-      rows: [
-        settingsRow({ label: 'Import backup', icon: 'download', tone: 'blue', summary: 'Merge or replace · OHB or JSON · encrypted or unencrypted', nav: true, action: 'import-data' }),
-        settingsRow({ label: 'Download previous import backup', icon: 'download', tone: 'orange', summary: 'The copy taken before your last import', nav: true, action: 'download-import-backup' }),
-        settingsRow({ label: 'Restore previous import backup', icon: 'activity', tone: 'orange', nav: true, action: 'restore-import-backup', id: 'settingsRestoreBackupBtn' }),
-        settingsRow({ label: 'Import from another app', icon: 'download', tone: 'green', summary: 'OpenGym · Strong · Hevy CSV', nav: true, action: 'import-external-csv' }),
-      ],
-      footnote: 'Merge adds what is missing; replace backs up your current data first and keeps a recoverable pre-restore copy. Strength sets, cardio runs and weigh-ins import. Re-importing the same file is safe. Activity files such as FIT import from Connected apps → Connected services.',
     })}
     ${settingsGroup({
       label: 'Storage',
@@ -722,7 +815,7 @@ export function renderSettingsPage(host, route, state, store) {
     body = genericGroups(page.id, state, store);
     if (page.id === 'training.timers') body += timersPage(state, store);
   }
-  if (['training.workout', 'training.timers', 'training.schedule', 'training.reminders', 'once.look', 'once.modules'].includes(page.id)) {
+  if (['training.workout', 'training.progression', 'training.timers', 'training.schedule', 'training.reminders', 'once.look', 'once.modules'].includes(page.id)) {
     body += `<button type="button" class="s-reset-page" data-action="reset-settings-page" data-page="${escapeHTML(page.id)}">Reset ${escapeHTML(page.label)} to defaults</button>`;
   }
   const connectedStudio = ['connections.integrations', 'connections.garmin', 'connections.health-connect', 'connections.matching', 'connections.diagnostics'].includes(page.id);
@@ -744,7 +837,7 @@ export function renderSettingsPage(host, route, state, store) {
 function timersPage(state, store) {
   const rest = state?.settings?.restPeriods || DEFAULT_REST_TIERS;
   const fmt = (seconds) => `${Math.floor((Number(seconds) || 0) / 60)}:${String((Number(seconds) || 0) % 60).padStart(2, '0')}`;
-  const input = (id, label, value) => `<input id="${id}" class="s-input" type="text" inputmode="text" autocapitalize="off" spellcheck="false" value="${escapeHTML(fmt(value))}" aria-label="${label}">`;
+  const input = (id, label, value) => `<input id="${id}" class="s-input s-input--time" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escapeHTML(fmt(value))}" aria-label="${label}">`;
   const alert = restAlertPermissionState();
   const alertVisible = alert.supported && state?.settings?.restTimerEnabled !== false;
   const notificationBlocked = alert.notifications !== 'granted' || alert.channel === 'blocked';

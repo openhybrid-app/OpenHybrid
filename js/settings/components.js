@@ -155,6 +155,8 @@ export function segmentedControl(input) {
 }
 
 /**
+ * Legacy Settings 3.0 stepper builder retained for compatibility tests; no
+ * Settings 4.0 page renders it (direct numeric entry uses {@link numberControl}).
  * @param {{ key: string, label: string, value: number, min: number, max: number, step?: number, unit?: string, unset?: boolean, disabled?: boolean }} input
  */
 export function stepperControl(input) {
@@ -177,6 +179,53 @@ export function sliderRow(input) {
   </div>`;
 }
 
+
+/**
+ * Direct keyboard numeric field. No steppers are required to change the value;
+ * Enter/blur commits and invalid input is reported inline beneath the field.
+ * @param {{
+ *   key: string,
+ *   label: string,
+ *   value: string|number,
+ *   unit?: string,
+ *   inputmode?: 'decimal'|'numeric'|'text',
+ *   placeholder?: string,
+ *   disabled?: boolean,
+ *   id?: string,
+ *   decimals?: number,
+ *   integer?: boolean,
+ *   describedBy?: string,
+ *   autocomplete?: string,
+ *   kind?: 'weight'|'height'|'percent'|'steps'|'number',
+ * }} input
+ */
+export function numberControl(input) {
+  const errorId = `s-field-error-${String(input.key).replace(/[^a-z0-9_-]/gi, '-')}`;
+  const describedBy = [input.describedBy, errorId].filter(Boolean).join(' ') || undefined;
+  const mode = input.inputmode || (input.integer ? 'numeric' : 'decimal');
+  return `<span class="s-number">
+    <input${input.id ? ` id="${escapeHTML(input.id)}"` : ''} class="s-input s-number__input" type="text" inputmode="${escapeHTML(mode)}" enterkeyhint="done" autocomplete="${escapeHTML(input.autocomplete || 'off')}" autocapitalize="off" spellcheck="false"
+      data-setting-number="${escapeHTML(input.key)}" data-number-kind="${escapeHTML(input.kind || (input.integer ? 'integer' : 'number'))}" data-number-decimals="${Number.isFinite(Number(input.decimals)) ? Number(input.decimals) : 2}" data-number-integer="${input.integer ? '1' : '0'}"
+      value="${escapeHTML(input.value == null ? '' : input.value)}"${input.placeholder ? ` placeholder="${escapeHTML(input.placeholder)}"` : ''}
+      aria-label="${escapeHTML(input.label)}"${describedBy ? ` aria-describedby="${escapeHTML(describedBy)}"` : ''} ${input.disabled ? 'disabled' : ''}>
+    ${input.unit ? `<span class="s-number__unit" data-number-unit>${escapeHTML(input.unit)}</span>` : ''}
+    <span class="s-number__error" id="${escapeHTML(errorId)}" role="alert" hidden></span>
+  </span>`;
+}
+
+/**
+ * Native date entry for optional ISO dates, with an inline error slot.
+ * @param {{ key: string, label: string, value: string, id?: string, disabled?: boolean }} input
+ */
+export function dateControl(input) {
+  const errorId = `s-field-error-${String(input.key).replace(/[^a-z0-9_-]/gi, '-')}`;
+  return `<span class="s-number s-number--date">
+    <input${input.id ? ` id="${escapeHTML(input.id)}"` : ''} class="s-input s-number__input" type="date" data-setting-date="${escapeHTML(input.key)}"
+      value="${escapeHTML(input.value || '')}" aria-label="${escapeHTML(input.label)}" aria-describedby="${escapeHTML(errorId)}" ${input.disabled ? 'disabled' : ''}>
+    <span class="s-number__error" id="${escapeHTML(errorId)}" role="alert" hidden></span>
+  </span>`;
+}
+
 /**
  * @param {{ key: string, label: string, value: string, disabled?: boolean, id?: string }} input
  */
@@ -185,11 +234,12 @@ export function timeControl(input) {
 }
 
 /**
- * @param {{ key: string, label: string, value: string|number, unit?: string, inputmode?: string, placeholder?: string, disabled?: boolean }} input
+ * @param {{ key: string, label: string, value: string|number, unit?: string, inputmode?: string, placeholder?: string, disabled?: boolean, id?: string, maxlength?: number }} input
  */
 export function textControl(input) {
+  const mode = input.inputmode ? ` inputmode="${escapeHTML(input.inputmode)}"` : '';
   return `<span class="s-input-wrap">
-    <input class="s-input" type="${input.inputmode === 'numeric' ? 'number' : 'text'}" data-setting-text="${escapeHTML(input.key)}" value="${escapeHTML(input.value ?? '')}" placeholder="${escapeHTML(input.placeholder || '')}" aria-label="${escapeHTML(input.label)}" ${input.disabled ? 'disabled' : ''}>
+    <input${input.id ? ` id="${escapeHTML(input.id)}"` : ''} class="s-input" type="text"${mode} enterkeyhint="done" autocomplete="off" autocapitalize="none" spellcheck="false" data-setting-text="${escapeHTML(input.key)}" value="${escapeHTML(input.value ?? '')}"${input.maxlength ? ` maxlength="${Number(input.maxlength)}"` : ''} placeholder="${escapeHTML(input.placeholder || '')}" aria-label="${escapeHTML(input.label)}" ${input.disabled ? 'disabled' : ''}>
     ${input.unit ? `<span class="s-input__unit">${escapeHTML(input.unit)}</span>` : ''}
   </span>`;
 }

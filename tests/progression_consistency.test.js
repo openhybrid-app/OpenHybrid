@@ -426,7 +426,7 @@ test('recovery bridge excludes effort/composite feedback signals, stale data and
   assert.equal(recoverySignalForState(optedOut, { todayISO: '2026-01-15' }), null);
   assert.equal(assessOvertrainingRisk(baseRiskModel(), optedOut, DAYS_ALL, { todayISO: '2026-01-15' }).level, 'watch');
   assert.equal(recoverySignalForState({ ...freshSleep, settings: { recoveryAwareProgression: true } }, { todayISO: '2026-01-15' }), 'watch');
-  assert.ok(settingsForPage('training.workout').some((entry) =>
+  assert.ok(settingsForPage('training.progression').some((entry) =>
     entry.key === 'recoveryAwareProgression' && entry.default === true));
   const repaired = sanitizeImportedStateDetailed({ settings: { recoveryAwareProgression: 'sometimes' } });
   assert.equal('recoveryAwareProgression' in repaired.state.settings, false);

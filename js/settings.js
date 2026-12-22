@@ -46,7 +46,7 @@ import { releaseWorkoutWakeLock } from './workout/keep-awake.js';
 import { parseWorkoutCsv, previewWorkoutCsvImport, applyWorkoutCsvImport, CSV_IMPORT_LIMITS, decodeCsvBytes } from './portability/import-workout-csv.js';
 import { moduleEnabled, setModuleEnabled, applyModuleVisibility, hybridTrainingEnabled, setHybridTraining } from './modules.js';
 import * as equipmentProfiles from './equipment-profiles.js';
-import { displayWeightString, normalizeWeightUnit, toCanonicalWeight } from './metrics/weight-unit.js';
+import { displayWeightString, fromCanonicalWeight, normalizeWeightUnit, toCanonicalWeight } from './metrics/weight-unit.js';
 import { latestWeighIn } from './metrics/bodyweight.js';
 import { listPhotos } from './photos/library.js';
 import { applyPalette, normalizePalette } from './theme.js';
@@ -127,7 +127,6 @@ import { showToast } from './state.js';
 import { copyTextToClipboard } from './ui/clipboard.js';
 import { rearmReminder, notificationsGranted, cancelReminders } from './notifications.js';
 import { confirmModal, textPromptModal } from './ui/confirm-modal.js';
-import { renderAthleteProfile } from './athlete-profile.js';
 import { isHealthBridgeAvailable, getHealthAvailability, getHealthBackgroundSync, connectAndSync, syncHealthConnect, describeFieldStatus } from './health/health-bridge.js';
 import { HEALTH_FIELDS, normalizeSyncFields, selectedFieldIds, isSupportedField } from './health/health-fields.js';
 import {
@@ -146,6 +145,7 @@ import {
   MAX_IMPORT_BYTES,
 } from './state/import-validate.js';
 import { SETTINGS_TABS, settingsGroupForLabel, sectionMatchesQuery, firstMatchingRow } from './settings/nav.js';
+import { formatGroupedInteger, formatHeightInput, formatNumberInput, parseGroupedInteger, parseHeightInput, parseNumericInput } from './settings/numeric.js';
 import { formatPaceValue, normalizePaceUnit } from './analytics/utils.js';
 import { SETTINGS_HASH, settingsHashForPage, settingsRouteFromHash } from './settings/route.js';
 import { configureSettingsStore, settingsStore } from './settings/store.js';
@@ -267,6 +267,138 @@ function _openSettingResult(key, trigger) {
   if (category) openSettings(category.route, '', trigger);
 }
 
+function _numberFieldScope(input) {
+  return input?.closest?.('.s-number') || null;
+}
+
+function _setNumberFieldError(input, message) {
+  const scope = _numberFieldScope(input);
+  const error = scope?.querySelector('.s-number__error');
+  if (error) {
+    error.textContent = message || '';
+    error.hidden = !message;
+  }
+  if (message) input?.setAttribute?.('aria-invalid', 'true');
+  else input?.removeAttribute?.('aria-invalid');
+}
+
+function _displayNumberFieldValue(input, key) {
+  const state = _getState?.();
+  const entry = settingsEntry(key);
+  if (!entry || !state) return input?.defaultValue || '';
+  if (key === 'healthConnect.stepGoal') {
+    const value = state?.healthConnect?.stepGoal ?? entry.default ?? 10000;
+    return formatGroupedInteger(value);
+  }
+  const stored = settingsStore()?.get(key);
+  if (stored == null || stored === '' || !Number.isFinite(Number(stored))) return '';
+  const decimals = Number(input?.getAttribute?.('data-number-decimals') ?? 2);
+  if (entry.canonicalWeight === true) {
+    const unit = state?.settings?.weightUnit === 'lbs' ? 'lb' : 'kg';
+    const display = fromCanonicalWeight(Number(stored), unit);
+    return display == null ? '' : formatNumberInput(display, decimals);
+  }
+  if (entry.key === 'heightCm') {
+    const unit = state?.settings?.measurementUnit === 'in' ? 'in' : 'cm';
+    return formatHeightInput(Number(stored), unit);
+  }
+  if (entry.key === 'restAlertVolume') return formatNumberInput(Number(stored) * 100, decimals);
+  return formatNumberInput(Number(stored), decimals);
+}
+
+function _revertNumberField(input) {
+  if (!input) return;
+  _setNumberFieldError(input, '');
+  input.value = input.defaultValue || '';
+}
+
+let _numberFieldCommitting = false;
+
+/** Commit a direct numeric field. Invalid/empty drafts never write zero. */
+function _commitNumberField(input) {
+  if (!input || _numberFieldCommitting) return;
+  const key = input.getAttribute('data-setting-number') || '';
+  const entry = settingsEntry(key);
+  const state = _getState?.();
+  if (!entry || !state) return;
+  const raw = input.value;
+  const kind = input.getAttribute('data-number-kind') || (entry.canonicalWeight ? 'weight' : 'number');
+  let parsed;
+  let value;
+  if (kind === 'height') {
+    const unit = state?.settings?.measurementUnit === 'in' ? 'in' : 'cm';
+    parsed = parseHeightInput(raw, unit);
+    if (parsed.ok) value = parsed.value;
+  } else if (kind === 'weight') {
+    const unit = state?.settings?.weightUnit === 'lbs' ? 'lb' : 'kg';
+    const unitLabel = unit === 'lb' ? 'lb' : 'kg';
+    const min = entry.min != null && Number.isFinite(Number(fromCanonicalWeight(entry.min, unit)))
+      ? Math.ceil(Number(fromCanonicalWeight(entry.min, unit)) * 100) / 100 : -Infinity;
+    const max = entry.max != null && Number.isFinite(Number(fromCanonicalWeight(entry.max, unit)))
+      ? Math.floor(Number(fromCanonicalWeight(entry.max, unit)) * 100) / 100 : Infinity;
+    parsed = parseNumericInput(raw, {
+      min, max, decimals: 2, unit: unitLabel,
+      unitAliases: unit === 'lb' ? ['lbs', 'pound', 'pounds'] : ['kg', 'kgs'],
+    });
+    if (parsed.ok) value = parsed.value;
+  } else if (kind === 'percent') {
+    parsed = parseNumericInput(raw, { min: 0, max: 100, decimals: 1, unit: '%' });
+    if (parsed.ok) value = parsed.value / 100;
+  } else if (kind === 'steps') {
+    parsed = parseGroupedInteger(raw, { min: entry.min ?? 1000, max: entry.max ?? 50000 });
+    if (parsed.ok) value = parsed.value;
+  } else {
+    const decimals = Number(input.getAttribute('data-number-decimals') ?? 2);
+    const integer = input.getAttribute('data-number-integer') === '1';
+    parsed = parseNumericInput(raw, {
+      min: entry.min ?? -Infinity, max: entry.max ?? Infinity, decimals, integer,
+    });
+    if (parsed.ok) value = parsed.value;
+  }
+  if (!parsed.ok) {
+    _setNumberFieldError(input, parsed.error || 'Enter a valid number.');
+    return;
+  }
+  _setNumberFieldError(input, '');
+  // Blurring before the re-render lets the change event settle before the
+  // focused input's row is replaced; otherwise removing a focused control can
+  // race its blur handler while innerHTML swaps the page.
+  _numberFieldCommitting = true;
+  const rowKey = input.closest?.('[data-setting-key]')?.getAttribute('data-setting-key') || '';
+  try {
+    if (document.activeElement === input) input.blur();
+    _applySettingControl(key, value);
+    if (rowKey) {
+      const scope = document.querySelector('#settingsProfilePanel.active, #settingsPanel.active') || document;
+      const row = [...scope.querySelectorAll('[data-setting-key]')]
+        .find((el) => el.getAttribute('data-setting-key') === rowKey);
+      const next = row?.querySelector(`[data-setting-number="${key}"]`)
+        || row?.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), button:not([disabled])');
+      next?.focus?.({ preventScroll: true });
+    }
+  } finally {
+    _numberFieldCommitting = false;
+  }
+}
+
+function _commitDateField(input) {
+  if (!input) return;
+  const key = input.getAttribute('data-setting-date') || '';
+  const entry = settingsEntry(key);
+  if (!entry) return;
+  const text = String(input.value || '').trim();
+  const scope = _numberFieldScope(input);
+  const error = scope?.querySelector('.s-number__error');
+  if (text && !/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    if (error) { error.textContent = 'Use YYYY-MM-DD.'; error.hidden = false; }
+    input.setAttribute('aria-invalid', 'true');
+    return;
+  }
+  if (error) { error.hidden = true; error.textContent = ''; }
+  input.removeAttribute('aria-invalid');
+  _applySettingControl(key, text || null);
+}
+
 /**
  * Apply one registered change. Existing setters remain the owners of side
  * effects (theme application, unit conversion, timers, notifications); the
@@ -302,6 +434,31 @@ function _applySettingControl(key, value) {
       return;
     case 'fitnessGoal': setFitnessGoal(value); done(); return;
     case 'weightGoal': setWeightGoal(value); done(); return;
+    case 'defaultBodyWeight': {
+      const appState = _ensureSettings();
+      appState.settings.defaultBodyWeight = value;
+      if (!appState.bodyWeightLog) appState.bodyWeightLog = [];
+      const today = todayKey();
+      const idx = appState.bodyWeightLog.findIndex((entry) => entry.date === today);
+      if (idx >= 0) appState.bodyWeightLog[idx].weight = value;
+      else appState.bodyWeightLog.push({ date: today, weight: value });
+      saveStateToLocalStorage(true);
+      const unit = appState.settings.weightUnit === 'lbs' ? 'lbs' : 'kg';
+      showToast(`Body weight saved: ${displayWeightString(value, appState.settings.weightUnit, { decimals: 1 })} ${unit === 'lbs' ? 'lb' : 'kg'}`);
+      done();
+      return;
+    }
+    case 'healthConnect.stepGoal': {
+      try {
+        settingsStore()?.set(key, value);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'That setting could not be saved', true);
+        return;
+      }
+      showToast(`Step goal: ${formatCount(_getState?.()?.healthConnect?.stepGoal ?? value)}`);
+      done();
+      return;
+    }
     case 'fitnessLevel': setFitnessLevel(value); done(); return;
     case 'weekStartDay': setWeekStartDay(value); done(); return;
     case 'fastingDefault': setFastingDefault(value); done(); return;
@@ -522,6 +679,8 @@ export function initSettings(getStateFn) {
     document.addEventListener('change', (event) => {
       const el = event.target;
       if (!(el instanceof HTMLInputElement)) return;
+      if (el.hasAttribute('data-setting-number')) { _commitNumberField(el); return; }
+      if (el.hasAttribute('data-setting-date')) { _commitDateField(el); return; }
       if (el.id === 'workoutEquipmentProfile') { selectEquipmentProfile(el.value); return; }
       const toggleKey = el.getAttribute('data-setting-key');
       if (toggleKey && el.type === 'checkbox') { _applySettingControl(toggleKey, el.checked); return; }
@@ -529,6 +688,7 @@ export function initSettings(getStateFn) {
       if (radioKey && el.type === 'radio') { _applySettingControl(radioKey, el.value); return; }
       const textKey = el.getAttribute('data-setting-text');
       if (textKey) {
+        if (el.id === 'settingsNameInput') return;
         const entry = settingsEntry(textKey);
         _applySettingControl(textKey, entry?.type === 'number' ? Number(el.value) : el.value);
       }
@@ -537,6 +697,7 @@ export function initSettings(getStateFn) {
     document.addEventListener('input', (event) => {
       const el = event.target;
       if (!(el instanceof HTMLInputElement)) return;
+      if (el.hasAttribute('data-setting-number')) { _setNumberFieldError(el, ''); return; }
       if (el.id === 'settingsSearch') {
         const host = document.getElementById('settingsPageHost');
         const state = _getState?.();
@@ -556,6 +717,20 @@ export function initSettings(getStateFn) {
     });
 
     document.addEventListener('keydown', (event) => {
+      const numberField = event.target instanceof Element ? event.target.closest('[data-setting-number]') : null;
+      if (numberField) {
+        if (event.key === 'Enter') { event.preventDefault(); _commitNumberField(numberField); return; }
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); _revertNumberField(numberField); return; }
+      }
+      const dateField = event.target instanceof Element ? event.target.closest('[data-setting-date]') : null;
+      if (dateField && event.key === 'Escape') {
+        event.preventDefault(); event.stopPropagation();
+        dateField.value = dateField.defaultValue || '';
+        const dateError = _numberFieldScope(dateField)?.querySelector('.s-number__error');
+        if (dateError) { dateError.textContent = ''; dateError.hidden = true; }
+        dateField.removeAttribute('aria-invalid');
+        return;
+      }
       const overlay = document.getElementById('settingsOverlay');
       if (!overlay?.classList.contains('active') || event.defaultPrevented || modalStackDepth()) return;
       if (event.key === 'Escape') { event.preventDefault(); backSettingsRoute(); return; }
@@ -765,16 +940,31 @@ function _showSettings(page, anchor = '', options = {}) {
     profilePanel.classList.add('active');
     const rootHeader = document.getElementById('settingsRootHeader');
     if (rootHeader) rootHeader.hidden = true;
-    renderAthleteProfile('settingsProfileContent');
     const profileHost = document.getElementById('settingsProfileContent');
     const profileState = _getState?.();
+    const profileScroller = profilePanel.querySelector('.settings-body');
+    const previousProfileScroll = preservePosition ? (profileScroller?.scrollTop || 0) : 0;
+    const activeProfileKey = preservePosition
+      ? document.activeElement?.closest?.('[data-setting-key]')?.getAttribute('data-setting-key') || null
+      : null;
     if (profileHost && profileState) {
-      profileHost.insertAdjacentHTML('afterbegin', profileSettingsHTML(profileState, settingsStore()));
+      profileHost.innerHTML = profileSettingsHTML(profileState, settingsStore());
+      _refreshAvatar();
     }
     paintSettingsBackLabel(profilePanel, 'Settings');
-    if (!options.restoring) requestAnimationFrame(() => {
-      profilePanel.querySelector('[data-action="back-to-settings"]')?.focus?.();
-    });
+    if (preservePosition) {
+      if (profileScroller) profileScroller.scrollTop = previousProfileScroll;
+      if (activeProfileKey) {
+        const row = [...profilePanel.querySelectorAll('[data-setting-key]')]
+          .find((el) => el.getAttribute('data-setting-key') === activeProfileKey);
+        const next = row?.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), button:not([disabled])');
+        next?.focus?.({ preventScroll: true });
+      }
+    } else if (!options.restoring) {
+      requestAnimationFrame(() => {
+        profilePanel.querySelector('[data-action="back-to-settings"]')?.focus?.();
+      });
+    }
     if (anchor && !options.restoring) _scrollToSettingAnchor(profilePanel, page, anchor);
   } else {
     profilePanel.classList.remove('active');
@@ -969,7 +1159,7 @@ function _renderPlateCounts(setup, unit) {
   if (!host) return;
   host.innerHTML = setup.plates.map((plate) => {
     const count = setup.counts?.[String(plate)];
-    return `<label class="settings-plate-count"><span>${plate}</span><input type="number" min="0" step="1" inputmode="numeric" data-plate-count="${plate}" value="${count == null ? '' : count}" placeholder="∞" aria-label="${plate} ${unit} plates, pairs owned"></label>`;
+    return `<label class="settings-plate-count"><span>${plate}</span><input type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" data-plate-count="${plate}" value="${count == null ? '' : count}" placeholder="∞" aria-label="${plate} ${unit} plates, pairs owned"></label>`;
   }).join('');
 }
 
@@ -1066,6 +1256,14 @@ function _syncSettingsUI() {
 
   const nameInput = document.getElementById('settingsNameInput');
   if (nameInput) nameInput.value = s.name || '';
+
+  const heroMeta = document.getElementById('settingsProfileHeroMeta');
+  if (heroMeta) {
+    const goal = s.fitnessGoal ? String(s.fitnessGoal).replace(/_/g, ' ') : '';
+    const level = s.fitnessLevel ? String(s.fitnessLevel).replace(/_/g, ' ') : '';
+    const meta = [goal, level].filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' · ');
+    heroMeta.textContent = meta || 'Training goal and experience';
+  }
 
   const bwInput = document.getElementById('settingsBodyWeight');
   if (bwInput) {
@@ -1373,6 +1571,10 @@ function _refreshAvatar() {
   if (btnEl)   _paintAvatar(btnEl, initials, avatarUrl, '50%', false);
   if (largeEl) _paintAvatar(largeEl, initials, avatarUrl, 'inherit', false);
   if (nameEl)  nameEl.textContent = name.trim() || 'Athlete';
+  const heroAvatar = document.getElementById('settingsProfileHeroAvatar');
+  if (heroAvatar) _paintAvatar(heroAvatar, initials, avatarUrl, '50%', false);
+  const heroName = document.getElementById('settingsProfileHeroName');
+  if (heroName) heroName.textContent = name.trim() || 'Athlete';
 }
 
 export function openAvatarPicker() {
@@ -1796,17 +1998,21 @@ export function setRestAlertVolumeSetting(value) {
 
 export function saveBandWeights() {
   const appState = _ensureSettings();
-  const read = (id, fallback) => {
+  const read = (id) => {
     const el = document.getElementById(id);
-    const v = el ? parseFloat(el.value) : NaN;
-    return Number.isFinite(v) && v >= 0 ? v : fallback;
+    const parsed = parseNumericInput(el?.value, { min: 0, max: 999, decimals: 2 });
+    return parsed.ok ? parsed.value : null;
   };
+  const L = read('settingsBandLight');
+  const M = read('settingsBandMed');
+  const H = read('settingsBandHeavy');
+  if (L == null || M == null || H == null) {
+    showToast('Enter band weights as numbers of 0 or more', true);
+    _syncSettingsUI();
+    return;
+  }
   equipmentProfiles.ensureEquipmentProfiles(appState);
-  equipmentProfiles.updateActiveBandWeights(appState, {
-    L: read('settingsBandLight', 10),
-    M: read('settingsBandMed', 20),
-    H: read('settingsBandHeavy', 30),
-  });
+  equipmentProfiles.updateActiveBandWeights(appState, { L, M, H });
   saveStateToLocalStorage(true);
 }
 
@@ -1872,10 +2078,11 @@ export function savePlateSetup() {
   const appState = _ensureSettings();
   const unit = _plateUnit(appState);
   equipmentProfiles.ensureEquipmentProfiles(appState);
-  const bar = parseFloat(document.getElementById('settingsPlateBar')?.value);
+  const barParsed = parseNumericInput(document.getElementById('settingsPlateBar')?.value, { min: 0.5, max: 500, decimals: 2, unit });
+  const bar = barParsed.ok ? barParsed.value : NaN;
   const plates = equipmentProfiles.parsePlateList(document.getElementById('settingsPlates')?.value || '');
-  if (!Number.isFinite(bar) || bar <= 0 || plates.length === 0) {
-    showToast('Enter a bar weight and at least one plate');
+  if (!barParsed.ok || plates.length === 0) {
+    showToast('Enter a bar weight and at least one plate', true);
     _syncPlateSetupUI(appState);
     return;
   }

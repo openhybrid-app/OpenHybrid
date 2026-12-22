@@ -8,8 +8,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  dangerRow, pickerSheet, segmentedControl, selectList, settingsGroup, settingsPage,
-  settingsRow, sliderRow, stepperControl, textControl, timeControl, toggleControl,
+  dangerRow, dateControl, numberControl, pickerSheet, segmentedControl, selectList,
+  settingsGroup, settingsPage, settingsRow, sliderRow, stepperControl, textControl,
+  timeControl, toggleControl,
 } from '../js/settings/components.js';
 
 test('a group is one card with a labelled heading and optional footnote', () => {
@@ -70,6 +71,43 @@ test('every control carries the registry key and the label/value contract', () =
   assert.match(sliderRow({ key: 'restAlertVolume', label: 'Volume', value: 40, min: 0, max: 100, unit: '%' }), /data-setting-slider="restAlertVolume"/);
   assert.match(timeControl({ key: 'reminderTime', label: 'Reminder time', value: '07:30' }), /data-setting-time="reminderTime"/);
   assert.match(textControl({ key: 'name', label: 'Name', value: 'Alex' }), /data-setting-text="name"/);
+});
+
+test('direct numeric and date controls carry keyboard, unit, draft and inline-error contracts', () => {
+  const number = numberControl({
+    key: 'heightCm', id: 'settingsHeight', label: 'Height', value: '175.5', unit: 'cm',
+    decimals: 1, kind: 'height', placeholder: 'e.g. 175',
+  });
+  assert.match(number, /class="s-number"/);
+  assert.match(number, /id="settingsHeight"/);
+  assert.match(number, /type="text"/);
+  assert.match(number, /inputmode="decimal"/);
+  assert.match(number, /enterkeyhint="done"/);
+  assert.match(number, /autocomplete="off"/);
+  assert.match(number, /spellcheck="false"/);
+  assert.match(number, /data-setting-number="heightCm"/);
+  assert.match(number, /data-number-kind="height"/);
+  assert.match(number, /data-number-decimals="1"/);
+  assert.match(number, /value="175.5"/);
+  assert.match(number, /aria-label="Height"/);
+  assert.match(number, /aria-describedby="s-field-error-heightCm"/);
+  assert.match(number, /<span class="s-number__unit" data-number-unit>cm<\/span>/);
+  assert.match(number, /class="s-number__error" id="s-field-error-heightCm" role="alert" hidden/);
+  assert.doesNotMatch(number, /type="number"/, 'native spinner inputs are not used');
+  assert.doesNotMatch(number, /data-setting-step/, 'direct numeric entry does not require steppers');
+
+  const pace = numberControl({ key: 'healthConnect.stepGoal', label: 'Daily step goal', value: '10,000', unit: 'steps', inputmode: 'numeric', integer: true, kind: 'steps', decimals: 0 });
+  assert.match(pace, /inputmode="numeric"/);
+  assert.match(pace, /data-number-integer="1"/);
+  assert.match(pace, /data-number-kind="steps"/);
+  assert.match(pace, /value="10,000"/);
+
+  const date = dateControl({ key: 'birthDate', label: 'Date of birth', value: '1990-04-12' });
+  assert.match(date, /type="date"/);
+  assert.match(date, /data-setting-date="birthDate"/);
+  assert.match(date, /value="1990-04-12"/);
+  assert.match(date, /role="alert" hidden/);
+  assert.match(dateControl({ key: 'trainingStartDate', label: 'Training start', value: '' }), /value=""/);
 });
 
 test('the select list is a real radio group with one visible checkmark', () => {

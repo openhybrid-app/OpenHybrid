@@ -2852,6 +2852,7 @@ document.addEventListener('keydown', (e) => {
 
 document.addEventListener('change', (e) => {
   const target = e.target;
+  if (target?.matches?.('[data-setting-number]')) return;
 
   // ID-based handlers (No data-action required)
   if (target.id === 'analyticsThresholdPaceInput') {
@@ -2961,6 +2962,7 @@ document.addEventListener('change', (e) => {
 });
 
 document.addEventListener('blur', (e) => {
+  if (e.target?.matches?.('[data-setting-number]')) return;
   const id = e.target.id;
   if (id === 'settingsNameInput') saveName();
   else if (id === 'settingsBodyWeight') saveBodyWeight();

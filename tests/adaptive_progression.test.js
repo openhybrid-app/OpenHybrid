@@ -1531,14 +1531,16 @@ test('logger, saved recap, Progress and Home share the adaptive decision and set
   assert.equal(coaching?.action, 'Review the sets that missed your target.');
   assert.match(coaching?.evidence || '', /3 comparable workouts/);
 
-  // Settings registry + rendered Workout page expose the progression controls,
-  // including the recovery-aware progression opt-out.
-  const keys = settingsForPage('training.workout').map((entry) => entry.key);
+  // Settings registry + rendered Progression page (a focused Training leaf
+  // since Settings 4.0) expose the progression controls, including the
+  // recovery-aware progression opt-out.
+  const keys = settingsForPage('training.progression').map((entry) => entry.key);
   assert.ok(keys.includes('progressionStrategy'));
   assert.ok(keys.includes('progressionGoal'));
   assert.ok(keys.includes('recoveryAwareProgression'));
+  assert.ok(!settingsForPage('training.workout').some((entry) => entry.key === 'progressionStrategy'));
   const host = { innerHTML: '', querySelector: () => null };
-  renderSettingsPage(host, 'workout', state, {
+  renderSettingsPage(host, 'progression', state, {
     get: (key) => state.settings?.[key] ?? ({
       progressionStrategy: 'double', progressionGoal: 'strength', progressionIncrement: 2.5,
       recoveryAwareProgression: true,

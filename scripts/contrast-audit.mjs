@@ -155,8 +155,6 @@ const CORE_SCREENS = [
     await openHome(page);
     await page.evaluate(() => document.querySelector('#homeSettingsBtn')?.click());
     await page.waitForSelector('#settingsOverlay.active', { timeout: 15000 });
-    await page.waitForSelector('#settingsPageHost [data-action="open-settings-category"]', { timeout: 15000 });
-    await page.evaluate(() => document.querySelector('#settingsPageHost [data-action="open-settings-category"][data-context="athlete"]')?.click());
     await page.waitForSelector('#settingsPageHost [data-action="open-settings-profile"]', { timeout: 15000 });
     await page.evaluate(() => document.querySelector('#settingsPageHost [data-action="open-settings-profile"]')?.click());
     await page.waitForSelector('#settingsProfilePanel.active', { timeout: 15000 });

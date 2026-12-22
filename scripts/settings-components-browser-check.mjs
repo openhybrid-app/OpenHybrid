@@ -702,6 +702,8 @@ try {
         await row.click();
         await page.waitForSelector('#settingsPageHost .s-page');
         await page.waitForTimeout(120);
+        const legacyControls = await page.locator('#settingsPageHost .s-stepper, #settingsPageHost [data-setting-step], #settingsPageHost input[type="number"]').count();
+        if (legacyControls) failures.push(`${where} ${pageId}: ${legacyControls} stepper-only/native-number control(s) remain`);
         const pageFit = await inspect(page, '#settingsPageHost', { singleLineSegments: scale === 1 });
         assertSurface(`${where} ${pageId}`, pageFit, { singleLineSegments: scale === 1 });
         const header = await page.evaluate(() => {
@@ -721,15 +723,13 @@ try {
         await page.waitForTimeout(80);
       }
 
-      // Athlete category owns the single profile entry; the Profile panel is a
-      // separate panel using the same shared components.
-      await page.click('#settingsPageHost [data-action="open-settings-category"][data-context="athlete"]');
-      await page.waitForSelector('#settingsPageHost [data-action="open-settings-profile"]');
-      const athleteFit = await inspect(page, '#settingsPageHost', { singleLineSegments: scale === 1 });
-      assertSurface(`${where} category athlete`, athleteFit, { singleLineSegments: scale === 1 });
-      await page.locator('#settingsPageHost [data-action="open-settings-profile"]').first().click();
+      // The landing profile summary card opens the dedicated Profile editor,
+      // which uses the same shared components at every width and text scale.
+      await page.click('#settingsPageHost [data-action="open-settings-profile"]');
       await page.waitForSelector('#settingsProfilePanel.active');
       await page.waitForTimeout(200);
+      const legacyProfileControls = await page.locator('#settingsProfilePanel .s-stepper, #settingsProfilePanel [data-setting-step], #settingsProfilePanel input[type="number"]').count();
+      if (legacyProfileControls) failures.push(`${where} profile: ${legacyProfileControls} stepper-only/native-number control(s) remain`);
       const profileFit = await inspect(page, '#settingsProfilePanel', { singleLineSegments: scale === 1 });
       assertSurface(`${where} profile`, profileFit, { singleLineSegments: scale === 1 });
       const profileHeader = await page.evaluate(() => {

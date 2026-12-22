@@ -7,7 +7,8 @@
 // and destinations; dedicated detail pages own provider controls, matching and
 // diagnostics. Credentials are never rendered back to the page.
 // =============================================================================
-import { settingsGroup, settingsRow, dangerRow, escapeHTML as esc } from '../settings/components.js';
+import { settingsGroup, settingsRow, dangerRow, numberControl, escapeHTML as esc } from '../settings/components.js';
+import { formatGroupedInteger } from '../settings/numeric.js';
 import { icon } from '../ui/icons.js';
 import { HEALTH_FIELDS, normalizeSyncFields } from './health-fields.js';
 import { getGarminBridgeAvailability } from './garmin-bridge.js';
@@ -495,7 +496,17 @@ export function renderHealthConnectDetailBody(state) {
         settingKey: 'healthConnect.stepGoal',
         label: 'Daily step goal', icon: 'activity', tone: 'green',
         summary: 'Used by the Steps card only',
-        control: '<span class="s-input-wrap"><input id="settingsStepGoal" class="s-input" type="text" inputmode="numeric" value="10,000" aria-label="Daily step goal"><span class="s-input__unit">steps</span></span>',
+        control: numberControl({
+          key: 'healthConnect.stepGoal',
+          id: 'settingsStepGoal',
+          label: 'Daily step goal',
+          value: formatGroupedInteger(state?.healthConnect?.stepGoal ?? 10000),
+          unit: 'steps',
+          inputmode: 'numeric',
+          integer: true,
+          decimals: 0,
+          kind: 'steps',
+        }),
       }),
       settingsRow({
         label: 'Health Connect app', icon: 'info', tone: 'slate',

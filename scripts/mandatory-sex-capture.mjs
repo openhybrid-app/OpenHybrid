@@ -127,8 +127,6 @@ async function captureProfile({ theme = 'dark', name }) {
   await page.waitForSelector('#view-home.active');
   await page.click('#homeSettingsBtn');
   await page.waitForSelector('#settingsOverlay.active');
-  await page.click('#settingsPageHost [data-action="open-settings-category"][data-context="athlete"]');
-  await page.waitForSelector('#settingsPageHost [data-action="open-settings-profile"]');
   await page.click('#settingsPageHost [data-action="open-settings-profile"]');
   await page.waitForSelector('#settingsProfilePanel.active');
   await page.locator('#settingsProfilePanel [data-setting-key="sex"]').scrollIntoViewIfNeeded();
