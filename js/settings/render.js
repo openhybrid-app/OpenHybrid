@@ -12,12 +12,12 @@ import { formatCount } from '../util.js';
 import { APP_VERSION } from '../constants.js';
 import { APP_BUILD_ID } from '../build-info.js';
 import { moduleEnabled, hybridTrainingEnabled } from '../modules.js';
-import { getActiveEquipmentProfile, ensureEquipmentProfiles, EQUIPMENT_KEYS } from '../equipment-profiles.js';
+import { getActiveEquipmentProfile, ensureEquipmentProfiles, EQUIPMENT_KEYS, EQUIPMENT_LABELS } from '../equipment-profiles.js';
 import { latestWeighIn } from '../metrics/bodyweight.js';
 import { getCatalogEntry, DIFFICULTY_LABELS } from '../programs/catalog.js';
 import { resolveProgramForState } from '../programs/resolve.js';
 import { buildProgramProgress } from '../programs/program-progress.js';
-import { formatGroupedInteger, formatHeightInput, formatNumberInput } from './numeric.js';
+import { formatGroupedInteger, formatHeightInput, formatNumberInput, formatRestDuration } from './numeric.js';
 import { fromCanonicalWeight } from '../metrics/weight-unit.js';
 import { formatPaceValue, normalizePaceUnit } from '../analytics/utils.js';
 import { DEFAULT_REST_TIERS } from '../workout/rest-duration.js';
@@ -45,7 +45,7 @@ import {
   categorySummary as liveCategorySummary, pageSummary as livePageSummary, weeklyFrequencyLabel,
 } from './summaries.js';
 import {
-  dangerRow, dateControl, escapeHTML, mountCollapsingTitle, numberControl, segmentedControl,
+  dangerRow, dateControl, durationControl, escapeHTML, mountCollapsingTitle, numberControl, segmentedControl,
   selectList, settingsGroup, settingsPage, settingsRow, textControl, timeControl, toggleControl,
 } from './components.js';
 
@@ -236,6 +236,27 @@ function categorySummary(categoryId, state) {
 function categoryRow(categoryId, state, store) {
   const category = SETTINGS_CATEGORIES.find((item) => item.id === categoryId);
   if (!category) return '';
+  // A category with one leaf would add an empty intermediate tap. Open its
+  // destination directly from the landing; the category overview route stays
+  // available for deep links and compatibility.
+  if (category.leaves.length === 1 && category.leaves[0] !== 'profile') {
+    const leafId = category.leaves[0];
+    const page = settingsPageById(leafId);
+    if (page) {
+      const meta = SETTINGS_PAGE_META[leafId] || { icon: category.icon, tone: category.tone };
+      const summary = pageSummary(leafId, state);
+      return settingsRow({
+        label: page.label,
+        icon: meta.icon || category.icon,
+        tone: meta.tone || category.tone,
+        summary,
+        nav: true,
+        action: 'open-settings-page',
+        context: leafId,
+        ariaLabel: `${page.label}: ${summary}`,
+      });
+    }
+  }
   const summary = categorySummary(category.id, state);
   return settingsRow({
     label: category.label,
@@ -256,7 +277,7 @@ function dataSummaryPanel(state) {
     <p class="s-data-panel__label">On this installation</p>
     <h2 class="s-data-panel__title" id="settingsDataPanelTitle">Your data</h2>
     <p class="s-data-panel__detail">Last export activity: ${escapeHTML(backup.detail)}</p>
-    <button type="button" class="s-data-panel__action" data-action="open-settings-page" data-context="data.backup">Manage data</button>
+    <button type="button" class="s-data-panel__action" data-action="open-settings-page" data-context="data.backup">Manage backup &amp; data</button>
   </section>`;
 }
 
@@ -275,7 +296,7 @@ export function renderSettingsHome(host, state, store, query = '') {
           label: result.label,
           icon: result.icon,
           tone: result.tone,
-          summary: result.value ? `${result.summary} · ${result.value}` : result.summary,
+          summary: [result.summary, result.value].filter(Boolean).join(' · '),
           nav: true,
           action: 'open-settings-result',
           context: result.context,
@@ -334,12 +355,15 @@ function controlRow(key, state, store, meta = {}) {
     if (entry.key === 'restAlertVolume') {
       const percent = value == null || !Number.isFinite(Number(value)) ? 40 : Number(value) * 100;
       control = numberControl({ key, label, value: formatNumberInput(percent, 1), unit: '%', decimals: 1, kind: 'percent', disabled: !enabled.ok });
-    } else if (Array.isArray(entry.choices)) {
-      control = segmentedControl({ key, label, value, disabled: !enabled.ok, options: entry.choices.map((choice) => ({ value: choice, label: String(choice) })) });
     } else if (entry.key === 'thresholdPaceSeconds') {
       const unit = normalizePaceUnit(state?.settings?.distanceUnit);
       const text = formatPaceValue(value, unit);
-      control = `<span class="s-input-wrap"><input id="settingsThresholdPace" class="s-input s-input--time" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" spellcheck="false" value="${escapeHTML(text)}" placeholder="4:30" aria-label="${escapeHTML(label)} in minutes per ${unit}" ${enabled.ok ? '' : 'disabled'}><span class="s-input__unit" id="settingsThresholdPaceUnit">/${unit}</span></span>`;
+      const errorId = 's-field-error-thresholdPaceSeconds';
+      control = `<span class="s-number s-number--pace">
+        <input id="settingsThresholdPace" class="s-input s-number__input s-input--time" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" spellcheck="false" data-setting-pace="${escapeHTML(entry.key)}" value="${escapeHTML(text)}" placeholder="4:30" aria-label="${escapeHTML(label)} in minutes per ${unit}" aria-describedby="${errorId}" ${enabled.ok ? '' : 'disabled'}>
+        <span class="s-input__unit" id="settingsThresholdPaceUnit">/${unit}</span>
+        <span class="s-number__error" id="${errorId}" role="alert" hidden></span>
+      </span>`;
     } else if (entry.key === 'heightCm') {
       const heightUnit = state?.settings?.measurementUnit === 'in' ? 'in' : 'cm';
       const hasHeight = value != null && value !== '' && Number.isFinite(Number(value)) && Number(value) > 0;
@@ -371,13 +395,14 @@ function controlRow(key, state, store, meta = {}) {
       const fallbackUnit = entry.key === 'sessionMinutes' ? 'min' : entry.key === 'fastingDefault' ? 'h' : '';
       const unset = value == null || value === '' || (entry.default == null && Number(value) === 0 && (entry.min ?? 0) > 0);
       const decimals = entry.step != null && entry.step < 1 ? 2 : 0;
+      const integer = decimals === 0;
       control = numberControl({
         key,
         label,
         value: unset ? '' : formatNumberInput(value ?? entry.default ?? 0, decimals),
         unit: fallbackUnit,
         decimals,
-        integer: decimals === 0 && entry.step != null && Number.isInteger(entry.step),
+        integer,
         kind: 'number',
         disabled: !enabled.ok,
       });
@@ -405,6 +430,22 @@ function controlRow(key, state, store, meta = {}) {
     disabled: !enabled.ok,
     disabledReason: reason,
   });
+}
+
+/** Truthful reminder status copy shared by render and live sync. */
+function notificationsStatusCopy(state, permission = notificationPermissionState()) {
+  const s = state?.settings || {};
+  if (!s.notificationsEnabled) {
+    if (permission === 'denied') return 'Notifications are blocked in your device settings. Allow them there before turning reminders on.';
+    if (permission === 'unsupported') return 'This browser cannot show notifications; reminders are unavailable here.';
+    return 'Enable Workout reminders to receive daily training nudges.';
+  }
+  if (permission === 'denied') return 'Notifications are blocked in your device settings. Allow them there to receive reminders.';
+  if (permission === 'unsupported') return 'This browser cannot show notifications; reminders are unavailable here.';
+  if (permission !== 'granted') return 'Reminders are on, but notification permission is off. Allow notifications to receive them.';
+  const rt = s.reminderTime || { hour: 7, minute: 30 };
+  const display = `${String(rt.hour ?? 7).padStart(2, '0')}:${String(rt.minute ?? 30).padStart(2, '0')}`;
+  return `Reminders active — one nudge at ${display} on planned training days you haven't logged.`;
 }
 
 /** @param {string} pageId @param {any} state @param {any} store */
@@ -453,8 +494,8 @@ function genericGroups(pageId, state, store) {
     groups.push(settingsGroup({
       label: 'Exercise options',
       rows: [
-        settingsRow({ settingKey: 'exercisePrefs', label: 'Exercise options', icon: 'dumbbell', tone: 'blue', summary: `${Object.keys(state?.settings?.exercisePrefs || {}).length} custom`, footnote: 'Shape, load default, progression, setups and notes are edited from the exercise card.' }),
-        settingsRow({ settingKey: 'favouriteExercises', label: 'Favourite exercises', icon: 'bookmark', tone: 'pink', summary: `${Object.keys(state?.settings?.favouriteExercises || {}).length} ${Object.keys(state?.settings?.favouriteExercises || {}).length === 1 ? 'exercise' : 'exercises'}`, footnote: 'Star exercises in the Exercise Library to keep them handy.' }),
+        settingsRow({ settingKey: 'exercisePrefs', label: 'Exercise options', icon: 'dumbbell', tone: 'blue', summary: `${Object.keys(state?.settings?.exercisePrefs || {}).length} custom`, footnote: 'Shape, load, progression and notes are managed from an exercise card.', nav: true, action: 'open-exercise-library' }),
+        settingsRow({ settingKey: 'favouriteExercises', label: 'Favourite exercises', icon: 'bookmark', tone: 'pink', summary: `${Object.keys(state?.settings?.favouriteExercises || {}).length} ${Object.keys(state?.settings?.favouriteExercises || {}).length === 1 ? 'exercise' : 'exercises'}`, footnote: 'Star exercises in the Exercise Library.', nav: true, action: 'open-exercise-library' }),
       ],
     }));
   } else if (pageId === 'training.schedule') {
@@ -463,39 +504,43 @@ function genericGroups(pageId, state, store) {
     const priorities = Object.keys(state?.settings?.musclePriorities || {}).length;
     groups.push(settingsGroup({
       label: 'Focus',
-      rows: [settingsRow({ settingKey: 'musclePriorities', label: 'Muscle priorities', icon: 'chart', tone: 'green', summary: `${priorities} muscle${priorities === 1 ? '' : 's'}`, footnote: 'Set from Strength → Volume Guide.' })],
+      rows: [settingsRow({ settingKey: 'musclePriorities', label: 'Muscle priorities', icon: 'chart', tone: 'green', summary: `${priorities} muscle${priorities === 1 ? '' : 's'}`, footnote: 'Set targets in Progress → Volume Guide.', nav: true, action: 'open-volume-guide' })],
     }));
   } else if (pageId === 'training.reminders') {
     add('Active workout notification', ['activeWorkoutNotification', 'activeWorkoutSound', 'activeWorkoutLockScreen']);
     add('Workout reminders', ['notificationsEnabled', 'reminderTime']);
     add('Other alerts', ['notifWeeklySummary', 'notifStreak', 'streakAlertTime', 'notifMissedWorkout'], {
-      footnote: 'Weekly summary and streak alerts are browser/PWA reminders that run while OpenHybrid is open; Android may delay them while the app is in the background.',
+      footnote: 'Browser/PWA reminders run while OpenHybrid is open; Android may deliver them later in the background.',
     });
     if (moduleEnabled(state, 'fasting')) add('Fasting', ['notifFastingStage'], {
-      footnote: 'Fasting nudges follow the workout reminders master switch and only run while the app is open.',
+      footnote: 'Uses the workout reminders switch and runs while the app is open.',
     });
     const permission = notificationPermissionState();
-    if (state?.settings?.notificationsEnabled && permission !== 'granted') {
-      const denied = permission === 'denied' || permission === 'unsupported';
-      groups.unshift(settingsRow({
-        id: 'settingsNotifPermission',
-        label: permission === 'denied' ? 'Notifications blocked' : 'Allow notifications',
-        icon: 'info',
-        tone: 'red',
-        footnote: permission === 'denied'
-          ? 'Allow notifications for openHybrid in your device settings, then return here.'
-          : permission === 'unsupported'
-            ? 'This browser cannot show reminders.'
-            : 'Reminders need notification permission.',
-        control: permission === 'default'
-          ? '<button type="button" class="s-action" data-action="request-notifications">Allow</button>'
-          : '',
-        disabledReason: denied ? 'Permission is blocked at the device level.' : '',
+    const showPermission = state?.settings?.notificationsEnabled === true && permission !== 'granted';
+    if (showPermission) {
+      const denied = permission === 'denied';
+      const unsupported = permission === 'unsupported';
+      groups.unshift(settingsGroup({
+        label: denied ? 'Notifications blocked' : unsupported ? 'Notifications unavailable' : 'Allow notifications',
+        id: 'settingsNotificationPermissionGroup',
+        rows: [settingsRow({
+          id: 'settingsNotifPermission',
+          label: denied ? 'Notifications blocked' : unsupported ? 'Notifications unavailable' : 'Allow notifications',
+          icon: denied ? 'info' : 'bell',
+          tone: denied ? 'red' : unsupported ? 'slate' : 'orange',
+          footnote: denied
+            ? 'Allow openHybrid notifications in your device settings, then return here.'
+            : unsupported
+              ? 'This browser cannot show reminders.'
+              : 'Reminders need notification permission.',
+          control: permission === 'default'
+            ? '<button type="button" class="s-action" data-action="request-notifications">Allow</button>'
+            : '',
+        })],
       }));
     }
-    const status = document.getElementById('settingsNotifStatus')?.textContent?.trim() || '';
-    if (status) groups.push(`<p class="s-group__footnote" id="settingsNotifStatus">${escapeHTML(status)}</p>`);
-    else groups.push('<p class="s-group__footnote" id="settingsNotifStatus">Enable to receive daily training reminders.</p>');
+    const status = notificationsStatusCopy(state, permission);
+    groups.push(`<p class="s-group__footnote" id="settingsNotifStatus"${showPermission ? ' hidden' : ''}>${escapeHTML(status)}</p>`);
   } else if (pageId === 'once.units') {
     add('Units', ['weightUnit', 'distanceUnit', 'measurementUnit']);
     if (moduleEnabled(state, 'running')) add('Running', ['thresholdPaceSeconds']);
@@ -508,16 +553,14 @@ function genericGroups(pageId, state, store) {
       rows: [
         settingsRow({ settingKey: 'ui', label: 'Home layout', icon: 'home', tone: 'blue', summary: store.summary('ui') || 'Cards and order', nav: true, action: 'open-customize', context: 'home' }),
         settingsRow({ label: 'Progress layout', icon: 'chart', tone: 'green', summary: 'Sections and order', nav: true, action: 'open-customize', context: 'progress' }),
-        settingsRow({ settingKey: 'shareStudio', label: 'Workout images', icon: 'sparkle', tone: 'purple', summary: 'Share Studio preferences', footnote: 'Templates and colours are edited inside Share Studio when sharing a workout or activity.' }),
+        settingsRow({ settingKey: 'shareStudio', label: 'Share Studio style', icon: 'sparkle', tone: 'purple', summary: 'Templates & colours', footnote: 'Open Share Studio from a saved workout or activity to change its template and colours.' }),
       ],
       footnote: 'The Home header sliders button opens the same Home layout sheet.',
     }));
   } else if (pageId === 'training.progression') {
     add('Progression strategy', ['progressionStrategy', 'progressionGoal']);
     add('Load step', ['progressionIncrement']);
-    add('Recovery', ['recoveryAwareProgression'], {
-      footnote: 'Recovery-aware progression holds load increases when readiness signals suggest caution; Home readiness and warnings still appear when off.',
-    });
+    add('Recovery', ['recoveryAwareProgression']);
   } else if (pageId === 'training.timers') {
     add('Rest alerts', ['restAlertSound', 'restAlertVolume']);
   } else if (pageId === 'once.modules') {
@@ -535,62 +578,118 @@ function equipmentPage(state, store) {
   const profiles = ensureEquipmentProfiles(state);
   const active = getActiveEquipmentProfile(state);
   const unit = state?.settings?.weightUnit === 'lbs' ? 'lb' : 'kg';
+  const weightUnit = unit === 'lb' ? 'lbs' : 'kg';
   const profileOptions = profiles.map((profile) => `<option value="${escapeHTML(profile.id)}"${profile.id === active.id ? ' selected' : ''}>${escapeHTML(profile.name)}</option>`).join('');
-  const equipmentRows = EQUIPMENT_KEYS.map((key) => {
-    const label = {
-      barbell: 'Barbell & plates', rack: 'Power rack', dumbbells: 'Dumbbells', cables: 'Cables',
-      pullupBar: 'Pull-up bar', bands: 'Resistance bands', kettlebells: 'Kettlebells', ezBar: 'EZ bar', treadmill: 'Treadmill',
-      bench: 'Adjustable bench', machine: 'Machines', smith: 'Smith machine',
-      suspension: 'Suspension trainer', abWheel: 'Ab wheel', sled: 'Sled',
-      sandbag: 'Sandbag', erg: 'Rowing / Ski erg',
-    }[key] || titleCase(key);
-    return settingsRow({
-      label, icon: 'dumbbell', tone: 'green',
-      control: `<label class="s-switch"><input type="checkbox" data-equipment="${key}" ${active.equipment?.[key] ? 'checked' : ''} aria-label="${escapeHTML(label)}"><span class="s-switch__track" aria-hidden="true"></span></label>`,
-    });
+  const equipmentGrid = EQUIPMENT_KEYS.map((key) => {
+    const label = EQUIPMENT_LABELS[key] || titleCase(key);
+    return `<label class="s-equipment-option">
+      <input type="checkbox" data-equipment="${escapeHTML(key)}" ${active.equipment?.[key] ? 'checked' : ''} aria-label="${escapeHTML(label)}">
+      <span class="s-equipment-option__mark" aria-hidden="true"></span>
+      <span class="s-equipment-option__label">${escapeHTML(label)}</span>
+    </label>`;
   }).join('');
+  const bandValue = (raw, fallback) => {
+    const displayed = fromCanonicalWeight(Number(raw ?? fallback), weightUnit);
+    return formatNumberInput(displayed ?? fallback, 1);
+  };
+  const bandControl = (id, field, label, raw, fallback, tone) => settingsRow({
+    label,
+    icon: 'activity',
+    tone,
+    control: `<span class="s-number">
+      <input id="${id}" class="s-input s-number__input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" data-band-field="${field}" value="${escapeHTML(bandValue(raw, fallback))}" aria-label="${label} weight in ${unit}" aria-describedby="s-field-error-band-${field}">
+      <span class="s-number__unit">${unit}</span>
+      <span class="s-number__error" id="s-field-error-band-${field}" role="alert" hidden></span>
+    </span>`,
+  });
+  const plateSetup = active.plateSetup?.[unit === 'lb' ? 'lb' : 'kg'];
   return `
     ${settingsGroup({
       label: 'Gym profiles',
       anchor: 'equipment-profiles',
       rows: [
-        settingsRow({ settingKey: 'activeEquipmentProfileId', label: 'Active profile', icon: 'dumbbell', tone: 'green', control: `<select id="settingsEquipmentProfile" class="s-input s-input--select" aria-label="Equipment profile">${profileOptions}</select>` }),
-        settingsRow({ label: 'Name', icon: 'book', tone: 'slate', control: `<input id="settingsEquipmentProfileName" class="s-input" type="text" value="${escapeHTML(active.name)}" maxlength="32" aria-label="Equipment profile name">` }),
-        settingsRow({ label: 'Manage profiles', icon: 'plus', tone: 'blue', footnote: 'Add another gym, rename this one, or delete it.', control: `<span class="s-inline-actions"><button type="button" class="s-action" data-action="equipment-profile-add">Add</button><button type="button" class="s-action s-action--danger" data-action="equipment-profile-delete">Delete</button></span>` }),
+        settingsRow({ settingKey: 'activeEquipmentProfileId', label: 'Active profile', icon: 'dumbbell', tone: 'green', control: `<select id="settingsEquipmentProfile" class="s-input s-input--select s-profile-select" aria-label="Equipment profile">${profileOptions}</select>` }),
+        settingsRow({ settingKey: 'equipmentTier', label: 'Equipment access', icon: 'home', tone: 'slate', summary: titleCase(state?.settings?.equipmentTier || 'gym'), footnote: 'Derived from the active equipment profile.' }),
+        settingsRow({ label: 'Profile name', icon: 'book', tone: 'slate', control: `<input id="settingsEquipmentProfileName" class="s-input s-wide-input" type="text" value="${escapeHTML(active.name)}" maxlength="32" data-setting-draft aria-label="Equipment profile name">` }),
+        settingsRow({ label: 'Manage profiles', icon: 'plus', tone: 'blue', footnote: 'Each profile keeps its own kit, plates, dumbbells and band weights.', control: `<span class="s-inline-actions"><button type="button" class="s-action" data-action="equipment-profile-add">Add profile</button><button type="button" class="s-action s-action--danger" data-action="equipment-profile-delete">Delete profile</button></span>` }),
       ],
     })}
     ${settingsGroup({
-      label: 'Equipment access',
-      rows: [settingsRow({ settingKey: 'equipmentTier', label: 'Equipment access', icon: 'home', tone: 'slate', summary: titleCase(state?.settings?.equipmentTier || 'gym'), footnote: 'Derived from the active equipment profile.' })],
+      label: 'Available equipment',
+      anchor: 'equipment',
+      rows: [`<div class="s-equipment-grid" role="group" aria-label="Available equipment">${equipmentGrid}</div>`],
+      footnote: 'Select everything available in this profile. Program fit and exercise swaps read this kit.',
     })}
-    ${settingsGroup({ label: 'Available equipment', anchor: 'equipment', rows: [equipmentRows], footnote: 'Select everything available in this profile.' })}
     ${settingsGroup({
       label: 'Barbell plates',
       rows: [
-        settingsRow({ label: 'Bar weight', icon: 'scale', tone: 'teal', control: `<span class="s-input-wrap"><input id="settingsPlateBar" class="s-input s-number__input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" value="${escapeHTML(active.plateSetup?.[unit === 'lb' ? 'lb' : 'kg']?.bar ?? '')}" aria-label="Bar weight"><span class="s-input__unit" id="settingsPlateBarUnit">${unit}</span></span>` }),
-        settingsRow({ label: 'Plates', icon: 'scale', tone: 'teal', control: `<input id="settingsPlates" class="s-input s-input--wide" type="text" value="${escapeHTML((active.plateSetup?.[unit === 'lb' ? 'lb' : 'kg']?.plates || []).join(', '))}" aria-label="Plates">` }),
-        settingsRow({ label: 'Pairs you own', icon: 'slate', tone: 'slate', footnote: 'Leave blank for unlimited; 0 means none.', control: `<span class="s-plate-counts" id="settingsPlateCounts"></span>` }),
-        settingsRow({ label: 'Reset plates', icon: 'activity', tone: 'slate', control: '<button type="button" class="s-action" data-action="equipment-plates-reset">Reset</button>' }),
+        settingsRow({
+          label: 'Bar weight',
+          icon: 'scale',
+          tone: 'teal',
+          control: `<span class="s-number">
+            <input id="settingsPlateBar" class="s-input s-number__input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" data-setting-draft value="${escapeHTML(plateSetup?.bar ?? '')}" aria-label="Bar weight in ${unit}" aria-describedby="s-field-error-settingsPlateBar">
+            <span class="s-number__unit" id="settingsPlateBarUnit">${unit}</span>
+            <span class="s-number__error" id="s-field-error-settingsPlateBar" role="alert" hidden></span>
+          </span>`,
+        }),
+        settingsRow({
+          label: 'Plates',
+          icon: 'scale',
+          tone: 'teal',
+          control: `<span class="s-number s-number--wide">
+            <input id="settingsPlates" class="s-input s-number__input" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" spellcheck="false" data-setting-draft value="${escapeHTML((plateSetup?.plates || []).join(', '))}" placeholder="25, 20, 15, 10" aria-label="Bar plate sizes in ${unit}" aria-describedby="s-field-error-settingsPlates">
+            <span class="s-number__error" id="s-field-error-settingsPlates" role="alert" hidden></span>
+          </span>`,
+          footnote: `Comma-separated plate sizes in ${unit}.`,
+        }),
+        settingsRow({
+          label: 'Pairs you own',
+          icon: 'scale',
+          tone: 'slate',
+          footnote: 'Blank means unlimited; 0 means none.',
+          control: `<span class="s-plate-count-wrap"><span class="s-plate-counts" id="settingsPlateCounts"></span><span class="s-number__error" id="settingsPlateCountsError" role="alert" hidden></span></span>`,
+        }),
+        settingsRow({ label: 'Reset plates', icon: 'activity', tone: 'slate', control: '<button type="button" class="s-action" data-action="equipment-plates-reset">Reset to standard</button>' }),
       ],
     })}
     ${settingsGroup({
       label: 'Dumbbells & bands',
       anchor: 'band-weights',
       rows: [
-        settingsRow({ label: `Dumbbells (${unit})`, icon: 'dumbbell', tone: 'orange', control: `<input id="settingsDumbbells" class="s-input s-input--wide" type="text" value="${escapeHTML((active.dumbbells?.[unit === 'lb' ? 'lb' : 'kg'] || []).join(', '))}" aria-label="Dumbbell weights">` }),
-        settingsRow({ label: 'Light band', icon: 'activity', tone: 'green', control: `<input id="settingsBandLight" class="s-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" value="${active.bandWeights?.L ?? 10}" aria-label="Light band weight">` }),
-        settingsRow({ label: 'Medium band', icon: 'activity', tone: 'orange', control: `<input id="settingsBandMed" class="s-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" value="${active.bandWeights?.M ?? 20}" aria-label="Medium band weight">` }),
-        settingsRow({ label: 'Heavy band', icon: 'activity', tone: 'red', control: `<input id="settingsBandHeavy" class="s-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" value="${active.bandWeights?.H ?? 30}" aria-label="Heavy band weight">` }),
+        settingsRow({
+          label: `Dumbbells (${unit})`,
+          icon: 'dumbbell',
+          tone: 'orange',
+          control: `<span class="s-number s-number--wide">
+            <input id="settingsDumbbells" class="s-input s-number__input" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" spellcheck="false" data-setting-draft value="${escapeHTML((active.dumbbells?.[unit === 'lb' ? 'lb' : 'kg'] || []).join(', '))}" placeholder="5, 7.5, 10, 12.5" aria-label="Dumbbell weights in ${unit}" aria-describedby="s-field-error-settingsDumbbells">
+            <span class="s-number__error" id="s-field-error-settingsDumbbells" role="alert" hidden></span>
+          </span>`,
+          footnote: `Comma-separated dumbbell weights in ${unit}.`,
+        }),
+        bandControl('settingsBandLight', 'L', 'Light band', active.bandWeights?.L, 10, 'green'),
+        bandControl('settingsBandMed', 'M', 'Medium band', active.bandWeights?.M, 20, 'orange'),
+        bandControl('settingsBandHeavy', 'H', 'Heavy band', active.bandWeights?.H, 30, 'red'),
       ],
+      footnote: 'Band values are stored in kilograms and shown in your display unit; they feed assisted and banded set loads.',
     })}
     ${settingsGroup({
       label: 'Machine stacks',
       rows: [
         settingsRow({ label: 'Exercise', icon: 'dumbbell', tone: 'purple', control: '<select id="settingsStackExercise" class="s-input s-input--select" aria-label="Machine exercise"></select>' }),
-        settingsRow({ label: 'Weights', icon: 'scale', tone: 'purple', control: '<input id="settingsStackWeights" class="s-input s-input--wide" type="text" placeholder="5, 10, 15, 20" aria-label="Machine stack weights">' }),
-        settingsRow({ label: 'Save stack', icon: 'plus', tone: 'purple', control: '<button type="button" class="s-action" data-action="save-machine-stack">Save</button>' }),
+        settingsRow({
+          label: 'Weights',
+          icon: 'scale',
+          tone: 'purple',
+          control: `<span class="s-number s-number--wide">
+            <input id="settingsStackWeights" class="s-input s-number__input" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" spellcheck="false" data-setting-draft placeholder="5, 10, 15, 20" aria-label="Machine stack weights in ${unit}" aria-describedby="s-field-error-settingsStackWeights">
+            <span class="s-number__error" id="s-field-error-settingsStackWeights" role="alert" hidden></span>
+          </span>`,
+        }),
+        settingsRow({ label: 'Save stack', icon: 'plus', tone: 'purple', control: '<button type="button" class="s-action" data-action="save-machine-stack">Save stack</button>' }),
         `<div id="settingsStackList" class="s-stack-list"></div>`,
       ],
+      footnote: 'Stack values follow the current display unit. Saved stacks speed up load entry for machines.',
     })}`;
 }
 
@@ -625,17 +724,17 @@ function dataPage(state) {
         settingsRow({ label: 'Save method', icon: 'download', tone: 'slate', summary: saveMethod }),
         settingsRow({ label: 'Backup contents', icon: 'book', tone: 'slate', summary: 'What is included, excluded and private', nav: true, action: 'open-backup-contents-sheet' }),
       ],
-      footnote: 'Backup archives do not include progress photo images. Use Progress → Measures → Export photos for the separate photo ZIP. Unencrypted archives are readable by anyone who has the file; credentials are never included. Device-bound Android permissions, the automatic backup folder, remote-backup server credentials and Health Connect permissions are not portable — set them up again on a new device.',
+      footnote: 'Backup archives do not include progress photo images — use Progress → Measures → Export photos for the separate photo ZIP. Unencrypted archives are readable by anyone; credentials are never included. Device-bound Android permissions, backup folders, server credentials and Health Connect grants must be set up again on a new device.',
     })}
     ${settingsGroup({
       label: 'Restore & import',
       rows: [
         settingsRow({ label: 'Import backup', icon: 'download', tone: 'blue', summary: 'Merge or replace · OHB or JSON · encrypted or unencrypted', nav: true, action: 'import-data' }),
-        settingsRow({ label: 'Download previous import backup', icon: 'download', tone: 'orange', summary: 'The copy taken before your last import', nav: true, action: 'download-import-backup' }),
+        settingsRow({ label: 'Download previous import backup', icon: 'download', tone: 'orange', summary: 'The copy taken before your last import', nav: true, action: 'download-import-backup', id: 'settingsDownloadBackupBtn' }),
         settingsRow({ label: 'Restore previous import backup', icon: 'activity', tone: 'orange', nav: true, action: 'restore-import-backup', id: 'settingsRestoreBackupBtn' }),
         settingsRow({ label: 'Import from another app', icon: 'download', tone: 'green', summary: 'OpenGym · Strong · Hevy CSV', nav: true, action: 'import-external-csv' }),
       ],
-      footnote: 'Merge adds what is missing; replace backs up your current data first and keeps a recoverable pre-restore copy. Strength sets, cardio runs and weigh-ins import. Re-importing the same file is safe. Activity files such as FIT import from Connected apps → Connected services.',
+      footnote: 'Merge adds missing records; Replace first saves a recoverable copy. Re-importing is safe. FIT activity files import from Connected services.',
     })}
     ${settingsGroup({
       label: 'Automatic backup',
@@ -643,7 +742,7 @@ function dataPage(state) {
         `<div class="s-status" id="settingsAutoBackupStatus"><span class="auto-backup-status__indicator" id="settingsAutoBackupIndicator" aria-hidden="true"></span><span><strong id="settingsAutoBackupLabel">Checking automatic backup…</strong><small id="settingsAutoBackupDetail"></small></span></div>`,
         ...autoBackupRows,
       ],
-      footnote: 'On Android, complete portable OHB backups including GPS routes can be stored unencrypted in a folder you choose. Photo images use the separate ZIP.',
+      footnote: 'Android can save complete portable backups to a chosen folder. Photo images use the separate ZIP.',
     })}
     ${settingsGroup({
       label: 'Encrypted remote backup',
@@ -652,7 +751,7 @@ function dataPage(state) {
         settingsRow({ id: 'settingsRemoteBackupConnectRow', label: 'WebDAV server', icon: 'activity', tone: 'purple', summary: 'Nextcloud or any HTTPS WebDAV server · your own server', control: `<button type="button" class="s-action" id="settingsRemoteBackupConnectBtn" data-action="open-remote-backup-sheet">${remoteConfigured ? 'Change' : 'Connect'}</button>` }),
         ...remoteActionRows,
       ],
-      footnote: 'Encrypted remote backups are always AES-256-GCM encrypted on this device before upload. Android keeps credentials in Keystore-sealed private storage and runs scheduled uploads in the background; browsers use a session-only manual connection because of CORS and background limits. Backups stay yours on your own server.',
+      footnote: 'Always AES-256-GCM encrypted on this device before upload. Android keeps credentials in Keystore and runs scheduled uploads in the background; browsers keep a session-only connection. Backups stay on your own server.',
     })}
     ${settingsGroup({
       label: 'Other exports',
@@ -663,7 +762,7 @@ function dataPage(state) {
         settingsRow({ label: 'Bodyweight (CSV)', icon: 'scale', tone: 'teal', summary: 'Date and weight', nav: true, action: 'export-bodyweight-csv' }),
         settingsRow({ label: 'Measurements (CSV)', icon: 'scale', tone: 'teal', summary: 'Tape and body fat', nav: true, action: 'export-measurements-csv' }),
       ],
-      footnote: 'These are separate from the backup archive and are not designed to restore the whole app.',
+      footnote: 'Separate from the backup archive; not a full-app restore.',
     })}
     ${settingsGroup({
       label: 'Storage',
@@ -671,7 +770,7 @@ function dataPage(state) {
         settingsRow({ label: 'App state text', icon: 'download', tone: 'slate', summary: kb ? `${kb.toLocaleString('en-AU')} KB · routes and photos are separate` : 'Empty' }),
         settingsRow({ label: 'Storage & recovery diagnostics', icon: 'activity', tone: 'blue', summary: 'Local storage, IndexedDB, streams and recovery mirror', nav: true, action: 'open-storage-diagnostics-sheet' }),
       ],
-      footnote: 'OpenHybrid keeps data on this device. An uninstall or clearing browser data removes app-private storage; keep an encrypted backup or connect remote backup first.',
+      footnote: 'Data lives only on this device. Uninstalling or clearing browser data removes it; keep a backup.',
     })}
     ${settingsGroup({
       label: 'Danger zone',
@@ -701,13 +800,13 @@ function integrationsPage(state) {
   return renderConnectedServicesBody(state);
 }
 
-/** Prominent installed-build version on the App & support category page. */
+/** Prominent installed-build version at the top of About. */
 function installedVersionPanel() {
   return `<section class="s-data-panel s-version-panel" aria-labelledby="settingsInstalledVersionTitle">
-    <p class="s-data-panel__label">Installed on this device</p>
+    <p class="s-data-panel__label">Installed version</p>
     <h2 class="s-data-panel__title" id="settingsInstalledVersionTitle">openHybrid v${escapeHTML(APP_VERSION)}</h2>
     <p class="s-version-panel__build">Internal build <span id="settingsInstalledBuildId">${escapeHTML(APP_BUILD_ID)}</span></p>
-    <p class="s-data-panel__detail">This public version and internal build identify the app running on this device. Nothing here fetches a newer release automatically.</p>
+    <p class="s-data-panel__detail">The version running on this device. This public version and internal build identify the app running here; nothing fetches a newer release automatically.</p>
   </section>`;
 }
 
@@ -719,11 +818,10 @@ function installedVersionPanel() {
  */
 export function aboutPageHTML(state, fundingUrl = undefined) {
   return `
+    ${installedVersionPanel()}
     ${settingsGroup({
       label: 'App',
       rows: [
-        settingsRow({ label: 'Installed version', icon: 'book', tone: 'slate', summary: `openHybrid v${APP_VERSION}`, footnote: 'The version running on this device.' }),
-        settingsRow({ label: 'Internal build', icon: 'book', tone: 'slate', summary: APP_BUILD_ID, footnote: 'Identifies the exact bundled application build.' }),
         settingsRow({ label: 'Updates', icon: 'download', tone: 'blue', summary: 'Manual install · no background update check', footnote: 'OpenHybrid never checks for updates automatically. Install a newer version from the project releases page when you choose to update.' }),
         settingsRow({ label: 'Licences & acknowledgements', icon: 'book', tone: 'slate', summary: 'AGPL-3.0 · third-party notices', nav: true, action: 'open-licenses' }),
       ],
@@ -733,7 +831,7 @@ export function aboutPageHTML(state, fundingUrl = undefined) {
     ${settingsGroup({
       label: 'Diagnostics',
       rows: [
-        settingsRow({ label: 'Diagnostics', icon: 'activity', tone: 'green', summary: 'Storage, app data and recovery status', footnote: 'Local only · no account. Opens the on-device storage and recovery diagnostics sheet.', nav: true, action: 'open-storage-diagnostics-sheet' }),
+        settingsRow({ label: 'Diagnostics', icon: 'activity', tone: 'green', summary: 'Storage, app data and recovery status', footnote: 'Local only · no account. On-device storage and recovery diagnostics.', nav: true, action: 'open-storage-diagnostics-sheet' }),
       ],
       footnote: 'Your data never leaves this phone unless you export it.',
     })}`;
@@ -752,7 +850,7 @@ function renderSettingsCategory(host, category, state, store) {
       })
       .map((leafId) => navRow(leafId, state, store))
       .filter(Boolean);
-    body = `${category.id === 'app-support' ? installedVersionPanel() : ''}${settingsGroup({
+    body = `${settingsGroup({
       label: `${category.label} settings`,
       id: `settings-category-${category.id}`,
       plain: true,
@@ -836,8 +934,7 @@ export function renderSettingsPage(host, route, state, store) {
 /** @param {any} state @param {any} store */
 function timersPage(state, store) {
   const rest = state?.settings?.restPeriods || DEFAULT_REST_TIERS;
-  const fmt = (seconds) => `${Math.floor((Number(seconds) || 0) / 60)}:${String((Number(seconds) || 0) % 60).padStart(2, '0')}`;
-  const input = (id, label, value) => `<input id="${id}" class="s-input s-input--time" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escapeHTML(fmt(value))}" aria-label="${label}">`;
+  const input = (id, label, value, key) => durationControl({ key, id, label, value: formatRestDuration(value) });
   const alert = restAlertPermissionState();
   const alertVisible = alert.supported && state?.settings?.restTimerEnabled !== false;
   const notificationBlocked = alert.notifications !== 'granted' || alert.channel === 'blocked';
@@ -877,10 +974,10 @@ function timersPage(state, store) {
           <button type="button" class="s-segmented__chip" data-action="rest-preset" data-preset="hypertrophy" aria-pressed="false">Standard</button>
           <button type="button" class="s-segmented__chip" data-action="rest-preset" data-preset="strength" aria-pressed="false">Strength</button>
         </div>`,
-        settingsRow({ label: 'Warm-up', icon: 'activity', tone: 'green', control: input('settingsRestWarmup', 'Warm-up rest', rest.warmup) }),
-        settingsRow({ label: 'Compound', icon: 'dumbbell', tone: 'red', control: input('settingsRestCompound', 'Compound rest', rest.compound) }),
-        settingsRow({ label: 'Accessory', icon: 'dumbbell', tone: 'orange', control: input('settingsRestAccessory', 'Accessory rest', rest.accessory) }),
-        settingsRow({ label: 'Isolation', icon: 'dumbbell', tone: 'green', control: input('settingsRestIsolation', 'Isolation rest', rest.isolation) }),
+        settingsRow({ label: 'Warm-up', icon: 'activity', tone: 'green', control: input('settingsRestWarmup', 'Warm-up rest', rest.warmup, 'restPeriods.warmup') }),
+        settingsRow({ label: 'Compound', icon: 'dumbbell', tone: 'red', control: input('settingsRestCompound', 'Compound rest', rest.compound, 'restPeriods.compound') }),
+        settingsRow({ label: 'Accessory', icon: 'dumbbell', tone: 'orange', control: input('settingsRestAccessory', 'Accessory rest', rest.accessory, 'restPeriods.accessory') }),
+        settingsRow({ label: 'Isolation', icon: 'dumbbell', tone: 'green', control: input('settingsRestIsolation', 'Isolation rest', rest.isolation, 'restPeriods.isolation') }),
       ],
       footnote: 'The timer ± buttons remember a per-exercise override. These are the defaults.',
     })}

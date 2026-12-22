@@ -680,22 +680,30 @@ try {
       const inspectedCategories = new Set();
       for (const { id: pageId, category } of pages) {
         const categoryRow = page.locator(`#settingsPageHost [data-action="open-settings-category"][data-context="${category}"]`).first();
-        if (!(await categoryRow.count())) {
-          failures.push(`${where}: ${pageId} category ${category} has no row on the Settings home`);
-          continue;
-        }
-        await categoryRow.click();
-        await page.waitForSelector('#settingsPageHost .s-page');
-        await page.waitForTimeout(100);
-        if (!inspectedCategories.has(category)) {
-          inspectedCategories.add(category);
-          const categoryFit = await inspect(page, '#settingsPageHost', { singleLineSegments: scale === 1 });
-          assertSurface(`${where} category ${category}`, categoryFit, { singleLineSegments: scale === 1 });
+        const direct = !(await categoryRow.count());
+        if (direct) {
+          // Single-leaf categories open their destination directly.
+          const landingRow = page.locator(`#settingsPageHost [data-action="open-settings-page"][data-context="${pageId}"]`).first();
+          if (!(await landingRow.count())) {
+            failures.push(`${where}: ${pageId} single-leaf category ${category} has no direct row on the Settings home`);
+            continue;
+          }
+        } else {
+          await categoryRow.click();
+          await page.waitForSelector('#settingsPageHost .s-page');
+          await page.waitForTimeout(100);
+          if (!inspectedCategories.has(category)) {
+            inspectedCategories.add(category);
+            const categoryFit = await inspect(page, '#settingsPageHost', { singleLineSegments: scale === 1 });
+            assertSurface(`${where} category ${category}`, categoryFit, { singleLineSegments: scale === 1 });
+          }
         }
         const row = page.locator(`#settingsPageHost [data-action="open-settings-page"][data-context="${pageId}"]`).first();
         if (!(await row.count())) {
           failures.push(`${where}: ${pageId} has no row in its ${category} category`);
-          await page.click('#settingsPageHost .s-back');
+          if (!direct) {
+            await page.click('#settingsPageHost .s-back');
+          }
           await page.waitForSelector('#settingsPageHost .s-home');
           continue;
         }
@@ -717,8 +725,10 @@ try {
         });
         if (header.missing || !header.inside) failures.push(`${where} ${pageId}: the title leaves the header box`);
         await page.click('#settingsPageHost .s-back');
-        await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"]');
-        await page.click('#settingsPageHost .s-back');
+        if (!direct) {
+          await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"]');
+          await page.click('#settingsPageHost .s-back');
+        }
         await page.waitForSelector('#settingsPageHost .s-home');
         await page.waitForTimeout(80);
       }

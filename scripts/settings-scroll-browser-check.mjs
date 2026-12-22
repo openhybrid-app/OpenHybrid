@@ -75,10 +75,13 @@ async function openPage(page, context) {
   await page.waitForSelector('#settingsPageHost .s-home');
   const category = settingsCategoryForPage(context);
   if (!category) throw new Error(`No Settings category for ${context}`);
-  await page.evaluate((cat) => {
-    document.querySelector(`#settingsPageHost [data-action="open-settings-category"][data-context="${cat}"]`)?.click();
-  }, category.id);
-  await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"]');
+  const direct = category.leaves.length === 1 && category.leaves[0] !== 'profile';
+  if (!direct) {
+    await page.evaluate((cat) => {
+      document.querySelector(`#settingsPageHost [data-action="open-settings-category"][data-context="${cat}"]`)?.click();
+    }, category.id);
+    await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"]');
+  }
   await page.evaluate((ctx) => {
     const row = [...document.querySelectorAll('#settingsPageHost [data-action="open-settings-page"][data-context]')]
       .find((r) => r.getAttribute('data-context') === ctx);

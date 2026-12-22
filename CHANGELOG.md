@@ -26,6 +26,27 @@ versioning; Android `versionCode` is explicit and monotonic in `package.json`.
 - Retained Studio tokens/components and the existing offline, privacy,
   validation and Android asset contracts; added numeric, component, regression
   and real-browser coverage plus before/after screenshots.
+- Second independent refinement pass: single-leaf categories (Notifications,
+  Data & privacy, About) open directly from the landing while compatibility
+  category hashes still render; the installed-version panel moved into About.
+  Session length and default fast are direct numeric fields; rest tiers use
+  validated `m:ss` entry with Enter/Escape/focus restore; native reminder times,
+  threshold pace, band weights, plates, dumbbells, stacks and pair counts
+  reject invalid drafts without overwriting stored data and expose units.
+- Equipment now uses a compact two-column selectable grid (one column narrow)
+  with full-width long-value fields and odd-row spanning; connected services
+  give platform-aware availability with no dead Connect controls, show provider
+  errors once, omit Delete at zero readings and remove duplicated empty-state
+  copy. Notifications group permission/status and request permission from the
+  master switch; Data & backup hides previous-import actions until a copy
+  exists and trims dense notes while preserving archive/photo-ZIP wording.
+- Search now ranks literal setting labels above page keyword matches, removes
+  duplicated Profile paths and surfaces Garmin Connect, Health Connect and
+  Activity matching as module-gated provider results. Exercise options/favourites
+  open the Exercise Library, muscle priorities opens the Volume Guide, and
+  leaving Settings closes the overlay before History/library/analytics opens.
+- Expanded numeric/component/regression/browser coverage for these behaviors
+  and refreshed the before/after/final screenshot set and standalone gallery.
 - **Not published:** this 0.35.0 / versionCode 1651 acceptance candidate is a
   private build for owner review and upgrade testing from public 0.34.0. No
   merge, deployment, tag or GitHub release has been performed.

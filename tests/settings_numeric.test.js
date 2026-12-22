@@ -9,7 +9,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cmToInches, formatGroupedInteger, formatHeightFeetInches, formatHeightInput,
-  formatNumberInput, inchesToCm, parseGroupedInteger, parseHeightInput, parseNumericInput,
+  formatNumberInput, formatRestDuration, inchesToCm, parseClockTime, parseGroupedInteger,
+  parseHeightInput, parseNumericInput, parseRestInput,
 } from '../js/settings/numeric.js';
 
 test('number formatting trims noise and keeps an empty draft empty', () => {
@@ -96,4 +97,33 @@ test('height formatting and canonical conversion are stable for display units', 
   assert.equal(inchesToCm(70), 177.8);
   assert.equal(cmToInches(177.8), 70);
   assert.equal(inchesToCm(cmToInches(177.8)), 177.8);
+});
+
+
+test('rest durations validate minutes:seconds without silently clamping typos', () => {
+  assert.equal(formatRestDuration(0), '0:00');
+  assert.equal(formatRestDuration(45), '0:45');
+  assert.equal(formatRestDuration(180), '3:00');
+  assert.equal(formatRestDuration(255), '4:15');
+  assert.deepEqual(parseRestInput('2:30'), { ok: true, seconds: 150 });
+  assert.deepEqual(parseRestInput('0:45'), { ok: true, seconds: 45 });
+  assert.deepEqual(parseRestInput('150'), { ok: true, seconds: 150 });
+  assert.deepEqual(parseRestInput('0:00', { allowZero: true }), { ok: true, seconds: 0 });
+  assert.match(parseRestInput('2:75').error, /Seconds must be 00–59/);
+  assert.match(parseRestInput('0:15').error, /Enter 0:30–10:00/);
+  assert.match(parseRestInput('11:00').error, /Enter 0:30–10:00/);
+  assert.match(parseRestInput('abc').error, /minutes:seconds/);
+  assert.match(parseRestInput('-1:00').error, /rest duration/);
+  assert.equal(parseRestInput('').empty, true);
+  assert.match(parseRestInput('0:00').error, /Enter 0:30–10:00/);
+});
+
+test('clock times accept only valid 24-hour HH:MM values', () => {
+  assert.deepEqual(parseClockTime('07:30'), { ok: true, value: { hour: 7, minute: 30 } });
+  assert.deepEqual(parseClockTime('23:59'), { ok: true, value: { hour: 23, minute: 59 } });
+  assert.deepEqual(parseClockTime('00:00'), { ok: true, value: { hour: 0, minute: 0 } });
+  assert.equal(parseClockTime('').ok, false);
+  assert.equal(parseClockTime('24:00').ok, false);
+  assert.equal(parseClockTime('12:60').ok, false);
+  assert.equal(parseClockTime('half past').ok, false);
 });

@@ -295,3 +295,72 @@ test('Settings 4.0 focuses progression on its own page and uses direct numeric f
     }
   }
 });
+
+test('Settings 4.0 renders direct numeric, duration, time, equipment and notification contracts', () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  const previous = {
+    window: globalThis.window, document: globalThis.document, Element: globalThis.Element,
+    HTMLElement: globalThis.HTMLElement, getComputedStyle: globalThis.getComputedStyle,
+    Notification: globalThis.Notification,
+  };
+  Object.assign(globalThis, {
+    window: dom.window, document: dom.window.document, Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement, getComputedStyle: dom.window.getComputedStyle,
+  });
+  dom.window.Notification = { permission: 'default' };
+  globalThis.Notification = dom.window.Notification;
+  try {
+    const state = baseState({ notificationsEnabled: true });
+    const store = {
+      get: (key) => settingsEntry(key) ? state.settings[key] ?? settingsEntry(key).default : undefined,
+      summary: (key) => settingsEntry(key) ? settingSummary(settingsEntry(key), state) : '',
+    };
+    const htmlFor = (route) => {
+      const host = dom.window.document.createElement('div');
+      dom.window.document.body.appendChild(host);
+      renderSettingsPage(host, route, state, store);
+      return host.innerHTML;
+    };
+
+    const schedule = htmlFor('plan-schedule');
+    assert.match(schedule, /data-setting-number="sessionMinutes"/);
+    assert.match(schedule, /data-setting-number="sessionMinutes"[^>]*data-number-integer="1"/);
+    assert.match(schedule, /data-setting-key="sessionMinutes"[\s\S]*data-number-unit(?:="")?>min</);
+    assert.match(schedule, /data-setting-key="weeklyFrequency"/);
+    const modules = htmlFor('modules');
+    assert.match(modules, /data-setting-number="fastingDefault"[\s\S]*data-number-unit(?:="")?>h</);
+    assert.match(modules, /Starter-plan|Used when you start a fast/);
+
+    const timers = htmlFor('timer-alerts');
+    assert.match(timers, /data-setting-duration="restPeriods\.compound" value="3:00"/);
+    assert.match(timers, /data-setting-duration="restPeriods\.warmup" value="0:45"/);
+    assert.doesNotMatch(timers, /data-setting-step=/);
+
+    const reminders = htmlFor('reminders');
+    assert.match(reminders, /data-setting-key="notificationsEnabled"/);
+    assert.match(reminders, /data-setting-time="reminderTime" value="07:30"/);
+    assert.match(reminders, /data-setting-time="streakAlertTime" value="20:00"/);
+    assert.match(reminders, /id="settingsNotificationPermissionGroup-title"[\s\S]*id="settingsNotifPermission"[\s\S]*data-action="request-notifications"/);
+    assert.match(reminders, /id="settingsNotifStatus"/);
+    assert.equal((reminders.match(/id="settingsNotifStatus"/g) || []).length, 1, 'one status line, not duplicated');
+    assert.equal((reminders.match(/id="settingsNotifPermission"/g) || []).length, 1, 'one permission row inside a group');
+
+    const equipment = htmlFor('equipment');
+    assert.match(equipment, /class="s-equipment-grid"/);
+    assert.match(equipment, /data-equipment="barbell"/);
+    assert.match(equipment, /data-setting-key="equipmentTier"/);
+    assert.match(equipment, /id="settingsPlateBar"[\s\S]*data-setting-draft/);
+    assert.match(equipment, /id="settingsBandLight"[\s\S]*s-number__unit">kg</);
+    assert.match(equipment, /class="s-equipment-option"/);
+
+    const data = htmlFor('data');
+    assert.match(data, /Backup archives do not include progress photo images/);
+    assert.match(data, /separate photo ZIP/);
+    assert.match(data, /App state text/);
+    assert.match(data, /id="settingsDownloadBackupBtn"/);
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete globalThis[key]; else globalThis[key] = value;
+    }
+  }
+});

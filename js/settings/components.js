@@ -227,10 +227,28 @@ export function dateControl(input) {
 }
 
 /**
+ * Direct rest-duration field (`m:ss`) with inline validation and Escape revert.
+ * @param {{ key: string, label: string, value: string, id?: string, disabled?: boolean }} input
+ */
+export function durationControl(input) {
+  const errorId = `s-field-error-duration-${String(input.key).replace(/[^a-z0-9_-]/gi, '-')}`;
+  return `<span class="s-number s-number--duration">
+    <input${input.id ? ` id="${escapeHTML(input.id)}"` : ''} class="s-input s-number__input" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false"
+      data-setting-duration="${escapeHTML(input.key)}" value="${escapeHTML(input.value ?? '')}" placeholder="m:ss" aria-label="${escapeHTML(input.label)}" aria-describedby="${escapeHTML(errorId)}" ${input.disabled ? 'disabled' : ''}>
+    <span class="s-number__error" id="${escapeHTML(errorId)}" role="alert" hidden></span>
+  </span>`;
+}
+
+/**
+ * Native time picker with inline validation and draft semantics.
  * @param {{ key: string, label: string, value: string, disabled?: boolean, id?: string }} input
  */
 export function timeControl(input) {
-  return `<input${input.id ? ` id="${escapeHTML(input.id)}"` : ''} class="s-time" type="time"${input.id ? '' : ` data-setting-time="${escapeHTML(input.key)}"`} value="${escapeHTML(input.value)}" aria-label="${escapeHTML(input.label)}" ${input.disabled ? 'disabled' : ''}>`;
+  const errorId = `s-field-error-time-${String(input.key).replace(/[^a-z0-9_-]/gi, '-')}`;
+  return `<span class="s-number s-number--time">
+    <input${input.id ? ` id="${escapeHTML(input.id)}"` : ''} class="s-time s-input s-number__input" type="time" data-setting-time="${escapeHTML(input.key)}" value="${escapeHTML(input.value)}" aria-label="${escapeHTML(input.label)}" aria-describedby="${escapeHTML(errorId)}" ${input.disabled ? 'disabled' : ''}>
+    <span class="s-number__error" id="${escapeHTML(errorId)}" role="alert" hidden></span>
+  </span>`;
 }
 
 /**
@@ -239,7 +257,7 @@ export function timeControl(input) {
 export function textControl(input) {
   const mode = input.inputmode ? ` inputmode="${escapeHTML(input.inputmode)}"` : '';
   return `<span class="s-input-wrap">
-    <input${input.id ? ` id="${escapeHTML(input.id)}"` : ''} class="s-input" type="text"${mode} enterkeyhint="done" autocomplete="off" autocapitalize="none" spellcheck="false" data-setting-text="${escapeHTML(input.key)}" value="${escapeHTML(input.value ?? '')}"${input.maxlength ? ` maxlength="${Number(input.maxlength)}"` : ''} placeholder="${escapeHTML(input.placeholder || '')}" aria-label="${escapeHTML(input.label)}" ${input.disabled ? 'disabled' : ''}>
+    <input${input.id ? ` id="${escapeHTML(input.id)}"` : ''} class="s-input" type="text"${mode} enterkeyhint="done" autocomplete="off" autocapitalize="none" spellcheck="false" data-setting-draft data-setting-text="${escapeHTML(input.key)}" value="${escapeHTML(input.value ?? '')}"${input.maxlength ? ` maxlength="${Number(input.maxlength)}"` : ''} placeholder="${escapeHTML(input.placeholder || '')}" aria-label="${escapeHTML(input.label)}" ${input.disabled ? 'disabled' : ''}>
     ${input.unit ? `<span class="s-input__unit">${escapeHTML(input.unit)}</span>` : ''}
   </span>`;
 }

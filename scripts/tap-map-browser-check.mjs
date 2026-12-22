@@ -379,18 +379,22 @@ async function openOrigin(originId) {
     } else {
       const token = originId.slice('settings/'.length);
       const category = SETTINGS_CATEGORIES.find((item) => item.id === token);
-      if (category && category.id === 'athlete') {
-        // Settings 4.0 replaces the Profile category row with the Profile
-        // summary card; keep the compatibility category route reachable by
-        // deep link for this origin check.
-        await page.evaluate(() => { location.hash = '#/settings/athlete'; });
+      if (category && category.leaves.length === 1) {
+        // Settings 4.0 opens single-leaf categories directly from the landing;
+        // their category overview remains a deep-link compatibility route.
+        await page.evaluate((route) => { location.hash = `#/settings/${route}`; }, category.route);
         await page.waitForSelector('#settingsPageHost .s-page', { timeout: 4000 });
       } else if (category) {
         await clickVisible(`#settingsPageHost [data-action="open-settings-category"][data-context="${category.id}"]`);
       } else {
         const owner = settingsCategoryForPage(token);
         const subpage = ['connections.garmin', 'connections.health-connect', 'connections.matching'].includes(token);
-        if (owner) {
+        let needsLeafClick = true;
+        if (owner && owner.leaves.length === 1 && owner.leaves[0] !== 'profile') {
+          // Single-leaf categories open directly from the landing.
+          await clickVisible(`#settingsPageHost [data-action="open-settings-page"][data-context="${token}"]`);
+          needsLeafClick = false;
+        } else if (owner) {
           await clickVisible(`#settingsPageHost [data-action="open-settings-category"][data-context="${owner.id}"]`);
           await page.waitForSelector(`#settingsPageHost [data-action="open-settings-page"][data-context="${token}"]`);
         } else if (subpage) {
@@ -399,7 +403,7 @@ async function openOrigin(originId) {
           await clickVisible('#settingsPageHost [data-action="open-settings-page"][data-context="connections.integrations"]');
           await page.waitForSelector(`#settingsPageHost [data-action="open-settings-page"][data-context="${token}"]`);
         }
-        await clickVisible(`#settingsPageHost [data-action="open-settings-page"][data-context="${token}"]`);
+        if (needsLeafClick) await clickVisible(`#settingsPageHost [data-action="open-settings-page"][data-context="${token}"]`);
       }
     }
     await page.waitForTimeout(240);
@@ -663,9 +667,12 @@ try {
 
       const locator = page.locator(`[data-tapmap-id="${control.id}"]`);
       if (!(await locator.count())) continue;
+      const leafToken = before.id === 'profile' ? 'profile' : before.id.startsWith('settings/') ? before.id.slice('settings/'.length) : '';
+      const ownerCategory = leafToken ? settingsCategoryForPage(leafToken) : null;
+      const directSingleLeaf = !!ownerCategory && ownerCategory.leaves.length === 1;
       const expected = category === 'navigate' || category === 'sheet'
         ? (control.action === 'back-to-settings'
-          ? destinationById(before.id)?.parent || 'settings'
+          ? (directSingleLeaf ? 'settings' : destinationById(before.id)?.parent || 'settings')
           : expectedDestination(control.action, control.attributes))
         : null;
       let clicked = true;

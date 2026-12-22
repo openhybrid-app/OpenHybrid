@@ -216,3 +216,55 @@ export function parseGroupedInteger(raw, { min = 0, max = Infinity } = {}) {
   }
   return { ok: true, value };
 }
+
+/** Format seconds as minutes:seconds for editable rest-duration fields. */
+export function formatRestDuration(seconds) {
+  const n = Math.max(0, Math.round(Number(seconds) || 0));
+  return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Parse a rest duration (`m:ss`, or plain seconds kept for legacy entry).
+ * Seconds in `m:ss` must be 00–59; the total has a bounded range (0–600s).
+ * @param {unknown} raw
+ * @param {{allowZero?: boolean, minSeconds?: number, maxSeconds?: number}} [options]
+ */
+export function parseRestInput(raw, { allowZero = false, minSeconds = 30, maxSeconds = 600 } = {}) {
+  const text = String(raw == null ? '' : raw).trim();
+  if (!text) return { ok: false, empty: true, error: 'Enter a rest duration like 1:30.' };
+  if (/^[+-]/.test(text)) return { ok: false, error: 'Enter a rest duration like 1:30.' };
+  const clock = /^(\d{1,2}):(\d{2})$/.exec(text);
+  let seconds;
+  if (clock) {
+    const minutes = Number(clock[1]);
+    const secs = Number(clock[2]);
+    if (secs >= 60) return { ok: false, error: 'Seconds must be 00–59.' };
+    seconds = minutes * 60 + secs;
+  } else if (/^\d+$/.test(text)) {
+    seconds = Number(text);
+  } else {
+    return { ok: false, error: 'Use minutes:seconds, e.g. 2:30.' };
+  }
+  const lower = allowZero ? 0 : minSeconds;
+  if (!Number.isFinite(seconds) || seconds < lower || seconds > maxSeconds) {
+    return { ok: false, error: `Enter ${formatRestDuration(lower)}–${formatRestDuration(maxSeconds)}.` };
+  }
+  return { ok: true, seconds };
+}
+
+/**
+ * Parse a `HH:MM` time value from a native time input.
+ * @param {unknown} raw
+ * @returns {{ok: boolean, value?: {hour: number, minute: number}, error?: string}}
+ */
+export function parseClockTime(raw) {
+  const text = String(raw == null ? '' : raw).trim();
+  const match = /^(\d{1,2}):(\d{2})$/.exec(text);
+  if (!match) return { ok: false, error: 'Choose a time.' };
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (!Number.isInteger(hour) || !Number.isInteger(minute) || hour > 23 || minute > 59) {
+    return { ok: false, error: 'Choose a valid time.' };
+  }
+  return { ok: true, value: { hour, minute } };
+}

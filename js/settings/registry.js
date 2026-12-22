@@ -92,10 +92,10 @@ export const SETTINGS_REGISTRY = freeze([
   { key: 'heightCm', label: 'Height', type: 'number', group: 'profile', section: 'profile', page: 'profile.body', default: null, min: 50, max: 300, step: 0.1, keywords: ['height', 'body'], summary: (s) => s?.settings?.heightCm ? `${formatHeightInput(s.settings.heightCm, s.settings.measurementUnit === 'in' ? 'in' : 'cm')} ${s.settings.measurementUnit === 'in' ? 'in' : 'cm'}` : '' },
   { key: 'birthDate', label: 'Date of birth', type: 'text', group: 'profile', section: 'profile', page: 'profile.body', default: null, keywords: ['birth', 'dob', 'age'], footer: 'Optional. Stored only for future calculations; nothing currently derives from it.', summary: (s) => s?.settings?.birthDate || '' },
   { key: 'sex', label: 'Sex', type: 'select', group: 'profile', section: 'profile', page: 'profile.body', default: null, required: true, choices: SEX_VALUES, keywords: ['sex', 'gender'], footer: 'Required. Used to ensure physiological and fitness calculations use the appropriate parameters.', summary: (s) => sexLabel(s?.settings?.sex) },
-  { key: 'trainingStartDate', label: 'Training start', type: 'text', group: 'profile', section: 'profile', page: 'profile.training-goal', default: null, keywords: ['start', 'member', 'training'], summary: (s) => s?.settings?.trainingStartDate || '' },
+  { key: 'trainingStartDate', label: 'Training start', type: 'text', group: 'profile', section: 'profile', page: 'profile.training-goal', default: null, keywords: ['start', 'member', 'training'], footer: 'Optional personal record. Active program dates drive plans and schedules.', summary: (s) => s?.settings?.trainingStartDate || '' },
   { key: 'prGoals', path: 'prGoals', storage: 'root', label: 'Lift targets', type: 'object', group: 'profile', section: 'profile', page: 'profile.training-goal', default: {}, keywords: ['pr', 'goal', 'target', 'lift'], summary: (s) => `${Object.keys(s?.prGoals || {}).length} targets` },
-  { key: 'weeklyFrequency', label: 'Training days per week', type: 'select', group: 'profile', section: 'training', page: 'training.schedule', default: 'some', choices: ['low', 'some', 'high', 'daily'], keywords: ['frequency', 'schedule', 'days'], summary: (s) => ({ low: '1–2 days / week', some: '3–4 days / week', high: '5–6 days / week', daily: 'Daily' }[String(s?.settings?.weeklyFrequency || 'some')] || '3–4 days / week') },
-  { key: 'sessionMinutes', label: 'Typical session length', type: 'number', group: 'profile', section: 'training', page: 'training.schedule', default: 45, choices: [30, 45, 60, 90], min: 15, max: 240, step: 5, keywords: ['time', 'minutes', 'length'], summary: (s) => `${s?.settings?.sessionMinutes || 45} min` },
+  { key: 'weeklyFrequency', label: 'Training days per week', type: 'select', group: 'profile', section: 'training', page: 'training.schedule', default: 'some', choices: ['low', 'some', 'high', 'daily'], keywords: ['frequency', 'schedule', 'days'], footer: 'Starter-plan preference from setup. It does not change your active program.', summary: (s) => ({ low: '1–2 days / week', some: '3–4 days / week', high: '5–6 days / week', daily: 'Daily' }[String(s?.settings?.weeklyFrequency || 'some')] || '3–4 days / week') },
+  { key: 'sessionMinutes', label: 'Typical session length', type: 'number', group: 'profile', section: 'training', page: 'training.schedule', default: 45, min: 15, max: 240, step: 1, keywords: ['time', 'minutes', 'length'], footer: 'Starter-plan preference from setup. It does not change your active program.', summary: (s) => `${s?.settings?.sessionMinutes || 45} min` },
   { key: 'equipmentTier', label: 'Equipment access', type: 'select', group: 'profile', section: 'once', page: 'once.equipment', default: 'gym', choices: ['home', 'gym'], keywords: ['home', 'gym'], footer: 'Derived from the active equipment profile.', summary: (s) => titleCase(s?.settings?.equipmentTier || 'gym') },
   { key: 'onboardingComplete', label: 'Setup complete', type: 'system', group: 'system', section: 'system', page: 'system', default: false, keywords: ['setup', 'onboarding'], summary: (s) => s?.settings?.onboardingComplete ? 'Yes' : 'No' },
 
@@ -157,7 +157,7 @@ export const SETTINGS_REGISTRY = freeze([
   { key: 'activeWorkoutLockScreen', label: 'Lock-screen detail', type: 'select', group: 'notifications', section: 'training', page: 'training.reminders', default: 'summary', choices: ['full', 'summary', 'hidden'], keywords: ['privacy', 'lock screen', 'notification', 'workout', 'detail'], enabledWhen: (s) => ({ ok: on(s, 'activeWorkoutNotification'), reason: 'Turn the active workout notification on first.' }), summary: (s) => ({ full: 'Full details', summary: 'Summary', hidden: 'Hidden' }[String(s?.settings?.activeWorkoutLockScreen || 'summary')] || 'Summary') },
 
   // ── Modules / fasting / appearance / data model ───────────────────────────
-  { key: 'fastingDefault', label: 'Default fast length', type: 'number', group: 'health', section: 'once', page: 'once.modules', default: 16, choices: [12, 16, 18, 20], min: 1, max: 72, step: 1, keywords: ['fasting', 'hours', 'protocol'], visibleWhen: (s) => moduleOn(s, 'fasting'), summary: (s) => `${s?.settings?.fastingDefault || 16} h` },
+  { key: 'fastingDefault', label: 'Default fast length', type: 'number', group: 'health', section: 'once', page: 'once.modules', default: 16, min: 1, max: 72, step: 1, keywords: ['fasting', 'hours', 'protocol'], visibleWhen: (s) => moduleOn(s, 'fasting'), footer: 'Used when you start a fast without choosing a different length.', summary: (s) => `${s?.settings?.fastingDefault || 16} h` },
   { key: 'theme', label: 'Theme', type: 'select', group: 'appearance', section: 'once', page: 'once.look', default: 'dark', choices: ['dark', 'light', 'system'], keywords: ['light', 'dark', 'system', 'theme'], summary: (s) => titleCase(s?.settings?.theme || 'dark') },
   { key: 'palette', label: 'Palette', type: 'select', group: 'appearance', section: 'once', page: 'once.look', default: 'midnight', choices: PALETTES.map(p => p.id), keywords: ['colour', 'color', 'palette', 'accent'], summary: (s) => PALETTES.find(p => p.id === normalizePalette(s?.settings?.palette))?.label || 'Studio dark' },
   { key: 'reducedMotion', label: 'Motion', type: 'select', group: 'appearance', section: 'once', page: 'once.look', default: 'system', choices: ['system', 'reduce', 'full'], keywords: ['reduced motion', 'animation', 'accessibility'], summary: (s) => titleCase(s?.settings?.reducedMotion || 'system') },
@@ -442,7 +442,14 @@ function paceText(seconds, unit) {
 function bandSummary(weights, unit) {
   const values = weights || {};
   if (!values.L && !values.M && !values.H) return '';
-  return `L ${values.L || 0} · M ${values.M || 0} · H ${values.H || 0} ${unit}`;
+  const normalized = normalizeWeightUnit(unit);
+  const display = (value) => {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    const shown = fromCanonicalWeight(n, normalized);
+    return shown == null ? 0 : Math.round(Number(shown) * 10) / 10;
+  };
+  return `L ${display(values.L)} · M ${display(values.M)} · H ${display(values.H)} ${normalized === 'lbs' ? 'lb' : 'kg'}`;
 }
 
 function activeProfileName(state) {

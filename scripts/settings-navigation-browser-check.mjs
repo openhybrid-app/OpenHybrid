@@ -98,9 +98,14 @@ try {
     ok(/Home/.test(back.text) && back.h >= 48, `${width}px: back chevron is labelled Home and 48px`);
 
     // Profile summary card at the top of the Settings directory opens Profile.
-    const categories = await page.evaluate(() => [...document.querySelectorAll('#settingsPageHost [data-action="open-settings-category"]')].map((el) => el.getAttribute('data-context')));
-    ok(categories.join('|') === 'training|connected-apps|notifications|personalisation|data-storage|app-support',
-      `${width}px: Settings shows six directory categories with Profile as a summary card (${categories.join('|')})`);
+    const directory = await page.evaluate(() => ({
+      categories: [...document.querySelectorAll('#settingsPageHost [data-action="open-settings-category"]')].map((el) => el.getAttribute('data-context')),
+      singleLeaves: [...document.querySelectorAll('#settingsPageHost [data-action="open-settings-page"]')].map((el) => el.getAttribute('data-context')),
+    }));
+    ok(directory.categories.join('|') === 'training|connected-apps|personalisation',
+      `${width}px: multi-leaf directory categories render in task order (${directory.categories.join('|')})`);
+    ok(directory.singleLeaves.slice(0, 3).join('|') === 'training.reminders|data.backup|about',
+      `${width}px: single-leaf categories open their destination directly (${directory.singleLeaves.join('|')})`);
     ok(await page.locator('#settingsOverlay [data-action="open-settings-profile"]').count() === 1,
       `${width}px: the landing has exactly one profile summary card`);
     const profileCard = await page.evaluate(() => {

@@ -416,8 +416,6 @@ try {
     try { await context.grantPermissions(['clipboard-read', 'clipboard-write']); } catch { /* clipboard optional */ }
     await page.click('#homeSettingsBtn');
     await page.waitForSelector('#settingsOverlay.active');
-    await page.click('#settingsPageHost [data-action="open-settings-category"][data-context="data-storage"]');
-    await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="data.backup"]');
     await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="data.backup"]');
     await page.waitForSelector('#settingsPageHost [data-action="open-training-context-sheet"]');
     await page.click('#settingsPageHost [data-action="open-training-context-sheet"]');
@@ -609,8 +607,6 @@ try {
     await page.waitForFunction(() => !document.querySelector('.cmodal-overlay'), { timeout: 3000 });
     await page.click('#homeSettingsBtn');
     await page.waitForSelector('#settingsOverlay.active');
-    await page.click('#settingsPageHost [data-action="open-settings-category"][data-context="data-storage"]');
-    await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="data.backup"]');
     await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="data.backup"]');
     await page.waitForSelector('#settingsPageHost [data-action="open-training-context-sheet"]');
     await page.click('#settingsPageHost [data-action="open-training-context-sheet"]');

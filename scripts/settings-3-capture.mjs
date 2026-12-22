@@ -168,7 +168,12 @@ async function navigate(page, surface) {
     return;
   }
   if (categoryRoutes[surface]) {
-    await page.click(`#settingsPageHost [data-action="open-settings-category"][data-context="${categoryRoutes[surface]}"]`);
+    const category = settingsCategoryById(categoryRoutes[surface]);
+    if (category?.leaves.length === 1 && category.leaves[0] !== 'profile') {
+      await page.click(`#settingsPageHost [data-action="open-settings-page"][data-context="${category.leaves[0]}"]`);
+    } else {
+      await page.click(`#settingsPageHost [data-action="open-settings-category"][data-context="${categoryRoutes[surface]}"]`);
+    }
     await page.waitForSelector('#settingsPageHost .s-page');
     await page.waitForTimeout(260);
     return;
@@ -185,8 +190,6 @@ async function navigate(page, surface) {
     return;
   }
   if (surface === 'notifications') {
-    await page.click('#settingsPageHost [data-action="open-settings-category"][data-context="notifications"]');
-    await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="training.reminders"]');
     await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="training.reminders"]');
     await page.waitForSelector('#settingsPageHost .s-page');
     await page.waitForTimeout(260);

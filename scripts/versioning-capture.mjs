@@ -3,8 +3,8 @@
 //
 //   node scripts/versioning-capture.mjs
 //
-// Renders the real Settings → App & support installed-version panel and About
-// row with deterministic fictional data only.
+// Renders the real Settings → About installed-version panel with deterministic
+// fictional data only.
 // =============================================================================
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -73,12 +73,9 @@ async function capture({ width = 390, height = 844, theme = 'dark', text200 = fa
   await page.click('#homeSettingsBtn');
   await page.waitForSelector('#settingsOverlay.active');
   await page.waitForSelector('#settingsPageHost .s-home');
-  await page.click('#settingsPageHost [data-action="open-settings-category"][data-context="app-support"]');
+  await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="about"]');
   await page.waitForSelector('#settingsInstalledVersionTitle');
-  if (leaf) {
-    await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="about"]');
-    await page.waitForSelector('#settingsPageHost .s-page[aria-label="About"]');
-  }
+  await page.waitForSelector('#settingsPageHost .s-page[aria-label="About"]');
   if (text200) await page.addStyleTag({ content: 'html{font-size:32px!important;}' });
   await page.waitForTimeout(150);
   await page.screenshot({ path: path.join(OUT, name) });

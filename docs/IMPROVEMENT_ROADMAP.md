@@ -20,6 +20,19 @@ post-release/open gates. Official support/contact channels (`contact@`,
 (`https://ko-fi.com/openhybrid`) are centralised in `js/support.js` and
 `SUPPORT.md`; links open externally only when selected.
 
+**Unreleased Settings 4.0 acceptance candidate:** branch `opencode/settings-4.0`
+(draft PR #14, 0.35.0 / Android versionCode 1651, schema v23 unchanged) carries
+the final refined Settings/Profile candidate: direct single-leaf landing rows,
+About installed-version panel, complete direct validated numeric/date/duration/
+time controls, compact equipment grid and full-width fields, provider-aware
+connected services, grouped notifications permission/status, trimmed data notes
+with previous-import actions hidden until available, ranked search with provider
+detail results, and navigation/focus fixes. Verified locally by `npm run verify`,
+full `npm run preflight`, Android Gradle/emulator checks and a signed upgrade
+smoke from public 0.34.0; details and screenshots are in the 2026-12-23 delivery
+report/gallery. It remains **unmerged, undeployed, untagged and unpublished**;
+production web and the public Android beta remain 0.34.0 / 1650.
+
 ## Delivered foundations
 
 | Area | Scope |
