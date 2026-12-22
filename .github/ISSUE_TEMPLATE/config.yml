@@ -6,3 +6,6 @@ contact_links:
   - name: Contributing guide
     url: https://github.com/openhybrid-app/OpenHybrid/blob/main/CONTRIBUTING.md
     about: Development setup, verification commands and pull-request expectations.
+  - name: Getting started and documentation
+    url: https://github.com/openhybrid-app/OpenHybrid#readme
+    about: Install the web app, check platform availability and read the technical documentation.
