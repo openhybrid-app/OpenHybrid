@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_dark">#060606</color>
+    <!-- Studio dark canvas for app chrome/splash (matches theme-color/meta). -->
+    <color name="bg_dark">#151614</color>
+    <!-- Canonical vector/icon artwork background from assets/brand/icon.svg. -->
+    <color name="ic_launcher_background">#070a12</color>
 </resources>

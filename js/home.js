@@ -133,7 +133,7 @@ function buildHomeBriefing(appState, model, scoreResult, activeProgram, selected
     saveStateToLocalStorage(true);
     const name = (appState.settings?.name || '').trim().split(/\s+/)[0];
     celebrate({
-      icon: '🎉',
+      icon: 'brand',
       title: name ? `Welcome, ${name}!` : "You're all set!",
       subtitle: 'Your first session is ready on Home — tap Start workout when you are ready.',
     });

@@ -111,6 +111,9 @@ import { initGarminRunImport, initGarminGymImport } from './garmin.js';
 import { openFitImportFlow } from './activities/import-dialog.js';
 import { initRunLogger, openRunLogger, closeRunLogger, saveManualRun } from './run-logger.js';
 import { initOnboarding, shouldShowOnboarding, startOnboarding, handleOnboardingAction } from './onboarding.js';
+import {
+  clearRestoreResumeHandoff, consumeRestoreAutoAdvanceSuppression, peekRestoreResumeHandoff,
+} from './portability/restore-handoff.js';
 import { initSexGate, syncSexGate, handleSexGateAction } from './profile/sex-gate.js';
 import { initGarminAutoSync, maybeAutoSyncGarmin } from './health/garmin-sync.js';
 import {
@@ -2687,7 +2690,7 @@ document.addEventListener('click', (e) => {
   else if (action === 'set-fasting-default')  setFastingDefault(parseInt(target.getAttribute('data-hours'), 10));
 
   // Onboarding
-  else if (['ob-start-new','ob-back-recovery','ob-import-backup','ob-next','ob-back','ob-goal','ob-level','ob-frequency','ob-recovery','ob-equipment','ob-program','ob-unit','ob-dist-unit','ob-finish','ob-notif-enable','ob-notif-skip','ob-sex'].includes(action)) {
+  else if (['ob-start-new','ob-back-recovery','ob-import-backup','ob-next','ob-back','ob-interest','ob-level','ob-frequency','ob-session','ob-recovery','ob-body-goal','ob-equipment','ob-program','ob-unit','ob-dist-unit','ob-quick-start','ob-finish','ob-notif-enable','ob-notif-skip','ob-sex'].includes(action)) {
     handleOnboardingAction(action, target);
   }
 
@@ -2893,7 +2896,7 @@ document.addEventListener('change', (e) => {
     return;
   }
   if (target.id === 'settingsImportFile' || target.id === 'onboardingImportFile') {
-    handleImportFile(target.files?.[0]);
+    handleImportFile(target.files?.[0], target.id === 'onboardingImportFile' ? { restoreContext: 'onboarding' } : {});
     target.value = '';
     return;
   }
@@ -3464,7 +3467,46 @@ async function handleRoutineImportFile(file) {
   }
 }
 
+let _restoreResumeOfferWaitingForGate = false;
+async function offerRestoredWorkoutResume() {
+  const handoff = peekRestoreResumeHandoff();
+  if (!handoff) return;
+  // The mandatory Sex prompt is exclusive; wait until it has been resolved
+  // before offering the restored unfinished workout.
+  if (document.getElementById('sexGate')?.classList.contains('active')) {
+    if (_restoreResumeOfferWaitingForGate) return;
+    _restoreResumeOfferWaitingForGate = true;
+    const retry = () => {
+      document.removeEventListener('profile:sex-selected', retry);
+      _restoreResumeOfferWaitingForGate = false;
+      setTimeout(() => { void offerRestoredWorkoutResume(); }, 220);
+    };
+    document.addEventListener('profile:sex-selected', retry);
+    return;
+  }
+  clearRestoreResumeHandoff();
+  const confirmed = await confirmModal({
+    title: 'Resume unfinished workout?',
+    message: `This backup included an unfinished workout: ${handoff.title}. Resume it on Home when you are ready, or continue with your restored plan.`,
+    confirmLabel: 'Resume workout',
+    cancelLabel: 'Not now',
+  });
+  if (!confirmed) return;
+  try {
+    switchGlobalAppTab('home');
+    const primary = document.getElementById('homePrimaryCta');
+    if (primary && /resume/i.test(primary.textContent || '')) primary.click();
+    else document.querySelector('#view-home [data-action="start-today-workout"]')?.click();
+  } catch (error) {
+    console.warn('Restored workout resume failed:', error);
+  }
+}
+
 function checkForAutomaticWeekAdvance() {
+  // A restored backup keeps its saved week even after a long break; don't
+  // interrupt the first restored Home with an automatic "start next week?"
+  // prompt. The next ordinary launch resumes the normal reminder behaviour.
+  if (consumeRestoreAutoAdvanceSuppression()) return;
   if (appState.settings?.autoAdvanceWeek === false) return;
   if (!appState.weekStartedAt) {
     appState.weekStartedAt = startOfProgramWeek();
@@ -3732,6 +3774,7 @@ async function bootstrapApp() {
     if (showOnboarding) setTimeout(() => startOnboarding(), 300);
     else {
       syncSexGate();
+      setTimeout(() => { void offerRestoredWorkoutResume(); }, 450);
       void maybeAutoSyncGarmin(() => appState, saveStateToLocalStorage, { reason: 'cold-start' });
     }
 

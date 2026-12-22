@@ -19,12 +19,15 @@
 
 - Public version **0.33.1**, schema **v23**, Android `versionCode` **1648**,
   package `app.openhybrid.android`.
-- Repository source baseline: **0.33.2**, explicit Android `versionCode`
-  **1649** (current private pre-release acceptance candidate; production web
-  deployment remains 0.33.1 until an approved manual cutover).
-- Runtime build **`b66b9efbf6ee6`**, service-worker cache
-  **`openhybrid-v122-merge-hb8fdc18a6d74`** (content-derived; regenerate after
-  shipped changes).
+- Repository source baseline: **0.34.0**, explicit Android `versionCode`
+  **1650** (current private pre-release Onboarding 2.0 + restore continuity
+  acceptance candidate; production web deployment remains 0.33.1 until an
+  approved manual cutover).
+- Runtime build **`b52e61923ddb8`**, service-worker cache
+  **`openhybrid-v122-merge-he311d1003e78`** (content-derived; regenerate after
+  shipped changes). Production web at 0.33.1 keeps its deployed build
+  **`b66b9efbf6ee6`** and cache **`openhybrid-v122-merge-hb8fdc18a6d74`** until
+  an approved cutover.
 - Production deployment must preserve the `https://openhybrid.app` origin,
   manifest identity, service-worker scope and local storage keys so installed
   PWAs update without losing user data.
@@ -34,7 +37,7 @@
 `main` is protected. Required checks are:
 
 - `Required verification` — static verification, three real-Chromium browser
-  shards (87 checks), Android unit/lint/debug verification and the fail-closed
+  shards (88 checks), Android unit/lint/debug verification and the fail-closed
   aggregate.
 - `Analyze JavaScript` and `CodeQL` — CodeQL analysis.
 - `Semgrep security scan` — retained Semgrep Community ruleset.
@@ -86,11 +89,11 @@ new service-worker/domain migration as part of routine release work.
 ## Android release process (currently paused)
 
 Public Android APK/AAB publication is **paused** until explicit maintainer
-approval after physical-device and legal gates. The latest signed,
-Garmin-enabled 0.33.2/1649 acceptance candidate is kept privately by
-maintainers for physical acceptance testing only; the previous verified
-0.33.1/1648 candidate is preserved for upgrade testing. Neither is distributed
-from the repository or GitHub Releases.
+approval after physical-device and legal gates. The 0.34.0/1650 Onboarding 2.0 +
+restore continuity acceptance candidate is built privately for device testing
+only; the accepted Garmin-enabled 0.33.2/1649 candidate and previous verified
+0.33.1/1648 candidate are preserved unchanged for upgrade and rollback testing.
+None is distributed from the repository or GitHub Releases.
 
 - Public version `package.json` `version` and explicit monotonic
   `androidVersionCode` must increase for production application changes

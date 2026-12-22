@@ -4,6 +4,33 @@
 
 const GOALS = new Set(['strength', 'hybrid', 'endurance']);
 const LEVELS = ['beginner', 'intermediate', 'advanced', 'elite'];
+const INTERESTS = new Set(['strength', 'running']);
+const BODY_GOALS = new Set(['cut', 'maintain', 'bulk']);
+
+/**
+ * Map explicit training interests onto the existing durable fitnessGoal enum.
+ * Selecting both domains means the balanced hybrid goal; one domain keeps that
+ * domain first. No new storage is introduced for interests.
+ * @param {Iterable<string>} interests
+ * @returns {'strength'|'hybrid'|'endurance'|null}
+ */
+export function goalFromInterests(interests) {
+  const chosen = new Set([...(interests || [])].filter((item) => INTERESTS.has(item)));
+  if (chosen.has('strength') && chosen.has('running')) return 'hybrid';
+  if (chosen.has('strength')) return 'strength';
+  if (chosen.has('running')) return 'endurance';
+  return null;
+}
+
+/** Human label for the mapped focus (used in onboarding summary/preview). */
+export function goalLabel(goal) {
+  return goal === 'strength' ? 'Strength first' : goal === 'endurance' ? 'Run-focused' : 'Hybrid';
+}
+
+/** Accept only a canonical body goal so Settings/recommendations keep one enum. */
+export function normalizeBodyGoal(goal) {
+  return BODY_GOALS.has(goal) ? goal : 'maintain';
+}
 
 const EQUIPMENT_BY_TIER = Object.freeze({
   home: Object.freeze({
@@ -42,11 +69,13 @@ export function onboardingSettings(answers = {}) {
   const goal = GOALS.has(answers.goal) ? answers.goal : 'hybrid';
   const level = LEVELS.includes(answers.level) ? answers.level : 'intermediate';
   const equipmentTier = answers.equipmentTier === 'home' ? 'home' : 'gym';
+  const weightGoal = BODY_GOALS.has(answers.weightGoal) ? answers.weightGoal : null;
   return {
     fitnessGoal: goal,
     fitnessLevel: level,
     equipmentTier,
     equipment: equipmentForTier(equipmentTier),
+    ...(weightGoal ? { weightGoal } : {}),
   };
 }
 

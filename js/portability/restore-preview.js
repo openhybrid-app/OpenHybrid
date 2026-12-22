@@ -15,6 +15,7 @@ import {
   BACKUP_KIND_LABELS, buildBackupCoverage, describeBackupCoverage, normalizeBackupCoverage,
   normalizeBackupKind, normalizeBackupPreview, snapshotStats,
 } from './backup-coverage.js';
+import { buildRestoreStateSummary, restoreStateSummaryLines } from './restore-state-summary.js';
 
 const formatNumber = (value) => Number(value || 0).toLocaleString('en-AU');
 
@@ -60,6 +61,8 @@ function dateFromShape(shape) {
  *   localState?: any,
  *   legacy?: boolean,
  *   compressed?: boolean,
+ *   state?: any,
+ *   restoreMode?: 'replace'|'merge'|'onboarding',
  * }} input
  */
 export function buildRestorePreview(input = {}) {
@@ -194,6 +197,30 @@ export function buildRestorePreview(input = {}) {
       ? `${formatBytes(fileSize)} backup file · expands to about ${formatBytes(uncompressedSize)}`
       : `${formatBytes(fileSize || shape?.estimatedBytes || 0)} backup file`,
   };
+  const stateSummary = input.state ? buildRestoreStateSummary(input.state) : null;
+  const completeArchive = coverage.complete === true;
+  const restoreScope = {
+    kind: legacy ? 'legacy-json' : !completeArchive ? 'partial' : backupKind === 'compact' ? 'compact' : 'full',
+    complete: completeArchive,
+    backupKind,
+    label: legacy
+      ? 'Legacy JSON backup'
+      : !completeArchive
+        ? 'Partial backup archive'
+        : backupKind === 'compact'
+          ? 'Compact backup archive'
+          : 'Full backup archive',
+    detail: legacy
+      ? 'Training state restored from an older JSON export; routes and streams may need separate verification.'
+      : !completeArchive
+        ? 'Only complete, verified sections are applied; unverified local routes or streams are preserved.'
+        : backupKind === 'compact'
+          ? 'Training, settings, plans and history are included; GPS routes and sensor streams are omitted.'
+          : 'Training, plans, schedule, settings, history, GPS routes and sensor streams are included; progress photo images use the separate photo ZIP.',
+  };
+  const restoreOperation = input.restoreMode === 'merge'
+    ? { mode: 'merge', label: 'Merge into current data', detail: 'Adds selected categories or missing records; never switches your active program or moves your current week.' }
+    : { mode: input.restoreMode === 'onboarding' ? 'full-restore' : 'replace', label: 'Full restore — replaces everything', detail: 'Restores the whole backup as this device’s app state; the local photo images stay here.' };
 
   return {
     legacy,
@@ -230,6 +257,9 @@ export function buildRestorePreview(input = {}) {
     gpsCoverage,
     dateRange,
     estimates,
+    restoreScope,
+    restoreOperation,
+    stateSummary,
     conflicts,
     categories,
     coverage,
@@ -240,7 +270,7 @@ export function buildRestorePreview(input = {}) {
 /** Ordered plain-language lines for the restore preview sheet. */
 export function restorePreviewLines(model) {
   if (!model) return [];
-  return [
+  const lines = [
     `${model.kindLabel} · ${model.formatLabel} · created ${model.createdAtLabel}`,
     `From openHybrid ${model.appVersionLabel} · schema ${model.schemaVersion ?? 'legacy'} · ${model.compatibility.label}${model.compatibility.state === 'current' ? '' : ` — ${model.compatibility.detail}`}`,
     `Encryption: ${model.encryptionLabel}`,
@@ -250,4 +280,7 @@ export function restorePreviewLines(model) {
     `Date range: ${model.dateRange.summary} · Size: ${model.estimates.summary}`,
     ...model.conflicts.lines,
   ];
+  if (model.restoreScope) lines.push(`Restore scope: ${model.restoreScope.label} — ${model.restoreScope.detail}`);
+  if (model.stateSummary) lines.push(...restoreStateSummaryLines(model.stateSummary));
+  return lines;
 }

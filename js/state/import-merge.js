@@ -711,7 +711,7 @@ function mergeActivityRecordings(current, imported, counts) {
  *   totals: { added: number, updated: number, skipped: number, failed: number },
  *   dropped: Array<{ kind: string, id: string, reason: string }>,
  *   notes: Array<{ kind: string, id: string, reason: string }>,
- *   activation: { adopted: boolean, activeActivationId: string|null },
+ *   activation: { adopted: boolean, activeActivationId: string|null, adoptedPlan?: boolean },
  * } }}
  */
 export function mergeStates(current, imported) {
@@ -720,13 +720,31 @@ export function mergeStates(current, imported) {
     measurements: tally(), wellness: tally(), photos: tally(), programs: tally(),
     exercises: tally(), routines: tally(), folders: tally(), settings: tally(), preferences: tally(),
     programLibrary: tally(), fasting: tally(), activityTitles: tally(), activityRecordings: tally(),
-    manualActivities: tally(), garmin: tally(),
+    manualActivities: tally(), garmin: tally(), activations: tally(),
   };
   /** @type {Array<{kind:string,id:string,reason:string}>} */
   const dropped = [];
   /** @type {Array<{kind:string,id:string,reason:string}>} */
   const notes = [];
 
+  const currentHasContent = Object.values(isRecord(current?.weeks) ? current.weeks : {}).some(weekHasContent)
+    || (Array.isArray(current?.bodyWeightLog) && current.bodyWeightLog.length > 0)
+    || (Array.isArray(current?.bodyMeasurements) && current.bodyMeasurements.length > 0)
+    || (Array.isArray(current?.wellnessLog) && current.wellnessLog.length > 0)
+    || (Array.isArray(current?.progressPhotos) && current.progressPhotos.length > 0)
+    || (Array.isArray(current?.customPrograms) && current.customPrograms.length > 0)
+    || (Array.isArray(current?.customExercises) && current.customExercises.length > 0)
+    || (Array.isArray(current?.routines) && current.routines.length > 0)
+    || (Array.isArray(current?.manualActivities) && current.manualActivities.length > 0)
+    || (isRecord(current?.activityRecordings) && Object.keys(current.activityRecordings).length > 0);
+  // A brand-new profile can still carry the boot-seeded default program id,
+  // activation and week scaffold. A full merge into that unclaimed profile
+  // should adopt the file's plan position instead of attaching its training to
+  // the empty default scaffold. A history-only projection omits activeProgramId
+  // so it can never replace the local active program/current week.
+  const localUnclaimed = current?.settings?.onboardingComplete !== true && !currentHasContent;
+  const adoptPlanIdentity = localUnclaimed
+    && typeof imported?.activeProgramId === 'string' && imported.activeProgramId.trim() !== '';
   const currentActivation = typeof current?.activeActivationId === 'string' && current.activeActivationId
     ? current.activeActivationId
     : null;
@@ -735,14 +753,17 @@ export function mergeStates(current, imported) {
     : null;
   // A fresh device has no run identity of its own: adopt the file's, so its
   // numeric weeks belong to the activation they were stamped with.
-  const adoptActivation = !currentActivation && !!importedActivation;
+  const adoptActivation = (!currentActivation && !!importedActivation) || (adoptPlanIdentity && !!importedActivation);
   const targetActivation = adoptActivation ? importedActivation : currentActivation;
 
   const state = { ...current };
 
   const fileTag = (importedActivation || 'file').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) || 'file';
+  const currentWeeks = adoptPlanIdentity
+    ? Object.fromEntries(Object.entries(isRecord(current?.weeks) ? current.weeks : {}).filter(([, week]) => weekHasContent(week)))
+    : (isRecord(current?.weeks) ? current.weeks : {});
   state.weeks = mergeWeeks(
-    isRecord(current?.weeks) ? current.weeks : {},
+    currentWeeks,
     isRecord(imported?.weeks) ? imported.weeks : {},
     targetActivation,
     counts,
@@ -750,6 +771,10 @@ export function mergeStates(current, imported) {
     notes,
     fileTag,
   );
+  if (Array.isArray(current?.activations) || Array.isArray(imported?.activations)) {
+    state.activations = mergeById(current?.activations, imported?.activations,
+      { kind: 'activation', counts: counts.activations, dropped });
+  }
 
   state.bodyWeightLog = mergeByDate(current?.bodyWeightLog, imported?.bodyWeightLog,
     { kind: 'bodyWeight', counts: counts.bodyWeight, dropped });
@@ -957,7 +982,11 @@ export function mergeStates(current, imported) {
     if (isDefaultish(state[key]) && !isDefaultish(imported?.[key])) state[key] = imported[key];
   }
   if (adoptActivation) state.activeActivationId = targetActivation;
-  if (isDefaultish(current?.activeProgramId) && !isDefaultish(imported?.activeProgramId)) {
+  if (adoptPlanIdentity) {
+    state.activeProgramId = imported.activeProgramId;
+    if (imported.currentWeek != null) state.currentWeek = String(imported.currentWeek);
+    if (typeof imported.weekStartedAt === 'string' && imported.weekStartedAt) state.weekStartedAt = imported.weekStartedAt;
+  } else if (isDefaultish(current?.activeProgramId) && !isDefaultish(imported?.activeProgramId)) {
     state.activeProgramId = imported.activeProgramId;
   }
   // schemaVersion is already current on both sides (migrateState ran first).
@@ -979,7 +1008,7 @@ export function mergeStates(current, imported) {
       totals,
       dropped,
       notes,
-      activation: { adopted: adoptActivation, activeActivationId: targetActivation },
+      activation: { adopted: adoptActivation, activeActivationId: targetActivation, adoptedPlan: adoptPlanIdentity },
     },
   };
 }

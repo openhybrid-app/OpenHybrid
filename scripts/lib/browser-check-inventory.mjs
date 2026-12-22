@@ -174,6 +174,9 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   // Mandatory Sex: onboarding, existing/legacy profiles, blocking Back/direct/
   // restart/offline, Profile edit-only, import compatibility, themes and reflow.
   { script: 'scripts/mandatory-sex-browser-check.mjs', seconds: 55.0 },
+  // Onboarding 2.0 + welcome restore continuity: multi-interest mapping, quick
+  // start, draft restart, 320/200%, full preview/restore, resume, no-plan and long break.
+  { script: 'scripts/onboarding-restore-browser-check.mjs', seconds: 48.0 },
   { script: 'scripts/muscle-load-browser-check.mjs', seconds: 8.5 },
   { script: 'scripts/running-analytics-check.mjs', seconds: 66.3 },
   { script: 'scripts/gym-performance-browser-check.mjs', seconds: 25.5 },

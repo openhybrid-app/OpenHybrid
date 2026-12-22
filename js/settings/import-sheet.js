@@ -101,7 +101,7 @@ function onRootChange(event) {
 }
 
 function updateCategoryUI() {
-  if (!_root) return;
+  if (!_root || _onboarding) return;
   const normalized = normalizeMergeCategories([..._selectedCategories]);
   const count = normalized == null ? RESTORE_MERGE_CATEGORIES.length : normalized.length;
   const summary = _root.querySelector('#importCategorySummary');
@@ -128,6 +128,8 @@ function updateCategoryUI() {
 
 /** @type {'merge'|'replace'} */
 let _mode = 'merge';
+/** @type {boolean} */
+let _onboarding = false;
 /** @type {string[]} */
 let _previewLines = [];
 /** @type {{verified?:boolean,source?:string,count?:number,reason?:string}|null} */
@@ -170,6 +172,22 @@ function renderPreview() {
   const foot = footEl();
   if (!body || !foot) return;
   const lines = Array.isArray(_previewLines) ? _previewLines : [];
+  if (_onboarding) {
+    // Welcome restore always commits the complete backup. The preview is the
+    // decision screen: plain scope, active plan/week/next session/counts,
+    // photo archive and reconnection facts, with one explicit restore action.
+    body.innerHTML = `
+      <div class="imp__scope imp__scope--full" id="importRestoreScope">
+        <span class="imp__scope-badge">Full restore</span>
+        <p class="imp__scope-copy">Restores the whole backup — active plan, current week, schedule, history and preferences — as this device’s training record. Nothing is merged with defaults.</p>
+      </div>
+      <ul class="imp__facts">
+        ${lines.map((line, index) => `<li class="imp__fact${index === 0 ? ' imp__fact--file' : ''}">${esc(line)}</li>`).join('')}
+      </ul>
+      <p class="imp__hint">Cancel leaves this profile untouched. Progress photo images use the separate photo ZIP; connected-device credentials never travel in a backup.</p>`;
+    foot.innerHTML = `<button type="button" class="imp__btn imp__btn--primary" id="importSheetPrimary">Restore full backup</button>`;
+    return;
+  }
   const replace = _mode === 'replace';
   body.innerHTML = `
     <ul class="imp__facts">
@@ -220,6 +238,10 @@ function renderPreview() {
 }
 
 function confirmChoice() {
+  if (_onboarding) {
+    settle({ mode: 'replace', categories: null });
+    return;
+  }
   if (_mode === 'replace') {
     const input = /** @type {HTMLInputElement|null} */ (_root?.querySelector('#importConfirmInput'));
     if (String(input?.value || '').trim().toUpperCase() !== CONFIRM_WORD) {
@@ -243,7 +265,7 @@ function confirmChoice() {
  * Ask the athlete what to do with a parsed file. Resolves to 'merge',
  * 'replace', or null when cancelled. Nothing is written by this call.
  *
- * @param {{ previewLines?: string[], fileName?: string, photoCount?: number, routeScope?: any, routeCount?: number }} [options]
+ * @param {{ previewLines?: string[], fileName?: string, photoCount?: number, routeScope?: any, routeCount?: number, onboarding?: boolean }} [options]
  * @returns {Promise<{ mode: 'merge'|'replace', categories: string[]|null }|null>}
  */
 export function askImportMode(options = {}) {
@@ -252,27 +274,28 @@ export function askImportMode(options = {}) {
   if (!root) return Promise.resolve(null);
   // A second call while one is open: settle the first as cancelled.
   settle(null);
+  _onboarding = options.onboarding === true;
   _previewLines = Array.isArray(options.previewLines) ? options.previewLines : [];
   _selectedCategories = new Set(RESTORE_MERGE_CATEGORIES.map((category) => category.id));
   _routeScope = options.routeScope || null;
   _routeCount = Number(options.routeCount) || 0;
-  if (Number(options.photoCount) > 0) {
+  if (Number(options.photoCount) > 0 && !_onboarding) {
     // Photo BYTES never travel in a JSON backup (they live in IndexedDB and are
     // restored from the photo archive). Say so at the moment the count is shown,
     // so "1 photo" is never read as "the picture is in this file".
     _previewLines = [..._previewLines,
       'Photo entries carry dates and notes only — image files travel in the photo archive, not in a backup file.'];
   }
-  _mode = 'merge';
+  _mode = _onboarding ? 'replace' : 'merge';
   root.setAttribute('data-modal-dismissible', 'true');
   const cancel = /** @type {HTMLElement|null} */ (root.querySelector('#importSheetCancel'));
   cancel?.removeAttribute('hidden');
   cancel?.setAttribute('data-modal-close', '');
   const title = /** @type {HTMLElement|null} */ (root.querySelector('#importSheetTitle'));
-  if (title) title.textContent = 'Import backup';
+  if (title) title.textContent = _onboarding ? 'Restore backup' : 'Import backup';
   renderPreview();
   root.classList.add('active');
-  openManagedModal(root, { initialFocus: '.imp__mode.is-selected' });
+  openManagedModal(root, { initialFocus: _onboarding ? '#importSheetCancel' : '.imp__mode.is-selected' });
   return new Promise((resolve) => { _resolve = resolve; });
 }
 
@@ -337,14 +360,16 @@ export function setImportBusy(label = 'Importing…') {
  *   snapshotDownload?: (() => void|Promise<void>)|null,
  *   snapshotName?: string,
  *   autoReload?: boolean,
+ *   onboardingRestore?: boolean,
  * }} options
  */
 export function showImportOutcome(options) {
   const root = _root;
   if (!root) return;
   lockSheet();
+  const onboardingRestore = options.onboardingRestore === true;
   const title = /** @type {HTMLElement|null} */ (root.querySelector('#importSheetTitle'));
-  if (title) title.textContent = 'Import complete';
+  if (title) title.textContent = onboardingRestore ? 'Backup restored' : 'Import complete';
 
   const report = options.report || { totals: {}, dropped: [] };
   const lines = importResultLines(report);
@@ -359,9 +384,10 @@ export function showImportOutcome(options) {
   if (body) {
     body.innerHTML = `
       <div class="imp__result" id="importResultSummary">
-        <p class="imp__result-headline">${nothing ? 'Nothing changed' : 'Your training was imported'}</p>
+        ${onboardingRestore ? '<p class="imp__hint" id="importRestoreIntro">Full restore complete. Onboarding is done — open your restored Home to continue.</p>' : ''}
+        ${onboardingRestore ? '' : `<p class="imp__result-headline">${nothing ? 'Nothing changed' : 'Your training was imported'}</p>`}
         <ul class="imp__facts">${lines.map((line) => `<li class="imp__fact">${esc(line)}</li>`).join('')}</ul>
-        ${notes.length ? `
+        ${notes.length && !onboardingRestore ? `
           <p class="imp__note"><strong>${notes.length === 1 ? 'One week was' : `${notes.length} weeks were`} kept as history.</strong>
           They belong to a different program run, so they count in your history and never appear in the workout you are on now.</p>` : ''}
         ${failed ? `<p class="imp__warn">${failed} record${failed === 1 ? '' : 's'} could not be read or needed repair. See the error log for details.</p>` : ''}
@@ -373,11 +399,13 @@ export function showImportOutcome(options) {
         <button type="button" class="imp__link" id="importSnapshotBtn">Download the backup taken before importing</button>
       </div>` : '';
       })()}
-      <p class="imp__hint" role="status" aria-live="polite" id="importReloadNote">The app reloads to show the imported data.</p>`;
+      <p class="imp__hint" role="status" aria-live="polite" id="importReloadNote">${onboardingRestore
+        ? 'Your restored Home opens with your active plan, current week and history.'
+        : 'The app reloads to show the imported data.'}</p>`;
   }
   const foot = footEl();
   if (foot) {
-    foot.innerHTML = `<button type="button" class="imp__btn imp__btn--primary" id="importReloadBtn">Reload now</button>`;
+    foot.innerHTML = `<button type="button" class="imp__btn imp__btn--primary" id="importReloadBtn">${onboardingRestore ? 'Open restored Home' : 'Reload now'}</button>`;
   }
 
   const errorLog = buildImportErrorLog(report, { fileName: options.fileName, at: new Date().toISOString() });

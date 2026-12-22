@@ -3,6 +3,37 @@
 All notable changes to OpenHybrid are recorded here. Versions follow semantic
 versioning; Android `versionCode` is explicit and monotonic in `package.json`.
 
+## 0.34.0 — Onboarding 2.0 and complete backup restoration continuity
+
+- Rebuilt first-run onboarding on the Studio surface: canonical H-mark welcome,
+  about-60-second five-step journey, explicit multi-interest focus mapped to
+  existing goals, training/equipment/body-goal personalisation, starter plan
+  recommendation, optional units/weigh-in and optional morning briefing, plus
+  a quick-start path that still requires the explicit profile and Sex choice.
+- Answers persist in a bounded local draft across interruption/reload; Back
+  preserves inputs and returns focus to the step heading; finishing clears the
+  draft and lands on an honest first-run Home. No schema change, account,
+  network, analytics or new dependency.
+- Welcome restore now previews the complete backup before commit: creation
+  date/version, counts, active program/current week/next session, custom and
+  archived programs, scheduling changes, photo archive requirement and
+  device-bound reconnections. Full restore is the explicit action; invalid or
+  cancelled restores touch nothing.
+- Complete restore preserves active program/activation identity, current week,
+  schedules, partial/modified/substituted/rescheduled sessions, personal and
+  archived programs, routines, custom exercises, setup/progression/equipment
+  preferences, deload state, records and history; marks onboarding complete,
+  offers to resume an unfinished workout, does not activate a default plan for
+  no-active-plan backups, and never advances a week merely because time passed.
+- No-active-plan backups stay no-active-plan; Health Connect/Garmin history
+  restores without claiming device connections or credentials; history-only
+  merge never replaces the active program or current week.
+- Updated web manifest/Android chrome colours to Studio dark and kept the
+  canonical icon artwork background; onboarding welcome/celebration use the
+  canonical H mark instead of the retired bolt/emoji chrome.
+- Private 0.34.0/1650 acceptance candidate built locally for device testing
+  only; public Android distribution remains paused.
+
 ## 0.33.2 — optional support, contact channels and documentation accuracy
 
 - Added a single support configuration source in `js/support.js` for the
