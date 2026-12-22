@@ -11,6 +11,7 @@ import { isUsableProgram, resolveProgramForState } from './programs/resolve.js';
 export { showToast } from './toast.js';
 import { showToast, suppressSuccessToastsUntilNextTurn } from './toast.js';
 import { secureRandomSuffix } from './util/secure-id.js';
+import { safeAssignOwn } from './util.js';
 import { recomputeLoadMetrics } from './brain/load_models.js';
 import { initImportExport, triggerCSVExport, triggerBodyweightCSVExport, triggerMeasurementsCSVExport } from './state/import-export.js';
 import { CURRENT_SCHEMA_VERSION, migrateState, snapshotBeforeMigration } from './state/migrations.js';
@@ -1200,7 +1201,7 @@ function _restoreCommittedLiveState({ keepSlices = true } = {}) {
   if (!_lastCommittedWasSplit) {
     // Legacy fallback snapshot contains the whole state document.
     for (const key of Object.keys(appState)) { try { delete appState[key]; } catch { /* ignore */ } }
-    Object.assign(appState, snapshot);
+    safeAssignOwn(appState, snapshot);
     return true;
   }
   const archived = {};
@@ -1213,7 +1214,7 @@ function _restoreCommittedLiveState({ keepSlices = true } = {}) {
   const recordings = keepSlices && appState?.activityRecordings && typeof appState.activityRecordings === 'object'
     ? appState.activityRecordings : {};
   for (const key of Object.keys(appState)) { try { delete appState[key]; } catch { /* ignore */ } }
-  Object.assign(appState, snapshot);
+  safeAssignOwn(appState, snapshot);
   appState.weeks = { ...(snapshot.weeks && typeof snapshot.weeks === 'object' ? snapshot.weeks : {}), ...archived };
   appState.activityRecordings = recordings;
   // Rest rating holds the exact committed row object; the snapshot rebuild

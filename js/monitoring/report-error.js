@@ -26,7 +26,7 @@ export function _setErrorHook(fn) { _testHook = fn; }
 export function reportHandledError(context, err) {
   // 1) Always visible in dev + CI (the smoke test fails on unexpected
   //    console.error, so a swallowed throw can no longer pass unnoticed).
-  try { console.error(`[openHybrid] handled error in ${context}:`, err && err.stack ? err.stack : err); } catch (_) { /* no console */ }
+  try { console.error('[openHybrid] handled error in', context, ':', err && err.stack ? err.stack : err); } catch (_) { /* no console */ }
   // 2) Test observability hook.
   if (_testHook) { try { _testHook(context, err); } catch (_) { /* hook must not break flow */ } }
 }

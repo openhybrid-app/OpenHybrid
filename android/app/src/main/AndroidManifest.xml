@@ -92,6 +92,7 @@
             </intent-filter>
         </receiver>
 
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Required launcher activity: MAIN/LAUNCHER forces exported=true on API 31+; it holds no privileged control plane. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -109,6 +110,7 @@
             data this app reads and why. Without this the permission request
             is silently rejected before the system dialog ever appears.
         -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Health Connect permission-usage alias is exported only with START_VIEW_PERMISSION_USAGE and targets the app's own MainActivity. -->
         <activity-alias
             android:name=".ViewPermissionUsageActivity"
             android:exported="true"

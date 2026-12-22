@@ -146,6 +146,7 @@ export function parseTargetFromDescription(descString, liftName) {
 
   try {
     const escapedLift = liftName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- liftName is regex-escaped on the previous line; the dynamic part cannot introduce regex syntax.
     const regex = new RegExp(escapedLift + '\\s*\\((\\d+)\\s*[xX×]\\s*([^\\)]+)\\)', 'i');
     const descriptionMatch = descString ? descString.match(regex) : null;
     // A sizeable legacy part of the catalogue carries the prescription inside

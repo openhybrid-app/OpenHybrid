@@ -54,5 +54,7 @@ class CredentialCipherTest {
         assertNull(CredentialCipher.decrypt("", secret))
         assertNull(CredentialCipher.decrypt("no-dot", secret))
         assertNull(CredentialCipher.decrypt("a.b", secret))
+        assertNull(CredentialCipher.decrypt("a".repeat(8193), secret))
+        assertNull(CredentialCipher.decrypt("", secret, maxEnvelopeChars = 0))
     }
 }

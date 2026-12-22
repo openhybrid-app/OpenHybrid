@@ -66,6 +66,7 @@ class SecretVault(context: Context) {
     }
 
     private fun encrypt(plain: String): String? {
+        // nosemgrep: kotlin.lang.security.gcm-detection.gcm-detection -- no caller IV: Android Keystore generates a fresh random IV for each encryption; the IV is stored in the envelope below.
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val iv = cipher.iv
@@ -75,13 +76,14 @@ class SecretVault(context: Context) {
     }
 
     private fun decrypt(encoded: String): String? {
-        val parts = encoded.split(':')
-        if (parts.size != 2) return null
+        val parts = RemoteBackupSafe.vaultEnvelopeParts(encoded) ?: return null
         val decoder = Base64.getDecoder()
-        val iv = decoder.decode(parts[0])
-        val data = decoder.decode(parts[1])
-        if (iv.isEmpty() || data.isEmpty()) return null
+        val iv = decoder.decode(parts.first)
+        val data = decoder.decode(parts.second)
+        if (iv.size != 12 || data.isEmpty()) return null
+        // nosemgrep: kotlin.lang.security.gcm-detection.gcm-detection -- decrypt uses the single IV stored with this envelope; it is never reused for encryption.
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        // nosemgrep: kotlin.lang.security.gcm-detection.gcm-detection -- per-envelope stored IV; fresh encryption IVs are provider-generated above.
         cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
         return cipher.doFinal(data).toString(Charsets.UTF_8)
     }

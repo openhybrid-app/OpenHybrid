@@ -3,6 +3,18 @@
 All notable changes to OpenHybrid are recorded here. Versions follow semantic
 versioning; Android `versionCode` is explicit and monotonic in `package.json`.
 
+## 0.33.1 — private security hardening
+
+- Hardened trusted snapshot restore and settings path traversal against
+  prototype-setting keys; added regression tests.
+- Replaced dynamic console format strings with literal, argument-separated logs.
+- Bounded Android vault envelope decoding and pinned GCM IV length; retained
+  provider-generated random IVs and stored-per-envelope IVs.
+- Added narrowly scoped, rule-specific Semgrep justifications for reviewed
+  escaped-regex, launcher/permission-protected activity and GCM patterns.
+- No schema, feature or product-direction changes. Production web deployment
+  remains on 0.33.0; new Android versionCode is 1648.
+
 ## 0.33.0 — migration baseline
 
 ### Workout Experience 3.0

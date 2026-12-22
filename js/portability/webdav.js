@@ -172,12 +172,16 @@ function decodeXmlEntities(value) {
 }
 
 function tagContent(block, name) {
+  if (!/^[A-Za-z0-9_-]+$/.test(name)) return '';
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- name is restricted to the XML-name allowlist above; callers pass fixed DAV property names.
   const re = new RegExp(`<(?:[A-Za-z0-9_-]+:)?${name}\\b[^>]*>([\\s\\S]*?)</(?:[A-Za-z0-9_-]+:)?${name}>`, 'i');
   const match = re.exec(block);
   return match ? decodeXmlEntities(match[1]).trim() : '';
 }
 
 function hasSelfClosingTag(block, name) {
+  if (!/^[A-Za-z0-9_-]+$/.test(name)) return false;
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- name is restricted to the XML-name allowlist above; callers pass fixed DAV property names.
   const re = new RegExp(`<(?:[A-Za-z0-9_-]+:)?${name}\\b[^>]*/>`, 'i');
   return re.test(block);
 }

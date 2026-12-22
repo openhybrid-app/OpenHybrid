@@ -19,5 +19,5 @@ export const DEBUG = (() => {
 
 // Loud, non-throwing notice for a path that would otherwise fail silently.
 export function devWarn(context, detail) {
-  if (DEBUG) console.error(`[hybrid:dev] ${context}`, detail !== undefined ? detail : '');
+  if (DEBUG) console.error('[hybrid:dev]', context, detail !== undefined ? detail : '');
 }

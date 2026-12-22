@@ -8,7 +8,8 @@ project. GitHub Release history alone is not a complete distribution ledger.
 Migration baseline floor (last distributed build before the fresh public identity): **1646**
 
 First new-identity candidate (private migration verification): **1647** — not
-publicly distributed. The authoritative version values live in `package.json`
+publicly distributed. Security-hardening candidate: **1648** — not publicly
+distributed. The authoritative version values live in `package.json`
 (`version` and explicit integer `androidVersionCode`), never git commit count.
 
 ## Distribution ledger
@@ -17,6 +18,7 @@ publicly distributed. The authoritative version values live in `package.json`
 | --- | --- | --- | --- |
 | 1646 | 0.33.0 | Previous private Android identity (pre-migration baseline) | Private legacy build; not a public release and not part of the fresh public identity |
 | 1647 | 0.33.0 | Fresh public identity (`app.openhybrid.android`), new project signing certificate | Private migration verification candidate only; never published to GitHub Releases or Actions artifacts |
+| 1648 | 0.33.1 | Fresh public identity (`app.openhybrid.android`), new project signing certificate | Private security-hardening candidate only; never published |
 
 The legacy private identity and its signing material remain outside the fresh
 public project and are not reused for public applications. The new application
