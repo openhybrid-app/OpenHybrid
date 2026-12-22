@@ -46,3 +46,149 @@ Physical Android sensors, permissions, alarms, notification behaviour and
 Garmin/Health Connect account validation remain human/device gates; automated
 CI and emulator tests do not substitute for them. Device checklists are under
 `docs/android-*`.
+
+## Proposed release sequence
+
+The following milestones are planning targets from the 0.33.1 baseline.
+Existing [product decisions](../PRODUCT.md), [versioning rules](versioning.md)
+and [release gates](DEPLOYMENT.md) still apply. A proposed milestone does
+not authorise implementation of parked features, publication or deployment.
+
+An athlete should be able to open the app, know what to do today, log it offline and understand what to do next. Every release should improve one of those steps or make the record safer to keep. Someone who only lifts should still recognise the app after nutrition, watches and coaching arrive.
+
+### Launch the current app
+
+**First public build · v0.33.1 pre-release.** Target the existing feature set as soon as the signed APK passes verification. No planned feature is a launch dependency. Use this exact number only if the approved main commit still declares 0.33.1, the tag is free and the signed build can upgrade supported installations. If runtime fixes or a higher Android version code are needed, use the next valid patch, expected v0.33.2. Never overwrite an existing tag.
+
+| Step | Evidence required before publishing |
+|---|---|
+| 1 · Establish the release identity | Confirm the public package name, signing certificate, Android version code and intended Garmin capability. Check compatibility with previous personal builds separately. Document backup and restore before any change of signing identity. |
+| 2 · Test what people will download | Verify the release APK, install it on a physical Android device and test an upgrade where supported. Check onboarding, offline logging, screen-off rest, resume, finish, GPS, backup and restore. Test Garmin linking on the enabled build and normal use without linking. |
+| 3 · Publish one clear download | With owner approval and the release gate enabled, publish the verified signed APK, checksum, known issues and installation instructions. Update the README and website download link after confirming the asset is accessible. Verify the installed version matches the notes. |
+| 4 · Learn from the first week | Invite reports on installation, first workout, confusing screens, data integrity and battery use. Prioritise fixes over new functionality. Use a patch pre-release for installed-user fixes. |
+
+**First stable release.** After the initial public test, publish v1.0.0-rc.1 once launch issues have been addressed. Test the candidate for a full training week and ship v1.0.0 when the core checks pass. Repeat candidates if necessary. All feature releases follow stable. This keeps one simple version sequence.
+
+### Release decisions
+
+| Channel | When users receive it |
+|---|---|
+| Web | Each numbered milestone after verification and manual deployment. An Android-only milestone can leave the web experience unchanged. |
+| GitHub pre-release | v0.33.1 or the required next patch, then corrective pre-releases only until the stable candidate. |
+| GitHub release candidate | v1.0.0-rc.1, followed by rc.2 and later candidates only if fixes require another test. |
+| GitHub stable | v1.0.0, then every completed minor release, starting with v1.1.0 and v1.2.0. Each row after 1.0 gets its own release when accepted. |
+| Patches | Publish a patch for a shipped fix that affects installed users. Preserve the channel of the affected release. Ship data loss, security, upgrade and workout-blocking fixes as soon as verified. Web-only corrections can go straight to the web with a changelog entry. |
+
+**Publish each accepted minor version after 1.0.** The version after 1.9.0 is 1.10.0. Reserve the last digit for fixes. A minor milestone describes a finished user outcome. Integrate related work on a branch so a single milestone can contain several reviewed changes. If production changes land separately, follow the repository version rules and update this table to the actual shipped numbers.
+
+Public Android publication is currently paused in the documented process. The launch pre-release depends on approved signing, release automation and maintainer authorisation. Hold publication until those checks pass. The roadmap itself authorises no deployment or publication.
+
+### Rules that keep the app small
+
+1. **Protect the default experience.** Keep Home, Train, Plans and Progress as the primary destinations. One main action on Home. No extra mandatory onboarding, new permanent tabs or extra taps to start a planned workout, complete a normal set or resume after interruption.
+2. **Reveal detail where it helps.** Put an alternative on the exercise, a schedule conflict on the calendar and “save these changes” in the finish review. Keep advanced controls behind an explicit choice. A default screen addition must replace or consolidate something already there.
+3. **Use one workout record.** Focus mode, text, voice, wearables, AI and imports all use the same validation, logger, history and progression rules. Corrections recalculate derived results. No duplicated volume or invented timestamps.
+4. **Make optional features genuinely optional.** Hide inactive modules across navigation, cards, prompts and reminders. Preserve records and export access. Stop background work when disabled. Load heavy media, scanners and integrations on demand. No account, sensor or network required for core training.
+5. **Protect existing users.** Preserve their layout, plans and preferences during upgrades. Offer presets on demand. New network transfers and write permissions start off. Every plan adjustment has a preview, explicit scope and a way back.
+6. **Limit work in progress.** Build one primary outcome at a time. Reserve roughly one quarter of each cycle for reliability, accessibility and simplification. After each public checkpoint, review feedback before starting the next group. Defer a feature that cannot name a repeated user problem and a way to measure improvement.
+
+### Launch sequence
+
+| Version | Outcome | GitHub |
+|---|---|---|
+| 0.33.1 | Current app, subject to the launch checks and patch rule above. | Pre-release |
+| 1.0.0-rc.1 | **Test the release as an upgrade.** Freeze features. Test signing continuity, backup restoration, interrupted workouts and old data on physical Android and installed web builds. Repeat candidates only for fixes. | Candidate |
+| 1.0.0 | **Stable training core.** Ship the verified experience with installation, upgrade, recovery and known-limitations notes. No new features between the accepted candidate and stable beyond release metadata. | Stable |
+
+### Phase A · Make the current app easier to enter
+
+| Version | User outcome and acceptance test | GitHub |
+|---|---|---|
+| 1.1.0 | **Choose how much to see.** Add Lift, Hybrid and Custom presets to existing modules, with reorderable shortcuts and Progress sections. Compare default flows with 0.33.1. Switching presets and back restores the previous layout and records. | Stable |
+| 1.2.0 | **Bring your history.** Improve Hevy, Strong and OpenGym fidelity, add FitNotes and JEFIT, preserve supersets and resolve ambiguous exercises. Preview, undo and re-import without duplicates. Test an upgrade with existing history. | Stable |
+| 1.3.0 | **Paste a workout.** Parse common shorthand, aliases, kg/lb, RIR/RPE, bodyweight and circuits locally. Preview unresolved rows. Start, backfill or save as a routine. No silent guesses. | Stable |
+| 1.4.0 | **Log comfortably.** Standard, Focus and Compact views share one live session. Offer equipment-aware weight choices, exact entry, optional metrics, last-trained context and swipe to duplicate. Changing views preserves unfinished edits. | Stable |
+| 1.5.0 | **Rest and finish reliably.** Add per-exercise timers, transition rests, overtime, sound and vibration controls. Keep a single timer by default. Offer to trim an unusually long idle tail. Verify screen-off, pause and resume on Android. | Stable |
+
+**Review at 1.5.0** · Ask a new lifter to import or paste one session and log the next without help. Ask an existing lifter to complete the same workout as on 0.33.1. Fix extra steps or confusing prompts before adding planning controls.
+
+### Phase B · Make a plan survive real life
+
+| Version | User outcome and acceptance test | GitHub |
+|---|---|---|
+| 1.6.0 | **Train in different gyms.** Extend existing profiles with machine identity, settings, photos and load increments. Save ranked backups per slot. Swapping mid-session keeps earlier work and uses the replacement’s own history. | Stable |
+| 1.7.0 | **Miss a day without losing the plan.** Calendar, rotating and hybrid schedules use weekly availability. A missed lift rolls forward while a fixed run or race stays put. Explain conflicts and support undo. | Stable |
+| 1.8.0 | **Keep useful changes.** Compare planned and completed sessions. Apply selected substitutions, order or set changes to today, the routine or future weeks. Never copy a one-off suggested weight into the base plan by accident. | Stable |
+| 1.9.0 | **Finish in the time available.** Shorten the remaining session using priorities, rest, equipment and time left. Preserve completed sets. Show what would be dropped and flag impossible time limits. | Stable |
+| 1.10.0 | **Build today’s session.** Use the same time and equipment rules for a fresh session. Respect exclusions, recent work and upcoming commitments. Preview the draft offline and regenerate without creating duplicate workouts. | Stable |
+| 1.11.0 | **Return after a break.** Extend current inactivity handling with optional changes to sets and effort as well as load. Distinguish a layoff from a new exercise. Keep a clear route back to the original plan. | Stable |
+
+**Review at 1.11.0** · Test a four-day plan squeezed into three days, a home-to-commercial gym switch, a fixed weekend event and a shortened workout. All four must work without rewriting completed history.
+
+### Phase C · Make progression understandable
+
+| Version | User outcome and acceptance test | GitHub |
+|---|---|---|
+| 1.12.0 | **Prescribe the actual sets.** Support top and back-off sets, pyramid, rest-pause, cluster, myo-reps, drop percentages, tempo, holds, failure choices and individual rests. Keep ordinary straight sets unchanged. Verify volume and repeated lift blocks. | Stable |
+| 1.13.0 | **Choose how a lift progresses.** Extend current rules with triple progression, training max, percentages, 5/3/1, Greyskull, accumulation/intensification, time and manual options. Show the next target and why. Replay missed sessions, deloads and equipment rounding. | Stable |
+| 1.14.0 | **Track a goal you care about.** Extend lift targets to reps at load, distance, time and consistency. Add remembered chart choices, ranges, estimated 1RM spread and muscle views for volume, frequency, recent and neglected work. Distinguish recovery estimates from observations. | Stable |
+| 1.15.0 | **Get one useful recommendation.** Combine existing recovery, workload, goals and schedule evidence into one optional adjustment. Show supporting evidence and uncertainty. With insufficient evidence keep the plan unchanged. | Stable |
+| 1.16.0 | **Decide what to do next block.** Compare adherence, substitutions, duration, strength, endurance and workload against the plan. Offer repeat, revise or finish. Include printable sheets, PDF programme export and a plain-text summary. | Stable |
+| 1.17.0 | **Find and organise training quickly.** Improve synonyms, custom categories, keyboard use and desktop planning. Run full regression, offline, accessibility and upgrade checks. Remove duplicated controls before freezing scope. | Stable |
+
+**Review at 1.17.0** · Verify that a new lifter can still use basic straight sets without encountering the advanced progression editor. Defer any rule that cannot explain its next target.
+
+### Phase D · Extend hybrid training and Android
+
+All entries below are proposed stable GitHub Releases. Review the next three after each checkpoint. Later numbers express order and can move with evidence. The named capabilities remain in scope.
+
+| Version | Outcome and boundary |
+|---|---|
+| 1.18.0 | **Bring endurance history.** Batch FIT, GPX, TCX, Strava and Apple Health archive previews with duplicate detection. Extend indoor prescriptions with incline, speed, resistance and effort. |
+| 1.19.0 | **Understand effort.** Add steady-effort heart-rate drift and pace efficiency, set and rest overlays where timestamps permit. Suppress unsupported measures and explain missing evidence. |
+| 1.20.0 | **Connect Android data.** Optional Health Connect reads and writes by type. Reconcile Garmin, manual and imported records. A full round trip must count each activity once. |
+| 1.21.0 | **Prepare for an event.** Add race or sport dates, priority, calendar conflicts, optional taper proposals and a post-event review. Preserve fixed commitments during rotation. |
+| 1.22.0 | **Learn from your own history.** Compare similar sessions by rest, sleep, gym or prior cardio. Show sample sizes, confounders and uncertainty. Hide weak comparisons. |
+| 1.23.0 | **Train with the phone locked.** Extend active workout notifications with deliberate set and rest actions. Add optional biometric access and private previews. A locked app must respect its user’s chosen restrictions. |
+
+### Phase E · Optional nutrition and media
+
+| Version | Outcome and boundary |
+|---|---|
+| 1.24.0 | **Log food simply.** Optional diary, meals, calories, macros, personal targets, manual foods, recent items and cached food search. Include export and restore from day one. The lifting-only layout stays unchanged. |
+| 1.25.0 | **Make repeat meals fast.** On-demand barcode scanning, corrections, saved meals, recipes, portions, copy yesterday and optional hydration. Unknown barcodes have a manual fallback. |
+| 1.26.0 | **See nutrition in context.** Show intake, bodyweight, fasting and training trends together. Separate missing days from zero intake and avoid automatic exercise calorie credits. |
+| 1.27.0 | **Protect personal media.** Extend existing encrypted backup and restore to optional media with size previews, integrity checks and recovery after interruption. Verify an existing photo collection before accepting video. |
+| 1.28.0 | **Review technique.** Attach private exercise references or set clips, add timestamped notes and compare two lifts at variable speeds. Provide storage controls. Sharing excludes clips by default. |
+| 1.29.0 | **Learn the movement.** Start with reviewed, original or appropriately licensed demonstrations for frequently used exercises. Download on demand. Extend coverage only after quality and size checks. |
+
+### Phase F · Optional tools, distribution and connected devices
+
+| Version | Outcome and boundary |
+|---|---|
+| 1.30.0 | **Speak a workout.** Route supported on-device dictation through the text preview. Show recognition uncertainty, ask before saving and retain keyboard fallback. |
+| 1.31.0 | **Arrive ready to train.** Optional local membership cards, gym selection and arrival prompts. Manual selection remains available. Limit reminders and keep location access optional. |
+| 1.32.0 | **Choose motivation.** Private milestones and optional challenges respect rest days and planned breaks. No public ranking or mandatory streaks. |
+| 1.33.0 | **Train in another language.** Ship a complete first additional locale, exercise aliases and local dates, decimal formats and units. Prepare string extraction and layout tests during earlier releases. |
+| 1.34.0 | **Distribute a fully open Android build.** Verify dependencies, reproducibility, identity and upgrade guidance. Submit for F-Droid inclusion if eligible. Directory acceptance is external. |
+| 1.35.0 | **Sync with your own server.** Optional self-hosted service with local queues, device enrolment, conflict resolution and recovery. Test simultaneous edits, offline deletion and duplicate imports before enabling writes. Keep independent backups. |
+| 1.36.0 | **Hand off an active session.** Transfer editing between desktop and phone explicitly. A stale device cannot finish the same workout twice. |
+| 1.37.0 | **Log from Wear OS.** Cached sessions, set completion, corrections, rest alerts and offline reconciliation. Phone-only and server-free operation remain supported. |
+| 1.38.0 | **Ask an optional assistant.** Keep file exchange. Add opt-in provider connections with a visible data preview, read-only analysis first and approval for proposed changes. Offline progression remains independent. |
+| 1.39.0 | **Connect personal tools.** Permission-scoped local MCP access and opt-in signed webhooks. Preview and revoke access. Test retries without duplicate writes. |
+| 1.40.0 | **Work with a coach.** Share selected plans, feedback and clips by consent. Approve prescriptions before use. Explain revocation and what a recipient may already have downloaded. |
+| 1.41.0 | **Bring the core to iOS.** Require offline logging, backup portability, accessibility and physical-device reliability. Document platform gaps and distribute through an appropriate Apple channel alongside GitHub notes. |
+| 1.42.0 | **Continue on Apple Watch.** Reuse workout ownership and reconciliation rules. Test disconnected logging, corrections and reconnects on real hardware. |
+
+### How to decide whether to proceed
+
+- **Before the launch pre-release**, capture 0.33.1 tap counts, cold start, offline load, initial download size and screenshots at 320, 390 and 412 px plus desktop. Record the same flows with enlarged text. Use test fixtures and voluntary feedback without adding telemetry.
+- **For every release**, run the existing verification suite and relevant browser and Android checks. Compare default screens and core tasks with baseline. Investigate any extra tap, new permission prompt or measurable slowdown. Fix regressions or document an explicit trade-off before shipping.
+- **At each GitHub checkpoint**, test clean install and upgrade from the previous public build with real signing identity, plus migration fixtures from 0.33.1. Exercise interrupted logging, backup and restore, historical PRs, exports and disabled modules. No unresolved data loss, duplicate activity, broken upgrade or blocked primary task.
+- **At the 1.0 candidate**, run at least one complete training week on physical Android and installed web builds. Include a planned lift, unscheduled session, GPS run, offline interruption, missed day, edit and restore. A material fix restarts the affected tests.
+- **For each public build**, use approved annotated tags on verified main, increasing Android version codes, signed and verified APK, SHA-256 checksums, build identity, concise cumulative notes, limitations and upgrade instructions. Verify compiled Garmin capability before labelling an APK. Retain the AAB for distribution workflows. Keep the previous working build accessible and document safe recovery if a schema changed.
+- **Every three stable releases**, ask what can be removed, merged or hidden. Assess the next three against feedback, maintenance cost, device coverage and evidence. A repeated core failure takes priority over the next feature. Update version assignments openly when scope moves.
+
+### Decisions still required before implementation
+
+The product policy currently parks some work. Reopen running expansion, movement media, Android surface changes, new connectors, server sync, AI and new platforms individually before their respective milestones. Decide data ownership, ongoing support, distribution and privacy implications with each proposal. Do not make optional integrations dependencies of existing features.
