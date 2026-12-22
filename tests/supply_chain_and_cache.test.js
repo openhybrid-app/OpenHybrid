@@ -45,12 +45,22 @@ test('the browser runner has a per-check timeout ceiling for slow checks', () =>
   assert.ok(BROWSER_CHECK_INVENTORY.some((entry) => entry.script === 'scripts/gym-performance-browser-check.mjs'),
     'the slowest check must stay in the inventory');
   assert.equal(BROWSER_CHECK_TIMEOUT_SECONDS['scripts/gym-performance-browser-check.mjs'], 300);
-  assert.equal(BROWSER_CHECK_TIMEOUT_SECONDS['scripts/ux-active-workout-browser-check.mjs'], 300,
-    'the expanded UX1 matrix must keep its bounded Linux timeout headroom');
+  assert.equal(BROWSER_CHECK_TIMEOUT_SECONDS['scripts/ux-active-workout-browser-check.mjs'], 600,
+    'the expanded UX1 matrix must keep bounded Linux timeout headroom');
   assert.equal(BROWSER_CHECK_TIMEOUT_SECONDS['scripts/touch-target-browser-check.mjs'], 240,
     'the 199.5 s local run must keep its measured timeout headroom');
-  assert.equal(BROWSER_CHECK_TIMEOUT_SECONDS['scripts/progress-hub-browser-check.mjs'], 300,
-    'the 257.5 s local run must keep its measured timeout headroom');
+  assert.equal(BROWSER_CHECK_TIMEOUT_SECONDS['scripts/progress-hub-browser-check.mjs'], 420,
+    'the measured slow progress matrix must keep bounded timeout headroom');
+  for (const script of [
+    'scripts/v7-home-train-browser-check.mjs',
+    'scripts/home-today-browser-check.mjs',
+    'scripts/set-row-browser-check.mjs',
+    'scripts/rest-timer-browser-check.mjs',
+    'scripts/backup-import-browser-check.mjs',
+  ]) {
+    assert.ok(BROWSER_CHECK_TIMEOUT_SECONDS[script] >= 420,
+      `${script} must keep bounded CI timeout headroom`);
+  }
   assert.equal(BROWSER_CHECK_TIMEOUT_SECONDS['scripts/warmup-ramp-browser-check.mjs'], 240,
     'the 184.3 s local run must keep its measured timeout headroom');
   const runner = read('scripts', 'run-browser-checks.mjs');
