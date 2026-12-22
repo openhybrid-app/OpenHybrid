@@ -6,8 +6,8 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 
 ## Current delivery view
 
-The current source baseline is **0.33.2**, schema v23, with local-first
-training data, 87 real-Chromium product checks, 512 declared navigation intents
+The current source baseline is **0.34.0**, schema v23, with local-first
+training data, 88 real-Chromium product checks, 514 declared navigation intents
 and a staged production allowlist. The canonical repository and security/CI
 baseline are established on the public repository; production web at
 `https://openhybrid.app` runs 0.33.1 and is deployed manually from verified

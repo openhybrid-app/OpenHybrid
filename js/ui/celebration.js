@@ -28,9 +28,14 @@ let _active = false;
 let _queue = [];
 
 export function celebrationContentHtml({ icon = '', title = '', subtitle = '' } = {}) {
+  // The onboarding welcome uses the canonical H mark instead of an emoji icon;
+  // all callers still get escaped copy for untrusted names/imported text.
+  const mark = icon === 'brand'
+    ? '<img class="celebration-mark" src="./icon-512.png" width="64" height="64" alt="">'
+    : `<div class="celebration-icon">${escapeHtml(icon)}</div>`;
   return `
     <div class="celebration-card">
-      <div class="celebration-icon">${escapeHtml(icon)}</div>
+      ${mark}
       <div class="celebration-title">${escapeHtml(title)}</div>
       <div class="celebration-sub">${escapeHtml(subtitle)}</div>
       <div class="celebration-hint">Tap to continue</div>
@@ -66,6 +71,7 @@ function ensureStyles() {
   }
   .celebration--in .celebration-card { transform: scale(1); }
   .celebration-icon { font-size: 44px; line-height: 1; margin-bottom: 12px; color: var(--warning); }
+  .celebration-mark { display: block; width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 16px; }
   .celebration-title { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.3px; color: var(--text); margin-bottom: 6px; }
   .celebration-sub { font-size: .82rem; color: var(--text-2); line-height: 1.45; }
   .celebration-hint { font-size: .62rem; color: var(--text-3); margin-top: 16px; text-transform: uppercase; letter-spacing: .08em; }

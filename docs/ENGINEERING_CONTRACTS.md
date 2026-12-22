@@ -2612,6 +2612,72 @@ clips at 320–430px in Light or Studio dark. Verification:
   docs/design/v0.21-activity-history/fit-support-matrix.md and
   migration-and-backup.md.
 
+## Onboarding 2.0 and complete restore continuity (0.34.0, 22 December 2026)
+
+- **Studio-first onboarding 2.0 (`js/onboarding.js`, `#onboardingOverlay`):**
+  canonical H mark in the welcome lockup (`icon-512.png`, no legacy bolt/emoji
+  chrome), one primary action and optional restore-first entry, then a five-step
+  profile → focus → training → plan → ready journey (~60 seconds).
+  Mandatory Sex remains explicit with no default/bypass; name and Sex are
+  required before continuing. Focus is a multi-select Strength/Running choice
+  mapped by `goalFromInterests` to the existing `fitnessGoal` enum
+  (`strength|endurance|hybrid`); training answers map to existing
+  `fitnessLevel`, `weeklyFrequency`, `sessionMinutes`, `equipmentTier`/equipment
+  map, `weightGoal`, units and optional weigh-in (canonical kg). No new schema or
+  data store. Quick start requires profile + Sex, then applies explicit balanced
+  defaults; optional morning briefing never blocks finishing; device connections
+  stay optional in Settings.
+- **Restart/interruption persistence (`js/onboarding/draft.js`):** answers and
+  the active step persist under the bounded local `openhybrid_onboarding_draft_v1`
+  key (versioned/sanitized; never in appState, backups or the Android mirror),
+  restore on reload, and clear on finish, full restore or data reset. Invalid
+  or incomplete drafts return to the profile step, preserving mandatory Sex.
+  Back/step transitions move focus to the visible heading, keep earlier inputs,
+  and failed final saves roll back the live state and keep the draft.
+- **Welcome full restore 2.0 (`js/settings.js` `restoreContext: 'onboarding'`,
+  `js/settings/import-sheet.js`, `js/portability/restore-preview.js`,
+  `js/portability/restore-state-summary.js`):** the welcome file input passes a
+  restore context; the preview is the decision screen and offers one explicit
+  **Full restore** (no default Merge, no replace word on the new empty profile)
+  with creation/app version/schema, counts, active program/current week/next
+  session, custom/archived programs, routines, schedule edits, unfinished workout,
+  progress-photo archive requirement and device-bound reconnection summary.
+  Cancel/invalid input writes nothing; full restore validates/migrates a detached
+  copy, marks `onboardingComplete`, clears the draft, preserves local photo
+  metadata semantics (image bytes are not fabricated; separate photo ZIP),
+  resets Health Connect connection flags while preserving its history (Garmin
+  connection/credentials remain device-bound), suppresses one restored-boot
+  auto-week prompt, and hands an unfinished workout to the reloaded Home as an
+  optional Resume offer. No-active-plan/unknown-program backups keep no active
+  plan and never activate a default; `activeProgramId` empty is preserved on
+  boot (schema defaults still apply to genuine fresh installs).
+- **Restore merge semantics (`js/state/import-merge.js`):** history-only or
+  other selected-category merges never copy `activeProgramId`/activation
+  identity (`restore-categories.js` only plans may supply it), so the active
+  program/current week cannot be replaced; a full merge into an unclaimed fresh
+  default profile adopts the file's plan identity/week/activation and discards
+  only empty scaffolding; activations merge by id. Full restore replaces the
+  whole state, preserving active program/activation/currentWeek/weekStartedAt,
+  weeks (completed/partial/substituted/moved/skipped/archived), custom/archived
+  programs, routines, folders, custom exercises, prescriptions/progression/
+  equipment/setup preferences, deload state, body/recovery/analytics source
+  history and credentials exclusions.
+- **Synthetic regression evidence:** deterministic fixture
+  `scripts/lib/restore-continuity-fixture.mjs` (mid-program schema-18 migration,
+  partial weeks, swapped lifts, moved/extra schedule, multiple/archived programs,
+  routine/setup/progression/deload, Health Connect/Garmin history, photos,
+  interrupted program/one-off, no-active-plan/missing-plan and long-break
+  variants); unit tests `tests/onboarding_draft.test.js`,
+  `tests/restore_continuity.test.js` (including OHB archive round-trip and
+  full-merge/history-only guarantees); real-browser
+  `scripts/onboarding-restore-browser-check.mjs` (journey/mapping, quick start,
+  draft reload, 320px/200% reflow, preview/cancel/full restore, resume workout,
+  no-plan honesty, long break, history-only settings merge). Branding/caching:
+  manifest/Android chrome uses Studio `#151614` with canonical icon artwork
+  background `#070a12`; welcome and post-onboarding celebration use the
+  canonical mark; `sw.js` precache and `js/build-info.js` regenerate for offline
+  launch.
+
 ## Operating policy
 
 The current session protocol and gates are maintained in `AGENTS.md`,

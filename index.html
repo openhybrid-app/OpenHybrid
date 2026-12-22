@@ -1330,42 +1330,50 @@
     </div>
   </div>
 
-  <!-- Onboarding -->
-  <div class="ob-overlay" id="onboardingOverlay" role="dialog" aria-label="Setup" data-modal-root data-modal-dismissible="false" inert aria-hidden="true">
+  <!-- Onboarding 2.0 — Studio-first, local, optional personalisation -->
+  <div class="ob-overlay" id="onboardingOverlay" role="dialog" aria-label="Set up openHybrid" data-modal-root data-modal-dismissible="false" inert aria-hidden="true">
 
-    <!-- Step 1: Recovery-first welcome, then new-profile name -->
+    <!-- Step 1: Welcome / restore, then required profile -->
     <div class="ob-step ob-step-active" id="ob-step-1">
       <div class="ob-card">
         <div class="ob-entry-panel" id="obRecoveryGateway">
-          <div class="ob-emoji" data-icon="bolt" aria-hidden="true"></div>
-          <h1 class="ob-heading">Welcome to<br>openHybrid</h1>
-          <p class="ob-sub">Build strength. Run faster. Keep your training history yours.</p>
+          <div class="ob-brand-lockup">
+            <img class="ob-brand-mark" src="./icon-512.png" width="72" height="72" alt="">
+            <span class="ob-brand-name">openHybrid</span>
+          </div>
+          <p class="ob-eyebrow">Strength + running, one record</p>
+          <h1 class="ob-heading">Your training,<br>on your device.</h1>
+          <p class="ob-sub">One plan for lifting and running. Private, offline and yours.</p>
 
           <button class="ob-cta ob-entry-primary" data-action="ob-start-new">
-            <span>Set up openHybrid</span>
-            <small>Start a new profile on this device</small>
+            <span>Get started</span>
+            <small>About 60 seconds · change anything later</small>
           </button>
 
           <div class="ob-returning-card" aria-labelledby="obReturningTitle">
-            <h2 id="obReturningTitle">Already trained with openHybrid?</h2>
-            <p>Recover your existing profile instead of setting up again.</p>
+            <h2 id="obReturningTitle">Already have a backup?</h2>
+            <p>Preview it before anything changes. A full restore keeps your plan, current week, schedule and history.</p>
             <button class="ob-recovery-action ob-recovery-action--backup" data-action="ob-import-backup">
-              <span class="ob-recovery-action__icon" aria-hidden="true">↥</span>
-              <span><strong>Restore backup file</strong><small>Import your openHybrid JSON · works offline</small></span>
+              <span class="ob-recovery-action__icon" data-icon="history" aria-hidden="true"></span>
+              <span><strong>Restore from backup</strong><small>JSON or .ohb archive · works offline</small></span>
             </button>
             <input type="file" id="onboardingImportFile" aria-label="Choose openHybrid backup file to restore" accept=".json,application/json,application/octet-stream,text/plain" class="hidden-input">
           </div>
-          <p class="ob-entry-warning">Setting up openHybrid starts a new empty profile. Restore first if you have existing training data.</p>
+          <p class="ob-entry-note">No account. No cloud sync. Progress photos and connected-device credentials never travel in a backup.</p>
         </div>
 
         <div class="ob-entry-panel" id="obNewProfileSetup" hidden>
-          <button class="ob-back-link ob-entry-back" data-action="ob-back-recovery">← Back to restore options</button>
-          <div class="ob-emoji" data-icon="bolt" aria-hidden="true"></div>
-          <h1 class="ob-heading">Create your<br>openHybrid profile</h1>
-          <p class="ob-sub">Build strength. Run faster. Let's set you up.</p>
+          <div class="ob-step-top">
+            <button type="button" class="ob-back-link ob-entry-back" data-action="ob-back-recovery">← Back</button>
+            <span class="ob-progress" data-ob-progress>Profile</span>
+          </div>
+          <p class="ob-eyebrow">Profile</p>
+          <h1 class="ob-heading">First, your profile</h1>
+          <p class="ob-sub">Your name and sex keep records and calculations accurate.</p>
           <div class="ob-field">
-            <label class="ob-label" for="obName">What's your name?</label>
-            <input type="text" id="obName" class="ob-input" placeholder="Your name" autocomplete="given-name">
+            <label class="ob-label" for="obName">Name</label>
+            <input type="text" id="obName" class="ob-input" placeholder="Your name" autocomplete="given-name" maxlength="60" aria-describedby="obNameError">
+            <p class="ob-field-error" id="obNameError" role="alert" hidden></p>
           </div>
           <fieldset class="ob-field ob-sex-field">
             <legend class="ob-label" id="obSexLabel">Sex</legend>
@@ -1376,150 +1384,171 @@
             </div>
             <p class="ob-field-error" id="obSexError" role="alert" hidden></p>
           </fieldset>
-          <button class="ob-cta" data-action="ob-next" data-to="2">Continue →</button>
+          <button type="button" class="ob-cta" data-action="ob-next" data-to="2">Continue →</button>
+          <button type="button" class="ob-skip" data-action="ob-quick-start">Quick start with balanced defaults</button>
         </div>
       </div>
     </div>
 
-    <!-- Step 2: Goal -->
+    <!-- Step 2: Training interests -->
     <div class="ob-step" id="ob-step-2">
       <div class="ob-card">
-        <h1 class="ob-heading">What's your<br>main goal?</h1>
-        <p class="ob-sub">We'll pick the right program for you.</p>
-        <div class="ob-goal-grid">
-          <button class="ob-goal-btn" data-action="ob-goal" data-goal="strength">
-            <span class="ob-goal-icon" data-icon="dumbbell" aria-hidden="true"></span>
-            <span class="ob-goal-name">Strength First</span>
-            <span class="ob-goal-desc">Build muscle &amp; strength, light cardio</span>
+        <div class="ob-step-top">
+          <button type="button" class="ob-back-link" data-action="ob-back" data-to="1">← Back</button>
+          <span class="ob-progress" data-ob-progress>Step 1 of 5 · Focus</span>
+        </div>
+        <p class="ob-eyebrow">Training focus</p>
+        <h1 class="ob-heading">What are you training for?</h1>
+        <p class="ob-sub">Choose everything that matters. We map it to your plan and recommendations.</p>
+        <div class="ob-interest-grid" id="obInterests" role="group" aria-label="Training interests" aria-describedby="obFocusSummary obFocusError">
+          <button type="button" class="ob-interest-btn" data-action="ob-interest" data-interest="strength" aria-pressed="false">
+            <span class="ob-interest-icon" data-icon="dumbbell" aria-hidden="true"></span>
+            <span class="ob-interest-copy"><strong>Strength</strong><small>Get stronger, build muscle</small></span>
+            <span class="ob-choice-check" aria-hidden="true"></span>
           </button>
-          <button class="ob-goal-btn active" data-action="ob-goal" data-goal="hybrid">
-            <span class="ob-goal-icon" data-icon="bolt" aria-hidden="true"></span>
-            <span class="ob-goal-name">True Hybrid</span>
-            <span class="ob-goal-desc">Balance lifting and running</span>
-          </button>
-          <button class="ob-goal-btn" data-action="ob-goal" data-goal="endurance">
-            <span class="ob-goal-icon" data-icon="run" aria-hidden="true"></span>
-            <span class="ob-goal-name">Run-Focused</span>
-            <span class="ob-goal-desc">Improve race performance, maintain strength</span>
+          <button type="button" class="ob-interest-btn" data-action="ob-interest" data-interest="running" aria-pressed="false">
+            <span class="ob-interest-icon" data-icon="run" aria-hidden="true"></span>
+            <span class="ob-interest-copy"><strong>Running &amp; endurance</strong><small>Run faster, go further</small></span>
+            <span class="ob-choice-check" aria-hidden="true"></span>
           </button>
         </div>
-        <button type="button" class="ob-back-link" data-action="ob-back" data-to="1">← Back</button>
+        <p class="ob-field-hint" id="obFocusSummary" role="status">Choose one or both — this maps to your training goal.</p>
+        <p class="ob-field-error" id="obFocusError" role="alert" hidden></p>
+        <button type="button" class="ob-cta" data-action="ob-next" data-to="3">Continue →</button>
       </div>
     </div>
 
-    <!-- Step 3: Fitness Level & Equipment -->
+    <!-- Step 3: Training profile -->
     <div class="ob-step" id="ob-step-3">
       <div class="ob-card">
-        <h1 class="ob-heading">Tell us about<br>yourself</h1>
-        <p class="ob-sub">Helps tailor intensity recommendations.</p>
+        <div class="ob-step-top">
+          <button type="button" class="ob-back-link" data-action="ob-back" data-to="2">← Back</button>
+          <span class="ob-progress" data-ob-progress>Step 2 of 5 · Training</span>
+        </div>
+        <p class="ob-eyebrow">Training profile</p>
+        <h1 class="ob-heading">Shape your starting plan</h1>
+        <p class="ob-sub">A few facts tailor intensity, weekly rhythm and equipment.</p>
         <div class="ob-field">
-          <label class="ob-label">Experience level</label>
-          <div class="ob-goal-grid">
-            <button class="ob-goal-btn" data-action="ob-level" data-level="beginner">
-              <span class="ob-goal-icon" data-icon="seed" aria-hidden="true"></span>
-              <span class="ob-goal-name">Beginner</span>
-              <span class="ob-goal-desc">&lt; 1 year training</span>
+          <span class="ob-label" id="obLevelLabel">Experience level</span>
+          <div class="ob-choice-grid" role="group" aria-labelledby="obLevelLabel">
+            <button type="button" class="ob-choice-btn" data-action="ob-level" data-level="beginner" aria-pressed="false">
+              <span class="ob-choice-icon" data-icon="seed" aria-hidden="true"></span>
+              <strong>Beginner</strong>
+              <small>&lt; 1 year training</small>
             </button>
-            <button class="ob-goal-btn active" data-action="ob-level" data-level="intermediate">
-              <span class="ob-goal-icon" data-icon="bolt" aria-hidden="true"></span>
-              <span class="ob-goal-name">Intermediate</span>
-              <span class="ob-goal-desc">1–4 years</span>
+            <button type="button" class="ob-choice-btn active" data-action="ob-level" data-level="intermediate" aria-pressed="true">
+              <span class="ob-choice-icon" data-icon="activity" aria-hidden="true"></span>
+              <strong>Intermediate</strong>
+              <small>1–4 years</small>
             </button>
-            <button class="ob-goal-btn" data-action="ob-level" data-level="advanced">
-              <span class="ob-goal-icon" data-icon="trophy" aria-hidden="true"></span>
-              <span class="ob-goal-name">Advanced</span>
-              <span class="ob-goal-desc">4+ years</span>
+            <button type="button" class="ob-choice-btn" data-action="ob-level" data-level="advanced" aria-pressed="false">
+              <span class="ob-choice-icon" data-icon="trophy" aria-hidden="true"></span>
+              <strong>Advanced</strong>
+              <small>4+ years</small>
             </button>
           </div>
         </div>
-        <div class="ob-field" style="margin-top:20px;">
-          <label class="ob-label">How often do you train?</label>
-          <div class="ob-toggle-group">
-            <button class="ob-toggle-btn" data-action="ob-frequency" data-freq="low">1–2 / wk</button>
-            <button class="ob-toggle-btn active" data-action="ob-frequency" data-freq="some">3–4 / wk</button>
-            <button class="ob-toggle-btn" data-action="ob-frequency" data-freq="high">5–6 / wk</button>
-            <button class="ob-toggle-btn" data-action="ob-frequency" data-freq="daily">Daily</button>
+        <div class="ob-field">
+          <span class="ob-label" id="obFreqLabel">Training days per week</span>
+          <div class="ob-segmented ob-segmented--4" role="group" aria-labelledby="obFreqLabel">
+            <button type="button" class="ob-toggle-btn" data-action="ob-frequency" data-freq="low" aria-pressed="false">1–2</button>
+            <button type="button" class="ob-toggle-btn active" data-action="ob-frequency" data-freq="some" aria-pressed="true">3–4</button>
+            <button type="button" class="ob-toggle-btn" data-action="ob-frequency" data-freq="high" aria-pressed="false">5–6</button>
+            <button type="button" class="ob-toggle-btn" data-action="ob-frequency" data-freq="daily" aria-pressed="false">Daily</button>
           </div>
         </div>
-        <div class="ob-field" style="margin-top:20px;">
-          <label class="ob-label">Typical session length</label>
-          <div class="ob-toggle-group">
-            <button class="ob-toggle-btn" data-action="ob-session" data-minutes="30">30 min</button>
-            <button class="ob-toggle-btn active" data-action="ob-session" data-minutes="45">45 min</button>
-            <button class="ob-toggle-btn" data-action="ob-session" data-minutes="60">60 min</button>
-            <button class="ob-toggle-btn" data-action="ob-session" data-minutes="90">75+ min</button>
+        <div class="ob-field">
+          <span class="ob-label" id="obSessionLabel">Typical session length</span>
+          <div class="ob-segmented ob-segmented--4" role="group" aria-labelledby="obSessionLabel">
+            <button type="button" class="ob-toggle-btn" data-action="ob-session" data-minutes="30" aria-pressed="false">30 min</button>
+            <button type="button" class="ob-toggle-btn active" data-action="ob-session" data-minutes="45" aria-pressed="true">45 min</button>
+            <button type="button" class="ob-toggle-btn" data-action="ob-session" data-minutes="60" aria-pressed="false">60 min</button>
+            <button type="button" class="ob-toggle-btn" data-action="ob-session" data-minutes="90" aria-pressed="false">75+ min</button>
           </div>
-          <p class="ob-field-hint">We use this to rank starter plans that actually fit the time you have.</p>
+          <p class="ob-field-hint">Used to rank starter plans that fit the time you have.</p>
         </div>
-        <div class="ob-field" style="margin-top:20px;">
-          <label class="ob-label">How recovered do you usually feel?</label>
-          <div class="ob-toggle-group">
-            <button class="ob-toggle-btn" data-action="ob-recovery" data-recovery="low">Run down</button>
-            <button class="ob-toggle-btn active" data-action="ob-recovery" data-recovery="ok">OK</button>
-            <button class="ob-toggle-btn" data-action="ob-recovery" data-recovery="fresh">Fresh</button>
+        <div class="ob-field">
+          <span class="ob-label" id="obEquipmentLabel">Equipment access</span>
+          <div class="ob-segmented ob-segmented--2" role="group" aria-labelledby="obEquipmentLabel">
+            <button type="button" class="ob-toggle-btn" data-action="ob-equipment" data-tier="home" aria-pressed="false">Home basics</button>
+            <button type="button" class="ob-toggle-btn active" data-action="ob-equipment" data-tier="gym" aria-pressed="true">Full gym</button>
+          </div>
+          <p class="ob-field-hint">Sets a sensible equipment map — fine-tune individual items later in Settings.</p>
+        </div>
+        <div class="ob-field">
+          <span class="ob-label" id="obBodyGoalLabel">Body goal</span>
+          <div class="ob-segmented ob-segmented--3" role="group" aria-labelledby="obBodyGoalLabel">
+            <button type="button" class="ob-toggle-btn" data-action="ob-body-goal" data-body-goal="cut" aria-pressed="false">Lose fat</button>
+            <button type="button" class="ob-toggle-btn active" data-action="ob-body-goal" data-body-goal="maintain" aria-pressed="true">Maintain</button>
+            <button type="button" class="ob-toggle-btn" data-action="ob-body-goal" data-body-goal="bulk" aria-pressed="false">Build muscle</button>
           </div>
         </div>
-        <div class="ob-field" style="margin-top:20px;">
-          <label class="ob-label">Equipment access</label>
-          <div class="ob-toggle-group">
-            <button class="ob-toggle-btn" data-action="ob-equipment" data-tier="home">Home basics</button>
-            <button class="ob-toggle-btn active" data-action="ob-equipment" data-tier="gym">Full Gym</button>
+        <div class="ob-field">
+          <span class="ob-label" id="obRecoveryLabel">Usual recovery</span>
+          <div class="ob-segmented ob-segmented--3" role="group" aria-labelledby="obRecoveryLabel">
+            <button type="button" class="ob-toggle-btn" data-action="ob-recovery" data-recovery="low" aria-pressed="false">Run down</button>
+            <button type="button" class="ob-toggle-btn active" data-action="ob-recovery" data-recovery="ok" aria-pressed="true">OK</button>
+            <button type="button" class="ob-toggle-btn" data-action="ob-recovery" data-recovery="fresh" aria-pressed="false">Fresh</button>
           </div>
-          <p class="ob-field-hint">We’ll set a sensible equipment map; you can fine-tune individual items in Settings.</p>
+          <p class="ob-field-hint">Seeds a provisional starting score; real logged sessions replace it.</p>
         </div>
-        <button class="ob-cta" data-action="ob-next" data-to="4" style="margin-top:24px;">Continue →</button>
-        <button class="ob-back-link" data-action="ob-back" data-to="2">← Back</button>
+        <button type="button" class="ob-cta" data-action="ob-next" data-to="4">Continue →</button>
       </div>
     </div>
 
     <!-- Step 4: Program -->
     <div class="ob-step" id="ob-step-4">
       <div class="ob-card">
-        <h1 class="ob-heading">Pick your program</h1>
-        <p class="ob-sub">You can switch anytime in the Program tab.</p>
+        <div class="ob-step-top">
+          <button type="button" class="ob-back-link" data-action="ob-back" data-to="3">← Back</button>
+          <span class="ob-progress" data-ob-progress>Step 3 of 5 · Plan</span>
+        </div>
+        <p class="ob-eyebrow">Your plan</p>
+        <h1 class="ob-heading">Pick your starting plan</h1>
+        <p class="ob-sub">Recommended from your focus, experience, time and equipment. Switch any time in Plans.</p>
         <div class="ob-prog-list" id="obProgramList"></div>
-        <button class="ob-back-link" data-action="ob-back" data-to="3">← Back</button>
       </div>
     </div>
 
-    <!-- Step 5: Quick Setup -->
+    <!-- Step 5: Ready -->
     <div class="ob-step" id="ob-step-5">
       <div class="ob-card">
-        <div class="ob-emoji">🎯</div>
-        <h1 class="ob-heading">Quick Setup</h1>
-        <p class="ob-sub">Optional — change these anytime in Settings.</p>
+        <div class="ob-step-top">
+          <button type="button" class="ob-back-link" data-action="ob-back" data-to="4">← Back</button>
+          <span class="ob-progress" data-ob-progress>Step 4 of 5 · Ready</span>
+        </div>
+        <p class="ob-eyebrow">Ready</p>
+        <h1 class="ob-heading">You're set</h1>
+        <p class="ob-sub">Check the essentials. Everything can change later in Settings.</p>
+        <dl class="ob-summary" id="obReadySummary" aria-label="Your setup summary"></dl>
         <div class="ob-field">
-          <label class="ob-label">Body weight</label>
+          <label class="ob-label" for="obBodyWeight">Body weight <span class="ob-label-optional">optional</span></label>
           <div class="ob-row">
-            <input type="number" id="obBodyWeight" class="ob-input ob-input-sm" placeholder="75" min="1" step="0.5">
-            <div class="ob-toggle-group">
-              <button class="ob-toggle-btn active" data-action="ob-unit" data-unit="kg">kg</button>
-              <button class="ob-toggle-btn" data-action="ob-unit" data-unit="lb">lb</button>
+            <input type="number" id="obBodyWeight" class="ob-input ob-input-sm" placeholder="e.g. 75" min="1" step="0.5" inputmode="decimal">
+            <div class="ob-toggle-group" role="group" aria-label="Body weight unit">
+              <button type="button" class="ob-toggle-btn active" data-action="ob-unit" data-unit="kg" aria-pressed="true">kg</button>
+              <button type="button" class="ob-toggle-btn" data-action="ob-unit" data-unit="lb" aria-pressed="false">lb</button>
             </div>
           </div>
+          <p class="ob-field-hint">Optional: adds today's weigh-in in the unit you choose.</p>
         </div>
         <div class="ob-field">
-          <label class="ob-label">Distance unit</label>
-          <div class="ob-toggle-group">
-            <button class="ob-toggle-btn active" data-action="ob-dist-unit" data-unit="km">km</button>
-            <button class="ob-toggle-btn" data-action="ob-dist-unit" data-unit="mi">miles</button>
+          <span class="ob-label" id="obDistanceUnitLabel">Distance unit</span>
+          <div class="ob-toggle-group" role="group" aria-labelledby="obDistanceUnitLabel">
+            <button type="button" class="ob-toggle-btn active" data-action="ob-dist-unit" data-unit="km" aria-pressed="true">km</button>
+            <button type="button" class="ob-toggle-btn" data-action="ob-dist-unit" data-unit="mi" aria-pressed="false">miles</button>
           </div>
+          <p class="ob-field-hint">Applies to runs and route distances.</p>
         </div>
-        <button class="ob-cta" data-action="ob-next" data-to="6">Continue →</button>
-        <button class="ob-skip" data-action="ob-next" data-to="6">Skip for now</button>
-        <button type="button" class="ob-back-link" data-action="ob-back" data-to="4">← Back</button>
-      </div>
-    </div>
-
-    <!-- Step 6: Daily Coach (notification permission — the daily habit loop) -->
-    <div class="ob-step" id="ob-step-6">
-      <div class="ob-card">
-        <div class="ob-emoji">☀️</div>
-        <h1 class="ob-heading">Meet your<br>daily coach</h1>
-        <p class="ob-sub">Every morning: today's session and one mission — delivered before you train.</p>
-        <button class="ob-cta" data-action="ob-notif-enable">Enable morning briefings 🔔</button>
-        <button class="ob-skip" data-action="ob-notif-skip">Maybe later</button>
-        <button class="ob-back-link" data-action="ob-back" data-to="5">← Back</button>
+        <div class="ob-ready-optional">
+          <p class="ob-ready-optional__lead">Optional extras stay optional</p>
+          <p class="ob-field-hint">Connect Health Connect or Garmin later in Settings → Connected apps. Morning briefings use Android notifications.</p>
+          <button type="button" class="ob-secondary-action" data-action="ob-notif-enable">
+            <span data-icon="bell" aria-hidden="true"></span>
+            Enable morning briefing
+          </button>
+        </div>
+        <button type="button" class="ob-cta" data-action="ob-finish">Start training →</button>
       </div>
     </div>
 

@@ -98,7 +98,10 @@ export function projectStateForMergeCategories(state, selected) {
       copyKey(key);
     }
   }
-  if (picked.has('history') || picked.has('plans')) {
+  // Only a plans merge may adopt the file's active program/activation identity;
+  // a history-only or body/preferences merge must leave the current program and
+  // current week completely untouched.
+  if (picked.has('plans')) {
     copyKey('activeProgramId');
     copyKey('activeActivationId');
   }

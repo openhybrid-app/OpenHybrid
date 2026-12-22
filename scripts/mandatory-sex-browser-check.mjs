@@ -150,7 +150,9 @@ async function chooseAndContinue(page, sex = 'male') {
 try {
   // ── 1. New-user onboarding: explicit required Sex, no bypass ─────────────
   {
-    const context = await createBrowserContext(browser, { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+    const context = await createBrowserContext(browser, {
+      viewport: { width: 390, height: 844 }, timezoneId: 'Australia/Sydney', reducedMotion: 'reduce',
+    });
     await context.addInitScript(pinClock, Date.parse('2026-11-16T09:00:00+11:00'));
     const page = await context.newPage();
     await page.goto(base, { waitUntil: 'networkidle' });
@@ -200,52 +202,89 @@ try {
       ok(state.id === `ob-step-${to}` && state.focusedHeading && compact(state.heading).includes(compact(expectedHeading)),
         `onboarding step ${from} Back returns to step ${to} and focuses its heading (${state.heading})`);
     };
-    await back(2, 1, 'Create your openHybrid profile');
+    await back(2, 1, 'First, your profile');
     ok(await page.locator('#obName').inputValue() === 'New Athlete'
       && await page.locator('[data-action="ob-sex"][data-sex="female"]').getAttribute('aria-pressed') === 'true',
       'onboarding step 2 Back preserves name and Sex');
     await page.click('#ob-step-1 [data-action="ob-next"]');
     await page.waitForSelector('#ob-step-2.ob-step-active');
-    await page.click('[data-action="ob-goal"][data-goal="strength"]');
+    await page.click('#ob-step-2 [data-action="ob-next"]');
+    ok(await page.locator('#ob-step-2').evaluate((el) => el.classList.contains('ob-step-active')),
+      'training focus requires at least one explicit choice');
+    ok(await page.locator('#obFocusError').isVisible(), 'missing focus explains what to choose');
+    ok(await page.locator('[data-action="ob-interest"]').first().evaluate((el) => document.activeElement === el),
+      'missing focus moves focus to the interest choices');
+    await page.click('[data-action="ob-interest"][data-interest="strength"]');
+    ok(await page.locator('[data-action="ob-interest"][data-interest="strength"]').getAttribute('aria-pressed') === 'true',
+      'choosing Strength shows its selected state');
+    ok(/Strength first/.test(await page.locator('#obFocusSummary').innerText()),
+      'single-domain interest maps to Strength first');
+    await back(2, 1, 'First, your profile');
+    await page.click('#ob-step-1 [data-action="ob-next"]');
+    await page.waitForSelector('#ob-step-2.ob-step-active');
+    ok(await page.locator('[data-action="ob-interest"][data-interest="strength"]').getAttribute('aria-pressed') === 'true',
+      'training focus survives step Back and return');
+    await page.click('#ob-step-2 [data-action="ob-next"]');
     await page.waitForSelector('#ob-step-3.ob-step-active');
     await page.click('[data-action="ob-level"][data-level="beginner"]');
-    await back(3, 2, "What's your main goal?");
-    ok(await page.locator('[data-action="ob-goal"][data-goal="strength"]').evaluate((el) => el.classList.contains('active')),
-      'onboarding step 3 Back preserves the chosen goal');
-    await page.click('[data-action="ob-goal"][data-goal="strength"]');
+    await page.click('[data-action="ob-frequency"][data-freq="low"]');
+    await page.click('[data-action="ob-session"][data-minutes="60"]');
+    await page.click('[data-action="ob-equipment"][data-tier="home"]');
+    await page.click('[data-action="ob-body-goal"][data-body-goal="cut"]');
+    await page.click('[data-action="ob-recovery"][data-recovery="fresh"]');
+    await back(3, 2, 'What are you training for?');
+    ok(await page.locator('[data-action="ob-interest"][data-interest="strength"]').getAttribute('aria-pressed') === 'true',
+      'onboarding step 3 Back preserves the chosen focus');
+    await page.click('#ob-step-2 [data-action="ob-next"]');
     await page.waitForSelector('#ob-step-3.ob-step-active');
+    ok(await page.locator('[data-action="ob-level"][data-level="beginner"]').evaluate((el) => el.classList.contains('active'))
+      && await page.locator('[data-action="ob-equipment"][data-tier="home"]').evaluate((el) => el.classList.contains('active')),
+      'onboarding step 2/3 Back and return preserve training inputs');
     await page.click('#ob-step-3 [data-action="ob-next"]');
+    await page.waitForSelector('#ob-step-4.ob-step-active');
     await page.waitForSelector('#obProgramList .ob-prog-card');
-    await back(4, 3, 'Tell us about');
+    await back(4, 3, 'Shape your starting plan');
     ok(await page.locator('[data-action="ob-level"][data-level="beginner"]').evaluate((el) => el.classList.contains('active')),
-      'onboarding step 4 Back preserves the experience level');
+      'onboarding step 4 Back preserves experience level');
     await page.click('#ob-step-3 [data-action="ob-next"]');
     await page.waitForSelector('#obProgramList .ob-prog-card');
+    const disclosures = await page.locator('#obProgramList .ob-prog-difficulty').allTextContents();
+    ok(disclosures.length === 0 || disclosures.every((text) => /Beginner|Intermediate|Advanced|Open level/.test(text)),
+      'recommendation difficulty is disclosed when a label is shown');
     const pickedProgram = await page.locator('#obProgramList .ob-prog-card').first().getAttribute('data-program');
     await page.locator('#obProgramList .ob-prog-card').first().click();
     await page.waitForSelector('#ob-step-5.ob-step-active');
     await page.fill('#obBodyWeight', '75');
     await page.click('#ob-step-5 [data-action="ob-unit"][data-unit="lb"]');
-    await back(5, 4, 'Pick your program');
+    await page.click('#ob-step-5 [data-action="ob-dist-unit"][data-unit="mi"]');
+    await back(5, 4, 'Pick your starting plan');
     ok(await page.locator(`#obProgramList .ob-prog-card[data-program="${pickedProgram}"]`).evaluate((el) => el.classList.contains('active')),
       'onboarding step 5 Back preserves the chosen programme');
     await page.locator(`#obProgramList .ob-prog-card[data-program="${pickedProgram}"]`).click();
     await page.waitForSelector('#ob-step-5.ob-step-active');
     ok(await page.locator('#obBodyWeight').inputValue() === '75'
-      && await page.locator('#ob-step-5 [data-action="ob-unit"][data-unit="lb"]').evaluate((el) => el.classList.contains('active')),
-      'onboarding step 5 Back and return preserve Quick Setup inputs');
-    await page.click('#ob-step-5 [data-action="ob-next"]');
-    await page.waitForSelector('#ob-step-6.ob-step-active');
-    await back(6, 5, 'Quick Setup');
-    ok(await page.locator('#obBodyWeight').inputValue() === '75',
-      'onboarding step 6 Back preserves Quick Setup inputs');
-    await page.click('#ob-step-5 [data-action="ob-next"]');
-    await page.waitForSelector('#ob-step-6.ob-step-active');
-    await page.click('[data-action="ob-notif-skip"]');
+      && await page.locator('#ob-step-5 [data-action="ob-unit"][data-unit="lb"]').evaluate((el) => el.classList.contains('active'))
+      && await page.locator('#ob-step-5 [data-action="ob-dist-unit"][data-unit="mi"]').evaluate((el) => el.classList.contains('active')),
+      'onboarding step 5 Back and return preserve units and body weight');
+    await page.click('#ob-step-5 [data-action="ob-finish"]');
     await page.waitForFunction(() => !document.getElementById('onboardingOverlay')?.classList.contains('active'));
     const saved = await readStored(page);
     ok(saved.settings?.sex === 'female', `onboarding persists canonical Sex: ${saved.settings?.sex}`);
     ok(saved.settings?.onboardingComplete === true, 'onboarding marks the profile complete');
+    ok(saved.settings?.fitnessGoal === 'strength', `single interest maps to fitnessGoal strength: ${saved.settings?.fitnessGoal}`);
+    ok(saved.settings?.fitnessLevel === 'beginner' && saved.settings?.equipmentTier === 'home',
+      'training profile persists level and equipment tier');
+    ok(saved.settings?.equipment?.barbell === false && saved.settings?.equipment?.dumbbells === true,
+      'home equipment map persists canonically');
+    ok(saved.settings?.weeklyFrequency === 'low' && saved.settings?.sessionMinutes === 60,
+      'weekly frequency and session length persist');
+    ok(saved.settings?.weightGoal === 'cut' && saved.settings?.weightUnit === 'lbs' && saved.settings?.distanceUnit === 'mi',
+      'body goal and display units persist');
+    ok(saved.activeProgramId === pickedProgram, `picked programme is active: ${saved.activeProgramId}`);
+    ok((saved.bodyWeightLog || []).some((entry) => entry.date === '2026-11-16' && Math.abs(Number(entry.weight) - 34.0194) < 0.01),
+      'body weight persists as canonical kilograms');
+    ok(await page.evaluate(() => localStorage.getItem('openhybrid_onboarding_draft_v1') === null),
+      'finished onboarding clears the local setup draft');
     ok(!(await page.locator('#sexGate').evaluate((el) => el.classList.contains('active'))),
       'completed onboarding does not also show the existing-profile prompt');
     await page.reload({ waitUntil: 'networkidle' });

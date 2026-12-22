@@ -1894,7 +1894,10 @@ settings: { name: '', sex: null, weightUnit: 'kg', distanceUnit: 'km', measureme
   appState._hadStoredState = localData != null;
 
   // Schema Patching
-  if (!appState.activeProgramId) appState.activeProgramId = "hybrid_engine";
+  // A saved profile with an explicit empty/missing active program is kept as
+  // "no active plan" so a restored no-plan backup never silently activates the
+  // default plan. A fresh install still gets the base default above.
+  if (appState.activeProgramId === undefined) appState.activeProgramId = "hybrid_engine";
   if (!appState.exerciseStats) appState.exerciseStats = {};
   // `exerciseStats` is DERIVED from the logged sets, so rebuild it on load.
   // Without this it only refreshed when a set was ticked, so a workout deleted

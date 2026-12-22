@@ -71,6 +71,13 @@ import {
 import { buildBackupCoverage, describeBackupCoverage, normalizeBackupKind, snapshotStats } from './portability/backup-coverage.js';
 import { projectStateForMergeCategories, selectionIncludesHistory, describeSelectedCategories } from './portability/restore-categories.js';
 import { buildRestorePreview, restorePreviewLines } from './portability/restore-preview.js';
+import {
+  buildRestoreStateSummary, normalizeRestoredPlanIdentity, restoreStateSummaryLines,
+} from './portability/restore-state-summary.js';
+import {
+  setRestoreResumeHandoff, suppressRestoreAutoAdvance,
+} from './portability/restore-handoff.js';
+import { clearOnboardingDraft } from './onboarding/draft.js';
 import { readLegacyBackupEvents } from './portability/legacy-backup-stream.js';
 import { isSplitSnapshot, hasSplitStorageMarkers } from './state/split-storage.js';
 import { APP_VERSION } from './constants.js';
@@ -2371,7 +2378,7 @@ export async function prepareArchiveImport(source, options = {}) {
     const checked = validateImport(rawState, { currentSchemaVersion: CURRENT_SCHEMA_VERSION });
     if (!checked.ok) throw Object.assign(new Error(importReasonMessage(checked.reason, { bytes: fileSize })), { userMessage: true });
     let migratedState;
-    try { migratedState = migrateState(checked.state); }
+    try { migratedState = normalizeRestoredPlanIdentity(migrateState(checked.state)); }
     catch (error) {
       throw Object.assign(new Error(isStateMigrationError(error)
         ? 'Import stopped safely: this file could not be upgraded.'
@@ -2583,7 +2590,7 @@ export async function prepareLegacyStreamImport(source, options = {}) {
     const checked = validateImport(rawState, { currentSchemaVersion: CURRENT_SCHEMA_VERSION });
     if (!checked.ok) throw Object.assign(new Error(importReasonMessage(checked.reason, { bytes: fileSize })), { userMessage: true });
     let migratedState;
-    try { migratedState = migrateState(checked.state); }
+    try { migratedState = normalizeRestoredPlanIdentity(migrateState(checked.state)); }
     catch (error) {
       throw Object.assign(new Error(isStateMigrationError(error)
         ? 'Import stopped safely: this file could not be upgraded.'
@@ -2656,14 +2663,17 @@ export async function prepareLegacyStreamImport(source, options = {}) {
 }
 
 async function _importPreparedSource(prepared, options = {}) {
-  const { skipConfirm = false, fileName = prepared.fileName || '', fileSize = prepared.fileSize || 0 } = options;
+  const {
+    skipConfirm = false, fileName = prepared.fileName || '', fileSize = prepared.fileSize || 0,
+    restoreContext = 'settings',
+  } = options;
   if (_importInFlight) {
     showToast('An import is already running.', true);
     return false;
   }
   _importInFlight = true;
   try {
-    return await _importPreparedNow(prepared, { skipConfirm, fileName, fileSize });
+    return await _importPreparedNow(prepared, { skipConfirm, fileName, fileSize, restoreContext });
   } finally {
     _importInFlight = false;
     if (prepared.streamStaged) {
@@ -2780,6 +2790,7 @@ export async function handleImportFile(file, options = {}) {
       return await _importPreparedSource(prepared, {
         skipConfirm: options.skipConfirm === true,
         fileName: file.name || '', fileSize: Number(file.size) || 0,
+        restoreContext: options.restoreContext || 'settings',
       });
     } catch (error) {
       showToast(error?.message || 'That backup archive could not be read.', true);
@@ -2792,6 +2803,7 @@ export async function handleImportFile(file, options = {}) {
     return await _importPreparedSource(prepared, {
       skipConfirm: options.skipConfirm === true,
       fileName: file.name || '', fileSize: Number(file.size) || 0,
+      restoreContext: options.restoreContext || 'settings',
     });
   }
   const isArchive = await detectBackupArchive(file);
@@ -2807,6 +2819,7 @@ export async function handleImportFile(file, options = {}) {
       return await _importPreparedSource(prepared, {
         skipConfirm: options.skipConfirm === true,
         fileName: file.name || '', fileSize: Number(file.size) || 0,
+        restoreContext: options.restoreContext || 'settings',
       });
     } catch (error) {
       showToast(error?.message || 'That backup archive could not be read.', true);
@@ -2827,6 +2840,7 @@ export async function handleImportFile(file, options = {}) {
       return await _importPreparedSource(prepared, {
         skipConfirm: options.skipConfirm === true,
         fileName: file.name || '', fileSize: Number(file.size) || 0,
+        restoreContext: options.restoreContext || 'settings',
       });
     } catch (error) {
       showToast(error?.message || 'That backup file could not be read.', true);
@@ -2847,6 +2861,7 @@ export async function handleImportFile(file, options = {}) {
       void _importRawText(String(e.target?.result || ''), {
         fileName: file.name || '',
         fileSize: Number(file.size) || 0,
+        restoreContext: options.restoreContext || 'settings',
       }).then(resolve, () => resolve(false));
     };
     reader.readAsText(file);
@@ -3098,7 +3113,7 @@ async function _prepareImport(rawText, { fileName = '', fileSize = 0 } = {}) {
   // migration failure therefore leaves the current bytes intact.
   let migratedState;
   try {
-    migratedState = migrateState(checked.state);
+    migratedState = normalizeRestoredPlanIdentity(migrateState(checked.state));
   } catch (error) {
     showToast(isStateMigrationError(error)
       ? 'Import stopped safely: this file could not be upgraded.'
@@ -3196,21 +3211,23 @@ async function _importRawText(rawText, options = {}) {
   }
 }
 
-async function _importRawTextNow(rawText, { skipConfirm = false, fileName = '', fileSize = 0 } = {}) {
+async function _importRawTextNow(rawText, { skipConfirm = false, fileName = '', fileSize = 0, restoreContext = 'settings' } = {}) {
   const prepared = await _prepareImport(rawText, { fileName, fileSize });
   if (!prepared) return false;
-  return _importPreparedNow(prepared, { skipConfirm, fileName, fileSize });
+  return _importPreparedNow(prepared, { skipConfirm, fileName, fileSize, restoreContext });
 }
 
-async function _importPreparedNow(prepared, { skipConfirm = false, fileName = '', fileSize = 0 } = {}) {
+async function _importPreparedNow(prepared, { skipConfirm = false, fileName = '', fileSize = 0, restoreContext = 'settings' } = {}) {
   const current = _getState();
   if (!current) { showToast('Training data is not ready yet.', true); return false; }
   const revisionAtStart = stateRevision(current);
+  const onboardingRestore = restoreContext === 'onboarding';
 
   let mode = 'replace';
   /** @type {string[]|null} */
   let selectedMergeCategories = null;
   let restorePreviewModel = null;
+  let restoreSummary = null;
   if (!skipConfirm) {
     const previewLines = importPreviewLines(prepared.shape, {
       fileName: prepared.fileName,
@@ -3230,6 +3247,8 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
         preview: summary.preview,
         coverage: summary.coverage,
         shape: prepared.shape,
+        state: prepared.state,
+        restoreMode: onboardingRestore ? 'onboarding' : undefined,
         encrypted,
         formatVersion: summary.version || prepared.meta?.formatVersion || null,
         backupKind: summary.backupKind || 'comprehensive',
@@ -3241,6 +3260,7 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
         uncompressedSize: summary.totalUncompressedBytes || null,
         localState: current,
       });
+      restoreSummary = restorePreviewModel.stateSummary;
       if (summary.complete) {
         previewLines.push(summary.routesIncluded !== false && summary.streamsIncluded !== false
           ? 'Complete backup archive — training, custom names, recordings, GPS routes and sensor streams are included. Progress photo images use the separate photo ZIP.'
@@ -3256,9 +3276,32 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
       previewLines.push(`Date range: ${restorePreviewModel.dateRange.summary} · Restore size: ${restorePreviewModel.estimates.summary}`);
       previewLines.push(`Compatibility: ${restorePreviewModel.compatibility.label}${restorePreviewModel.compatibility.state === 'current' ? '' : ` — ${restorePreviewModel.compatibility.detail}`}`);
       previewLines.push(`Conflicts: ${restorePreviewModel.conflicts.lines.join(' ')}`);
+      previewLines.push(`Restore scope: ${restorePreviewModel.restoreScope.label} — ${restorePreviewModel.restoreScope.detail}`);
+      previewLines.push(...restoreStateSummaryLines(restoreSummary));
       prepared.restorePreview = restorePreviewModel;
     } else if (!prepared.archive) {
       previewLines.push('This file is not encrypted — anyone who can open it can read its contents.');
+      restoreSummary = buildRestoreStateSummary(prepared.state);
+      const scopeLabel = prepared.legacy ? 'Legacy JSON backup' : 'JSON training backup';
+      const createdLabel = prepared.meta?.exportedAt || 'Unknown export time';
+      const appVersionLabel = prepared.meta?.appVersion || 'Unknown app version';
+      previewLines.push(`Format: ${scopeLabel} · created ${createdLabel} · from openHybrid ${appVersionLabel}`);
+      previewLines.push(`Restore scope: ${scopeLabel} — ${prepared.legacy
+        ? 'Training state restored from an older JSON export; routes and streams may need separate verification.'
+        : 'Backup JSON restored as the whole state; GPS routes use the verified route scope.'}`);
+      previewLines.push(...restoreStateSummaryLines(restoreSummary));
+      prepared.restorePreview = {
+        stateSummary: restoreSummary,
+        restoreScope: { label: scopeLabel },
+        restoreOperation: {
+          mode: onboardingRestore ? 'full-restore' : 'replace',
+          label: onboardingRestore ? 'Full restore — replaces everything' : 'Restore backup',
+          detail: 'Restores the whole backup as this device’s app state.',
+        },
+      };
+    }
+    if (!onboardingRestore) {
+      previewLines.push('Restore modes: Merge never switches your active program or moves your current week — it adds selected categories or missing records. Full restore (Replace) makes this file the whole state.');
     }
     if (prepared.legacyStreaming) {
       previewLines.push('Large legacy backup read in bounded sections. Your current data is unchanged until you confirm.');
@@ -3269,11 +3312,14 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
       previewLines,
       routeScope: prepared.routeScope,
       routeCount: prepared.routeCount,
+      onboarding: onboardingRestore,
+      restoreSummary,
+      restorePreview: prepared.restorePreview || null,
     });
     if (!choice) { closeImportSheet(); return false; }
-    mode = choice.mode;
+    mode = onboardingRestore ? 'replace' : choice.mode;
     selectedMergeCategories = mode === 'merge' ? choice.categories : null;
-    setImportBusy(mode === 'replace' ? 'Replacing your data…' : 'Merging your backup…');
+    setImportBusy(onboardingRestore ? 'Restoring your backup…' : mode === 'replace' ? 'Replacing your data…' : 'Merging your backup…');
   }
 
   // A GPS recording owns the route/state write path. Replacing underneath it
@@ -3292,7 +3338,8 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
   // Large streaming restores avoid building a huge legacy v4 snapshot string;
   // the rolling previous compact state still backs "Restore previous import
   // backup" and post-commit failures roll back state + routes below.
-  const skipHeavySnapshot = !!prepared.streamStaged
+  const skipHeavySnapshot = onboardingRestore
+    || !!prepared.streamStaged
     || Object.keys(current?.weeks || {}).some((key) => String(key).startsWith('arch:'))
     || Object.keys(current?.activityRecordings || {}).length > 0;
   const snapshotJson = (skipConfirm || skipHeavySnapshot) ? null : await _snapshotCurrentState(current);
@@ -3344,9 +3391,29 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
     merged = mergeStates(current, incoming);
   }
   const nextState = merged ? merged.state : prepared.state;
+  if (!nextState.settings || typeof nextState.settings !== 'object' || Array.isArray(nextState.settings)) {
+    nextState.settings = {};
+  }
   // JSON never carries photo bytes. A Replace keeps the local, addressable
   // metadata verbatim and never adopts the file's metadata-only references.
-  if (mode === 'replace') nextState.progressPhotos = localPhotos;
+  if (mode === 'replace') {
+    nextState.progressPhotos = localPhotos;
+    // Health Connect is a device grant. Restored history is portable, but the
+    // connection flag/permission status must never cross devices implicitly.
+    if (nextState.healthConnect && typeof nextState.healthConnect === 'object' && !Array.isArray(nextState.healthConnect)) {
+      nextState.healthConnect = {
+        ...nextState.healthConnect,
+        connected: false,
+        lastSync: null,
+        background: {},
+        fieldStatus: {},
+      };
+    }
+  }
+  if (onboardingRestore) {
+    nextState.settings.onboardingComplete = true;
+    delete nextState._justOnboarded;
+  }
   const report = withImportDrops(merged ? merged.report : replacementReport(nextState), prepared.dropped);
 
   // ── The write. Storage first, memory second: a quota failure leaves the
@@ -3510,6 +3577,16 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
   }
   const mirrorNote = mirrorImportNotice(mirrorOutcome);
 
+  if (onboardingRestore) {
+    // Welcome restore is a full, deliberate replacement: keep no prefilled
+    // setup draft, and hand one-shot resume/auto-advance hints to the reloaded
+    // restored Home.
+    clearOnboardingDraft();
+    if (restoreSummary?.unfinishedWorkout?.present) setRestoreResumeHandoff(restoreSummary.unfinishedWorkout);
+    else setRestoreResumeHandoff(null);
+    suppressRestoreAutoAdvance();
+  }
+
   if (skipConfirm) {
     const routeCopy = routeCountMismatch
       ? `The GPS route update committed ${restoredRouteCount} of ${prepared.routeScope.count} verified routes. Re-import the copy before relying on its maps.`
@@ -3543,6 +3620,7 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
     snapshotDownload: !snapshotJson && prepared.streamStaged ? () => downloadImportBackup() : null,
     snapshotName: `openhybrid-before-import-${todayKey()}.json`,
     autoReload: true,
+    onboardingRestore,
   });
   // Training, GPS and photos each report their own outcome. Never let a
   // committed training import read as a complete restore when routes or photos
@@ -3550,6 +3628,12 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
   const summary = document.getElementById('importResultSummary');
   if (summary) {
     const notes = [];
+    if (onboardingRestore) {
+      notes.push({ warning: false, text: 'Onboarding complete — your restored Home opens after reload. Existing workout history stays available in Progress and History.' });
+      if (restoreSummary) {
+        for (const line of restoreStateSummaryLines(restoreSummary)) notes.push({ warning: false, text: line });
+      }
+    }
     if (routeCountMismatch) {
       notes.push({
         warning: true,
@@ -3712,6 +3796,7 @@ export async function confirmResetAllData() {
   localStorage.removeItem(STORAGE_KEY + '_pre_migration');
   localStorage.removeItem(STORAGE_KEY + '_corrupt');
   localStorage.removeItem(SAVED_AT_KEY);
+  clearOnboardingDraft();
   clearRestTimerPersistence();
   try { await clearRouteDatabase(); } catch { /* best-effort */ }
   await clearSplitStorageForReset();

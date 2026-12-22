@@ -13,7 +13,7 @@ start a redesign, new analytics family or broader feature expansion without
 reviewed maintainer scope. Running expansion is limited to maintaining the
 existing native GPS run recording, FIT import/detail and regression checks.
 
-Current source build: **0.33.2** (schema v23; production web remains 0.33.1
+Current source build: **0.34.0** (schema v23; production web remains 0.33.1
 until an approved cutover) — Workout Experience 3.0 with pause/resume and
 native notifications, Settings 3.0, Plans 3.0 with weekly layouts, executable
 copies, progression hierarchy, hybrid activities and analytics, plus existing

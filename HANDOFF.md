@@ -10,11 +10,12 @@
   `openhybrid` custom domain; `www` redirects to the apex). Production at this
   snapshot: **0.33.1**, schema **v23**, build **`b66b9efbf6ee6`**, service-worker
   cache **`openhybrid-v122-merge-hb8fdc18a6d74`**.
-- **Current source baseline:** `package.json` version **0.33.2**, explicit
-  Android `androidVersionCode` **1649** (migration floor **1646**; never
-  decrease); build **`b8912a60c3d22`**, service-worker cache
-  **`openhybrid-v122-merge-h23db029d0714`**. Schema **v23**. Production web
-  remains on 0.33.1 until a separately approved manual cutover.
+- **Current source baseline:** `package.json` version **0.34.0**, explicit
+  Android `androidVersionCode` **1650** (migration floor **1646**; never
+  decrease); build **`b52e61923ddb8`**, service-worker cache
+  **`openhybrid-v122-merge-he311d1003e78`**. Schema **v23**. Production web remains on
+  0.33.1 until a separately approved manual cutover. Previous signed
+  `0.33.2`/`1649` acceptance candidate remains preserved unchanged.
 - **Android identity:** `app.openhybrid.android`, project signing certificate
   SHA-256 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
   Keystore/passwords and recovery archives are held privately outside the
@@ -35,7 +36,7 @@
   reminders, tracking, widgets, payment processing, state change or stored
   preference are added. README, `.github/FUNDING.yml`, `SUPPORT.md` and the
   organisation profile use the same official channels.
-- 87 real-Chromium product checks, 512 declared navigation intents, 58 built-in
+- 88 real-Chromium product checks, 514 declared navigation intents, 58 built-in
   programmes, 5,718 exercises (163 reviewed core + 5,555 imported, 185
   reviewed instruction sets), schema v23 migration/backup coverage.
 
@@ -49,7 +50,7 @@
   protection, private vulnerability reporting; workflow permissions are
   read-only and no signing secrets are stored in GitHub Actions.
 - Local gates: `npm run verify` (static, Node tests, smoke), `npm run
-  browser:verify` (87 checks), `npm run preflight`, Android Gradle
+  browser:verify` (88 checks), `npm run preflight`, Android Gradle
   tests/lint/assemble and emulator instrumentation.
 - **Production web deployment is manual**, from a clean checkout of a verified
   `main` commit using authenticated `wrangler deploy --name openhybrid` with a
@@ -60,9 +61,10 @@
   and [`docs/versioning.md`](docs/versioning.md).
 - **Public Android publication remains paused** pending physical-device and
   legal acceptance and explicit approval. The latest private signed,
-  Garmin-enabled 0.33.2/1649 acceptance candidate is for device testing only;
-  the previous verified 0.33.1/1648 candidate is preserved for upgrade testing.
-  No public tag, Release, APK or AAB is published.
+  Garmin-enabled 0.34.0/1650 Onboarding 2.0 candidate is for device testing
+  only; the accepted 0.33.2/1649 and 0.33.1/1648 candidates are preserved for
+  upgrade and rollback testing. No public tag, Release, APK or AAB is
+  published.
 
 ## Data, privacy and backup boundaries
 

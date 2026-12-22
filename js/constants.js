@@ -8,7 +8,7 @@ import { exerciseLibraryByCategory } from './exercises/catalog.js';
 // release guard requires the annotated tag to match it. The internal build id
 // in js/build-info.js is generated separately from the shipped asset bytes.
 // Never fetch a latest release at runtime (see docs/versioning.md).
-export const APP_VERSION = '0.33.2';
+export const APP_VERSION = '0.34.0';
 
 export const CONFIG = {
   stallSetReductionModifier: 0.8,
