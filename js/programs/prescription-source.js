@@ -51,6 +51,7 @@ export function explainLiftPrescription(state, program, dayKey, liftName, weekKe
   } else if (target?.reps !== undefined && !String(blueprint?.desc || '').trim()) {
     source = 'week-modifier';
     sourceLabel = `Week ${weekKey} target`;
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- liftName is regex-escaped inline; only the fixed labelled-prescription pattern is dynamic.
   } else if (String(blueprint?.desc || '').match(new RegExp(`${liftName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\(`))) {
     source = 'inline-description';
     sourceLabel = 'Plan description';

@@ -14,6 +14,25 @@ export function isUnsafeRecordKey(key) {
   return UNSAFE_RECORD_KEYS.has(String(key));
 }
 
+/**
+ * Copy own enumerable properties without ever touching a prototype-setting
+ * key. JSON.parse can produce an own `__proto__` property; a bare Object.assign
+ * would invoke its setter on the target and replace the target's prototype.
+ * Used for trusted last-committed snapshots restored after a failed save.
+ * @template {object} T
+ * @param {T} target
+ * @param {unknown} source
+ * @returns {T}
+ */
+export function safeAssignOwn(target, source) {
+  if (!target || typeof target !== 'object' || !source || typeof source !== 'object') return target;
+  for (const [key, value] of Object.entries(source)) {
+    if (isUnsafeRecordKey(key)) continue;
+    target[key] = value;
+  }
+  return target;
+}
+
 // Imported custom programs may carry colour metadata that is rendered into an
 // inline style. Keep the small colour vocabulary the app uses and reject
 // quotes, URLs, declarations and other CSS capable of escaping that property.

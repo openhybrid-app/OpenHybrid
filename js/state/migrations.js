@@ -728,7 +728,7 @@ export function migrateState(state, options = {}) {
       const migrationError = err instanceof StateMigrationError
         ? err
         : new StateMigrationError(v, v + 1, err);
-      console.error(`State migration to v${v + 1} failed; keeping v${v}:`, err);
+      console.error('State migration failed; keeping previous version:', { from: v, to: v + 1 }, err);
       reportHandledError('migration:step-failed', {
         message: migrationError.message,
         fromVersion: v,

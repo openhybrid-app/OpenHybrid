@@ -54,16 +54,16 @@ test('versions compare by core, then rc order, with stable above its candidates'
   assert.ok(compareVersions(parseReleaseTag('v1.0.0-rc.1'), parseReleaseTag('v1.0.0')) < 0);
 });
 
-test('the migration floor matches the distribution ledger and package versionCode is explicit 1647', () => {
+test('the migration floor matches the distribution ledger and package versionCode is explicit 1648', () => {
   const ledger = readFileSync(path.join(ROOT, 'docs/RELEASES.md'), 'utf8');
   const floor = Number(/Migration baseline floor[^\n]*:\s*\*\*(\d+)\*\*/.exec(ledger)?.[1]);
   assert.equal(Number.isInteger(floor), true, 'the ledger must state the migration baseline floor');
   assert.equal(LAST_SHIPPED_VERSION_CODE, floor,
     'release-version floor must not reset or lag behind the distributed-build ledger');
   const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.androidVersionCode, LAST_SHIPPED_VERSION_CODE + 1,
-    'first fresh-identity candidate must use explicit versionCode 1647');
-  assert.equal(pkg.version, '0.33.0');
+  assert.equal(pkg.androidVersionCode, LAST_SHIPPED_VERSION_CODE + 2,
+    'the security-hardening candidate must use explicit versionCode 1648');
+  assert.equal(pkg.version, '0.33.1');
 });
 
 test('the first pre-1.0 milestone must exceed the last automatic signed build', () => {
@@ -214,7 +214,9 @@ test('tagged release validates explicit versionCode 1647 and reads the previous 
   const { dir, git } = versionFixtures();
   try {
     git('tag', '-a', 'v0.33.0', '-m', 'OpenHybrid 0.33.0');
-    const result = spawnSync(process.execPath, ['scripts/release-version.mjs', 'v0.33.0', '--previous-tag', 'v0.32.0'], { cwd: dir, encoding: 'utf8' });
+    const result = spawnSync(process.execPath, ['scripts/release-version.mjs', 'v0.33.0', '--previous-tag', 'v0.32.0'], {
+      cwd: dir, encoding: 'utf8', env: { ...process.env, GITHUB_SHA: '', GITHUB_REF: '' },
+    });
     assert.equal(result.status, 0, result.stderr);
     const out = JSON.parse(result.stdout.trim().split('\n').pop());
     assert.equal(out.versionName, '0.33.0');
@@ -236,7 +238,7 @@ test('shallow clone keeps explicit versionCode 1647 instead of commit count 1', 
     const shimDir = mkdtempSync(path.join(tmpdir(), 'openhybrid-gh-shim-'));
     writeFileSync(path.join(shimDir, 'gh'), '#!/bin/sh\necho "[]"\n', { mode: 0o755 });
     const result = spawnSync(process.execPath, ['scripts/release-version.mjs', '--main-build', '--previous-code', '1646'], {
-      cwd: shallow, encoding: 'utf8', env: { ...process.env, PATH: `${shimDir}:${process.env.PATH}` },
+      cwd: shallow, encoding: 'utf8', env: { ...process.env, PATH: `${shimDir}:${process.env.PATH}`, GITHUB_SHA: '', GITHUB_REF: '' },
     });
     rmSync(shimDir, { recursive: true, force: true });
     assert.equal(result.status, 0, result.stderr);

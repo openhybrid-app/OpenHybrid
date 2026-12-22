@@ -22,6 +22,7 @@ import {
   validateSettingValue,
   writeSetting,
 } from './registry.js';
+import { isUnsafeRecordKey } from '../util.js';
 
 export class SettingsValidationError extends Error {
   /** @param {string} key @param {string} reason */
@@ -191,8 +192,8 @@ export function createSettingsStore(options) {
   function carries(source, entry) {
     let cursor = source;
     for (const part of settingPath(entry).split('.')) {
-      if (cursor == null || !(part in Object(cursor))) return false;
-      cursor = cursor[part];
+      if (cursor == null || isUnsafeRecordKey(part) || !(part in Object(cursor))) return false;
+      cursor = cursor[part]; // nosemgrep: javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop.prototype-pollution-loop -- path parts come from the static settings registry and unsafe prototype keys are rejected before traversal
     }
     return cursor !== undefined;
   }

@@ -24,6 +24,7 @@ object RemoteBackupSafe {
     const val MIN_BACKUP_PASSWORD_CHARS = 8
     const val MAX_BACKUP_PASSWORD_BYTES = 512
     const val MAX_WEBDAV_PASSWORD_LENGTH = 4096
+    const val MAX_VAULT_ENVELOPE_CHARS = 8192
     const val MAX_RETENTION = 365
     const val DEFAULT_DAILY = 7
     const val DEFAULT_WEEKLY = 4
@@ -36,6 +37,18 @@ object RemoteBackupSafe {
         "^openhybrid-(auto|manual|protected)-(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2})(\\d{2})(\\d{2})Z(?:-([1-9][0-9]{0,5}))?\\.ohb$"
     )
     private val UTC_NAME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
+
+    /**
+     * Bounded shape check for an AndroidKeyStore secret envelope before any
+     * Base64 decode or allocation. The vault stores only two device-bound
+     * secrets, so a malformed or oversized value must fail closed.
+     */
+    fun vaultEnvelopeParts(encoded: String, maxChars: Int = MAX_VAULT_ENVELOPE_CHARS): Pair<String, String>? {
+        if (encoded.isEmpty() || encoded.length > maxChars.coerceAtLeast(1)) return null
+        val parts = encoded.split(':')
+        if (parts.size != 2 || parts[0].isEmpty() || parts[1].isEmpty()) return null
+        return parts[0] to parts[1]
+    }
 
     data class RetentionSettings(
         val daily: Int = DEFAULT_DAILY,

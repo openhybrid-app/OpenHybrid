@@ -4,12 +4,11 @@
 // remains R20. This surface only exposes behaviour the workout engine supports.
 
 import { goBack } from './navigation/history.js';
-import { plural } from './util.js';
+import { plural, escapeHtml, safeAssignOwn } from './util.js';
 import {
   saveStateToLocalStorage, getProgramById, appState, reconcileActiveProgramEdits,
   captureProgramRevision, listProgramRevisions, restoreProgramRevision,
 } from './state.js';
-import { escapeHtml } from './util.js';
 import { trackVisibleViewport } from './ui/visible-viewport.js';
 import { getWeekModifier } from './schema.js';
 import {
@@ -208,7 +207,7 @@ function applyPendingProgramSnapshot(json) {
   const program = getProgram();
   if (!program || typeof program !== 'object') return;
   for (const key of Object.keys(program)) if (!(key in snapshot)) delete program[key];
-  Object.assign(program, snapshot);
+  safeAssignOwn(program, snapshot);
 }
 
 function updateSaveFailureUI() {
@@ -1679,7 +1678,7 @@ async function requestCloseBuilder() {
       try {
         const snapshot = JSON.parse(savedProgramJson);
         for (const key of Object.keys(program)) if (!(key in snapshot)) delete program[key];
-        Object.assign(program, snapshot);
+        safeAssignOwn(program, snapshot);
       } catch (err) { console.warn('Could not restore saved program snapshot:', err); }
     }
     saveFailed = false;

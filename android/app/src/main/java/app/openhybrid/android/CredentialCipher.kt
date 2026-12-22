@@ -35,6 +35,7 @@ object CredentialCipher {
 
     fun encrypt(plaintext: String, key: SecretKey): String {
         require(plaintext.isNotEmpty()) { "empty secret" }
+        // nosemgrep: kotlin.lang.security.gcm-detection.gcm-detection -- encryption has no caller IV; the provider generates a fresh random 12-byte IV for every call (see class docs and CredentialCipherTest).
         val cipher = Cipher.getInstance(TRANSFORMATION)
         // No caller IV: the provider (AndroidKeyStore hardware/software key or
         // JVM AES provider) generates a fresh random IV for every encryption.
@@ -57,7 +58,9 @@ object CredentialCipher {
             val iv = decoder.decode(parts[0])
             val ciphertext = decoder.decode(parts[1])
             if (iv.size != IV_BYTES || ciphertext.isEmpty()) return null
+            // nosemgrep: kotlin.lang.security.gcm-detection.gcm-detection -- decrypt deliberately consumes the 12-byte IV stored with this envelope; the IV is validated above and tampering is unit-tested.
             val cipher = Cipher.getInstance(TRANSFORMATION)
+            // nosemgrep: kotlin.lang.security.gcm-detection.gcm-detection -- stored per-envelope IV, never reused for a second encryption.
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, iv))
             String(cipher.doFinal(ciphertext), Charsets.UTF_8)
         } catch (_: Exception) {

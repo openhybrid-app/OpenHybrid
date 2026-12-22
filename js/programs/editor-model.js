@@ -197,6 +197,7 @@ export function findDescPrescriptionLabel(desc, name) {
   const lift = String(name || '').trim();
   if (!text || !lift) return null;
   try {
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- lift is regex-escaped by escapeRegExp; only the fixed described pattern is dynamic.
     const rx = new RegExp(escapeRegExp(lift) + '\\s*\\(([^)]*)\\)');
     const m = text.match(rx);
     if (!m) return null;

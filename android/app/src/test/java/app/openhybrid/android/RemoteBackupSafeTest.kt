@@ -94,6 +94,24 @@ class RemoteBackupSafeTest {
     }
 
     @Test
+    fun vaultEnvelopeShapeIsBoundedBeforeDecoding() {
+        val valid = RemoteBackupSafe.vaultEnvelopeParts("YWJj:ZGVm")
+        assertNotNull(valid)
+        assertEquals("YWJj", valid!!.first)
+        assertEquals("ZGVm", valid.second)
+        assertNull(RemoteBackupSafe.vaultEnvelopeParts(""))
+        assertNull(RemoteBackupSafe.vaultEnvelopeParts("no-colon"))
+        assertNull(RemoteBackupSafe.vaultEnvelopeParts("a:"))
+        assertNull(RemoteBackupSafe.vaultEnvelopeParts(":b"))
+        assertNull(RemoteBackupSafe.vaultEnvelopeParts("a:b:c"))
+        assertNull(RemoteBackupSafe.vaultEnvelopeParts("a".repeat(8193)))
+        assertEquals(
+            "a:b",
+            RemoteBackupSafe.vaultEnvelopeParts("a:b", 3)?.let { "${it.first}:${it.second}" },
+        )
+    }
+
+    @Test
     fun scheduleAndRetentionDefaultsAreSafe() {
         assertEquals("off", RemoteBackupSafe.normalizeSchedule(null))
         assertEquals("daily", RemoteBackupSafe.normalizeSchedule("DAILY"))

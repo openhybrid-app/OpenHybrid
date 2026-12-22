@@ -1,7 +1,7 @@
 # Versioning and releases
 
 OpenHybrid remains in pre-1.0 development; the current public baseline is
-**0.33.0** (schema v23). `v1.0.0` is reserved for the first complete, stable
+**0.33.1** (schema v23; migration baseline 0.33.0). `v1.0.0` is reserved for the first complete, stable
 public GitHub release.
 
 ## Authoritative sources
@@ -15,7 +15,8 @@ public GitHub release.
 
 `versionCode` is **not** derived from git commit count. Fresh and shallow
 clones therefore produce the same deterministic code. The migration baseline
-floor is **1646**; the first new-identity candidate is **1647**.
+floor is **1646**; the first new-identity candidate was **1647** and the
+security-hardening candidate is **1648**.
 
 ## Increment rules
 

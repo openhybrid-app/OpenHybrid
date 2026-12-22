@@ -15,6 +15,8 @@ import {
   settingsRegistryKeys,
   renderableSettings,
   settingSummary,
+  readSetting,
+  writeSetting,
   validateSettingValue,
 } from '../js/settings/registry.js';
 
@@ -131,4 +133,16 @@ test('root settings declare their path and storage explicitly', () => {
     assert.equal(entry.storage, 'root');
     assert.equal(entry.path, key);
   }
+});
+
+test('setting path traversal refuses prototype-setting keys', () => {
+  const state = { settings: {} };
+  const descriptor = (path) => ({ key: 'synthetic', path, type: 'text', default: 'fallback', label: 'Synthetic' });
+  for (const path of ['settings.__proto__.polluted', 'settings.constructor.prototype.polluted', 'prototype.polluted']) {
+    assert.equal(readSetting(state, descriptor(path)), 'fallback', path);
+    writeSetting(state, descriptor(path), 'attack');
+    assert.equal({}.polluted, undefined, path);
+    assert.equal('polluted' in Object.prototype, false, path);
+  }
+  assert.deepEqual(state.settings, {});
 });

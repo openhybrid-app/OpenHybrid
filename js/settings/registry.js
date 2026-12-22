@@ -14,7 +14,7 @@
 // `group` is kept for the pre-Phase-4 settings cards. `section`/`page` are the
 // new 13-row IA (profile, training, once, connections, data, about, system).
 // =============================================================================
-import { plural } from '../util.js';
+import { plural, isUnsafeRecordKey } from '../util.js';
 import { hybridTrainingEnabled, moduleEnabled } from '../modules.js';
 import { DEFAULT_REST_TIERS } from '../workout/rest-duration.js';
 import { fromCanonicalWeight, normalizeWeightUnit } from '../metrics/weight-unit.js';
@@ -325,8 +325,8 @@ export function settingPath(entry) {
 export function readSetting(state, entry) {
   let cursor = state;
   for (const part of settingPath(entry).split('.')) {
-    if (cursor == null) return entry.default;
-    cursor = cursor[part];
+    if (cursor == null || isUnsafeRecordKey(part)) return entry.default;
+    cursor = cursor[part]; // nosemgrep: javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop.prototype-pollution-loop -- path parts come from the static settings registry and unsafe prototype keys are rejected before traversal
   }
   return cursor === undefined ? entry.default : cursor;
 }
@@ -338,10 +338,13 @@ export function writeSetting(state, entry, value) {
   let cursor = state;
   for (let i = 0; i < parts.length - 1; i += 1) {
     const part = parts[i];
+    if (isUnsafeRecordKey(part)) return;
     if (!cursor[part] || typeof cursor[part] !== 'object') cursor[part] = {};
-    cursor = cursor[part];
+    cursor = cursor[part]; // nosemgrep: javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop.prototype-pollution-loop -- path parts come from the static settings registry and unsafe prototype keys are rejected before traversal
   }
-  cursor[parts[parts.length - 1]] = value;
+  const leaf = parts[parts.length - 1];
+  if (isUnsafeRecordKey(leaf)) return;
+  cursor[leaf] = value;
 }
 
 /** @param {SettingsEntry} entry @param {any} value @returns {{ ok: boolean, reason?: string }} */
