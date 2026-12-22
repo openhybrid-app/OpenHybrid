@@ -235,7 +235,7 @@ OpenHybrid is local-first, so integration is deliberately narrow, optional and t
 - **FIT import — web and Android.** Import Garmin, Wahoo, Coros, Zwift or other `.fit` activity files up to 20 MB locally. Preview the classification, resolve duplicates, attach a recording to an existing workout or keep it standalone; sensor streams stay in local IndexedDB and original FIT files are not retained.
 - **Android Health Connect — read only.** Grant only the fields you want: steps, sleep, resting heart rate and HRV. Denying or revoking permission never deletes training history. Health Connect readings feed recovery and daily summaries alongside your own check-ins.
 - **Activity matching.** When an imported recording and an OpenHybrid workout describe the same session, review a side-by-side comparison and link, keep separate or ignore. Same-day activities stay distinct; nothing is double-counted.
-- **Garmin Connect sync — optional in the Android application source and Garmin-enabled builds.** The web app does not include Garmin Connect account sync. The 0.33.1 Android application source includes an optional Garmin Connect Personal API bridge: each user creates and enters **their own** Garmin Personal API key on the device. The key and cached token are encrypted with Android Keystore, never included in backups/exports/logs and never sent to an OpenHybrid server. Sync is read-only and direct from the device to Garmin; a Garmin watch app is not released. This integration is not affiliated with, endorsed by or sponsored by Garmin, and use of Garmin's Personal API is subject to Garmin's own terms for personal, non-commercial use. Default local Android builds keep the bridge off unless built with `-Popenhybrid.garminPersonal=true`. Public Android APK publication is paused until release signing and CI setup are completed and approved; no public Android APK or GitHub Release is currently distributed.
+- **Garmin Connect sync — optional in the Android application source and Garmin-enabled builds.** The web app does not include Garmin Connect account sync. The 0.33.1 Android application source includes an optional Garmin Connect Personal API bridge: each user creates and enters **their own** Garmin Personal API key on the device. The key and cached token are encrypted with Android Keystore, never included in backups/exports/logs and never sent to an OpenHybrid server. Sync is read-only and direct from the device to Garmin; a Garmin watch app is not released. This integration is not affiliated with, endorsed by or sponsored by Garmin, and use of Garmin's Personal API is subject to Garmin's own terms for personal, non-commercial use. Default local Android builds keep the bridge off unless built with `-Popenhybrid.garminPersonal=true`. Public Android APK publication is paused pending physical-device and legal acceptance and explicit maintainer approval; no public Android APK or GitHub Release is currently distributed.
 - **Share sheet and files — Android.** Native share sheet for workout images, plus Android's document picker/folder access for backups.
 - **Maps.** Route maps use the optional OpenStreetMap tile service; no map tiles are requested until you view a map.
 
@@ -297,7 +297,7 @@ Your training lives in that browser/device. Go to **Settings → Data & backup**
 
 ### 2. Android (pre-release)
 
-There is **no Play Store listing yet**, and public Android APK publication is temporarily paused until release signing and CI setup are completed and approved. No public Android APK or GitHub Release is currently distributed; Android builds can be made locally from the `android/` Gradle project. The 0.33.1 Android application source includes the optional Garmin Connect Personal API bridge and all native functionality. Your existing OpenHybrid data upgrades in place; create a backup before installing. The public web app is the quickest way to try features that do not need native Android bridges; background GPS recording, Health Connect, closed-app rest alerts, native workout notifications and scheduled encrypted remote backup require a current Android build or a local build from the `android/` Gradle project.
+There is **no Play Store listing yet**, and public Android APK publication is temporarily paused pending physical-device and legal acceptance and explicit maintainer approval. No public Android APK or GitHub Release is currently distributed; Android builds can be made locally from the `android/` Gradle project. The 0.33.1 Android application source includes the optional Garmin Connect Personal API bridge and all native functionality. Your existing OpenHybrid data upgrades in place; create a backup before installing. The public web app is the quickest way to try features that do not need native Android bridges; background GPS recording, Health Connect, closed-app rest alerts, native workout notifications and scheduled encrypted remote backup require a current Android build or a local build from the `android/` Gradle project.
 
 ### 3. Start training
 
@@ -308,7 +308,7 @@ There is **no Play Store listing yet**, and public Android APK publication is te
 
 ## Status and roadmap
 
-**Current version: 0.33.1** (schema v23), deployed to [openhybrid.app](https://openhybrid.app/). openHybrid is in active pre-1.0 development; it is not yet a Play Store release or a stable `v1.0.0` release, and physical Android/device validation remains an ongoing human/device gate alongside automated verification. Public Android release publication is paused until signing/CI setup and explicit maintainer approval; no public 0.33.0 APK or GitHub Release is currently available.
+**Current version: 0.33.1** (schema v23), deployed to [openhybrid.app](https://openhybrid.app/). openHybrid is in active pre-1.0 development; it is not yet a Play Store release or a stable `v1.0.0` release, and physical Android/device validation remains an ongoing human/device gate alongside automated verification. Public Android release publication is paused pending physical-device and legal acceptance and explicit maintainer approval; no public Android APK or GitHub Release is currently available.
 
 **Available now in the public web app and Android application source:** the features described above — Workout Experience 3.0 with pause/resume and canonical finish review, independent-side RIR/RPE logging, Settings 3.0, Plans 3.0 with independent weekly layouts, executable workout copies, configurable progression hierarchy, hybrid activity scheduling/tracking and plan analytics, offline PWA, native Android GPS running, FIT import and activity detail, 58 plans, 5,718-exercise library with 300 written guides, adaptive progression, recovery and hybrid load, Progress analytics, Share Studio, body metrics, Health Connect (Android), native workout notifications, encrypted and WebDAV backups, and data portability. The Android 0.33.1 source also includes the optional Garmin Connect Personal API bridge using each user's own key.
 
@@ -376,17 +376,18 @@ Contributions are welcome. Read [AGENTS.md](AGENTS.md) and [ACCEPTANCE_CRITERIA.
 - [Product direction](PRODUCT.md) — purpose, priorities and explicit non-goals
 - [Architecture](ARCHITECTURE.md) and [engineering contracts](docs/ENGINEERING_CONTRACTS.md) — module ownership, data boundaries and invariants
 - [Studio design system](DESIGN_SYSTEM.md) — tokens, components, layout and visual references
-- [Roadmap](ROADMAP.md) and [delivery ledger](docs/IMPROVEMENT_ROADMAP.md) — approved sequence, evidence and session log
-- [Handoff](HANDOFF.md) — current baseline, release evidence and next bounded task
+- [Roadmap](ROADMAP.md) and [delivery view](docs/IMPROVEMENT_ROADMAP.md) — current priorities and delivered foundations
+- [Handoff](HANDOFF.md) — current baseline, operations and remaining human gates
 - [Acceptance criteria](ACCEPTANCE_CRITERIA.md) — implementation, test and visual gates
 - [Agent and contributor instructions](AGENTS.md) — repository workflow, roles and release gates
 - [Architecture decisions](docs/ARCHITECTURE_DECISIONS.md) — WebView and Android data-safety ADRs
 - [WebView threat model](docs/security/webview-threat-model.md) — trust boundaries and bridge hardening
 - [Exercise library notes](docs/EXERCISE_LIBRARY.md) — catalogue layers, provenance and licensing
+- [Deployment and CI/CD](docs/DEPLOYMENT.md) — production web deployment, protected checks, signing and rollback
 - [Versioning and releases](docs/versioning.md) — semantic versioning, build identity and release gates
 
 ## License
 
 Copyright (C) 2026 the openHybrid contributors.
 
-openHybrid is free software licensed under the [GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`). Contributions are accepted under the same licence. Third-party notices and attributions are in [NOTICE.md](NOTICE.md). Source code, issues and releases live at [github.com/openhybrid-app/OpenHybrid](https://github.com/openhybrid-app/OpenHybrid).
+openHybrid is free software licensed under the [GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`). Contributions are accepted under the same licence. Third-party notices and attributions are in [NOTICE.md](NOTICE.md). Source code and issues live at [github.com/openhybrid-app/OpenHybrid](https://github.com/openhybrid-app/OpenHybrid); public Android distribution remains paused.

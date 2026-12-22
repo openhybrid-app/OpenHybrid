@@ -1,7 +1,8 @@
 # Releases and signed-build ledger
 
-This is the canonical record of signed Android builds distributed by the
-project. GitHub Release history alone is not a complete distribution ledger.
+This is the canonical record of signed Android builds prepared or distributed
+by the project. GitHub Release history alone is not a complete distribution
+ledger.
 
 ## Version-code baseline
 
@@ -16,14 +17,16 @@ distributed. The authoritative version values live in `package.json`
 
 | versionCode | versionName | Identity / source | Distribution |
 | --- | --- | --- | --- |
-| 1646 | 0.33.0 | Previous private Android identity (pre-migration baseline) | Private legacy build; not a public release and not part of the fresh public identity |
-| 1647 | 0.33.0 | Fresh public identity (`app.openhybrid.android`), new project signing certificate | Private migration verification candidate only; never published to GitHub Releases or Actions artifacts |
-| 1648 | 0.33.1 | Fresh public identity (`app.openhybrid.android`), new project signing certificate | Private security-hardening candidate only; never published |
+| 1646 | 0.33.0 | Previous private Android identity (pre-migration baseline) | Private legacy build; not a public release and not part of the current public identity |
+| 1647 | 0.33.0 | Public identity (`app.openhybrid.android`), project signing certificate | Private migration verification candidate only; never published to GitHub Releases or Actions artifacts |
+| 1648 | 0.33.1 | Public identity (`app.openhybrid.android`), project signing certificate | Private security-hardening/acceptance candidate only; never published |
 
-The legacy private identity and its signing material remain outside the fresh
-public project and are not reused for public applications. The new application
+The legacy private identity and its signing material remain outside the public
+project and are not reused for public applications. The new application
 coexists with the legacy app under a distinct applicationId. Public Android
-publication remains paused until separately approved.
+publication remains paused pending physical-device and legal acceptance and
+explicit maintainer approval. Production web at `https://openhybrid.app` runs
+0.33.1 as a PWA only; no public Android APK/AAB is distributed.
 
 ## Version policy
 
@@ -38,5 +41,6 @@ publication remains paused until separately approved.
 - `js/build-info.js` remains a content-derived internal build identifier and the
   service-worker cache revision remains content-derived; neither is a versionCode.
 - Annotated release tags are `v<package.json version>` on `main`, only created
-  with explicit owner approval. Public publication is disabled until the owner
-  enables it.
+  with explicit maintainer approval. Public publication is disabled until the
+  owner enables it; deployment and release procedures are in
+  `docs/DEPLOYMENT.md`.

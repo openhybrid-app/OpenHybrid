@@ -134,15 +134,17 @@ of a working tap or state. Use both.
    evidence; re-run after a fix. If a timeout does not reproduce on the unchanged
    isolated gate, report initial failure and rerun evidence explicitly; never
    call the original invocation clean. All required remote checks must also pass.
-5. **CI gate:** verify web static, all three browser shards and aggregate
-   coverage (**Web verification**), Android, private Semgrep and Cloudflare
-   preview. CodeQL is intentionally skipped on the private repository. Do not
-   merge while pending/red or on incomplete reports. No force, bypass or disable
-   check, no direct push to `main`. Owner authorization and lead review required.
-6. **Post-merge:** check merge commit, production assets and worker when
-   applicable; prove deployed revision, not just HTTP 200. PWA startup on fresh
-   and offline contexts and legacy shortcut if touched. Report physical-device
-   checks not done as such. A successful preview isn't production evidence.
+5. **CI gate:** verify static (`Web static verification`), all three browser
+   shards and aggregate coverage (`Required verification`), Android, CodeQL,
+   Semgrep security scan and dependency review as configured on the public
+   canonical repository. Do not merge while pending/red or on incomplete
+   reports. No force, bypass or disable check, no direct push to `main`.
+   Maintainer authorization and review apply to the exact head.
+6. **Post-merge:** check merge commit and, for an approved web release, follow
+   the manual production deployment procedure in `docs/DEPLOYMENT.md`; prove
+   the deployed build identity and test fresh/offline and installed-PWA upgrade.
+   Report physical-device checks not done as such. A preview is not production
+   evidence.
 
 Real Android hardware gates (the human's): permission grant/denial, GPS in
 foreground/background, native notifications and cancellation, Health Connect,

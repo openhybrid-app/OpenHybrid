@@ -1,6 +1,6 @@
 # openHybrid — architecture and engineering map
 
-*Reconciled 2026-12-05. This is a map of the actual repository, not a target
+*Reconciled 2026-12-22. This is a map of the actual repository, not a target
 architecture. The detailed implementation contracts from the old agent brief
 are preserved in [docs/ENGINEERING_CONTRACTS.md](docs/ENGINEERING_CONTRACTS.md);
 read the affected topic before changing it.*
@@ -165,10 +165,15 @@ leave no live/dynamic import, precache or compatibility/test dependency.
   canonical Cloudflare legacy redirect repaired in worker. Test both URLs and
   upgrades before touching PWA routing/cache.
 - `scripts/stage-web-root.mjs` ships the allowlisted graph/resources to `_site`
-  per `wrangler.json` for Cloudflare production/preview, and Android assets.
-  Root `https://openhybrid.app/`; `www` redirects; crawler metadata from
-  `js/site.js` and literal `index.html` ratchet. Old GitHub Pages retired. Keep
-  URLs relative, app hash routes reloadable, internal docs/dev files excluded.
+  per `wrangler.json` for the Cloudflare Worker `openhybrid` custom domain and
+  Android assets. Root `https://openhybrid.app/`; `www` redirects; crawler
+  metadata from `js/site.js` and literal `index.html` ratchet. Old GitHub Pages
+  retired. Canonical public source is
+  `https://github.com/openhybrid-app/OpenHybrid`; production deployment is a
+  manual maintainer step from verified `main` documented in
+  `docs/DEPLOYMENT.md` (no automatic branch deploy; `workers_dev` disabled).
+  Keep URLs relative, app hash routes reloadable, internal docs/dev files
+  excluded.
 - Web script CSP `script-src 'self'`, no inline/remote JS; vendored dependencies
   and system fonts. Avoid arbitrary HTML, unsafe URLs, untrusted runtime code,
   raw secrets or personal data. Native `TrustedOrigin.kt` permits exact asset
@@ -204,10 +209,12 @@ one. `scripts/lib/synthetic-athlete.mjs` seeds deterministic archived/current
 training, PRs, bodyweight, hybrid days in isolated contexts. `tests/` contain
 pure data/model/contract tests, including destination, doc facts, module graph,
 settings registry/store, migrations/isolation, unit conversion, recovery and
-portability. `scripts/performance-baseline.mjs` stages the actual web root and
-tests real offline and legacy install launch. CI uses three shards and validates
-all reports with `scripts/verify-browser-shard-reports.mjs`; static/Android/
-Semgrep (private repository) and Cloudflare preview must remain green.
+portability. `scripts/performance-baseline.mjs` stages the actual web root and tests real
+offline and legacy install launch. Public CI uses three browser shards and
+validates all reports with `scripts/verify-browser-shard-reports.mjs`; static,
+Android, CodeQL, Semgrep security scan and dependency review must remain green.
+Branch protection and deployment operations are documented in
+`docs/DEPLOYMENT.md`.
 
 The exact command and evidence requirements are in [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md).
 Do not prefer a doc claim over a failing code/test contract; inspect why they

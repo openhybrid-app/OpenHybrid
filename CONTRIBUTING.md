@@ -36,8 +36,11 @@ gradle testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
 ```
 
 See `ARCHITECTURE.md`, `docs/ENGINEERING_CONTRACTS.md`,
-`docs/ARCHITECTURE_DECISIONS.md` and `docs/versioning.md` for ownership,
-contracts and release rules.
+`docs/ARCHITECTURE_DECISIONS.md`, `docs/versioning.md` and
+`docs/DEPLOYMENT.md` for ownership, contracts, CI, deployment and release
+rules. Production changes reach `main` only through the protected exact-head
+PR checks; web deployment is a manual maintainer step, not an automatic branch
+deploy.
 
 ## Workflow
 
