@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="icon-512.png" width="112" alt="openHybrid app icon">
+  <img src="icon-512.png" width="112" alt="OpenHybrid app icon">
 </p>
 
-<h1 align="center">openHybrid</h1>
+<h1 align="center">OpenHybrid</h1>
 
 <p align="center">
   <strong>Strength. Endurance. Recovery.</strong><br>
@@ -20,16 +20,17 @@
   <a href="https://openhybrid.app/"><strong>Open the web app →</strong></a>
   &nbsp;·&nbsp; <a href="#install-and-get-started">Install</a>
   &nbsp;·&nbsp; <a href="#strength-training">Features</a>
+  &nbsp;·&nbsp; <a href="#availability-and-roadmap">Availability</a>
   &nbsp;·&nbsp; <a href="#privacy-and-data-ownership">Privacy</a>
   &nbsp;·&nbsp; <a href="#technical-documentation">Docs</a>
 </p>
 
-> **Free, open source and private by design.** No account, no subscription, no advertising SDK and no OpenHybrid cloud. Your training history lives on your device, in an installable offline web app and a bundled Android app. Licensed **AGPL-3.0-only**.
+> **Free, open source and private by design.** No account, no subscription, no advertising SDK and no OpenHybrid cloud. Your training history lives on your device in an installable offline web app, with the Android app source available in this repository. Licensed **AGPL-3.0-only**.
 
 <table>
   <tr>
     <td width="33%" align="center">
-      <img src="docs/screenshots/readme/home-light.png" width="100%" alt="openHybrid Home in Light theme showing today's planned Strength B workout, recovery readiness and the week ahead">
+      <img src="docs/screenshots/readme/home-light.png" width="100%" alt="OpenHybrid Home in Light theme showing today's planned Strength B workout, recovery readiness and the week ahead">
       <br><sub><strong>Today first.</strong> One clear next action, then the week and the numbers.</sub>
     </td>
     <td width="33%" align="center">
@@ -45,9 +46,9 @@
 
 <sub>All screenshots are real captures of the current application with one coherent, entirely fictional athlete and synthetic data. [Open the full gallery](docs/screenshots/readme/README.md).</sub>
 
-## Why openHybrid?
+## Why OpenHybrid?
 
-Most training apps force a choice: a strength logger with running bolted on, or a running app that barely understands the gym. openHybrid treats both as one training picture — and keeps the record on your device.
+Most training apps force a choice: a strength logger with running bolted on, or a running app that barely understands the gym. OpenHybrid treats both as one training picture — and keeps the record on your device.
 
 - **Serious strength logging.** Fast set-by-set entry with previous values, suggested next loads, RIR/RPE, rest timers, supersets, warm-ups, bodyweight and assisted work, plate maths and equipment profiles.
 - **Running that belongs in the same app.** Native Android GPS recording with a live map, pause/resume, splits, route history, best efforts, race-time estimates and detailed FIT activity import.
@@ -56,16 +57,16 @@ Most training apps force a choice: a strength logger with running bolted on, or 
 - **Plans, library and analytics in one place.** 58 built-in programmes, a plan studio, a 5,718-entry exercise library, muscle heatmaps, records, body composition and custom reporting ranges.
 - **Yours to keep.** Works offline, needs no account, carries no ads or telemetry, and moves with validated JSON/CSV/FIT portability plus optional encrypted backups.
 
-<p align="center"><a href="https://openhybrid.app/"><strong>Try openHybrid in your browser →</strong></a></p>
+<p align="center"><a href="https://openhybrid.app/"><strong>Try OpenHybrid in your browser →</strong></a></p>
 
 ## Strength training
 
-A strength session should feel like a focused cockpit, not a form. openHybrid keeps the current exercise and next set in front of you and puts everything else one gesture away.
+A strength session should feel like a focused cockpit, not a form. OpenHybrid keeps the current exercise and next set in front of you and puts everything else one gesture away.
 
 - **Fast, honest set logging.** Weight, reps, time or distance; per-side and unilateral work; bodyweight, added-resistance, assisted and banded sets; holds and carries.
 - **Set types and effort.** Warm-up, drop and AMRAP sets, failure flags, inline RIR or RPE, and an optional rest-dock rating that asks how many reps you left in reserve.
 - **Rest that stays out of the way.** An opaque rest dock with Pause, ±15 seconds, Skip and the next set clearly visible above it. On Android, a closed-app/screen-off rest alert can fire when the rest ends.
-- **Previous performance and suggestions.** Last time's sets sit beside each row; when the evidence supports it, openHybrid suggests the next working weight or reps and explains why.
+- **Previous performance and suggestions.** Last time's sets sit beside each row; when the evidence supports it, OpenHybrid suggests the next working weight or reps and explains why.
 - **Supersets and circuits.** Group exercises, rest after the last member, and keep an accurate record of every member's sets.
 - **Equipment-aware.** Configurable equipment profiles, owned plate pairs, dumbbell and machine ladders, a plate solver and per-exercise setup profiles keep suggestions to weights you can actually build.
 - **Swap or add an alternative.** Ranked, explainable substitutes keep completed work intact; adding an alternative for the remaining sets never rewrites what you already logged.
@@ -89,7 +90,7 @@ A strength session should feel like a focused cockpit, not a form. openHybrid ke
 
 OpenHybrid records runs directly on Android through a native foreground location service — no watch or secondary app required. The same app also tracks manual runs and walks, imports FIT files, and keeps running history beside your lifting.
 
-- **Start a GPS run in openHybrid.** Quick Start → Run from Home or Train. On Android, a location foreground service keeps recording while the screen is off or you switch apps, with a visible notification while tracking.
+- **Start a GPS run in OpenHybrid.** Quick Start → Run from Home or Train. On Android, a location foreground service keeps recording while the screen is off or you switch apps, with a visible notification while tracking.
 - **Live feedback.** Elapsed and moving time, distance, live and average pace, GPS signal quality, and a live route map. Pause and resume mid-run.
 - **Saved route, splits and analysis.** Finish a run to get a saved recap with the route map, pace chart and kilometre splits. Route data stays in local storage; shared images exclude route and exact locations unless you explicitly opt in.
 - **Best efforts and race estimates.** Fastest 1 km, 1 mi, 5 km and 10 km windows are calculated from recorded splits, with clearly labelled Riegel race-time estimates and estimated VDOT. A missing distance is shown as not recorded, never invented.
@@ -115,7 +116,7 @@ OpenHybrid records runs directly on Android through a native foreground location
 
 ## Personalised training intelligence
 
-openHybrid's coaching engine is deterministic and inspectable. It reads completed, comparable sets from the same exercise, prescription, load basis and setup — then gives one clear suggestion with its reasoning.
+OpenHybrid's coaching engine is deterministic and inspectable. It reads completed, comparable sets from the same exercise, prescription, load basis and setup — then gives one clear suggestion with its reasoning.
 
 - **Progression styles.** Choose Double, Linear, Rep-first or Autoregulated globally, per programme or per exercise, with a Strength, Hypertrophy or Endurance rep buffer.
 - **RIR/RPE-aware.** Recorded effort can progress, hold or ease a target. Missing or contradictory effort is treated as unknown rather than guessed.
@@ -124,11 +125,11 @@ openHybrid's coaching engine is deterministic and inspectable. It reads complete
 - **Recovery-informed.** When existing readiness or load signals suggest caution, progression can hold the load; you can switch that influence off in Workout settings.
 - **Explained on screen.** The logger, saved recap, Home and Progress all read the same decision and explain the evidence behind it. First-ever lifts are baselines, not personal records.
 
-> **Example.** Bench Press is prescribed 4 × 6. Last session you completed all four sets at 80 kg × 6 with RIR 2. openHybrid suggests **82.5 kg × 6** and shows the previous work. If a set had failed or effort was near failure, it would hold 80 kg and ask you to consolidate instead.
+> **Example.** Bench Press is prescribed 4 × 6. Last session you completed all four sets at 80 kg × 6 with RIR 2. OpenHybrid suggests **82.5 kg × 6** and shows the previous work. If a set had failed or effort was near failure, it would hold 80 kg and ask you to consolidate instead.
 
 ## Hybrid training and recovery
 
-Training load is not one number. openHybrid keeps resistance work, cardiovascular and conditioning work, high-intensity exposure, external sport, walking and perceived effort as distinct, dated dimensions — then adds the recovery context around them.
+Training load is not one number. OpenHybrid keeps resistance work, cardiovascular and conditioning work, high-intensity exposure, external sport, walking and perceived effort as distinct, dated dimensions — then adds the recovery context around them.
 
 - **Unified training load.** Weekly resistance and cardio/conditioning load, duration by modality, muscle exposure, high-intensity evidence, effort coverage and tolerance versus your own recent weeks. Walking stays separate time on feet; motorised sport never inflates running or cycling totals.
 - **Recovery intelligence.** Personal baselines (typically 28 days) for HRV, resting heart rate, sleep duration and subjective wellness, with normal/meaningful/stale/conflicting evidence states and plain-language context.
@@ -155,12 +156,12 @@ Training load is not one number. openHybrid keeps resistance work, cardiovascula
 
 ## Plans and programming
 
-Follow a proven structure or build your own. Plans are multi-week programmes; routines are reusable session templates — openHybrid keeps the two clearly separate.
+Follow a proven structure or build your own. Plans are multi-week programmes; routines are reusable session templates — OpenHybrid keeps the two clearly separate.
 
 - **58 built-in programmes** spanning hybrid, strength, hypertrophy, powerlifting, running, HYROX and general fitness, with filters, collections, comparison and projected schedules.
 - **A real programme studio.** Edit Plan → Week → Day, set targets, rest and graded effort ranges, choose a progression style, add week modifiers, drag or move days, copy weeks forward and review live analysis.
 - **Flexible scheduling.** Move a planned day, start an unscheduled session, use a routine, or log a one-off workout without rewriting the plan. Adherence and completion are calculated from what actually happened.
-- **Plan portability.** Import and export plan JSON, routine JSON and a versioned training-context brief. The external-coach/AI exchange is file-based only: nothing is sent automatically and openHybrid has no runtime AI connection.
+- **Plan portability.** Import and export plan JSON, routine JSON and a versioned training-context brief. The external-coach/AI exchange is file-based only: nothing is sent automatically and OpenHybrid has no runtime AI connection.
 - **Equipment-aware planning.** Match plans to your equipment and active profile so prescriptions make sense at your gym or at home.
 
 <table>
@@ -262,7 +263,7 @@ Privacy is the architecture, not a setting.
 - **Encrypted backups.** Create a password-protected encrypted export using PBKDF2-HMAC-SHA-256 (600,000 iterations) and chunked AES-256-GCM, compact or comprehensive. Restore shows a preview of contents, coverage and conflicts before anything is changed.
 - **Your own server, if you want one.** On Android, encrypted automatic backups can upload to any HTTPS WebDAV/Nextcloud server you configure, with credentials sealed in Android Keystore and never included in app state, exports, logs or backups. Browsers support session-only manual WebDAV connections; Android folder backups are explicitly labelled unencrypted.
 - **Portable by design.** Export and import OHB archives, legacy JSON, strength/cardio CSV, bodyweight and measurement CSV, plan JSON and routine JSON. Progress photos use a separate ZIP; original FIT binaries are never stored. Backups exclude credentials, encryption passwords and keys.
-- **Honest health language.** openHybrid provides general fitness information and training context. It is not a medical device, diagnosis, treatment plan or substitute for a clinician.
+- **Honest health language.** OpenHybrid provides general fitness information and training context. It is not a medical device, diagnosis, treatment plan or substitute for a clinician.
 
 <table>
   <tr>
@@ -280,7 +281,7 @@ Privacy is the architecture, not a setting.
 ## Android, offline and personalisation
 
 - **Installable offline PWA.** The first visit needs a connection; after that the app cache works offline and updates on the next online launch. The strict service-worker precache is generated from an allowlisted production root.
-- **Bundled Android app.** Android 8.0+ (API 26) with a thin Kotlin WebView shell adds native GPS background recording, closed-app rest alerts, Health Connect, notification reminders, the share sheet, document/folder backup access and encrypted scheduled WebDAV backup. The web app and Android app share the same application code and data format.
+- **Android app source (pre-release).** Android 8.0+ (API 26) with a thin Kotlin WebView shell adds native GPS background recording, closed-app rest alerts, Health Connect, notification reminders, the share sheet, document/folder backup access and encrypted scheduled WebDAV backup. The web app and Android app share the same application code and data format; public Android distribution remains paused (see [Availability and roadmap](#availability-and-roadmap)).
 - **Studio themes.** Light, Studio dark or system following your device; optional Slate, Forest and Ember dark palettes. Three text sizes, reduced-motion support and haptic feedback.
 - **Your units and layout.** kg/lb, km/mi, cm/in, Monday or Sunday week start, configurable equipment profiles, and customisable Home and Progress modules.
 - **Optional modules.** Hide Running & GPS, Fasting, Health Connect or Recovery & Load without deleting their data. Fasting includes a timer, protocols and insights if you use it; strength logging is always the core.
@@ -295,9 +296,9 @@ Privacy is the architecture, not a setting.
 
 Your training lives in that browser/device. Go to **Settings → Data & backup** to create a backup before clearing site data, changing browser or moving device.
 
-### 2. Android (pre-release)
+### 2. Android (pre-release; source or local build only)
 
-There is **no Play Store listing yet**, and public Android APK publication is temporarily paused pending physical-device and legal acceptance and explicit maintainer approval. No public Android APK or GitHub Release is currently distributed; Android builds can be made locally from the `android/` Gradle project. The 0.33.1 Android application source includes the optional Garmin Connect Personal API bridge and all native functionality. Your existing OpenHybrid data upgrades in place; create a backup before installing. The public web app is the quickest way to try features that do not need native Android bridges; background GPS recording, Health Connect, closed-app rest alerts, native workout notifications and scheduled encrypted remote backup require a current Android build or a local build from the `android/` Gradle project.
+There is **no Play Store listing and no public Android APK/AAB download** yet. Public Android distribution remains paused pending physical-device and legal acceptance and explicit maintainer approval. The complete Android 8.0+ source is in `android/`; local build and test commands are in [CONTRIBUTING.md](CONTRIBUTING.md). The 0.33.1 source includes all native functionality and the optional Garmin Connect Personal API bridge. Keep a backup before replacing any locally built test build. The public web app is the quickest way to try features that do not need native Android bridges; background GPS recording, Health Connect, closed-app rest alerts, native workout notifications and scheduled encrypted remote backup require a current Android build.
 
 ### 3. Start training
 
@@ -306,19 +307,18 @@ There is **no Play Store listing yet**, and public Android APK publication is te
 - **Bring your history:** import JSON/CSV backups or FIT files from Settings/Connected services. Preview changes first; use Merge for selected categories or Replace with a fresh backup.
 - **Protect your data:** Settings → Data & backup → **Create encrypted backup** and keep the file somewhere safe. Set up an encrypted WebDAV/Nextcloud backup on Android if you want scheduled off-device copies.
 
-## Status and roadmap
+## Availability and roadmap
 
-**Current version: 0.33.1** (schema v23), deployed to [openhybrid.app](https://openhybrid.app/). openHybrid is in active pre-1.0 development; it is not yet a Play Store release or a stable `v1.0.0` release, and physical Android/device validation remains an ongoing human/device gate alongside automated verification. Public Android release publication is paused pending physical-device and legal acceptance and explicit maintainer approval; no public Android APK or GitHub Release is currently available.
+**Current public version: 0.33.1** (schema v23), deployed to [openhybrid.app](https://openhybrid.app/). OpenHybrid is in active pre-1.0 development; it is not yet a Play Store release or a stable `v1.0.0` release. Physical Android/device validation and legal review remain explicit maintainer gates alongside automated verification.
 
-**Available now in the public web app and Android application source:** the features described above — Workout Experience 3.0 with pause/resume and canonical finish review, independent-side RIR/RPE logging, Settings 3.0, Plans 3.0 with independent weekly layouts, executable workout copies, configurable progression hierarchy, hybrid activity scheduling/tracking and plan analytics, offline PWA, native Android GPS running, FIT import and activity detail, 58 plans, 5,718-exercise library with 300 written guides, adaptive progression, recovery and hybrid load, Progress analytics, Share Studio, body metrics, Health Connect (Android), native workout notifications, encrypted and WebDAV backups, and data portability. The Android 0.33.1 source also includes the optional Garmin Connect Personal API bridge using each user's own key.
+- **Web app (PWA) — available now.** Installable offline app at [openhybrid.app](https://openhybrid.app/). The first visit needs a connection; after that it works offline and updates on the next online launch.
+- **Android 8.0+ app — pre-release, public distribution paused.** Complete source and native features are in `android/`; no public APK/AAB download, GitHub Release or Play Store listing is available. Local builds can be made from the Gradle project; physical-device and legal acceptance plus explicit maintainer approval are still required.
+- **Android-native capabilities — available in Android source/builds.** Background GPS recording, closed-app rest alerts, read-only Health Connect, notification reminders, share sheet, document/folder backup access and scheduled encrypted WebDAV backup.
+- **FIT activity import — available on web and Android.** Local `.fit` parsing up to 20 MB with laps, splits, heart-rate zones, elevation, cadence, power, training effect, workout steps and route outlines where present. Sensor streams stay in IndexedDB; original FIT files are not retained.
+- **Garmin Connect Personal API bridge — optional experimental Android integration.** Present only in the Android source and explicitly built Garmin-enabled releases; off by default (`-Popenhybrid.garminPersonal=true`). Each user supplies their own key, stored in Android Keystore; not in the web app. No Garmin watch app, and not affiliated with or endorsed by Garmin.
+- **Not shipped in public builds:** Play Store listing, public Android APK/AAB, iOS app, watch app, runtime AI coaching, OpenHybrid accounts, cloud sync or backend, exercise demonstration videos or photo animations, and a stable `v1.0.0` release.
 
-**Not shipped in public builds:**
-
-- A Play Store listing, iOS app or Garmin watch app.
-- Garmin Connect cloud sync in the web app or default local Android builds (it is present in explicitly built Garmin-enabled Android releases; default local builds keep it off), and no public Android APK while release publication is paused.
-- Runtime AI coaching or any OpenHybrid cloud/account sync.
-- Demonstration videos or photo animations for exercises (written guides only).
-- A stable `v1.0.0` release.
+**Included in the 0.33.1 web app and Android source:** Workout Experience 3.0 with pause/resume and canonical finish review, independent-side RIR/RPE logging, Settings 3.0, Plans 3.0 with independent weekly layouts, executable workout copies, configurable progression hierarchy, hybrid activity scheduling/tracking and plan analytics, offline PWA, native Android GPS running, FIT import and activity detail, 58 built-in programmes, 5,718-exercise library with 300 complete written guides, adaptive progression, recovery and hybrid load, Progress analytics, Share Studio, body metrics, Health Connect (Android), native workout notifications, encrypted and WebDAV backups, and data portability. The Android 0.33.1 source also includes the optional Garmin Connect Personal API bridge using each user's own key. Public Android distribution remains paused.
 
 **In progress:** physical-device testing and release-readiness work before any stable `v1.0.0` release. The approved sequence and evidence live in [ROADMAP.md](ROADMAP.md) and the [delivery ledger](docs/IMPROVEMENT_ROADMAP.md).
 
@@ -360,7 +360,7 @@ There is **no Play Store listing yet**, and public Android APK publication is te
 
 ## For contributors
 
-openHybrid is vanilla JavaScript ES modules and plain CSS in a PWA, wrapped by a small Kotlin Android WebView shell. There is no bundler, framework, backend or account system.
+OpenHybrid is vanilla JavaScript ES modules and plain CSS in a PWA, wrapped by a small Kotlin Android WebView shell. There is no bundler, framework, backend or account system.
 
 ```bash
 npm ci                  # Node.js 20–22
@@ -369,7 +369,7 @@ npm run browser:verify  # real-Chromium product checks
 npm run preflight       # verify plus the full browser suite
 ```
 
-Contributions are welcome. Read [AGENTS.md](AGENTS.md) and [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) before starting; they define repository workflow, module ownership, design rules and verification gates. Report security issues responsibly through [SECURITY.md](SECURITY.md) — never post credentials, exploit details or personal health data in a public issue.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and workflow, [AGENTS.md](AGENTS.md) and [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) for module ownership, design rules and verification gates, and the [Code of Conduct](CODE_OF_CONDUCT.md). Open an [issue or feature request](https://github.com/openhybrid-app/OpenHybrid/issues/new/choose), or report security issues responsibly through [SECURITY.md](SECURITY.md) — never post credentials, exploit details or personal health data in a public issue.
 
 ## Technical documentation
 
@@ -390,4 +390,4 @@ Contributions are welcome. Read [AGENTS.md](AGENTS.md) and [ACCEPTANCE_CRITERIA.
 
 Copyright (C) 2026 the openHybrid contributors.
 
-openHybrid is free software licensed under the [GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`). Contributions are accepted under the same licence. Third-party notices and attributions are in [NOTICE.md](NOTICE.md). Source code and issues live at [github.com/openhybrid-app/OpenHybrid](https://github.com/openhybrid-app/OpenHybrid); public Android distribution remains paused.
+OpenHybrid is free software licensed under the [GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`). Contributions are accepted under the same licence. Third-party notices and attributions are in [NOTICE.md](NOTICE.md). Source code, issues and release status live at [github.com/openhybrid-app/OpenHybrid](https://github.com/openhybrid-app/OpenHybrid).

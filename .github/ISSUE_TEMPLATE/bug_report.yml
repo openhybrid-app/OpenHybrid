@@ -23,7 +23,7 @@ body:
     attributes:
       label: Version / build
       description: Settings → App & support shows public version and internal build id.
-      placeholder: "0.33.0 / build id"
+      placeholder: "e.g. 0.33.1 / build id"
     validations:
       required: true
   - type: textarea
