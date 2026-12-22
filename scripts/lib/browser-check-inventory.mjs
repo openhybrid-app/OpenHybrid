@@ -36,16 +36,16 @@ export const BROWSER_CHECK_TIMEOUT_SECONDS = Object.freeze({
   // UX1 expanded from a visual pass into the full logging/persistence matrix.
   // A Linux runner finished it in 134.1 s; slower duplicate CI runs exhausted
   // both 180 s attempts. Keep every assertion and a finite per-check ceiling.
-  'scripts/ux-active-workout-browser-check.mjs': 300,
+  'scripts/ux-active-workout-browser-check.mjs': 600,
   // The Home matrix (every theme × width, 432 assertions) has a measured CI
   // weight of 151.2 s, so a slower runner can pass 416/432 assertions and still
   // hit 180 s. Every assertion and the one retry stay; only the kill bound is
   // sized to the check's real cost.
-  'scripts/home-today-browser-check.mjs': 300,
+  'scripts/home-today-browser-check.mjs': 480,
   // V7 Home/Train matrix: 81–120 s locally and 180+ s under CI shard load
   // (timed out once at 180 s and passed on retry). Keep every assertion and
   // the one timeout retry; only the kill bound follows the measured cost.
-  'scripts/v7-home-train-browser-check.mjs': 300,
+  'scripts/v7-home-train-browser-check.mjs': 540,
   // Locally measured at 199.5 s after a 180 s timeout retry on the 3-worker
   // preflight; the same check took 20.0 s on a clean re-run, so the cost is
   // load, not the check. The ceiling only absorbs a load spike; every assertion
@@ -53,7 +53,7 @@ export const BROWSER_CHECK_TIMEOUT_SECONDS = Object.freeze({
   'scripts/touch-target-browser-check.mjs': 240,
   // 257.5 s locally on the retry after a 180 s timeout (105.0 s on CI); the
   // retried run passed every assertion. Sized to the measured local cost.
-  'scripts/progress-hub-browser-check.mjs': 300,
+  'scripts/progress-hub-browser-check.mjs': 420,
   // 184.3 s locally on the retry (CI under 105 s); every assertion passed.
   'scripts/warmup-ramp-browser-check.mjs': 240,
   // WLC-10 added bodyweight/assisted layouts and completion/reload/History
@@ -62,17 +62,22 @@ export const BROWSER_CHECK_TIMEOUT_SECONDS = Object.freeze({
   // local preflight). The Linux CI shard was previously killed at 180 s during
   // the final History assertion; keep the complete matrix and the one timeout
   // retry with a bounded ceiling sized to its measured cost.
-  'scripts/set-row-browser-check.mjs': 300,
+  'scripts/set-row-browser-check.mjs': 480,
   // A5 adds pause/resume, rest-freeze/resume, reload restoration and finish-
   // while-paused scenarios; measured 136–152 s locally and the Linux CI shard
   // hit the 180 s default on both attempts. Keep every assertion and the one
   // retry with a bounded 5-minute ceiling.
-  'scripts/rest-timer-browser-check.mjs': 300,
+  'scripts/rest-timer-browser-check.mjs': 480,
   // Backup/import exercises the full import sheet matrix including photo and
   // route restoration; Linux CI measured 126.8 s on a clean run and timed out
   // on both 180 s attempts under runner variance. Keep every assertion and
   // the one timeout retry; only the bounded kill ceiling is sized to cost.
-  'scripts/backup-import-browser-check.mjs': 300,
+  'scripts/backup-import-browser-check.mjs': 420,
+  // Security/accessibility matrix measured 122.8–132.9 s on GitHub CI;
+  // leave bounded headroom for shared-runner variance without changing any
+  // assertion or the one timeout retry.
+  'scripts/contrast-audit.mjs': 300,
+  'scripts/mandatory-sex-browser-check.mjs': 300,
 });
 
 /**
