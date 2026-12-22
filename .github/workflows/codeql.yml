@@ -22,8 +22,8 @@ concurrency:
 jobs:
   analyze:
     name: Analyze JavaScript
-    # GitHub Code Scanning is available for a public repository. The private
-    # repository uses the local Semgrep gate below instead of a failed upload.
+    # CodeQL runs on the public repository; Semgrep below runs on every
+    # repository visibility so the stricter community ruleset is retained.
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
@@ -40,8 +40,7 @@ jobs:
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
 
   semgrep:
-    name: Private repository security scan
-    if: ${{ github.event.repository.private }}
+    name: Semgrep security scan
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -77,6 +76,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: private-security-scan
+          name: semgrep-security-scan
           path: ${{ runner.temp }}/openhybrid-semgrep.sarif
           if-no-files-found: warn
