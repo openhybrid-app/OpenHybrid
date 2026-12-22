@@ -23,7 +23,7 @@ Requirements: Node.js 20–22, npm, and (for Android) JDK 17 + Android SDK 36.
 ```bash
 npm ci
 npm run verify          # static gates + Node tests + smoke
-npm run browser:verify  # 87 real-Chromium checks
+npm run browser:verify  # 88 real-Chromium checks
 npm run preflight       # verify + full browser suite
 ```
 

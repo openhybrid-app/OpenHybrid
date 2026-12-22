@@ -17,17 +17,19 @@
 
 ## Current production baseline
 
-- Public version **0.33.1**, schema **v23**, Android `versionCode` **1648**,
+- Public version **0.34.0**, schema **v23**, Android `versionCode` **1650**,
   package `app.openhybrid.android`.
-- Repository source baseline: **0.34.0**, explicit Android `versionCode`
-  **1650** (current private pre-release Onboarding 2.0 + restore continuity
-  acceptance candidate; production web deployment remains 0.33.1 until an
-  approved manual cutover).
+- Repository source baseline: **0.34.0** (Onboarding 2.0 + complete restore
+  continuity; public beta). The signed Garmin-enabled `0.34.0` Android public
+  beta APK and `SHA256SUMS.txt` are published on GitHub pre-release `v0.34.0`;
+  the signed AAB is retained privately.
 - Runtime build **`b52e61923ddb8`**, service-worker cache
   **`openhybrid-v122-merge-he311d1003e78`** (content-derived; regenerate after
-  shipped changes). Production web at 0.33.1 keeps its deployed build
-  **`b66b9efbf6ee6`** and cache **`openhybrid-v122-merge-hb8fdc18a6d74`** until
-  an approved cutover.
+  shipped changes). Production web at `https://openhybrid.app` serves 0.34.0;
+  the previous production Worker version
+  `8da78706-d4fa-429c-90bb-676b4fb564f2` (0.33.1, build
+  **`b66b9efbf6ee6`**, cache **`openhybrid-v122-merge-hb8fdc18a6d74`**) is
+  preserved in Cloudflare deployment history for rollback.
 - Production deployment must preserve the `https://openhybrid.app` origin,
   manifest identity, service-worker scope and local storage keys so installed
   PWAs update without losing user data.
@@ -52,8 +54,11 @@ Also enabled: Dependabot alerts and security updates, secret scanning and push
 protection, private vulnerability reporting, and read-only default workflow
 permissions. Never commit keystores, passwords, tokens, personal data or
 private paths. Signing/deployment credentials are not stored in this
-repository or its GitHub Actions secrets during normal development; release
-publication remains disabled (`OPENHYBRID_PUBLIC_RELEASE_ENABLED` absent).
+repository or its GitHub Actions secrets during normal development; the
+tag-triggered release workflow remains fail-closed unless
+`OPENHYBRID_PUBLIC_RELEASE_ENABLED` and private signing secrets are explicitly
+configured for a future release. The 0.34.0 public beta was built, signed,
+verified and published using the locally held owner signing identity.
 
 ## Web deployment (manual, explicit release step)
 
@@ -86,14 +91,19 @@ merged exact commit has green required checks and cutover is approved:
 The app is an unchanged-origin PWA; never change storage keys or introduce a
 new service-worker/domain migration as part of routine release work.
 
-## Android release process (currently paused)
+## Android release process (public beta published)
 
-Public Android APK/AAB publication is **paused** until explicit maintainer
-approval after physical-device and legal gates. The 0.34.0/1650 Onboarding 2.0 +
-restore continuity acceptance candidate is built privately for device testing
-only; the accepted Garmin-enabled 0.33.2/1649 candidate and previous verified
-0.33.1/1648 candidate are preserved unchanged for upgrade and rollback testing.
-None is distributed from the repository or GitHub Releases.
+Public Android distribution is in **public beta** on GitHub Releases. The
+owner-authorised `OpenHybrid 0.34.0 — Public Beta` pre-release (tag `v0.34.0`
+on `main`) publishes only the signed Garmin-enabled universal APK
+`OpenHybrid-0.34.0.apk` (`4,404,663` bytes; SHA-256
+`cde68d8d7c02b5cc5ef404d0321657f30f17c78798bcd29f959758211aa4dd9e`; signing
+certificate SHA-256
+`48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`) and
+`SHA256SUMS.txt`. The signed AAB is retained privately and is never published.
+There is no Play Store listing. Physical Pixel 8 Pro acceptance and live
+Garmin/Health Connect validation are deferred to post-release testing; legal
+privacy/terms drafts still require review before any store submission.
 
 - Public version `package.json` `version` and explicit monotonic
   `androidVersionCode` must increase for production application changes
@@ -101,20 +111,25 @@ None is distributed from the repository or GitHub Releases.
 - Project signing identity: package `app.openhybrid.android`, certificate
   SHA-256 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
   The private keystore and passwords remain offline/maintainer-controlled and
-  are never committed. Signing material must be backed up privately.
-- The release workflow (`.github/workflows/release-aab.yml`) validates the
+  are never committed or uploaded unnecessarily. Signing material must be
+  backed up privately.
+- The release workflow (`.github/workflows/release-aab.yml`) validates an
   annotated tag, version, full verification, signed APK/AAB identity,
   targetSdk 36, non-debuggable packaging, certificate and compiled Garmin
-  markers. Publication is fail-closed unless an authorised release explicitly
-  enables the publication variable and provides private signing secrets.
-- Do not create a public tag, GitHub Release or APK/AAB artifact until
-  physical-device acceptance, Garmin/Health Connect live checks, legal review
-  and explicit approval are complete.
+  markers. Its tag-triggered publication path remains fail-closed unless an
+  authorised release explicitly enables the publication variable and supplies
+  private signing secrets. For the 0.34.0 beta, owner-authorised local
+  publication used the pre-built, independently verified signed APK/AAB and
+  did not upload signing material to Actions.
+- Future public releases still require owner approval, a newer semver/versionCode,
+  preserve the same signing identity and upgrade compatibility, and publish
+  only the APK/checksums; retain the AAB privately and never overwrite an
+  existing tag/release.
 - The optional external **Support OpenHybrid** link opens Ko-fi in the system
   browser and uses no embedded widget, script, tracking or payment processing.
   Review applicable Play/store distribution policies before enabling external
-  funding links in any store-distributed build; the GitHub-sideload acceptance
-  candidate includes the link.
+  funding links in any store-distributed build; the GitHub-sideload public beta
+  includes the link.
 
 ## Backups, recovery and privacy
 

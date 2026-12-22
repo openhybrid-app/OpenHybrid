@@ -13,22 +13,25 @@ start a redesign, new analytics family or broader feature expansion without
 reviewed maintainer scope. Running expansion is limited to maintaining the
 existing native GPS run recording, FIT import/detail and regression checks.
 
-Current source build: **0.34.0** (schema v23; production web remains 0.33.1
-until an approved cutover) — Workout Experience 3.0 with pause/resume and
-native notifications, Settings 3.0, Plans 3.0 with weekly layouts, executable
-copies, progression hierarchy, hybrid activities and analytics, plus existing
-running, recovery, exercise library, backup/restore and the public
-repository/security/CI baseline. Optional Support OpenHybrid links to the
-verified https://ko-fi.com/openhybrid page only when selected.
+Current release: **0.34.0** (schema v23) — production web at
+[openhybrid.app](https://openhybrid.app/) and the signed Garmin-enabled Android
+**0.34.0 Public Beta** GitHub [pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.34.0) (`versionCode 1650`). Onboarding 2.0 and
+complete backup restoration continuity join Workout Experience 3.0, Settings
+3.0, Plans 3.0, native GPS/running, recovery, exercise library and
+backup/restore. Optional Support OpenHybrid links to the verified
+https://ko-fi.com/openhybrid page only when selected. There is no Play Store
+listing and no stable `v1.0.0` release.
 
 ## Near-term priorities
 
-1. Physical Android device validation and accessibility improvements.
-2. Complete privacy/legal review and explicit public Android release gates;
-   keep public Android distribution paused until approved.
+1. Post-release physical Android device validation (Pixel 8 Pro) and
+   accessibility improvements.
+2. Live Garmin/Health Connect validation, rollback readiness and issue triage
+   for the 0.34.0 public beta.
 3. Maintenance of data compatibility, offline PWA behaviour, security
    hardening and the exercise catalogue.
-4. Maintainer review of platform privacy/legal drafts before any store listing.
+4. Complete privacy/legal review before any store listing; keep Play Store
+   publication paused and retain AAB releases privately.
 
 ## Non-goals
 

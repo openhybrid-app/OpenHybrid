@@ -6,15 +6,17 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 
 ## Current delivery view
 
-The current source baseline is **0.34.0**, schema v23, with local-first
-training data, 88 real-Chromium product checks, 514 declared navigation intents
-and a staged production allowlist. The canonical repository and security/CI
-baseline are established on the public repository; production web at
-`https://openhybrid.app` runs 0.33.1 and is deployed manually from verified
-`main` (see `docs/DEPLOYMENT.md`). Public Android distribution remains paused
-pending physical-device acceptance, legal review and explicit maintainer
-approval. Official support/contact channels (`contact@`, `support@`,
-`security@openhybrid.app`) and optional Support OpenHybrid
+The current release is **0.34.0**, schema v23, with local-first training data,
+88 real-Chromium product checks, 514 declared navigation intents and a staged
+production allowlist. The canonical repository and security/CI baseline are
+established on the public repository; production web at
+`https://openhybrid.app` runs 0.34.0 and is deployed manually from verified
+`main` (see `docs/DEPLOYMENT.md`). The signed Garmin-enabled **Android 0.34.0
+Public Beta** APK is published as a GitHub pre-release with checksums and
+release notes; the AAB remains private. Physical-device acceptance, live
+Garmin/Health Connect validation and store-oriented legal review remain
+post-release/open gates. Official support/contact channels (`contact@`,
+`support@`, `security@openhybrid.app`) and optional Support OpenHybrid
 (`https://ko-fi.com/openhybrid`) are centralised in `js/support.js` and
 `SUPPORT.md`; links open externally only when selected.
 
@@ -32,16 +34,17 @@ approval. Official support/contact channels (`contact@`, `support@`,
 
 ## Active engineering priorities
 
-1. **Device validation:** physical Android acceptance for insets/cutout/keyboard,
-   notifications/lock-screen/OEM behaviour, pause/rest persistence, Live Updates
-   promotion/fallback and live Garmin/Health Connect behaviour.
-2. **Release readiness:** maintain the protected `main` checks, Dependabot and
-   security scanning, signed acceptance candidate and rollback capability;
-   complete physical and legal gates before any public Android release.
+1. **Device validation:** post-release physical Android acceptance for
+   insets/cutout/keyboard, notifications/lock-screen/OEM behaviour, pause/rest
+   persistence, Live Updates promotion/fallback and live Garmin/Health Connect
+   behaviour.
+2. **Release reliability:** maintain the protected `main` checks, Dependabot
+   and security scanning, signed release provenance, checksums and rollback
+   capability (previous production Worker version and preserved candidates).
 3. **Accessibility and quality:** continue keyboard/focus, 320/390/412px and
    200% text audits; keep browser and Android regression gates green.
 4. **Documentation and legal:** maintain architecture/contracts and have
-   privacy/terms drafts reviewed before store submission.
+   privacy/terms drafts reviewed before any store submission.
 
 ## Real device gate
 
@@ -84,7 +87,7 @@ An athlete should be able to open the app, know what to do today, log it offline
 
 **Publish each accepted minor version after 1.0.** The version after 1.9.0 is 1.10.0. Reserve the last digit for fixes. A minor milestone describes a finished user outcome. Integrate related work on a branch so a single milestone can contain several reviewed changes. If production changes land separately, follow the repository version rules and update this table to the actual shipped numbers.
 
-Public Android publication is currently paused in the documented process. The launch pre-release depends on approved signing, release automation and maintainer authorisation. Hold publication until those checks pass. The roadmap itself authorises no deployment or publication.
+The signed Android **0.34.0 Public Beta** is now published as a GitHub pre-release; its release notes record the outstanding post-release device/live-testing and legal gates. Play Store publication remains paused, AABs stay private, and the roadmap itself authorises no deployment or publication.
 
 ### Rules that keep the app small
 
