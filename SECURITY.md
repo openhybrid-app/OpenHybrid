@@ -9,8 +9,7 @@ Only the `main` branch is supported. Older commits are not maintained.
 Please use GitHub's private vulnerability reporting on the repository's
 **Security → Advisories → Report a vulnerability** page. Do not open a public
 issue containing exploit details, credentials, personal health data or precise
-location data. Never include personal health information, credentials or
-location data in a public issue. Security reports are handled privately.
+location data; reports are handled privately.
 
 ## Scope
 

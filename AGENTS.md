@@ -3,6 +3,16 @@
 *This is the single entrypoint for maintainers and coding agents working on the
 public OpenHybrid repository.*
 
+- **Canonical repository:** <https://github.com/openhybrid-app/OpenHybrid>
+  (public, AGPL-3.0-only).
+- **Production web:** <https://openhybrid.app> (Cloudflare Worker `openhybrid`;
+  `www` redirects to the apex).
+- **Current baseline:** version **0.33.1**, schema **v23**, Android
+  `androidVersionCode` **1648**, package `app.openhybrid.android`.
+- Historical repositories are private maintainer archives; never target them
+  for new development. Operational, CI and release details live in
+  [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
 ## Read first
 
 Read these in order before editing:
@@ -66,8 +76,16 @@ Do not create parallel progress, audit, or checklist trackers.
   `version` is the authoritative public semantic version and
   `androidVersionCode` is the explicit deterministic Android versionCode
   (independent of git commit count, never reset or reused). Update both for
-  production changes; never commit signing keys or credentials. Public release
-  publication is disabled until explicitly enabled by maintainers.
+  production changes; never commit signing keys, credentials, personal paths or
+  private migration evidence. The project signing certificate is recorded in
+  `docs/DEPLOYMENT.md`; the private keystore lives outside the repository.
+- Public `main` is protected: exact-head PR checks (`Required verification`,
+  `Analyze JavaScript`/`CodeQL`, `Semgrep security scan`, `dependency-review`),
+  squash merge, linear history, no admin bypass. Merge only an owner-approved
+  exact green head. Web production deployment is a **manual** maintainer step
+  from a clean verified `main` checkout (`docs/DEPLOYMENT.md`); merges do not
+  auto-deploy Cloudflare. Public Android release publication remains paused
+  pending physical-device and legal acceptance and explicit approval.
 
 ## Design rules
 
@@ -102,11 +120,13 @@ Do not create parallel progress, audit, or checklist trackers.
 | `npm run contrast:audit`, `npm run perf:baseline`, `npm run tap:map` | Extra audits for visual/performance/navigation changes. |
 
 Use locked Node 20–22 tooling and `npm ci`. Never ignore timeouts: investigate,
-rerun with evidence and report the cause. CI runs exact-head PR verification
-(static, three browser shards, Android and the `Required verification`
-aggregate). Documentation-only PRs skip browser/Android only when the aggregate
-independently confirms the exact diff is docs-only; any uncertainty runs the
-full suite.
+rerun with evidence and report the cause. Public CI runs exact-head PR
+verification: static verification, three browser shards, Android verification,
+CodeQL, Semgrep security scan, dependency review and the fail-closed
+`Required verification` aggregate. Documentation-only PRs skip browser/Android
+only when the aggregate independently confirms the exact diff is docs-only; any
+uncertainty runs the full suite. Branch protection and security settings are
+documented in `docs/DEPLOYMENT.md`.
 
 Current ratcheted facts (change the owning inventory/registry and docs together):
 navigation has one declared intent registry (there are 512 today); exercises are

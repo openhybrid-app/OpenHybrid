@@ -1,15 +1,19 @@
 # OpenHybrid product improvement roadmap
 
-*Canonical delivery view for the fresh public repository. Dated internal
-development history is intentionally not carried into this public source export.*
+*Canonical delivery view for the public repository. Detailed historical
+engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
+`docs/ENGINEERING_CONTRACTS.md`; this page is not a parallel tracker.*
 
 ## Current delivery view
 
-The current application baseline is **0.33.0**, schema v23, with local-first
+The current application baseline is **0.33.1**, schema v23, with local-first
 training data, 87 real-Chromium product checks, 512 declared navigation intents
-and a staged production allowlist. Public Android release publication is paused
-until maintainers complete repository CI configuration, signing-secret setup and
-explicit release approval. The web app is deployed to `https://openhybrid.app`.
+and a staged production allowlist. The canonical repository and security/CI
+baseline are established on the public repository; production web at
+`https://openhybrid.app` runs 0.33.1 and is deployed manually from verified
+`main` (see `docs/DEPLOYMENT.md`). Public Android distribution remains paused
+pending physical-device acceptance, legal review and explicit maintainer
+approval.
 
 ## Delivered foundations
 
@@ -25,13 +29,12 @@ explicit release approval. The web app is deployed to `https://openhybrid.app`.
 
 ## Active engineering priorities
 
-1. **Release establishment:** configure required CI checks, CodeQL, dependency
-   review, secret scanning, branch protection, release guards and preview
-   deployment in the fresh repository; keep public release publication disabled
-   until explicitly approved.
-2. **Device validation:** physical Android acceptance for insets/cutout/keyboard,
+1. **Device validation:** physical Android acceptance for insets/cutout/keyboard,
    notifications/lock-screen/OEM behaviour, pause/rest persistence, Live Updates
    promotion/fallback and live Garmin/Health Connect behaviour.
+2. **Release readiness:** maintain the protected `main` checks, Dependabot and
+   security scanning, signed acceptance candidate and rollback capability;
+   complete physical and legal gates before any public Android release.
 3. **Accessibility and quality:** continue keyboard/focus, 320/390/412px and
    200% text audits; keep browser and Android regression gates green.
 4. **Documentation and legal:** maintain architecture/contracts and have
