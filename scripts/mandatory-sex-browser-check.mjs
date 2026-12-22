@@ -150,7 +150,9 @@ async function chooseAndContinue(page, sex = 'male') {
 try {
   // ── 1. New-user onboarding: explicit required Sex, no bypass ─────────────
   {
-    const context = await createBrowserContext(browser, { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+    const context = await createBrowserContext(browser, {
+      viewport: { width: 390, height: 844 }, timezoneId: 'Australia/Sydney', reducedMotion: 'reduce',
+    });
     await context.addInitScript(pinClock, Date.parse('2026-11-16T09:00:00+11:00'));
     const page = await context.newPage();
     await page.goto(base, { waitUntil: 'networkidle' });
