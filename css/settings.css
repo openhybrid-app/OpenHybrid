@@ -121,6 +121,7 @@
   color: inherit;
   font: inherit;
   text-align: left;
+  text-decoration: none;
   transition: background 0.15s ease;
 }
 .s-row + .s-row::before {
@@ -169,6 +170,7 @@
 .s-row__control { display: flex; align-items: center; justify-content: flex-end; min-width: 0; max-width: 100%; }
 .s-row__control > * { max-width: 100%; }
 .s-row__chevron { color: var(--text-tertiary); font-size: 1.35rem; line-height: 1; text-align: center; }
+.s-row__external { font-size: 1.05rem; font-weight: 650; }
 .s-row--danger .s-row__label { color: var(--danger-text); }
 .s-row--danger .s-row__copy { grid-column: 1 / span 2; }
 
@@ -578,8 +580,11 @@ select.s-input--select { width: auto; min-width: 120px; max-width: 190px; text-a
 .settings-profile-panel #settingsProfileContent { width: 100%; max-width: 680px; margin-inline: auto; padding-inline: 16px; }
 .settings-profile-panel .settings-body { padding-top: 4px; }
 
-.s-inline-actions { display: inline-flex; gap: 8px; }
+.s-inline-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 .s-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--divider);
@@ -589,6 +594,7 @@ select.s-input--select { width: auto; min-width: 120px; max-width: 190px; text-a
   font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
 }
 .s-action:hover { background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }

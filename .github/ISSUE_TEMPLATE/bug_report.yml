@@ -6,7 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. Do **not** include personal health data, precise locations, credentials, API keys or unredacted backups. Use synthetic examples or redact sensitive values.
+        Thanks for reporting. Do **not** include personal health data, precise locations, credentials, API keys, unredacted backups, device identifiers or logs containing them. Use synthetic examples or redact sensitive values.
+        For a suspected security or privacy vulnerability, do not open a public issue: report privately to security@openhybrid.app or use GitHub private vulnerability reporting. See [SECURITY.md](https://github.com/openhybrid-app/OpenHybrid/blob/main/SECURITY.md).
   - type: dropdown
     id: surface
     attributes:
@@ -23,7 +24,7 @@ body:
     attributes:
       label: Version / build
       description: Settings → App & support shows public version and internal build id.
-      placeholder: "e.g. 0.33.1 / build id"
+      placeholder: "e.g. 0.33.2 / build id"
     validations:
       required: true
   - type: textarea

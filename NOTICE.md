@@ -90,7 +90,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Exercise catalogue
 
-The core catalogue (the first 157 entries) is original openHybrid text. The
+The core catalogue is original openHybrid text. The
 extended catalogue in `js/exercises/opengym-catalogue.js` is **metadata only**
 (names, source ids, muscles and equipment) derived from the
 [openGym exercise catalogue](https://github.com/DuarteSantos8/openGym):

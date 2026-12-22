@@ -19,6 +19,9 @@
 
 - Public version **0.33.1**, schema **v23**, Android `versionCode` **1648**,
   package `app.openhybrid.android`.
+- Repository source baseline: **0.33.2**, explicit Android `versionCode`
+  **1649** (current private pre-release acceptance candidate; production web
+  deployment remains 0.33.1 until an approved manual cutover).
 - Runtime build **`b66b9efbf6ee6`**, service-worker cache
   **`openhybrid-v122-merge-hb8fdc18a6d74`** (content-derived; regenerate after
   shipped changes).
@@ -83,10 +86,11 @@ new service-worker/domain migration as part of routine release work.
 ## Android release process (currently paused)
 
 Public Android APK/AAB publication is **paused** until explicit maintainer
-approval after physical-device and legal gates. The existing signed,
-Garmin-enabled 0.33.1/1648 candidate is kept privately by maintainers for
-physical acceptance testing only; it is not distributed from the repository
-or GitHub Releases.
+approval after physical-device and legal gates. The latest signed,
+Garmin-enabled 0.33.2/1649 acceptance candidate is kept privately by
+maintainers for physical acceptance testing only; the previous verified
+0.33.1/1648 candidate is preserved for upgrade testing. Neither is distributed
+from the repository or GitHub Releases.
 
 - Public version `package.json` `version` and explicit monotonic
   `androidVersionCode` must increase for production application changes
@@ -103,6 +107,11 @@ or GitHub Releases.
 - Do not create a public tag, GitHub Release or APK/AAB artifact until
   physical-device acceptance, Garmin/Health Connect live checks, legal review
   and explicit approval are complete.
+- The optional external **Support OpenHybrid** link opens Ko-fi in the system
+  browser and uses no embedded widget, script, tracking or payment processing.
+  Review applicable Play/store distribution policies before enabling external
+  funding links in any store-distributed build; the GitHub-sideload acceptance
+  candidate includes the link.
 
 ## Backups, recovery and privacy
 
@@ -114,6 +123,7 @@ or GitHub Releases.
   are retained privately outside this repository by maintainers. Never place
   private evidence, personal identifiers, credentials or recovery paths in
   public issues, docs, commits or artifacts.
-- Security reports use GitHub private vulnerability reporting; see
-  `SECURITY.md`. Privacy requirements are summarised in `PRIVACY.md` and
+- Security reports use GitHub private vulnerability reporting or
+  security@openhybrid.app; see `SECURITY.md`. Support and general contact use
+  the published addresses in `SUPPORT.md`. Privacy requirements are summarised in `PRIVACY.md` and
   formal drafts live under `docs/legal/` for review before any store listing.

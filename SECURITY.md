@@ -2,14 +2,20 @@
 
 ## Supported versions
 
-Only the `main` branch is supported. Older commits are not maintained.
+Only the `main` branch is supported. Older commits and pre-release candidates
+are not maintained.
 
 ## Reporting a vulnerability
 
-Please use GitHub's private vulnerability reporting on the repository's
-**Security → Advisories → Report a vulnerability** page. Do not open a public
-issue containing exploit details, credentials, personal health data or precise
-location data; reports are handled privately.
+Please report suspected vulnerabilities privately through either:
+
+- GitHub's private vulnerability reporting on the repository's
+  **Security → Advisories → Report a vulnerability** page, or
+- email to **security@openhybrid.app**.
+
+Do **not** open a public GitHub issue for a suspected vulnerability, and do not
+post exploit details, credentials, personal health data or precise location
+data publicly. Reports are handled privately.
 
 ## Scope
 
@@ -20,6 +26,7 @@ In scope:
 - Android WebView shell and its JavaScript bridges (`android/`)
 - app-private state mirror, automatic backup and export/import
 - JSON/CSV/FIT/OHB backup and restore handling
+- external-link, mailto and support/funding link handling
 
 openHybrid is local-first: there is no project account system, backend or cloud
 sync, so there is no server authentication, RLS or account-deletion surface.
@@ -33,16 +40,20 @@ Out of scope:
 
 ## What to include
 
-- affected version/commit
-- steps to reproduce
+- affected version/commit and surface (PWA, Android or both)
+- steps to reproduce with synthetic data
 - impact
 - suggested fix if available
-- whether the issue affects the PWA, Android app, or both
+
+Send only what is needed. Do not include training backups, health or location
+records, credentials, API keys, tokens, logs containing personal data or device
+identifiers. Replace sensitive values with synthetic examples.
 
 ## Response
 
-This is a pre-release open-source project with no bug bounty. Reports are handled
-on a best-effort basis. Valid reports will be acknowledged and fixed on `main`;
+This is a pre-release open-source project with no bug bounty and no guaranteed
+response time or disclosure deadline. Reports are handled on a best-effort
+basis. Valid reports will be acknowledged and fixed on `main` when practical;
 allow reasonable time before public disclosure.
 
 ## Data safety

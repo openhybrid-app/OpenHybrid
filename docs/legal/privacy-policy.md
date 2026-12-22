@@ -36,6 +36,10 @@ profile/settings and optional avatar images stay on your device.
   OpenHybrid is not affiliated with, endorsed by or sponsored by Garmin.
 - **Maps:** map tiles are requested from OpenStreetMap only while you view a
   map; the tile provider may see ordinary request metadata such as IP address.
+- **Ko-fi (optional support link):** Settings → About → Support OpenHybrid
+  opens the project's Ko-fi page in your browser only when you choose it. The
+  app embeds no Ko-fi widget, script, pixel or payment processing; Ko-fi
+  handles voluntary contributions under its own terms and privacy policy.
 
 ## Storage and sharing
 
@@ -45,13 +49,28 @@ backups use a password you set, and optional WebDAV/Nextcloud uploads go to a
 server you configure. Credentials, tokens and signing material are excluded from
 backups and never sent to OpenHybrid.
 
+## Contact and email
+
+Public contact channels are listed in [SUPPORT.md](../../SUPPORT.md):
+contact@openhybrid.app for general enquiries, support@openhybrid.app for user
+assistance and security@openhybrid.app for private security reports (GitHub
+private vulnerability reporting is also available). When you choose to email
+one of these addresses, your email provider and ours process the message and
+address you send. The app never automatically attaches training data, health
+information, backups, logs or device identifiers to an email. Send only what is
+needed; use synthetic examples and avoid real health or location data.
+Best-effort replies carry no guaranteed response time; Ko-fi is governed by
+Ko-fi's own terms and privacy policy.
+
 ## Your rights and choices
 
 Export your data in Settings → Data & privacy, delete records or reset local
 data, revoke Health Connect permissions in Android, disconnect integrations or
 uninstall the app. Keep an export if you may reinstall. For privacy or security
-questions, use the repository's private reporting channel rather than posting
-personal data publicly.
+questions, use GitHub private vulnerability reporting or email
+security@openhybrid.app rather than posting personal data publicly. General
+enquiries and user support use contact@openhybrid.app and
+support@openhybrid.app; the app never attaches your data to an email.
 
 ## Children and changes
 

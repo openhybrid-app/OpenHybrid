@@ -70,10 +70,12 @@ test('the notices ship with the PWA and the APK', () => {
 });
 
 test('Settings exposes the AGPL source link for network users', () => {
+  const support = read('js/support.js');
   const renderer = read('js/settings/render.js');
-  assert.match(renderer, /https:\/\/github\.com\/openhybrid-app\/OpenHybrid/);
-  assert.match(renderer, /GitHub · AGPL-3\.0/);
+  assert.match(support, /https:\/\/github\.com\/openhybrid-app\/OpenHybrid/);
+  assert.match(support, /GitHub · AGPL-3\.0/);
   assert.match(renderer, /Licences/);
+  assert.match(renderer, /renderSupportLinksGroup/);
 });
 
 

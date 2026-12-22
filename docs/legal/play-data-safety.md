@@ -14,8 +14,12 @@ draft for maintainer/legal review and does not imply a Play Store release exists
   Android foreground service, or foreground browser geolocation on web.
 - **Optional Garmin integration:** direct device-to-Garmin request using the
   user's own Personal API key stored in Android Keystore; no OpenHybrid server.
+- **Optional Ko-fi support link:** opens ko-fi.com in the user's browser only
+  when selected; no embedded widget, analytics, payment processing or data
+  transfer by OpenHybrid.
 - **Data sharing:** optional map tile requests to OpenStreetMap; optional
-  user-configured WebDAV/Nextcloud backup; no sale of data.
+  user-configured WebDAV/Nextcloud backup; optional user-initiated Ko-fi link;
+  no sale of data.
 - **Deletion:** Settings → Reset All Data, record deletion, or uninstall.
 - **Security:** local storage, encrypted optional backups, app-private Android
   storage, strict CSP/WebView boundaries.

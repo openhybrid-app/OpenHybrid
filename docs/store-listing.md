@@ -15,6 +15,10 @@ Your data stays on your device with offline support and encrypted backup options
 **Privacy policy:** Hosted privacy policy to be finalised before store
 submission; see `PRIVACY.md` and `docs/legal/privacy-policy.md`.
 
-**Support:** Use the repository issue tracker for non-sensitive questions and
-GitHub private vulnerability reporting for security/privacy issues. Never post
-personal health data, credentials or precise location information.
+**Support:** See [SUPPORT.md](../SUPPORT.md). User support and general enquiries:
+support@openhybrid.app and contact@openhybrid.app. Bugs and feature requests use
+the repository's GitHub Issues (GitHub Discussions are not currently enabled).
+Report security/privacy issues privately through
+security@openhybrid.app or GitHub private vulnerability reporting—never in a
+public issue. Never post personal health data, credentials, backups or precise
+location information.

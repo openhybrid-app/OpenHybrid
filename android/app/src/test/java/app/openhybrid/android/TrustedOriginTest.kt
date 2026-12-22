@@ -1,5 +1,6 @@
 package app.openhybrid.android
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -97,5 +98,12 @@ class TrustedOriginTest {
         assertTrue("http" == TrustedOrigin.schemeOf("http://example.com/"))
         assertTrue("mailto" == TrustedOrigin.schemeOf("mailto:a@b.com"))
         assertTrue(null == TrustedOrigin.schemeOf("not a url with space"))
+    }
+
+    @Test
+    fun externalFundingLinksStayOutsideTheTrustedBridgedOrigin() {
+        assertFalse("ko-fi must open externally", TrustedOrigin.isTrusted("https://ko-fi.com/synthetic-support"))
+        assertFalse("www ko-fi must open externally", TrustedOrigin.isTrusted("https://www.ko-fi.com/synthetic-support"))
+        assertEquals("https", TrustedOrigin.schemeOf("https://ko-fi.com/synthetic-support"))
     }
 }

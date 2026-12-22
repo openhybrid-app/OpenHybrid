@@ -10,9 +10,11 @@
   `openhybrid` custom domain; `www` redirects to the apex). Production at this
   snapshot: **0.33.1**, schema **v23**, build **`b66b9efbf6ee6`**, service-worker
   cache **`openhybrid-v122-merge-hb8fdc18a6d74`**.
-- **Current source baseline:** `package.json` version **0.33.1**, explicit
-  Android `androidVersionCode` **1648** (migration floor **1646**; never
-  decrease). Schema **v23**.
+- **Current source baseline:** `package.json` version **0.33.2**, explicit
+  Android `androidVersionCode` **1649** (migration floor **1646**; never
+  decrease); build **`b8912a60c3d22`**, service-worker cache
+  **`openhybrid-v122-merge-h23db029d0714`**. Schema **v23**. Production web
+  remains on 0.33.1 until a separately approved manual cutover.
 - **Android identity:** `app.openhybrid.android`, project signing certificate
   SHA-256 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
   Keystore/passwords and recovery archives are held privately outside the
@@ -26,6 +28,13 @@
 - Workout Experience 3.0, Settings 3.0, Plans 3.0, native GPS/FIT/Health
   Connect, optional Android Garmin Connect Personal API build flag, local
   backup/restore and WebDAV backup.
+- Settings → About now provides **Help & support** (documentation, GitHub bug
+  and feature reports, support@openhybrid.app, security@openhybrid.app with
+  copy fallback, source code) and optional **Support OpenHybrid** linking to
+  the verified `https://ko-fi.com/openhybrid` only on explicit tap. No prompts,
+  reminders, tracking, widgets, payment processing, state change or stored
+  preference are added. README, `.github/FUNDING.yml`, `SUPPORT.md` and the
+  organisation profile use the same official channels.
 - 87 real-Chromium product checks, 512 declared navigation intents, 58 built-in
   programmes, 5,718 exercises (163 reviewed core + 5,555 imported, 185
   reviewed instruction sets), schema v23 migration/backup coverage.
@@ -50,9 +59,10 @@
   rollback and security gates are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
   and [`docs/versioning.md`](docs/versioning.md).
 - **Public Android publication remains paused** pending physical-device and
-  legal acceptance and explicit approval. The private signed, Garmin-enabled
-  0.33.1/1648 acceptance candidate is for device testing only; no public tag,
-  Release, APK or AAB is published.
+  legal acceptance and explicit approval. The latest private signed,
+  Garmin-enabled 0.33.2/1649 acceptance candidate is for device testing only;
+  the previous verified 0.33.1/1648 candidate is preserved for upgrade testing.
+  No public tag, Release, APK or AAB is published.
 
 ## Data, privacy and backup boundaries
 
@@ -74,6 +84,14 @@
   permission matrix, export/import and automatic backup folders.
 - Live Garmin Personal API sync with owner-provided key and terms review.
 - Legal/policy review of `docs/legal/` drafts before any store listing.
+- Organisation profile update `openhybrid-app/.github#1` (official contact
+  channels, local Ko-fi badge and 185-guide correction); the organisation
+  public email was set to contact@openhybrid.app and verified. Merge remains
+  with the owner.
+- Review Android/Play distribution policy for the optional external Ko-fi link
+  before any Play Store or store-distributed build (the GitHub-sideload
+  acceptance candidate includes the link and is unaffected); verify the
+  external link, mailto and copy fallback on the physical Pixel.
 - Explicit maintainer approval for public Android release and release
   publication variable/tag creation. See `ACCEPTANCE_CRITERIA.md`,
   `docs/DEPLOYMENT.md` and `docs/android-*` checklists.
