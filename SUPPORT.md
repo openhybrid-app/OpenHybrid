@@ -2,8 +2,8 @@
 
 OpenHybrid is free, open source and local-first. There is no OpenHybrid
 account, backend or cloud sync; your training data stays on your device unless
-you choose to export it. The signed **Android 0.34.0 Public Beta** APK and
-checksums are published on [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.34.0);
+you choose to export it. The signed **Android 0.35.0 Public Beta** APK and
+checksums are published on [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.35.0);
 there is no Play Store listing. Post-release physical-device and live
 Garmin/Health Connect testing are ongoing and not yet complete.
 
