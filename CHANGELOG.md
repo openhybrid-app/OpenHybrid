@@ -31,8 +31,13 @@ versioning; Android `versionCode` is explicit and monotonic in `package.json`.
 - Updated web manifest/Android chrome colours to Studio dark and kept the
   canonical icon artwork background; onboarding welcome/celebration use the
   canonical H mark instead of the retired bolt/emoji chrome.
-- Private 0.34.0/1650 acceptance candidate built locally for device testing
-  only; public Android distribution remains paused.
+- Published **OpenHybrid 0.34.0 — Public Beta**: signed Garmin-enabled Android
+  APK (`versionCode 1650`) and `SHA256SUMS.txt` attached to GitHub pre-release
+  `v0.34.0`, with the signed AAB retained privately; production web app
+  deployed to `https://openhybrid.app` at 0.34.0. Release notes and known beta
+  limitations are in [`docs/release-notes/0.34.0.md`](docs/release-notes/0.34.0.md).
+  Physical Pixel acceptance and live Garmin/Health Connect checks are deferred
+  to post-release testing; no Play Store listing exists.
 
 ## 0.33.2 — optional support, contact channels and documentation accuracy
 

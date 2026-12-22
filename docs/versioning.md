@@ -1,9 +1,9 @@
 # Versioning and releases
 
-OpenHybrid remains in pre-1.0 development; the current source pre-release
-baseline is **0.34.0** (schema v23; migration baseline 0.33.0; production web
-remains 0.33.1 until an approved cutover). `v1.0.0` is reserved for the first
-complete, stable public GitHub release.
+OpenHybrid remains in pre-1.0 development; the current release is **0.34.0**
+(schema v23; migration baseline 0.33.0; production web at `openhybrid.app` and
+the signed Android public beta both run 0.34.0). `v1.0.0` is reserved for the
+first complete, stable public GitHub release.
 
 ## Authoritative sources
 
@@ -18,9 +18,9 @@ complete, stable public GitHub release.
 clones therefore produce the same deterministic code. The migration baseline
 floor is **1646**; the first new-identity candidate was **1647** (0.33.0), the
 security-hardening candidate was **1648** (0.33.1), the 0.33.2 registration
-candidate was **1649** and the current source/acceptance candidate is **1650**
-(0.34.0, Onboarding 2.0 + welcome restore continuity). Production web remains on
-0.33.1 until an approved manual cutover.
+candidate was **1649** and the current public beta release is **1650**
+(0.34.0, Onboarding 2.0 + complete backup restoration continuity, published as
+a GitHub pre-release APK + checksums). Production web is on 0.34.0.
 
 ## Increment rules
 
@@ -45,17 +45,23 @@ candidate was **1649** and the current source/acceptance candidate is **1650**
    clean verified `main` checkout using authenticated `wrangler deploy`; see
    `docs/DEPLOYMENT.md`. Preserve the production origin and record the source
    commit in the Worker version message/tag.
-4. Android public release is currently paused. When explicitly authorised,
-   create only an annotated tag `v<package.json version>` on `main` with owner
-   approval; the tag's first line is the user-facing release title and the
-   remaining lines are release notes. The release workflow validates the
-   version/tag, runs full verification, builds a signed release APK/AAB with
+4. Android public beta `0.34.0` is published as a GitHub pre-release with an
+   annotated `v0.34.0` tag on `main`, the signed APK and `SHA256SUMS.txt`; the
+   signed AAB is retained privately. Future Android releases require explicit
+   owner approval and only an annotated tag `v<package.json version>` on `main`;
+   the tag's first line is the user-facing release title and the remaining
+   lines are release notes. The release workflow validates the version/tag,
+   runs full verification, builds a signed Garmin-enabled release APK/AAB with
    the project signing identity, verifies package identity, targetSdk 36,
    non-debuggable packaging, certificate and compiled Garmin markers, and
    creates checksums.
-5. Public GitHub Release publication is gated by repository variable
-   `OPENHYBRID_PUBLIC_RELEASE_ENABLED=true` plus explicit maintainer approval.
-   While absent/false, tag builds fail closed before signing or publishing.
+5. Automated tag-workflow publication remains gated by repository variable
+   `OPENHYBRID_PUBLIC_RELEASE_ENABLED=true` plus signing secrets and explicit
+   maintainer approval; while absent/false, tag builds fail closed before
+   signing or publishing. When signing secrets are not configured, an
+   explicitly owner-authorised release may use the secure local publication
+   process with the pre-verified signed artifact, without uploading private
+   signing material unnecessarily.
 6. Never commit keystores, passwords, credentials or personal data. Signing
    secrets and recovery backups live privately outside the repository; the
    project certificate fingerprint is recorded in `docs/DEPLOYMENT.md`.

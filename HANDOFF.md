@@ -1,6 +1,6 @@
 # openHybrid — maintainer handoff
 
-*Current baseline snapshot: 22 December 2026.*
+*Current baseline snapshot: 23 December 2026.*
 
 ## Canonical source and production
 
@@ -8,14 +8,17 @@
   AGPL-3.0-only) is the sole authoritative development source.
 - **Production web app:** <https://openhybrid.app> (Cloudflare Worker
   `openhybrid` custom domain; `www` redirects to the apex). Production at this
-  snapshot: **0.33.1**, schema **v23**, build **`b66b9efbf6ee6`**, service-worker
-  cache **`openhybrid-v122-merge-hb8fdc18a6d74`**.
+  snapshot: **0.34.0**, schema **v23**, build **`b52e61923ddb8`**, service-worker
+  cache **`openhybrid-v122-merge-he311d1003e78`**; previous production Worker
+  version `8da78706-d4fa-429c-90bb-676b4fb564f2` (0.33.1) is retained for rollback.
 - **Current source baseline:** `package.json` version **0.34.0**, explicit
   Android `androidVersionCode` **1650** (migration floor **1646**; never
   decrease); build **`b52e61923ddb8`**, service-worker cache
-  **`openhybrid-v122-merge-he311d1003e78`**. Schema **v23**. Production web remains on
-  0.33.1 until a separately approved manual cutover. Previous signed
-  `0.33.2`/`1649` acceptance candidate remains preserved unchanged.
+  **`openhybrid-v122-merge-he311d1003e78`**. Schema **v23**. The signed
+  Garmin-enabled Android **0.34.0 Public Beta** APK and `SHA256SUMS.txt` are
+  published as GitHub pre-release `v0.34.0`; the signed AAB is retained
+  privately. Previous `0.33.2`/`1649` and `0.33.1`/`1648` candidates remain
+  preserved unchanged for upgrade/rollback testing.
 - **Android identity:** `app.openhybrid.android`, project signing certificate
   SHA-256 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
   Keystore/passwords and recovery archives are held privately outside the
@@ -59,12 +62,14 @@
   origin. Keep the previous Worker version for rollback. Full procedures,
   rollback and security gates are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
   and [`docs/versioning.md`](docs/versioning.md).
-- **Public Android publication remains paused** pending physical-device and
-  legal acceptance and explicit approval. The latest private signed,
-  Garmin-enabled 0.34.0/1650 Onboarding 2.0 candidate is for device testing
-  only; the accepted 0.33.2/1649 and 0.33.1/1648 candidates are preserved for
-  upgrade and rollback testing. No public tag, Release, APK or AAB is
-  published.
+- **Public Android beta published:** GitHub pre-release `v0.34.0`
+  (`OpenHybrid 0.34.0 — Public Beta`) ships the signed Garmin-enabled
+  `OpenHybrid-0.34.0.apk` (`4,404,663` bytes; SHA-256
+  `cde68d8d7c02b5cc5ef404d0321657f30f17c78798bcd29f959758211aa4dd9e`) and
+  `SHA256SUMS.txt`; the signed AAB is retained privately and no Play Store
+  listing exists. Publication used the locally verified signed artifact; no
+  signing secrets are stored in Actions and the tag-triggered workflow remains
+  fail-closed unless explicitly enabled with signing secrets.
 
 ## Data, privacy and backup boundaries
 
@@ -80,20 +85,23 @@
 
 ## Remaining human gates
 
-- Physical Android/Pixel acceptance: cutout/keyboard/accessibility, native
-  Back/focus, notification/lock-screen/OEM behaviour, pause/force-stop
-  continuity, Live Updates chip/fallback, background GPS, Health Connect
-  permission matrix, export/import and automatic backup folders.
-- Live Garmin Personal API sync with owner-provided key and terms review.
+- **Post-release physical Android/Pixel acceptance (deferred, not yet
+  completed):** cutout/keyboard/accessibility, native Back/focus,
+  notification/lock-screen/OEM behaviour, pause/force-stop continuity, Live
+  Updates chip/fallback, background GPS, Health Connect permission matrix,
+  export/import and automatic backup folders for the published 0.34.0 APK.
+- **Post-release live Garmin/Health Connect validation** with owner-provided
+  key and accounts; no Garmin endorsement or completed legal review is implied.
 - Legal/policy review of `docs/legal/` drafts before any store listing.
-- Organisation profile update `openhybrid-app/.github#1` (official contact
-  channels, local Ko-fi badge and 185-guide correction); the organisation
-  public email was set to contact@openhybrid.app and verified. Merge remains
-  with the owner.
+- Organisation profile update: `openhybrid-app/.github#1` merged the official
+  contact channels, local Ko-fi badge and 185-guide correction; the
+  `0.34.0` public-beta release links are updated in the organisation profile.
+  The organisation public email remains contact@openhybrid.app.
 - Review Android/Play distribution policy for the optional external Ko-fi link
-  before any Play Store or store-distributed build (the GitHub-sideload
-  acceptance candidate includes the link and is unaffected); verify the
-  external link, mailto and copy fallback on the physical Pixel.
-- Explicit maintainer approval for public Android release and release
-  publication variable/tag creation. See `ACCEPTANCE_CRITERIA.md`,
-  `docs/DEPLOYMENT.md` and `docs/android-*` checklists.
+  before any Play Store or store-distributed build (the GitHub-pre-release
+  public beta includes the link and is unaffected); verify the external link,
+  mailto and copy fallback on the physical Pixel.
+- Store publication remains paused; future store distribution, signing-secret
+  automation and release workflow enablement require separate owner approval.
+  See `ACCEPTANCE_CRITERIA.md`, `docs/DEPLOYMENT.md` and `docs/android-*`
+  checklists.
