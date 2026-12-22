@@ -1,0 +1,1365 @@
+/* Exercise Library 2.0 — Studio feature surfaces.
+   Tokens only: warm paper/charcoal, teal accent, flat divider-separated
+   hierarchy. Loaded after the feature sheets and tokens. */
+
+/* ── Browse screen ─────────────────────────────────────────────────────── */
+.library-screen {
+  padding-top: var(--space-2, 8px);
+}
+.library-head {
+  padding: 4px 0 12px;
+}
+.library-title {
+  margin: 8px 0 4px;
+  font-size: clamp(1.75rem, 7vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+  color: var(--text);
+}
+.library-sub {
+  margin: 0 0 4px;
+  font-size: var(--text-sm, 0.8125rem);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.library-screen .el-search {
+  min-height: 48px;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--border-strong, var(--divider));
+  background: var(--surface-1);
+  color: var(--text);
+  font-size: 0.95rem;
+  padding: 10px 14px;
+}
+.library-screen .el-search:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-color: var(--focus-ring);
+}
+.library-screen .el-filter-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 8px;
+  padding: 0 0 8px;
+}
+.library-screen .el-filter-row select,
+.lib-sort select,
+.lib-more-filters select,
+.lib-anatomy__select select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 30px 8px 11px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+.library-screen .el-filter-row select:focus-visible,
+.lib-sort select:focus-visible,
+.lib-more-filters select:focus-visible,
+.lib-anatomy__select select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.lib-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 10px;
+}
+.lib-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--text-2);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lib-toggle:has(input:checked) {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: var(--accent-subtle);
+  color: var(--text);
+}
+.lib-toggle input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.lib-toggle__box {
+  position: relative;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border-strong, var(--divider));
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.lib-toggle input:checked ~ .lib-toggle__box {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.lib-toggle input:checked ~ .lib-toggle__box::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 1px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.lib-toggle:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.lib-custom-hint { margin: 6px 0 0; font-size: 0.72rem; color: var(--text-3); }
+.lib-more-filters {
+  margin: 0 0 10px;
+  border-top: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+}
+.lib-more-filters > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 2px;
+  color: var(--text-2);
+  font-size: 0.82rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.lib-more-filters > summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm, 7px);
+}
+.lib-more-filters__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 10px;
+  padding: 2px 0 10px;
+}
+.lib-more-filters__grid label,
+.lib-anatomy__select {
+  display: grid;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.lib-filter-note,
+.lib-anatomy__note,
+.lib-anatomy__hint {
+  margin: 0;
+  padding: 0 0 10px;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-3);
+}
+.lib-filter-note strong { color: var(--text-2); }
+
+.lib-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 2px 0 10px;
+}
+.lib-active-filters:empty { display: none; padding: 0; }
+.lib-active-filters__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 12rem;
+}
+.lib-filter-chip,
+.lib-clear-filters,
+.lib-empty-clear {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lib-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.lib-filter-chip span { color: var(--text-3); font-weight: 800; }
+.lib-clear-filters {
+  border-color: color-mix(in srgb, var(--danger) 32%, transparent);
+  background: transparent;
+  color: var(--danger-text);
+}
+.lib-filter-chip:focus-visible,
+.lib-clear-filters:focus-visible,
+.lib-empty-clear:focus-visible,
+.lib-jump-chip:focus-visible,
+.lib-muscle-group:focus-visible,
+.lib-anatomy__clear:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Recents / recently added quick links — one compact scrollable strip. */
+.lib-jumps {
+  margin: 0 0 8px;
+}
+.lib-jumps__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0 4px;
+}
+.lib-jumps__label {
+  flex: 0 0 auto;
+  margin-right: 2px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.lib-jump-chip {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.lib-jump-chip:hover { border-color: var(--border-strong, var(--divider)); }
+
+/* ── Interactive anatomy browser ───────────────────────────────────────── */
+.lib-anatomy {
+  margin: 0 0 14px;
+  border-top: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+}
+.lib-anatomy__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 2px;
+  list-style: none;
+  cursor: pointer;
+}
+.lib-anatomy__summary::-webkit-details-marker { display: none; }
+.lib-anatomy__summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm, 7px);
+}
+.lib-anatomy__summary-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.lib-anatomy__summary-copy strong {
+  font-size: 1.02rem;
+  font-weight: 780;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+.lib-anatomy__summary-copy small {
+  font-size: 0.73rem;
+  font-weight: 550;
+  line-height: 1.35;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.lib-anatomy__chevron {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 0.8rem;
+  transition: transform var(--duration-fast, 0.15s) ease;
+}
+.lib-anatomy[open] .lib-anatomy__chevron { transform: rotate(180deg); }
+.lib-anatomy__body { padding: 2px 0 12px; }
+.lib-anatomy__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.lib-anatomy__hint { padding-bottom: 4px; margin: 0; }
+.lib-anatomy__clear {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 999px;
+  background: var(--accent-subtle);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: left;
+}
+.lib-anatomy__views {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(10px, 5vw, 34px);
+  padding: 4px 0 6px;
+}
+.lib-anatomy__figure,
+.ex-anatomy__figure {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.lib-anatomy__figure figcaption,
+.ex-anatomy__figure figcaption {
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.lib-anatomy__figure .anatomy-svg {
+  height: clamp(190px, 54vw, 250px);
+  width: auto;
+  max-width: 100%;
+}
+.ex-anatomy__figure .anatomy-svg {
+  height: 190px;
+  width: auto;
+  max-width: 100%;
+}
+.lib-anatomy .an-muscle--action:hover .an-region {
+  fill: var(--heat-4);
+}
+.lib-anatomy .an-muscle.is-selected .an-region,
+.ex-anatomy .an-muscle.is-selected .an-region {
+  fill: var(--accent);
+  stroke: var(--accent-pressed);
+  stroke-width: 0.22;
+}
+.lib-muscle-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 0 10px;
+}
+.lib-muscle-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lib-muscle-group span {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  font-size: 0.68rem;
+}
+.lib-muscle-group.is-active {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: var(--accent-subtle);
+  color: var(--text);
+}
+.lib-anatomy__select { max-width: 26rem; }
+.lib-anatomy__selected {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-2);
+  line-height: 1.4;
+}
+.lib-anatomy__selected strong { color: var(--text); }
+.lib-anatomy__note { padding: 8px 0 0; }
+
+/* Result rows inherit the shared picker row; tighten the library hierarchy. */
+.library-screen .el-exercise-row { margin-bottom: 6px; }
+.library-screen .el-chip {
+  min-height: 56px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-1);
+  color: var(--text);
+  padding: 9px 12px;
+}
+.library-screen .el-chip:hover,
+.library-screen .el-chip:active {
+  background: var(--surface-2);
+  border-color: var(--border-strong, var(--divider));
+  color: var(--text);
+}
+.library-screen .el-chip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.library-screen .el-chip-copy strong { font-size: 0.92rem; font-weight: 720; }
+.library-screen .el-chip-copy small { text-transform: capitalize; }
+.library-screen .el-star,
+.library-screen .el-info-btn {
+  border-color: var(--divider);
+  background: var(--surface-1);
+  color: var(--text-2);
+}
+.library-screen .el-star.is-favourite { color: var(--warning-text); }
+.library-screen .el-result-summary {
+  padding: 4px 0 6px;
+  color: var(--text-2);
+  font-size: 0.74rem;
+}
+.library-screen .el-cat-label { color: var(--text-3); }
+.library-screen .el-empty {
+  padding: 26px 12px;
+  color: var(--text-2);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+.library-screen .el-show-more {
+  min-height: 48px;
+  border-color: var(--divider);
+  border-radius: var(--radius-md, 10px);
+  color: var(--text);
+}
+.library-screen .el-custom-row { border-top-color: var(--divider); }
+.library-screen .el-custom-input {
+  background: var(--surface-1);
+  border-color: var(--divider);
+  color: var(--text);
+  min-height: 44px;
+}
+.library-screen .el-custom-input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.library-screen .el-custom-add-btn {
+  min-height: 44px;
+  border-radius: var(--radius-md, 10px);
+  background: var(--action-fill);
+  border-color: transparent;
+  color: var(--action-ink);
+}
+.library-screen .el-custom-add-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ── Exercise detail 2.0 ─────────────────────────────────────────────────
+   Studio exposes the exercise's own history as the main event, with tabbed
+   progressive disclosure. Keep controls at 44px and avoid card stacks. */
+.exercise-detail-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.exercise-detail-title-row > div { min-width: 0; }
+.exercise-detail-title-row .el-star {
+  flex: 0 0 44px;
+  border-color: var(--divider);
+  background: var(--surface-1);
+  color: var(--text-2);
+}
+.exercise-detail-title-row .el-star.is-favourite { color: var(--warning-text); }
+.exercise-detail-screen .exercise-detail-head { border-bottom: 1px solid var(--divider); }
+.ex-detail-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 3px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-2);
+}
+.ex-detail-tab {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: var(--radius-sm, 7px);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 750;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.ex-panel,
+.ex-panel > *,
+.ex-anatomy__body > * {
+  min-width: 0;
+}
+.ex-detail-tab.is-active {
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: var(--elevation-1, none);
+}
+.ex-detail-tab:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.ex-panel {
+  padding-top: 14px;
+  display: grid;
+  gap: 16px;
+}
+.ex-panel[hidden] { display: none; }
+.ex-panel h2 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 780;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+.ex-panel .exercise-detail-performance { gap: 8px; }
+
+/* Stats as a flat divided grid, not per-metric cards. */
+.ex-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  margin: 4px 0 0;
+  border-top: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+}
+.ex-stats__item {
+  padding: 10px 12px 10px 0;
+  min-width: 0;
+}
+.ex-stats__item dt {
+  margin: 0 0 3px;
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.ex-stats__item dd {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 780;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Anatomy section */
+.ex-anatomy {
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--divider);
+}
+.ex-anatomy__head { margin-bottom: 4px; }
+.ex-anatomy__note {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--text-3);
+}
+.ex-anatomy__body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 12px;
+  align-items: center;
+}
+.ex-anatomy__views {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.ex-anatomy__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.ex-anatomy__row dt {
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 2px;
+}
+.ex-anatomy__row dd {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 620;
+  color: var(--text);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* Characteristics key/value rows */
+.ex-characteristics,
+.ex-alternatives,
+.ex-prefs,
+.ex-chart-panel,
+.ex-recent-sets,
+.ex-setup-breakdown {
+  padding-top: 12px;
+  border-top: 1px solid var(--divider);
+}
+.ex-kv {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.ex-kv > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.7fr) minmax(0, 1.3fr);
+  gap: 10px;
+  align-items: baseline;
+}
+.ex-kv dt {
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--text-3);
+}
+.ex-kv dd {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ex-prefs__link { margin: 10px 0 0; }
+.ex-prefs__link a { color: var(--accent-text); font-weight: 700; }
+
+/* Explainable alternatives */
+.ex-alt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.ex-alt-row {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--divider);
+}
+.ex-alt-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.ex-alt-row__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ex-alt-row__name {
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 730;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ex-alt-row__name:hover { color: var(--accent-text); }
+.ex-alt-row__name:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm, 7px);
+}
+.ex-alt-row__tier {
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+.ex-alt-row__reasons {
+  margin: 0;
+  padding: 0 0 0 16px;
+  color: var(--text-2);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+/* Performance panel */
+.ex-performance-tools {
+  display: grid;
+  gap: 8px;
+}
+.ex-range {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-2);
+}
+.ex-range__btn {
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-sm, 7px);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 750;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.ex-range__btn.is-active { background: var(--surface-1); color: var(--text); }
+.ex-range__btn:focus-visible,
+.ex-metric-btn:focus-visible,
+.ex-chart-panel button:focus-visible,
+.ex-custom-editor summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.ex-comparability {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+.ex-chart-panel {
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-lg, 13px);
+  padding: 14px 12px 10px;
+  background: var(--surface-1);
+}
+.ex-chart-panel__head { margin-bottom: 4px; }
+.ex-chart-panel__head h2 { margin: 0; }
+.ex-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+.ex-metric-btn {
+  min-height: 44px;
+  padding: 6px 11px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ex-metric-btn.is-active {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: var(--accent-subtle);
+  color: var(--text);
+}
+.ex-chart-note {
+  margin: 8px 0 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.ex-chart-panel .an-ex-chart-panel { border: 0; padding: 0; margin: 0; background: transparent; }
+
+/* Recent sets */
+.ex-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ex-section-head span { font-size: 0.74rem; font-weight: 650; color: var(--text-3); }
+.ex-recent-sets__list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+}
+.ex-recent-sets__list li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--divider);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+.ex-recent-sets__list li:last-child { border-bottom: 0; }
+.ex-recent-sets__num { color: var(--text-3); font-size: 0.72rem; font-weight: 700; }
+.ex-recent-sets__value { color: var(--text); font-weight: 650; overflow-wrap: anywhere; }
+.ex-recent-sets__effort { color: var(--text-2); font-size: 0.74rem; font-weight: 650; }
+.ex-recent-sets__note {
+  margin: 6px 0 0;
+  font-size: 0.72rem;
+  color: var(--text-3);
+}
+
+/* Setup-specific performance */
+.ex-setup-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.ex-setup-row {
+  display: grid;
+  gap: 3px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--divider);
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+.ex-setup-row:last-child { border-bottom: 0; }
+.ex-setup-row strong { color: var(--text); font-size: 0.86rem; }
+.ex-setup-row__flag {
+  margin-left: 4px;
+  font-size: 0.64rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* Technique panel */
+.ex-technique {
+  display: grid;
+  gap: 14px;
+}
+.ex-technique__coverage {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+.ex-technique-block h3 {
+  margin: 0 0 6px;
+  font-size: 0.92rem;
+  font-weight: 760;
+  color: var(--text);
+}
+.ex-technique-block p,
+.ex-technique-block li {
+  margin: 0 0 6px;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.ex-technique-block p:last-child,
+.ex-technique-block li:last-child { margin-bottom: 0; }
+.ex-technique-block ul,
+.ex-technique-block ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+
+/* Custom exercise editor */
+.ex-custom-editor {
+  margin-top: 14px;
+  border-top: 1px solid var(--divider);
+  padding-top: 8px;
+}
+.ex-custom-editor > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.ex-custom-editor > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.ex-custom-form {
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+}
+.ex-custom-form label {
+  display: grid;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-2);
+  min-width: 0;
+}
+.ex-custom-form input[type="text"],
+.ex-custom-form select,
+.ex-custom-form textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong, var(--divider));
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 550;
+  text-align: left;
+}
+.ex-custom-form select[multiple] option { padding: 4px 6px; }
+.ex-custom-form select[multiple] { min-height: 88px; padding: 4px; }
+.ex-custom-form textarea { resize: vertical; line-height: 1.4; }
+.ex-custom-form input:focus-visible,
+.ex-custom-form select:focus-visible,
+.ex-custom-form textarea:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.ex-custom-form__check {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.ex-custom-form__check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.ex-custom-form__error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  border-radius: var(--radius-md, 10px);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger-text);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+.ex-custom-form__actions {
+  display: grid;
+  gap: 8px;
+}
+.ex-danger-quiet { color: var(--danger-text); }
+
+/* Narrow / large text reflow */
+@media (max-width: 380px) {
+  .ex-anatomy__body { grid-template-columns: minmax(0, 1fr); }
+  .ex-kv > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media (max-width: 340px) {
+  .lib-anatomy__figure .anatomy-svg { height: 160px; }
+  .ex-anatomy__figure .anatomy-svg { height: 160px; }
+}
+@container (max-width: 22em) {
+  .lib-anatomy__views { gap: 6px; }
+  .lib-filter-actions { align-items: stretch; }
+  .lib-toggle, .lib-sort { flex: 1 1 100%; }
+  .ex-detail-tab { font-size: 0.72rem; }
+}
+
+/* ── Exercise Library 2.1 discovery hierarchy ─────────────────────────────
+   Fast results first: heading → search → scope tabs → compact filter bar →
+   browse-by-muscle summary → exercise rows. Advanced filters live in one
+   bottom sheet so the initial mobile viewport stays focused on results. */
+.library-head { padding: 0 0 6px; }
+.library-title { margin: 4px 0 2px; font-size: clamp(1.6rem, 6.4vw, 2rem); }
+.library-sub { margin: 0; font-size: 0.74rem; }
+.library-screen .el-search-wrap { padding-bottom: 8px; }
+.library-screen .el-search { min-height: 46px; font-size: 0.92rem; }
+.library-screen .el-search::placeholder { color: var(--text-3); opacity: 1; }
+
+.lib-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 8px;
+  border-bottom: 1px solid var(--divider);
+}
+.lib-tab {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.lib-tab.is-active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 780;
+}
+.lib-tab:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+
+.lib-filterbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+}
+.lib-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 720;
+  cursor: pointer;
+}
+.lib-filter-btn:hover { border-color: var(--border-strong, var(--divider)); }
+.lib-filter-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.lib-filter-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.lib-filter-count[hidden] { display: none; }
+.lib-filterbar__hint {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.lib-active-filters { padding: 0 0 6px; }
+.lib-active-filters__chips { gap: 6px; }
+.lib-filter-chip,
+.lib-clear-filters,
+.lib-empty-clear {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.72rem;
+}
+.lib-anatomy { margin: 0 0 8px; }
+.lib-anatomy__summary { min-height: 48px; padding: 6px 2px; }
+.lib-anatomy__summary-copy strong { font-size: 0.92rem; }
+.lib-anatomy__summary-copy small { font-size: 0.7rem; }
+.lib-anatomy__chevron { width: 26px; height: 26px; }
+.library-screen .el-result-summary { padding: 2px 0 4px; font-size: 0.72rem; }
+.library-screen .el-list { padding-top: 0; }
+.library-screen .el-exercise-row { margin-bottom: 5px; }
+.library-screen .el-chip { min-height: 54px; padding: 7px 11px; }
+.library-screen .el-chip-copy strong { font-size: 0.88rem; }
+.library-screen .el-chip-copy small { font-size: 0.64rem; }
+.library-screen .el-custom-row { padding-top: 10px; }
+.lib-empty-clear { display: block; margin: 12px auto 0; }
+
+/* Cohesive mobile filter bottom sheet */
+.lib-filter-overlay { align-items: flex-end; justify-content: center; padding: 0; }
+.lib-filter-panel {
+  width: 100%;
+  max-width: 600px;
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-xl, 18px) var(--radius-xl, 18px) 0 0;
+  border: 1px solid var(--divider);
+  border-bottom: 0;
+  background: var(--surface-1);
+  color: var(--text);
+  padding: 0;
+  box-shadow: var(--elevation-3, none);
+}
+.lib-filter-sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 8px;
+  border-bottom: 1px solid var(--divider);
+}
+.lib-filter-sheet__head h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+.lib-filter-sheet__summary {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+  color: var(--text-3);
+}
+.lib-filter-sheet__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 10px;
+}
+.lib-filter-sheet__groups {
+  display: grid;
+  gap: 12px;
+}
+.lib-filter-sheet__groups > label:not(.lib-toggle) {
+  display: grid;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.lib-filter-sheet__groups select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 30px 8px 11px;
+  border: 1px solid var(--border-strong, var(--divider));
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.lib-filter-sheet__groups select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.lib-filter-sheet__toggle { width: 100%; justify-content: flex-start; border-radius: var(--radius-md, 10px); }
+.lib-filter-sheet__foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px calc(12px + var(--safe-bottom, 0px));
+  border-top: 1px solid var(--divider);
+  background: var(--surface-1);
+}
+.lib-filter-sheet__foot .lib-clear-filters { flex: 0 0 auto; border-radius: var(--radius-md, 10px); min-height: 48px; }
+.lib-filter-show { flex: 1 1 auto; min-height: 48px; }
+
+/* ── Original smooth anatomy illustrations (Exercise Library 2.1) ────────── */
+.anv-svg {
+  display: block;
+  overflow: visible;
+  color: var(--text-2);
+}
+.anv-silhouette {
+  fill: var(--surface-2);
+  stroke: var(--border-strong, var(--divider));
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.anv-muscle { outline: none; }
+.anv-shape {
+  fill: var(--surface-3);
+  stroke: var(--surface-1);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  transition: fill var(--duration-fast, 0.15s) ease, stroke var(--duration-fast, 0.15s) ease;
+}
+.anv-detail-line {
+  fill: none;
+  stroke: var(--divider);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  opacity: 0.95;
+}
+.anv-muscle.is-primary .anv-shape {
+  fill: var(--accent);
+  stroke: var(--accent-pressed);
+  stroke-width: 1.8;
+}
+.anv-muscle.is-primary .anv-detail-line { stroke: var(--accent-pressed); }
+.anv-muscle.is-secondary .anv-shape {
+  fill: color-mix(in srgb, var(--accent) 52%, var(--surface-3));
+  stroke: color-mix(in srgb, var(--accent) 70%, var(--surface-1));
+  stroke-width: 1.6;
+}
+.anv-muscle.is-supporting .anv-shape {
+  fill: color-mix(in srgb, var(--accent) 26%, var(--surface-3));
+  stroke: color-mix(in srgb, var(--accent) 40%, var(--surface-1));
+}
+.anv-muscle.is-selected .anv-shape {
+  fill: var(--accent);
+  stroke: var(--accent-pressed);
+  stroke-width: 2.2;
+}
+.anv-muscle.is-selected .anv-detail-line { stroke: var(--accent-pressed); }
+.anv-svg--browse .anv-muscle[role="button"] { cursor: pointer; }
+.anv-svg--browse .anv-muscle[role="button"]:hover .anv-shape {
+  fill: color-mix(in srgb, var(--accent) 38%, var(--surface-3));
+  stroke: var(--accent);
+}
+.anv-svg--browse .anv-muscle[role="button"]:focus-visible .anv-shape {
+  stroke: var(--focus-ring);
+  stroke-width: 3;
+}
+
+/* New figures are larger focal points in browse and detail. */
+.lib-anatomy__figure .anv-svg {
+  height: clamp(230px, 64vw, 300px);
+  width: auto;
+  max-width: 100%;
+}
+.ex-anatomy__figure .anv-svg {
+  height: clamp(215px, 58vw, 300px);
+  width: auto;
+  max-width: 100%;
+}
+.ex-anatomy {
+  padding: 16px 0 8px;
+}
+.ex-anatomy__head h2 { font-size: 1.08rem; }
+.ex-anatomy__body {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 16px;
+  margin-top: 6px;
+}
+.ex-anatomy__views {
+  gap: clamp(10px, 5vw, 26px);
+  align-items: flex-end;
+}
+.ex-anatomy__list { gap: 12px; }
+.ex-anatomy__row dt { font-size: 0.7rem; letter-spacing: 0.06em; }
+.ex-anatomy__row dd { font-size: 0.92rem; font-weight: 650; }
+.ex-anatomy__figcaption, .ex-anatomy__figure figcaption { font-size: 0.68rem; }
+@media (max-width: 380px) {
+  .ex-anatomy__body { grid-template-columns: minmax(0, 1fr); }
+  .ex-anatomy__views { justify-content: space-around; }
+  .ex-anatomy__figure .anv-svg { height: clamp(190px, 62vw, 240px); }
+}
+
+/* ── Exercise Library 2.1 detail hierarchy & alternatives ─────────────────── */
+.ex-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ex-section-head h2 { margin: 0; }
+.ex-section-head__link {
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ex-section-head__link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.ex-alt-row__reason {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+.ex-alt-row { padding: 9px 0; border-bottom: 1px solid var(--divider); }
+.ex-alt-list { padding-left: 18px; }
+.ex-alt-more { margin-top: 8px; }
+.ex-alt-more > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 720;
+  cursor: pointer;
+  list-style-position: inside;
+}
+.ex-alt-more__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+.ex-comparability { margin: 0 0 12px; }
+.ex-comparability__summary {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+.ex-method { margin-top: 4px; }
+.ex-method > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ex-method p {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+.ex-performance-tools { margin-bottom: 10px; }
+.ex-anatomy__note { margin: 2px 0 0; font-size: 0.7rem; color: var(--text-3); }
+.ex-technique__coverage { font-weight: 700; color: var(--text-2); }
+.ex-panel .ex-section-head { flex-wrap: wrap; }
+.ex-panel .ex-section-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.ex-panel .ex-section-head__link { max-width: 100%; overflow-wrap: anywhere; }
+.exercise-detail-card, .exercise-detail-empty { min-width: 0; max-width: 100%; }
+.lib-tabs { grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr)); }
+.lib-tab { overflow-wrap: normal; hyphens: none; }
+.ex-detail-tabs { grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr)); }
+.ex-detail-tab { overflow-wrap: normal; hyphens: none; }
+.library-screen .el-chip-copy strong,
+.library-screen .el-chip-copy small {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}

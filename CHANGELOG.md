@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to OpenHybrid are recorded here. Versions follow semantic
+versioning; Android `versionCode` is explicit and monotonic in `package.json`.
+
+## 0.33.0 — migration baseline
+
+### Workout Experience 3.0
+- Focused active-workout cockpit with current/next set, previous results,
+  suggested load, rest controls and fast set logging.
+- Pause/resume across active timer, rest countdown and logging controls, with
+  persisted paused state, active vs paused time accounting and native Android
+  Pause/Resume notification actions.
+- Canonical workout finish review and History detail; inline RIR/RPE including
+  RIR 0, independent left/right sides, invalid-effort refusal and set editing.
+- Native Android workout/rest notifications, rest alerts, system chronometers,
+  Add 30/Skip/Return actions, privacy visibility and Android 16 Live Updates
+  promotion with fallback.
+
+### Settings 3.0
+- Seven clear categories, local search with anchors/previews, clearer
+  notification preferences, preserved stored preferences and retired-route
+  redirects.
+
+### Plans 3.0
+- Weekly training calendar with move, skip, postpone, copy and Undo.
+- Executable workout copies with independent snapshot targets, edit-copy and
+  start/finish flow.
+- Independent per-week day layouts with week-scoped editing, reset to template,
+  duplicate layout and apply to later weeks.
+- Configurable progression precedence: prescription > workout/day > programme >
+  exercise > global > built-in Double, using the same explainable engine.
+- Lightweight manual hybrid activity logging, History lifecycle, training-load
+  and plan analytics, explicit imported-activity matching and schema v23.
+- Complete plan analytics including copies, manual conditioning actuals,
+  exercise frequency, estimated vs logged outcomes and block summaries.
+
+### Data, integrations and privacy
+- Additive schema v23 migration preserving existing data; validated import,
+  merge, encrypted backup/restore and Undo.
+- Native GPS run recording, FIT activity import/detail, Health Connect read-only
+  support for selected fields, recovery intelligence and hybrid training load.
+- Optional Garmin Connect Personal API bridge in Android builds, using each
+  user's own key with Android Keystore encryption and no OpenHybrid backend.
+- Fresh repository identity: `app.openhybrid.android`, privacy-neutral signing,
+  explicit deterministic versionCode and sanitized public project metadata.

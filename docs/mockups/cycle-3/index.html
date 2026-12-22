@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-AU" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>OpenHybrid 1.0 · Interactive design prototype</title>
+<link rel="stylesheet" href="studio.css">
+<body>
+<aside class="demo" aria-label="Prototype controls">
+  <small>Design prototype · fictional data</small>
+  <label>Fixture <select id="fixture"><option value="standard">Training week</option><option value="empty">New athlete</option><option value="rest">Rest day</option><option value="returning">Returning after a break</option><option value="independent">No active programme</option><option value="experienced">Extensive history</option><option value="offline">Offline workout</option><option value="invalid">Invalid backup</option><option value="partial">Partial import</option><option value="active">Active strength workout</option><option value="busy-tab">Update blocked by another tab</option><option value="interrupted">Interrupted update</option><option value="failure">Update check fails</option><option value="current">Already up to date</option><option value="android">Android</option><option value="large">200% text</option></select></label>
+  <button id="theme" type="button">Studio dark</button>
+</aside>
+<div class="app">
+  <main id="screen" tabindex="-1"></main>
+  <nav class="dock" id="dock" aria-label="Primary navigation"></nav>
+</div>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<div id="status" role="status" aria-atomic="true"></div>
+<script defer src="prototype.js"></script>
+<script defer src="experience.js"></script>
+</body>
+</html>

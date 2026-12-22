@@ -1,0 +1,22 @@
+# Play Data Safety reference (draft)
+
+This reference summarises data handling for a future store listing. It is a
+draft for maintainer/legal review and does not imply a Play Store release exists.
+
+- **Data collected by the developer:** none. No account, backend, analytics or
+  crash reporter is operated by OpenHybrid.
+- **Data stored on device:** training logs, profile/settings, body measurements,
+  wellness entries, routes and optional photos; Android app-private recovery
+  mirror.
+- **Optional health data:** Health Connect reads selected fields only (steps,
+  resting heart rate, HRV, sleep) with user permission; data stays local.
+- **Optional location data:** GPS route recorded only during an active run on
+  Android foreground service, or foreground browser geolocation on web.
+- **Optional Garmin integration:** direct device-to-Garmin request using the
+  user's own Personal API key stored in Android Keystore; no OpenHybrid server.
+- **Data sharing:** optional map tile requests to OpenStreetMap; optional
+  user-configured WebDAV/Nextcloud backup; no sale of data.
+- **Deletion:** Settings → Reset All Data, record deletion, or uninstall.
+- **Security:** local storage, encrypted optional backups, app-private Android
+  storage, strict CSP/WebView boundaries.
+- **Target age:** 16+ (health data; not directed at children).

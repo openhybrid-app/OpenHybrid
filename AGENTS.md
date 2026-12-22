@@ -1,0 +1,120 @@
+# openHybrid — instructions for all coding agents
+
+*This is the single entrypoint for maintainers and coding agents working on the
+public OpenHybrid repository.*
+
+## Read first
+
+Read these in order before editing:
+
+1. [`PRODUCT.md`](PRODUCT.md) — product purpose, priorities and explicit non-goals.
+2. [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) — Studio is the approved visual language; reuse its tokens and components.
+3. [`ARCHITECTURE.md`](ARCHITECTURE.md) — module ownership, state, data boundaries and where to make changes.
+4. [`ROADMAP.md`](ROADMAP.md) and [`docs/IMPROVEMENT_ROADMAP.md`](docs/IMPROVEMENT_ROADMAP.md) — public roadmap and canonical delivery view.
+5. [`HANDOFF.md`](HANDOFF.md) — current baseline and maintenance status.
+6. [`ACCEPTANCE_CRITERIA.md`](ACCEPTANCE_CRITERIA.md) — mandatory quality, data-safety and task-spec gates.
+
+For the affected subsystem, read [`docs/ENGINEERING_CONTRACTS.md`](docs/ENGINEERING_CONTRACTS.md),
+[`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md), the actual
+source/tests and the relevant legal/privacy notes. Flag a contradiction instead
+of silently choosing a new architecture or changing product direction.
+
+## Division of responsibilities
+
+Active goal: experience-first, strength-first Studio refinement and reliable
+daily training. Public release and new running/platform scope remain parked.
+Do not create parallel progress, audit, or checklist trackers.
+
+| Role | Owns | Does not do unilaterally |
+|---|---|---|
+| Maintainers | Product priorities, architecture, release approval, legal/licensing and merge decisions | Hand over real health data or credentials to solve a test |
+| Contributors | Focused implementation, tests, documentation and bug fixes | Redesign screens, invent product scope, change persistence/metric ownership, bypass checks or merge without review |
+
+- Verification is risk-proportionate. Never conceal a flaky test, weaken a gate
+  or claim a check that was not run. All required checks must be green before
+  merge; approval applies to one exact commit.
+- Use the same contracts. Ask maintainers when acceptance criteria, design,
+  stored-data meaning or scope materially conflict.
+
+## Engineering and product rules
+
+- Vanilla JavaScript ES modules + plain CSS, no bundler/framework in runtime,
+  no backend/account/cloud sync. The PWA and Android WebView are the same app.
+  A new dependency, remote service, permission or storage model needs product
+  and security review.
+- Data stays on the device. One `appState` in `js/state.js`; localStorage is the
+  browser source, IndexedDB holds routes/photos/streams, and Android adds an
+  atomic app-private mirror. Validate/backup before migration, import or
+  restore; preserve data and report failures honestly.
+- Sex is a required profile field with canonical stored values `male` and
+  `female` only. New profiles choose explicitly; legacy/missing values prompt
+  on launch and imports normalize to temporary unresolved `null`. Never
+  auto-assign or add a bypass.
+- One source of truth per setting, metric, target, route and catalogue. Put
+  calculations in pure models; renderers consume them. Additive schema
+  migrations require validation, backup, merge/restore and round-trip tests.
+- Use `js/navigation/destinations.js` for routes and tap intents. Declare new
+  destinations, parent/back and module gates there.
+- Preserve offline install/launch/update. The staged production root is an
+  allowlist; regenerate `sw.js` with `npm run precache:gen`, never hand-edit
+  generated precache lists. Keep runtime resources relative, local and
+  CSP-compatible.
+- Sanitise imported text/URLs and escape HTML. No network analytics, remote
+  exercise media, fabricated secrets, real credentials or real athlete data.
+  Keep `NOTICE.md`, `LICENSES/` and Settings → About → licences accurate.
+- Versioning follows [`docs/versioning.md`](docs/versioning.md): `package.json`
+  `version` is the authoritative public semantic version and
+  `androidVersionCode` is the explicit deterministic Android versionCode
+  (independent of git commit count, never reset or reused). Update both for
+  production changes; never commit signing keys or credentials. Public release
+  publication is disabled until explicitly enabled by maintainers.
+
+## Design rules
+
+- Studio: warm paper/charcoal, teal primary action, typography-led hierarchy,
+  flat/divider-separated content; reuse `css/tokens.css`, `js/theme/tokens.js`
+  and feature CSS. No competing palette, framework, decorative gradients or
+  card stacks. No copying competitor code or imagery.
+- Four bottom destinations (Home, Train, Progress, Plans), one primary action
+  per screen, quiet secondary actions and the existing push/sheet/back pattern.
+  History is the exact record destination; Settings is the Home gear.
+- Distinguish planned/logged/finished, estimates/measurements and
+  no-data/zero/failed/offline. Never invent training data or label a first-ever
+  lift a PR.
+- Accessible names, keyboard/non-gesture paths, focus return, 44px targets,
+  safe-area clearance, no horizontal overflow at 320/390/412 or 200% text.
+  Affected screens work in Light and Studio dark; preserve reduced motion and
+  native Back.
+- Use synthetic fixtures such as `scripts/lib/synthetic-athlete.mjs`; never
+  commit real athlete data or unlicensed movement media.
+
+## Verification
+
+| Command | Requirement |
+|---|---|
+| `npm test`, `npm run typecheck`, `npm run smoke` | Local checks during work; use focused tests while debugging. |
+| `npm run build-id:gen` | Regenerate `js/build-info.js` after shipped HTML/CSS/JS/assets/notices changes. |
+| `npm run precache:gen` | Regenerate `sw.js` after shipped changes; review generated output. |
+| `npm run version:check` | Verify `package.json` version/versionCode and mirrors stay synced. |
+| `npm run verify` | Required before commit: typecheck, version/build-id/precache/workflow/theme guards, Node tests and smoke. |
+| `npm run browser:verify` | 87 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs`; bounded timeout/retry. |
+| `npm run preflight` | `verify` plus the full browser suite; required for high-risk changes (storage/schema, PWA/SW, Android/release/signing, shared UI/navigation/theme, CI). |
+| `npm run contrast:audit`, `npm run perf:baseline`, `npm run tap:map` | Extra audits for visual/performance/navigation changes. |
+
+Use locked Node 20–22 tooling and `npm ci`. Never ignore timeouts: investigate,
+rerun with evidence and report the cause. CI runs exact-head PR verification
+(static, three browser shards, Android and the `Required verification`
+aggregate). Documentation-only PRs skip browser/Android only when the aggregate
+independently confirms the exact diff is docs-only; any uncertainty runs the
+full suite.
+
+Current ratcheted facts (change the owning inventory/registry and docs together):
+navigation has one declared intent registry (there are 512 today); exercises are
+163 reviewed core + 5,555 imported = 5,718 entries with 185 reviewed instruction
+sets (163 core + 5,555 = 5,718; 22 imported entries promoted in place).
+
+Visual validation means opening and inspecting real rendered screenshots using
+isolated synthetic data, not just generating files. For data changes test
+migration, reload, export/import/Undo and no writes on cancel. Real Android
+sensors/permissions/alarms, physical-device acceptance, legal/media rights and
+publication remain human maintainer gates; never simulate them as done.

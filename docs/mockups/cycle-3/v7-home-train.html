@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OpenHybrid V7 · Home and Train design review</title>
+<style>
+html, body { margin: 0; }
+body { background: #e5e6e0; }
+@scope (#v7-design) {
+  :scope {
+    color-scheme: light;
+    --bg: #f8f7f3; --surface-1: #fff; --surface-2: #eeefe8; --surface-3: #e6e8df;
+    --text: #222523; --text-2: #5f655e; --text-3: #535b53; --divider: #2225231f; --strong: #2225232e;
+    --accent: #087465; --accent-text: #065d51; --accent-subtle: #08746514; --on-accent: #fff;
+    --action: #087465; --action-ink: #fff; --action-pressed: #065d51; --focus: #087465;
+    --warning: #92400e; --warning-bg: #fef3c7; --success: #065f46;
+    --scrim: #22252361; --review: #e5e6e0;
+    --type: 1;
+    color: var(--text); background: var(--review);
+    font: 400 16px/1.42 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  :scope[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #151614; --surface-1: #20231f; --surface-2: #282c26; --surface-3: #323730;
+    --text: #f3f2ed; --text-2: #acb0a8; --text-3: #a0a79d; --divider: #ffffff14; --strong: #ffffff24;
+    --accent: #9fe4cf; --accent-text: #9fe4cf; --accent-subtle: #9fe4cf1f; --on-accent: #10291f;
+    --action: #0c7e6d; --action-ink: #fff; --action-pressed: #086052; --focus: #9fe4cf;
+    --warning: #fbbf24; --warning-bg: #fbbf241a; --success: #34d399;
+    --scrim: #151614c2; --review: #282b26;
+  }
+  :scope[data-large="true"] { --type: 2; }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  h1, h2, h3, p, ol, ul { margin: 0; }
+  button, select, input { font: inherit; color: inherit; }
+  button { border: 0; background: transparent; padding: 0; cursor: pointer; text-align: inherit; }
+  button:disabled { opacity: .45; cursor: default; }
+  :is(button, select, input, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .sr { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+  .glyph { display: inline-flex; flex: none; inline-size: 20px; block-size: 20px; align-items: center; justify-content: center; }
+  .glyph svg { inline-size: 100%; block-size: 100%; }
+  .review {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px;
+    border-bottom: 1px solid var(--strong); padding: 8px max(12px, calc((100% - 1240px) / 2));
+    font-size: 12px; color: var(--text-3);
+  }
+  .review strong { color: var(--text); font-size: 13px; }
+  .review label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
+  .review select {
+    max-inline-size: 100%; min-block-size: 36px; background: var(--bg);
+    border: 1px solid var(--strong); border-radius: 6px; padding: 3px 7px;
+  }
+  .product {
+    container: studio / inline-size;
+    background: var(--bg); min-block-size: 100vh; overflow-wrap: anywhere;
+    font-size: calc(1rem * var(--type)); letter-spacing: -.012em;
+  }
+  :scope[data-viewport="phone"] .product { max-inline-size: 390px; margin-inline: auto; }
+  .shell { max-inline-size: 1256px; margin-inline: auto; }
+  .appbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 4px 12px; padding: 8px 16px 4px; min-block-size: calc(58px + env(safe-area-inset-top));
+    padding-block-start: max(8px, env(safe-area-inset-top));
+  }
+  .brand { font-size: calc(1.45rem * var(--type)); line-height: 1.1; font-weight: 760; letter-spacing: -.07em; }
+  .brand span { font-weight: 500; }
+  .bar-actions { display: flex; gap: 4px; }
+  .icon-button {
+    flex: none; min-inline-size: 44px; min-block-size: 44px;
+    display: inline-grid; place-items: center; border-radius: 8px; color: var(--text-2);
+  }
+  .icon-button:not(:disabled):hover, .quiet:hover, .row:hover { background: var(--accent-subtle); }
+  .canvas { min-inline-size: 0; padding: 4px 16px 36px; }
+  .context { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-block: 0 14px; }
+  .context strong { font-size: .94em; font-weight: 680; }
+  .context span, .small { font-size: .8125em; color: var(--text-2); }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .session-col, .tail-col, .aside-col { min-inline-size: 0; }
+  .layout > :is(.tail-col, .aside-col) { display: contents; }
+  .week { min-inline-size: 0; }
+  .frame {
+    background: var(--surface-1); border: 1px solid var(--divider);
+    border-radius: 14px; padding: 16px; min-inline-size: 0;
+  }
+  .brief-head { display: grid; gap: 7px; }
+  .kicker { display: flex; align-items: center; gap: 7px; font-size: .8125em; font-weight: 700; color: var(--accent-text); }
+  .kicker .glyph { inline-size: 16px; block-size: 16px; }
+  .brief-title {
+    max-inline-size: 21ch; font-size: calc(2.5rem * var(--type)); font-weight: 740;
+    letter-spacing: -.059em; line-height: 1.02; text-wrap: balance;
+  }
+  .status-copy { font-size: .875em; color: var(--text-2); max-inline-size: 53ch; }
+  .brief-meta { display: flex; flex-wrap: wrap; gap: 4px 9px; align-items: baseline; font-size: .8125em; color: var(--text-2); }
+  .brief-meta .plan { color: var(--text); font-weight: 650; }
+  .brief-meta .bullet { color: var(--text-3); }
+  .lifecycle { color: var(--accent-text); font-weight: 680; }
+  .primary {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-block-size: 51px; inline-size: 100%; padding: 9px 14px; border-radius: 9px;
+    font-size: 1em; font-weight: 680; background: var(--action); color: var(--action-ink);
+  }
+  .primary:hover, .primary:active { background: var(--action-pressed); }
+  .brief-actions { margin-block: 15px 0; }
+  .list-head {
+    display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+    gap: 2px 10px; margin-block: 16px 5px; color: var(--text-2);
+  }
+  .list-head h2 { font-size: .875em; letter-spacing: -.015em; color: var(--text); font-weight: 700; }
+  .list-head > span { font-size: .75em; }
+  .prescription { padding: 0; list-style: none; }
+  .prescription li {
+    display: grid; grid-template-columns: minmax(22px, 1.75em) minmax(0, 1fr) minmax(0, 36%);
+    column-gap: 8px; min-block-size: 42px; padding-block: 9px;
+    border-block-start: 1px solid var(--divider); align-items: baseline;
+  }
+  .position { font-size: .75em; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .exercise-name { font-size: .875em; font-weight: 670; }
+  .exercise-note { display: block; font-weight: 400; }
+  .target { text-align: end; font-size: .875em; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .record-line { margin-top: 12px; padding-top: 12px; border-block-start: 1px solid var(--divider); }
+  .warning { background: var(--warning-bg); color: var(--warning); padding: 0 12px; border-radius: 8px; margin-bottom: 10px; }
+  .warning summary { padding-block: 10px; min-block-size: 44px; font-size: .875em; font-weight: 700; }
+  .warning p { padding-block-end: 10px; font-size: .875em; }
+  .quiet {
+    display: inline-flex; align-items: center; gap: 7px; min-block-size: 44px;
+    border-radius: 5px; color: var(--accent-text); font-weight: 650; font-size: .875em;
+  }
+  .quiet .glyph { inline-size: 16px; block-size: 16px; }
+  .disclosure { inline-size: 100%; border-block-start: 1px solid var(--divider); justify-content: space-between; }
+  .brief-more { display: flex; flex-wrap: wrap; column-gap: 20px; }
+  .section-title { font-size: 1.375em; line-height: 1.16; letter-spacing: -.045em; font-weight: 720; }
+  .week-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 2px 8px; }
+  .week-controls { display: flex; gap: 2px; }
+  .week-meta { display: flex; flex-wrap: wrap; column-gap: 12px; margin-block: 0 11px; }
+  .week-meta span { font-variant-numeric: tabular-nums; }
+  .week-scroll { overflow-x: auto; padding-block: 3px 5px; scrollbar-width: thin; }
+  .week-days { display: grid; grid-template-columns: repeat(7, minmax(max(44px, 2.75em), 1fr)); gap: 3px; }
+  .day {
+    display: grid; grid-template-rows: auto auto auto; justify-items: center; align-content: center;
+    align-self: stretch; gap: 4px; min-block-size: 66px; padding: 6px 2px;
+    background: transparent; border-radius: 8px; color: var(--text-2);
+  }
+  .day:hover { background: var(--accent-subtle); }
+  .day[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
+  .day[aria-current="date"] .day-date { background: var(--accent); color: var(--on-accent); }
+  .day-name { font-size: .75em; font-weight: 650; }
+  .day-date {
+    display: grid; place-items: center; border-radius: 50%; min-inline-size: 1.86em; min-block-size: 1.86em;
+    font-size: .875em; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .day-mark { display: grid; place-items: center; block-size: 14px; color: var(--accent-text); }
+  .day-mark::before { content: ""; display: block; inline-size: 6px; block-size: 6px; border: 1px solid currentColor; border-radius: 50%; }
+  .day-mark[data-mark="finished"]::before { inline-size: 5px; block-size: 8px; border-radius: 0; border-width: 0 1.5px 1.5px 0; transform: rotate(42deg); }
+  .day-mark[data-mark="logged"]::before { background: currentColor; }
+  .day-mark[data-mark="missed"]::before { background: transparent; border-style: dashed; color: var(--text-2); }
+  .day-mark[data-mark="rest"]::before { inline-size: 8px; block-size: 1px; border: 0; background: var(--text-2); }
+  .day-mark[data-mark="empty"]::before { border: 0; }
+  .day-detail { border-block: 1px solid var(--divider); margin-block-start: 8px; padding: 12px 0; min-block-size: 66px; }
+  .day-detail strong { font-size: .9375em; display: block; }
+  .detail-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 9px; }
+  .support { display: grid; gap: 18px; align-content: start; }
+  .group-line { border-block-start: 1px solid var(--divider); padding-block-start: 12px; }
+  .group-line h2 { font-size: 1em; letter-spacing: -.022em; font-weight: 700; margin-bottom: 3px; }
+  .coach-copy { font-size: .875em; font-weight: 650; }
+  .coach-evidence { margin-top: 4px; }
+  .row {
+    display: grid; grid-template-columns: 20px minmax(0, 1fr) 16px; align-items: center;
+    gap: 10px; inline-size: 100%; min-block-size: 52px; padding-block: 7px;
+    border-block-end: 1px solid var(--divider); border-radius: 0;
+  }
+  .row > .glyph { color: var(--accent-text); }
+  .row > .glyph:last-child { inline-size: 16px; }
+  .row strong { display: block; font-size: .875em; font-weight: 670; }
+  .row small { display: block; margin-block-start: 2px; }
+  .links { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; border-block: 1px solid var(--divider); }
+  .alternate { margin-top: 16px; }
+  .summaries { display: grid; gap: 0 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+  .train-tools { align-content: start; }
+  .quick-start { display: flex; flex-wrap: wrap; gap: 0 16px; padding-block: 3px; }
+  .quick-start .quiet { color: var(--text); }
+  .nav {
+    position: sticky; bottom: 0; z-index: 2; margin-inline: auto; max-inline-size: 600px;
+    display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
+    padding-block-end: env(safe-area-inset-bottom); background: var(--bg); border-block-start: 1px solid var(--divider);
+  }
+  .nav button {
+    position: relative; display: grid; place-content: center; justify-items: center; gap: 2px;
+    min-block-size: 58px; color: var(--text-2); font-size: 12px; font-weight: 600; text-align: center;
+  }
+  .nav [aria-current="page"] { color: var(--accent-text); font-weight: 750; }
+  .nav [aria-current="page"]::before { content: ""; position: absolute; inset: 0 auto auto calc(50% - 12px); inline-size: 24px; block-size: 2px; background: var(--accent); }
+  .dialog {
+    background: var(--surface-1); color: var(--text); border: 1px solid var(--strong); border-radius: 14px;
+    inline-size: min(440px, calc(100% - 28px)); max-block-size: min(80dvh, 700px);
+    font-size: calc(1rem * var(--type)); padding: 16px; overflow-wrap: anywhere;
+  }
+  .dialog::backdrop { background: var(--scrim); }
+  .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-block-end: 12px; }
+  .dialog-head h2 { align-self: center; font-size: 1.375em; letter-spacing: -.04em; line-height: 1.1; }
+  .dialog p + p { margin-block-start: 8px; }
+  .dialog .primary { margin-block-start: 12px; }
+  .dialog label { display: flex; align-items: center; flex-wrap: wrap; min-block-size: 44px; gap: 6px 10px; font-size: .875em; }
+  .dialog :is(select,input:not([type="checkbox"])) { max-width: 100%; font-size: max(16px, .875em); }
+  .bridge { max-inline-size: 600px; }
+  .bridge .primary { margin-block-start: 16px; }
+  @container studio (max-width: 365px) {
+    .frame { padding: 12px; }
+    .brief-title { font-size: calc(2.15rem * var(--type)); }
+  }
+  @container studio (min-width: 54rem) {
+    .shell { display: grid; grid-template-columns: 144px minmax(0, 1fr); column-gap: clamp(20px, 3.3vw, 48px); padding: 0 24px; }
+    .appbar { grid-column: 2; padding: 20px 0 8px; min-block-size: 84px; }
+    .canvas { grid-column: 2; grid-row: 2; padding: 7px 0 44px; }
+    .nav { grid-column: 1; grid-row: 2; inset: 76px auto auto; align-self: start; inline-size: 144px; grid-template-columns: 1fr; padding: 0; border: 0; gap: 4px; }
+    .nav button { display: flex; justify-content: flex-start; align-items: center; gap: 10px; padding-inline: 12px; min-block-size: 46px; border-radius: 9px; font-size: .9rem; }
+    .nav [aria-current="page"] { background: var(--surface-2); }
+    .nav [aria-current="page"]::before { display: none; }
+    .context { margin-block-end: 16px; }
+    .brief-title { font-size: calc(3.25rem * var(--type)); }
+    .frame { padding: 22px; }
+  }
+  @container studio (min-width: 62rem) {
+    .layout { grid-template-columns: minmax(0, 1fr) minmax(320px, .64fr); grid-template-rows: max-content auto; align-items: start; gap: 26px 32px; }
+    .layout > :is(.tail-col, .aside-col) { display: grid; gap: 26px; }
+    .layout > .session-col { grid-area: 1 / 1; }
+    .layout > .tail-col { grid-area: 2 / 1; }
+    .layout > .aside-col { grid-area: 1 / 2 / 3; }
+    .aside-col .week { padding-block-start: 1px; }
+    .brief-title { font-size: calc(3.5rem * var(--type)); }
+    .primary { max-inline-size: 276px; }
+    .prescription li { min-block-size: 49px; }
+  }
+  :scope[data-large="true"] .layout { display: flex; flex-direction: column; align-items: stretch; }
+  :scope[data-large="true"] .layout > :is(.tail-col, .aside-col) { display: contents; }
+  :scope[data-large="true"] .prescription li { grid-template-columns: 1.6em minmax(0, 1fr); }
+  :scope[data-large="true"] .target { grid-column: 2; text-align: start; }
+  @media (max-height: 447px) {
+    .shell { display: block; padding: 0; }
+    .appbar, .canvas { padding-inline: 16px; }
+    .nav { inset: auto 0 0; inline-size: auto; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border-block-start: 1px solid var(--divider); }
+    .nav button { display: grid; justify-content: center; padding-inline: 0; min-block-size: 48px; font-size: 12px; gap: 1px; }
+  }
+}
+</style>
+</head>
+<body>
+<div id="v7-design" data-theme="light" data-viewport="auto" data-large="false">
+  <div class="review" aria-label="Design review controls">
+    <strong>V7 design preview · fictional data</strong>
+    <label>Scenario <select id="v7-scenario">
+      <option value="planned">Planned strength</option><option value="active">Active workout</option>
+      <option value="draft">Unfinished routine</option><option value="done">Finished strength + separate run</option>
+      <option value="rest">Rest day</option><option value="returning">Returning after a break</option>
+      <option value="first">First-time, no plan</option><option value="firstPlan">First planned workout</option>
+      <option value="independent">Independent athlete</option><option value="warning">Load warning</option>
+      <option value="run">Run-only day</option><option value="offline">Offline</option>
+    </select></label>
+    <label>Theme <select id="v7-theme"><option value="light">Light</option><option value="dark">Studio Dark</option></select></label>
+    <label>Viewport <select id="v7-viewport"><option value="auto">Responsive</option><option value="phone">Phone</option></select></label>
+    <label>Text size <select id="v7-text"><option value="false">100%</option><option value="true">200%</option></select></label>
+  </div>
+  <div class="product">
+    <div class="shell">
+      <header class="appbar" id="v7-header"></header>
+      <main class="canvas" id="v7-content"></main>
+      <nav class="nav" id="v7-nav" aria-label="Main navigation"></nav>
+    </div>
+  </div>
+  <dialog class="dialog" id="v7-dialog" aria-labelledby="v7-dialog-title"></dialog>
+  <div class="sr" id="v7-status" role="status" aria-atomic="true"></div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const root = document.getElementById('v7-design');
+  const header = document.getElementById('v7-header');
+  const main = document.getElementById('v7-content');
+  const navigation = document.getElementById('v7-nav');
+  const dialog = document.getElementById('v7-dialog');
+  const status = document.getElementById('v7-status');
+  const scenario = document.getElementById('v7-scenario');
+  const demoPreferenceKey = 'openhybrid-v7-design.home-preview';
+  const normalizePreviewDensity = (value) => value === 'compact' ? 'compact' : 'standard';
+
+  function readPreviewDensity() {
+    try { return normalizePreviewDensity(localStorage.getItem(demoPreferenceKey)); }
+    catch { return 'standard'; }
+  }
+
+  function savePreviewDensity(density) {
+    try {
+      localStorage.setItem(demoPreferenceKey, density);
+      return true;
+    } catch { return false; }
+  }
+  const glyphs = {
+    home: 'M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10', dumbbell: 'M6.5 7v10M17.5 7v10M4 9.5v5M20 9.5v5M6.5 12h11',
+    chart: 'M4 20h16M7.5 20v-5M12 20V8M16.5 20v-8', plan: 'M9 5H6v15h12V5h-3m-6 0V3h6v2m-6 0h6M9 10h6M9 14h6',
+    arrow: 'M4 12h15m-6-6 6 6-6 6', right: 'm10 6 6 6-6 6', left: 'm14 6-6 6 6 6', down: 'm6 9 6 6 6-6', up: 'm6 15 6-6 6 6',
+    check: 'm5 12 4 4L19 6', plus: 'M12 5v14M5 12h14', close: 'm6 6 12 12M18 6 6 18',
+    clock: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',
+    heart: 'M12 20s-7-4.6-9-9.2A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 9 4.8C19 15.4 12 20 12 20z',
+    activity: 'M3 12h4l2.5-7 5 14 2.5-7H21',
+    history: 'M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4M12 8v4l3 2',
+    moon: 'M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5z',
+    sliders: 'M4 7h8m5 0h3M4 17h3m5 0h8M12 4v6M7 14v6',
+    gear: 'm10 3-1 3-3 1-3 3v4l3 3 3 1 1 3h4l1-3 3-1 3-3v-4l-3-3-3-1-1-3zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+    book: 'M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 5v13',
+    run: 'M14 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6.5 21l3-6 3.5 2 1.5 4M9.5 15l-1.5-4 4-3 3 3 2.5.5',
+    walk: 'M13 3a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM9 21l2-5 3 2 1 3M11 15l-1-4 2-3 3 3 1.5.5',
+  };
+  const icon = (name) => `<span class="glyph" aria-hidden="true" data-glyph="${name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[name]}"/></svg></span>`;
+  const btn = (action, label, cls = 'quiet', edge = '', extra = '') =>
+    `<button type="button" class="${cls}" data-action="${action}" ${extra}>${label}${edge ? icon(edge) : ''}</button>`;
+  const iconButton = (action, label, glyph, extra = '') =>
+    btn(action, icon(glyph), 'icon-button', '', `aria-label="${label}" ${extra}`);
+  const row = (action, glyph, title, subtitle) =>
+    btn(action, `${icon(glyph)}<span><strong>${title}</strong>${subtitle ? `<small class="small">${subtitle}</small>` : ''}</span>${icon('right')}`, 'row');
+
+  const planName = 'Base Strength';
+  const exercises = [
+    {name:'Barbell bench press', sets:4, reps:'5–8', load:'60 kg', lb:'132.3 lb', prior:'57.5 kg × 8', priorLb:'126.8 lb × 8', note:'Pause briefly on the chest.'},
+    {name:'Barbell row', sets:3, reps:'8', prior:'52.5 kg × 8', priorLb:'115.7 lb × 8'},
+    {name:'Overhead press', sets:3, reps:'5', prior:'37.5 kg × 5', priorLb:'82.7 lb × 5'},
+    {name:'Incline dumbbell press', sets:2, reps:'10–12'},
+    {name:'Cable face pull', sets:2, reps:'12–15'},
+  ];
+  const weekDays = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const weekFull = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  const programme = [
+    ['finished','Lower strength'], ['rest','Rest day'], ['planned','Upper strength'],
+    ['rest','Rest day'], ['planned','Full body'], ['planned','Easy run'], ['rest','Rest day'],
+  ];
+  const labels = {planned:'Planned', logged:'Logged · not finished', finished:'Finished', missed:'Planned · no workout logged', rest:'Rest', empty:'No scheduled session'};
+  const options = {
+    planned: {kind:'ready'}, active:{kind:'active'}, draft:{kind:'draft'}, done:{kind:'done'}, rest:{kind:'rest',day:3},
+    returning:{kind:'ready',returning:true}, first:{kind:'noPlan',first:true}, firstPlan:{kind:'ready',first:true},
+    independent:{kind:'noPlan'}, warning:{kind:'ready',warning:true}, run:{kind:'run',day:5}, offline:{kind:'ready',offline:true},
+  };
+  const state = {page:'Home', scenario:'planned', week:0, day:2, expanded:false, previewDensity:readPreviewDensity(), checkin:false,
+    units:'kg', recovery:true, running:true, fasting:true, showWeek:true, showCoach:true, sunday:false, bridge:null, move:null};
+  const current = () => options[state.scenario];
+  const today = () => current().day ?? 2;
+  const hasProgramme = () => current().kind !== 'noPlan';
+  const weekdayIndex = (day) => (day + 7) % 7;
+  const dateFor = (day, offset = state.week) => new Date(Date.UTC(2026, 11, 7 + day + offset * 7));
+  const dateLabel = (day, offset = state.week) => new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',timeZone:'UTC'}).format(dateFor(day, offset));
+  const todayLabel = () => `${weekFull[today()]} ${dateLabel(today(), 0)}`;
+  const prior = (exercise) => state.units === 'lb' ? exercise.priorLb : exercise.prior;
+  const plannedLoad = (exercise) => state.units === 'lb' ? exercise.lb : exercise.load;
+
+  function session() {
+    const {kind,first} = current();
+    if (kind === 'active') return {status:'In progress', icon:'clock', title:'Upper strength', meta:'3 of 14 planned sets logged', cta:'Resume workout', action:'workout', description:'Rest timer · 0:42 remaining'};
+    if (kind === 'draft') return {status:'Unfinished Tuesday', icon:'clock', title:'Pull day routine', meta:'Started 8 Dec · 2 working sets logged', cta:'Resume workout', action:'workout', description:'Finish or discard this workout before starting another.'};
+    if (kind === 'done') return {status:'Finished today', icon:'check', title:'Upper strength', meta:'14 working sets logged · 5 exercises', cta:'Review workout', action:'receipt', description:'Easy run logged separately.'};
+    if (kind === 'rest' || state.move?.from === today()) return {status:'Today · planned recovery', icon:'moon', title:'Rest day',
+      meta:state.move?.from===today() ? `Next up · ${weekDays[state.move.to]} ${dateLabel(state.move.to,0)} · ${programme[today()][1]}` : 'Next up · Fri 11 Dec · Full body',
+      cta:state.recovery ? state.checkin ? 'Review wellness check-in' : 'Log wellness check-in' : 'Choose a workout', action:state.recovery?'checkin':'picker'};
+    if (kind === 'noPlan') return {status:first?'First workout':'Today', icon:'dumbbell', title:first?'Start training':'No active plan',
+      meta:first?'Choose a plan or start an empty workout.':'Choose a plan to schedule your training.',
+      cta:state.page==='Train'?'Choose a workout':'Choose a plan', action:state.page==='Train'?'picker':'plans'};
+    if (kind === 'run' && !state.running) return {status:'Today', icon:'moon', title:'No strength workout scheduled', meta:'Next planned strength workout · Mon 14 Dec', cta:state.recovery?'Log wellness check-in':'Choose a workout', action:state.recovery?'checkin':'picker'};
+    if (kind === 'run') return {status:'Today’s planned session', icon:'run', title:'Easy run', meta:'5 km easy · Base Strength', cta:'Open run session', action:'run'};
+    return { status:first?'First planned workout':'Today’s planned workout', icon:'dumbbell', title:'Upper strength', meta:'5 exercises · 14 sets',
+      cta:'Start workout', action:'workout', outline:true };
+  }
+
+  function prescription() {
+    const limit = state.previewDensity === 'compact' && state.page === 'Home' ? 2 : 3;
+    return `<div class="list-head"><h2>Prescription</h2><span>Sets × reps</span></div>
+      <ol class="prescription" id="v7-prescription">${exercises.map((exercise,index) => {
+        const load = plannedLoad(exercise);
+        const detail = load ? `Plan load ${load}` : (state.expanded || state.page === 'Train') && prior(exercise) && !current().first
+          ? `Last logged ${prior(exercise)} · 2 Dec` : '';
+        return `<li ${!state.expanded && index>=limit?'hidden':''}><span class="position" aria-hidden="true">${String(index+1).padStart(2,'0')}</span>
+          <span class="exercise-name">${exercise.name}${detail ? `<small class="small exercise-note">${detail}</small>` : ''}
+          ${state.page==='Train' && state.expanded && exercise.note ? `<small class="small exercise-note">${exercise.note}</small>` : ''}</span>
+          <span class="target" aria-label="${exercise.sets} sets of ${exercise.reps} reps">${exercise.sets} × ${exercise.reps}</span></li>`;
+      }).join('')}</ol>
+      ${btn('outline',state.expanded?'Show fewer exercises':`Show all ${exercises.length} exercises`,'quiet disclosure',state.expanded?'up':'down',`aria-expanded="${state.expanded}" aria-controls="v7-prescription"`)}`;
+  }
+
+  function training() {
+    const s = session();
+    const displayPlan = s.outline || current().kind === 'active';
+    const extra = current().first && current().kind === 'noPlan' ? btn('restore','Set up or restore', 'quiet', 'right')
+      : s.outline && state.page === 'Home' ? btn('workoutOptions','Workout options','quiet','down')
+      : state.page === 'Home' && ['done','rest','active'].includes(current().kind) && s.action !== 'picker' ? btn('picker','Choose another workout') : '';
+    return `<section class="training" aria-labelledby="v7-title">
+      ${current().warning ? '<details class="warning"><summary>High recent training load</summary><p>Review the recovery signals and available plan options.</p>' + btn('warning','Review load and recovery','quiet','arrow') + '</details>' : ''}
+      <article class="frame"><div class="brief-head">
+        <p class="kicker">${icon(s.icon)}${s.status}</p>
+        <h1 id="v7-title" class="brief-title" tabindex="-1">${s.title}</h1>
+        <p class="brief-meta">${displayPlan ? `<span class="plan">${planName}</span><span class="bullet" aria-hidden="true">·</span><span>Week 5 of 8 · Build</span><span class="bullet" aria-hidden="true">·</span>` : ''}<span class="${['active','draft'].includes(current().kind)?'lifecycle':''}">${s.meta}</span>
+        ${state.page==='Train' && s.outline ? '<span class="bullet" aria-hidden="true">·</span><span>Main gym</span>' : ''}</p>
+        ${s.description ? `<p class="status-copy">${s.description}</p>` : ''}
+        ${current().offline ? '<p class="status-copy" role="status">Offline · logging saves on this device</p>' : ''}
+      </div>
+      <div class="brief-actions">${btn(s.action,s.cta,'primary','arrow')}</div>
+      ${s.outline ? prescription() : ''}
+      ${current().kind==='done'? `<p class="record-line small">${state.running?btn('runRecord','View the separate run','quiet','right'):''}</p>`:''}
+      ${extra ? `<div class="brief-more">${extra}</div>` : ''}</article>
+    </section>`;
+  }
+
+  function weekCell(day) {
+    let [mark,title] = programme[weekdayIndex(day)];
+    if (!hasProgramme()) return ['empty','No scheduled session'];
+    if (state.week < 0) return day === 0 || day === 2 ? ['finished',title] : ['empty','No activity logged'];
+    if (current().first && mark==='finished') mark='planned';
+    if ((current().returning || current().first) && day<today() && mark!=='rest') mark='missed';
+    if (!state.running && day===5) return ['rest','Rest day'];
+    if (state.move?.from===day) return ['rest','Rest day'];
+    if (state.move?.to===day) return ['planned',programme[weekdayIndex(state.move.from)][1]];
+    if (day===today() && current().kind==='done') mark='finished';
+    if (day===today() && current().kind==='active') mark='logged';
+    if (day===today() && current().kind==='rest') return ['rest','Rest day'];
+    return [mark,title];
+  }
+
+  function week() {
+    if (state.page==='Home' && !state.showWeek) return '';
+    const days = state.sunday ? [-1,0,1,2,3,4,5] : [0,1,2,3,4,5,6];
+    const count = days.map(day=>weekCell(day));
+    const finished = count.filter(([mark])=>mark==='finished').length;
+    const logged = count.filter(([mark])=>mark==='logged' || mark==='finished').length;
+    const planned = count.filter(([mark])=>!['rest','empty'].includes(mark)).length;
+    const viewingToday = state.week === 0 && state.day === today();
+    const [mark,title] = weekCell(state.day);
+    const next = days.find(day=>day>today() && weekCell(day)[0]==='planned');
+    const range = state.sunday
+      ? `${dateLabel(-1)} – ${dateLabel(5)}` : `${dateLabel(0)} – ${dateLabel(6)}`;
+    const canMove = state.page==='Home' && state.week===0 && mark==='planned' && !viewingToday;
+    const detailAction = state.week < 0 && mark==='finished' || !viewingToday && mark==='finished' || mark==='logged' && !viewingToday
+      ? btn('dayRecord','Open full activity','quiet','right')
+      : canMove ? btn('move','Move to…','quiet','',`data-day="${state.day}"`)
+      : state.page==='Train' && !viewingToday && mark==='planned' ? btn('scheduled','Open scheduled session','quiet','right') : '';
+    return `<section class="week" aria-labelledby="v7-week-title">
+      <div class="week-top"><h2 class="section-title" id="v7-week-title">${state.week===0?'This week':'Past week'}</h2>
+        ${state.page==='Home' ? `<div class="week-controls">${iconButton('prev','Previous week','left',state.week<=-4?'disabled':'')}${iconButton('next','Next week','right',state.week>=0?'disabled':'')}</div>`:''}</div>
+      <p class="week-meta small"><span>${range}</span>${hasProgramme() && (state.week===0 || planned>0) ? `<span>${state.week===0?`${finished} of ${planned} finished`:`${finished} finished`}${logged!==finished?` · ${logged} logged`:''}</span>`:''}</p>
+      <div class="week-scroll"><div class="week-days" role="group" aria-label="Week dates">${days.map(day=>{
+        const [kind,workout] = weekCell(day);
+        const selected = state.day===day;
+        const isToday = state.week===0 && day===today();
+        const label = weekdayIndex(day);
+        return btn('day',`<span class="day-name">${weekDays[label]}</span><span class="day-date">${dateFor(day).getUTCDate()}</span><span class="day-mark" data-mark="${kind}" aria-hidden="true"></span>`,'day','',`data-day="${day}" aria-label="${weekFull[label]} ${dateLabel(day)}, ${workout}, ${labels[kind]}${isToday?', today':''}" aria-pressed="${selected}" ${isToday?'aria-current="date"':''}`);
+      }).join('')}</div></div>
+      <div class="day-detail" aria-live="polite">
+        ${viewingToday && next!==undefined && current().kind!=='rest' && state.move?.from!==today() ? `<p class="small">Next up · ${weekDays[next]} ${dateLabel(next)}</p><strong>${weekCell(next)[1]}</strong>`
+          : `<p class="small">${viewingToday?'Today':`${weekDays[weekdayIndex(state.day)]} ${dateLabel(state.day)}`} · ${labels[mark]}</p><strong>${title}</strong>`}
+        ${detailAction}${!viewingToday ? btn('resetDay',state.week<0?'Back to this week':'Back to today') : ''}
+        ${state.move && state.week===0 ? btn('undoMove','Undo move') : ''}
+      </div></section>`;
+  }
+
+  function homeSupport() {
+    const {kind, first, returning,warning} = current();
+    const hasSelectedDay = state.week!==0 || state.day!==today();
+    const guidance = state.showCoach && kind==='ready' && !first && !warning && !hasSelectedDay && state.move?.from!==today();
+    const checkin = state.recovery && kind!=='rest' && !(kind==='run'&&!state.running) && state.move?.from!==today();
+    if (!checkin && !guidance) return '';
+    const coach = returning
+      ? ['Choose a starting load when you warm up.','Last strength workout in this plan was 28 days ago.','View last workout','lastWorkout']
+      : ['Review your effort before adding weight.','4 of 5 rated bench press sets were within 1 rep of failure across 2 workouts.','View latest workout','effort'];
+    return `<div class="support">
+      ${checkin ? `<section class="group-line"><h2>Recovery & wellness</h2>
+        ${row('checkin','heart',state.checkin?'Check-in saved today':'Daily check-in',state.checkin?'Review or edit your observations':'Sleep, mood and soreness')}
+        ${!first && kind!=='noPlan' ? row('recovery','activity','Readiness · Limited signal','90 / 100 · View recorded signals') : ''}</section>`:''}
+      ${guidance ? `<section class="group-line"><h2>Coaching</h2>
+        <p class="coach-copy">${coach[0]}</p><p class="small coach-evidence">${coach[1]}</p>${btn(coach[3],coach[2],'quiet','right')}</section>`:''}
+    </div>`;
+  }
+
+  function quickStarts() {
+    const actions = [state.running?btn('run',icon('run')+'Run'): '',state.running?btn('walk',icon('walk')+'Walk'):'',state.fasting?btn('fast',icon('clock')+'Fast'):''].join('');
+    return actions ? `<section class="group-line train-tools"><h2 class="section-title">Quick start</h2><div class="quick-start">${actions}</div></section>` : '';
+  }
+
+  function homeLinks() {
+    return `<div class="links" aria-label="Home quick actions">
+      ${btn('empty',icon('dumbbell')+'Empty workout')}${btn('history',icon('history')+'History')}${current().kind==='noPlan'&&!current().first?btn('picker','Choose a workout','quiet','right'):''}</div>`;
+  }
+
+  function render() {
+    const isHome = state.page === 'Home';
+    const html = state.bridge ? renderBridge() : `
+      <div class="context">${isHome ? `<strong>${todayLabel()}</strong>${!current().first?'<span>Sam</span>':''}`: `<strong>${todayLabel()}</strong>`}</div>
+      <div class="layout">
+        <div class="session-col">${training()}
+          ${!isHome && session().action!=='picker'? `<div class="links alternate" aria-label="Other workouts">${btn('picker','Choose another workout','quiet','arrow')}</div>` : ''}</div>
+        <aside class="aside-col" aria-label="${isHome?'Schedule and daily context':'Schedule and quick starts'}">${week()}${isHome?homeSupport():quickStarts()}</aside>
+        <div class="tail-col">
+          ${isHome?homeLinks():''}
+          ${isHome ? (!current().first ? `<div class="summaries">${row('strength','chart','Strength this week','View logged work')}${row('bodyweight','activity','Bodyweight','View measurements')}</div>`: '') :
+            `<div class="summaries">${row('library','book','Exercise library','Find a lift or view technique')}${!current().first?`<section>${row('recent','history','Lower strength','Recent activity · Mon 7 Dec')}${btn('history','History','quiet','right')}</section>`:''}</div>`}
+        </div>
+      </div>`;
+    header.innerHTML = `${state.bridge ? btn('leaveBridge', icon('left')) :
+      isHome?'<span class="brand">open<span>Hybrid</span></span>':'<span class="brand">Train</span>'}
+      ${!state.bridge && isHome ? `<div class="bar-actions">${iconButton('customize','Customize Home','sliders')}${iconButton('settings','Settings','gear')}</div>` : ''}`;
+    main.innerHTML = html;
+    if (state.bridge) {
+      header.querySelector('[data-action="leaveBridge"]').append(document.createTextNode(`Back to ${state.page}`));
+      main.querySelector('#v7-title').textContent = state.bridge;
+      const back = main.querySelector('[data-action="leaveBridge"]');
+      back.prepend(document.createTextNode(`Back to ${state.page}`));
+    }
+    navigation.innerHTML = [['Home','home'],['Train','dumbbell'],['Progress','chart'],['Plans','plan']].map(([label,glyph]) =>
+      btn('nav',`${icon(glyph)}<span>${label}</span>`,'','',`data-page="${label}" ${state.page===label?'aria-current="page"':''}`)).join('');
+  }
+
+  const sheetInfo = {
+    receipt:['Saved workout','Wed 9 Dec · Upper strength','14 working sets logged. The same-day run has its own History record.'],
+    runRecord:['Saved run','Wed 9 Dec · Easy run','This is the separate exact run record.'],
+    dayRecord:['Day activity','', 'The existing day recap leads to the exact activity or same-day list.'],
+    plans:['Plans','Choose or manage a plan','Browse the plan catalogue or your existing plans and routines.'],
+    history:['History','','The existing calendar and list open exact records.'],
+    progress:['Progress','','The existing Progress destination.'],
+    recovery:['Recovery & load','Limited signal · Readiness 90 / 100','The number describes available recorded evidence. Start remains available.'],
+    warning:['Load & recovery','','The existing safety detail and any eligible Plan action stay with their owners.'],
+    effort:['Latest bench press workout','','Two comparable workouts support this coaching action. The existing History route shows the exact source.'],
+    lastWorkout:['Last strength workout','Dated source workout','28 days ago in this plan. No new load is proposed on Home.'],
+    recent:['Lower strength','Mon 7 Dec · Saved strength workout','The exact recent workout opens in History.'],
+    settings:['Settings','','The existing Home Settings destination.'],
+    library:['Exercise library','','The existing catalogue and written technique.'],
+    strength:['Strength this week','','The existing strength evidence in Progress.'],
+    bodyweight:['Bodyweight','','The existing measurement surface.'],
+    restore:['Set up or restore','','The existing setup and backup entry points.'],
+    run:['Run session','','Choose GPS or manual entry in the existing run surface. Opening this preview does not start tracking.'],
+    walk:['Walk session','','Choose how to record the walk in the existing surface.'],
+    fast:['Start a fast','','The existing fasting entry.'],
+    scheduled:['Scheduled workout preview','','Review the selected date before explicitly starting or switching the workout.'],
+  };
+
+  let returnControl = null;
+  let returnScroll = null;
+  let bridgeOrigin = null;
+  let moveSource = null;
+
+  function updatePreservingFocus(action, day) {
+    render();
+    const selector = `[data-action="${action}"]${day!==undefined?`[data-day="${day}"]`:''}`;
+    const control = root.querySelector(selector);
+    control?.focus({preventScroll:true});
+    return control;
+  }
+
+  function openSheet(action, control) {
+    if (action==='move') moveSource=Number(control.dataset.day);
+    const picker = '<p class="small">Start from a saved routine, a planned session, or an empty workout.</p>' +
+      row('routine','plan','Upper accessories','Saved routine') + row('scheduled','clock','Planned session','Choose the programme day') + row('empty','plus','Empty workout','Start a one-off strength session');
+    const customize = `<label>Home preview <select data-setting="previewDensity">
+        <option value="standard" ${state.previewDensity==='standard'?'selected':''}>Standard · 3 exercises</option>
+        <option value="compact" ${state.previewDensity==='compact'?'selected':''}>Compact · 2 exercises</option>
+      </select></label>
+      <p class="small" data-diagnostic="previewDensity" role="alert" hidden></p>
+      <label><input type="checkbox" data-setting="showWeek" ${state.showWeek?'checked':''}> This week</label>
+      <label><input type="checkbox" data-setting="showCoach" ${state.showCoach?'checked':''}> Coaching</label>`;
+    const pref = `<label>Weight units <select data-setting="units"><option value="kg" ${state.units==='kg'?'selected':''}>kg</option><option value="lb" ${state.units==='lb'?'selected':''}>lb</option></select></label>
+      <label><input type="checkbox" data-setting="recovery" ${state.recovery?'checked':''}> Recovery module</label>
+      <label><input type="checkbox" data-setting="running" ${state.running?'checked':''}> Running module</label>
+      <label><input type="checkbox" data-setting="fasting" ${state.fasting?'checked':''}> Fasting module</label>
+      <label><input type="checkbox" data-setting="sunday" ${state.sunday?'checked':''}> Sunday week start</label>`;
+    const checkin = `<label>Sleep (hours) <input id="v7-sleep" type="number" min="0" max="24" step=".5" ${state.checkin?'value="7.5"':''}></label>
+      ${btn('saveCheckin','Save check-in','primary','check')}`;
+    const moveChoices = [3,6].filter(date=>date!==moveSource && weekCell(date)[0]==='rest')
+      .map(date=>btn('confirmMove',`<strong>${weekFull[date]} ${dateLabel(date,0)}</strong>`,'quiet','right',`data-day="${date}"`)).join(' ');
+    const modal = {
+      picker:['Choose another workout',picker],customize:['Customize Home',customize],
+      workoutOptions:['Workout options',
+        row('picker','dumbbell','Choose another workout','') +
+        `<button type="button" class="row" data-action="move" data-day="${today()}">${icon('clock')}<strong>Move this workout…</strong>${icon('right')}</button>`],
+      checkin:[state.checkin?'Daily check-in · saved':'Daily check-in',checkin],
+      move:['Move workout',`<p class="small">Available dates in this calendar week</p>${moveChoices}`],
+      };
+    const info = sheetInfo[action];
+    const [title, content] = modal[action] || [info[0], `${info[1] ? `<p><strong>${info[1]}</strong></p>` : ''}<p class="small">${info[2]}</p>${action==='settings'?pref:''}`];
+    if (!dialog.open) {
+      returnControl = {action:control?.dataset.action, day:control?.dataset.day, original:control};
+      returnScroll = window.scrollY;
+    }
+    dialog.innerHTML = `<div class="dialog-head"><h2 id="v7-dialog-title">${title}</h2>${iconButton('close','Close','close')}</div>${content}`;
+    if (!dialog.open) dialog.showModal();
+    dialog.querySelector('.icon-button').focus({preventScroll:true});
+  }
+
+  function renderBridge() {
+    return `<section class="bridge frame"><p class="kicker">${icon('dumbbell')}Existing workout cockpit</p>
+      <h1 class="brief-title" id="v7-title" tabindex="-1"></h1>
+      <p class="status-copy">V7 hands off to the current workout logger here.</p>
+      ${btn('leaveBridge','','primary','arrow')}</section>`;
+  }
+
+  function resetScenario() {
+    state.scenario = scenario.value; state.week = 0; state.day = today();
+    state.expanded = false; state.checkin = false; state.bridge = null; state.move = null; render();
+  }
+  scenario.addEventListener('change', resetScenario);
+  for (const [id, key] of [['v7-theme','theme'],['v7-viewport','viewport'],['v7-text','large']]) {
+    document.getElementById(id).addEventListener('change',event=>{ root.dataset[key]=event.target.value; });
+  }
+  dialog.addEventListener('close',()=>{
+    if (state.bridge || !returnControl) return;
+    const {action,day,original} = returnControl;
+    if (original?.isConnected) original.focus({preventScroll:true});
+    else if (action) root.querySelector(`[data-action="${action}"]${day!==undefined?`[data-day="${day}"]`:''}`)?.focus({preventScroll:true});
+    window.scrollTo(0,returnScroll);
+    returnControl = null;
+  });
+  root.addEventListener('change',event=>{
+    const input = event.target;
+    if (!input.dataset.setting) return;
+    if (input.dataset.setting === 'previewDensity') {
+      const density = normalizePreviewDensity(input.value);
+      const error = dialog.querySelector('[data-diagnostic="previewDensity"]');
+      error.hidden = true;
+      if (!savePreviewDensity(density)) {
+        input.value = state.previewDensity;
+        error.textContent = 'Couldn’t save Home preview.';
+        error.hidden = false;
+        return;
+      }
+      state.previewDensity = density;
+      render();
+      return;
+    }
+    switch (input.dataset.setting) {
+      case 'units': state.units = input.value === 'lb' ? 'lb' : 'kg'; break;
+      case 'showWeek': state.showWeek = input.checked; break;
+      case 'showCoach': state.showCoach = input.checked; break;
+      case 'recovery': state.recovery = input.checked; break;
+      case 'running': state.running = input.checked; break;
+      case 'fasting': state.fasting = input.checked; break;
+      case 'sunday': state.sunday = input.checked; break;
+      default: return;
+    }
+    render();
+  });
+  root.addEventListener('click',event=>{
+    const control = event.target.closest('[data-action]');
+    if (!control || !root.contains(control)) return;
+    const {action, day, page} = control.dataset;
+    if (action==='close') dialog.close();
+    else if (action==='outline') {
+      state.expanded=!state.expanded;
+      const disclosure = updatePreservingFocus(action);
+      if (!state.expanded && disclosure?.getBoundingClientRect().top<0) disclosure.scrollIntoView({block:'nearest'});
+      status.textContent=state.expanded?'All exercises shown':'Exercise preview collapsed';
+    } else if (action==='day') {
+      state.day=Number(day); updatePreservingFocus(action,day)?.scrollIntoView({block:'nearest',inline:'nearest'});
+    } else if (action==='prev'||action==='next'||action==='resetDay') {
+      state.week=action==='resetDay'?0:state.week+(action==='prev'?-1:1);
+      state.day=state.week===0?today():0;
+      const focus = updatePreservingFocus(action);
+      if (!focus || focus.disabled) root.querySelector('.day[aria-pressed="true"]')?.focus({preventScroll:true});
+    } else if (action==='nav') {
+      if (page==='Progress'||page==='Plans') openSheet(page.toLowerCase(),control);
+      else {
+        state.page=page; state.bridge=null; state.week=0; state.day=today(); state.expanded=false;
+        render(); window.scrollTo(0,0); root.querySelector('#v7-title')?.focus({preventScroll:true});
+      }
+    } else if (['workout','empty','routine'].includes(action)) {
+      bridgeOrigin = {action:dialog.open?returnControl?.action:action, scroll:window.scrollY};
+      state.bridge=action==='empty'?'Empty workout':action==='routine'?'Upper accessories':session().title;
+      if (dialog.open) dialog.close();
+      render(); window.scrollTo(0,0); root.querySelector('#v7-title')?.focus({preventScroll:true});
+    } else if (action==='leaveBridge') {
+      state.bridge=null; updatePreservingFocus(bridgeOrigin?.action||'workout'); window.scrollTo(0,bridgeOrigin?.scroll||0);
+    } else if (action==='saveCheckin') {
+      const sleep=dialog.querySelector('#v7-sleep');
+      if (!sleep.value || Number(sleep.value)<=0 || !sleep.reportValidity()) { sleep.focus(); return; }
+      state.checkin=true; dialog.close(); render(); status.textContent='Example check-in saved';
+    } else if (action==='confirmMove') {
+      state.move={from:moveSource,to:Number(day)}; state.day=Number(day);
+      returnControl=null; dialog.close(); updatePreservingFocus('day',day); status.textContent=`Workout moved to ${weekFull[Number(day)]}`;
+    } else if (action==='undoMove') {
+      state.day=state.move.from; state.move=null; updatePreservingFocus('day',state.day); status.textContent='Workout move undone';
+    } else if (sheetInfo[action] || ['picker','customize','checkin','move','workoutOptions'].includes(action)) {
+      openSheet(action,control);
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

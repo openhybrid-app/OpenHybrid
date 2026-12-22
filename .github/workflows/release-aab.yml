@@ -1,0 +1,381 @@
+name: Milestone Android release
+
+# Signed APK/AAB and an optional GitHub Release for an owner-authorised
+# milestone tag, plus a signed build-only path on the approved main commit.
+#
+# There is NO automatic build on main merges and NO automatic tag creation.
+# Publishing requires an annotated `vMAJOR.MINOR.PATCH` or
+# `vMAJOR.MINOR.PATCH-rc.N` tag on main, whose message is the user-facing
+# release notes. Pre-1.0 and rc tags publish as pre-releases. A manual
+# `publish=false` dispatch (the default) builds, verifies and uploads signed
+# artifacts without creating a release; it runs on main or on an existing tag.
+#
+# Signed workflow artifacts in this public repository are downloadable by anyone
+# with repository access. They are a testing/QA channel, not private
+# distribution.
+#
+# No concurrency block is intentional: GitHub replaces a pending run even when
+# cancel-in-progress is false, which could silently discard an authorised
+# milestone build. Publication overlap is prevented by an atomic Git ref lock
+# inside the publish step plus the atomic `gh release create` (no --clobber).
+#
+# Owner-authorised public releases explicitly compile the optional Garmin
+# Connect Personal API bridge (`-Popenhybrid.garminPersonal=true`). The signed
+# artifact verifier fails closed if the compiled APK falls back to a
+# Garmin-disabled build. An annotated tag's first line is its release title;
+# the remaining lines are the user-facing release notes.
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish a GitHub Release (false = signed build artifacts only)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  guard:
+    name: Validate milestone
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.guard.outputs.mode }}
+      tag: ${{ steps.meta.outputs.tag }}
+      version_name: ${{ steps.meta.outputs.version_name }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      publish: ${{ steps.meta.outputs.publish }}
+      tag_object: ${{ steps.meta.outputs.tag_object }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Require a milestone tag or the current main build-only path
+        id: guard
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+          PUBLICATION_ENABLED: ${{ vars.OPENHYBRID_PUBLIC_RELEASE_ENABLED }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$PUBLISH" = "true" ] && [ "$PUBLICATION_ENABLED" != "true" ]; then
+            echo "::error::public GitHub Release publication is disabled; set repository variable OPENHYBRID_PUBLIC_RELEASE_ENABLED=true when explicitly approved."
+            exit 1
+          fi
+          if [ "$REF_TYPE" = "tag" ]; then
+            mode=tag
+          elif [ "$PUBLISH" = "true" ]; then
+            echo "::error::publication requires a vMAJOR.MINOR.PATCH tag; a main branch run is build-only."
+            exit 1
+          elif [ "$REF_TYPE" = "branch" ] && [ "$REF_NAME" = "main" ]; then
+            mode=main
+          else
+            echo "::error::build-only must run on main or on a milestone tag."
+            exit 1
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if [ "$mode" = "main" ]; then
+            if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+              echo "::error::build-only main must be the current main tip."
+              exit 1
+            fi
+            exit 0
+          fi
+
+          TAG="$REF_NAME"
+          if [ "$(git cat-file -t "refs/tags/$TAG")" != "tag" ]; then
+            echo "::error::tag $TAG must be annotated so it carries the release notes."
+            exit 1
+          fi
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse "refs/tags/$TAG^{commit}")" ]; then
+            echo "::error::checked-out commit does not match tag $TAG."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::tag $TAG is not on main; milestone releases must ship a main commit."
+            exit 1
+          fi
+          if [ "$PUBLISH" = "true" ] && gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::GitHub Release $TAG already exists; refusing to duplicate or overwrite it."
+            exit 1
+          fi
+
+      - name: Validate version and release notes
+        id: meta
+        env:
+          MODE: ${{ steps.guard.outputs.mode }}
+          TAG: ${{ github.ref_name }}
+          PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/version.mjs --check
+          if [ "$MODE" = "tag" ]; then
+            node scripts/release-version.mjs "$TAG" --github-output
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+            echo "tag_object=$(git rev-parse "refs/tags/$TAG")" >> "$GITHUB_OUTPUT"
+            notes=$(git for-each-ref --format='%(contents)' "refs/tags/$TAG")
+            if [ -z "${notes//[[:space:]]/}" ]; then
+              echo "::error::tag $TAG has no release notes; use git tag -a -m \"…\"."
+              exit 1
+            fi
+          else
+            node scripts/release-version.mjs --main-build --github-output
+          fi
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: Required verification
+    needs: guard
+    uses: ./.github/workflows/verify.yml
+
+  build:
+    name: Build and publish milestone
+    needs: [guard, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '20'
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          gradle-version: '8.13'
+
+      - name: Install Android SDK platform 36
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" --sdk_root=$ANDROID_HOME
+
+      - name: Copy PWA into Android assets
+        run: |
+          # Explicit production allowlist (scripts/stage-web-root.mjs) — ships
+          # ONLY runtime assets, never docs/SQL/audits/tests/config into the APK.
+          node scripts/stage-web-root.mjs android/app/src/main/assets/www
+
+      - name: Decode signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::KEYSTORE_BASE64 secret is not set — add the signing secrets before building a release."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/openhybrid-release.keystore"
+
+      - name: Build signed release bundle + APK
+        working-directory: android
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+          KEYSTORE_PATH: ${{ runner.temp }}/openhybrid-release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VERSION_NAME: ${{ needs.guard.outputs.version_name }}
+          VERSION_CODE: ${{ needs.guard.outputs.version_code }}
+          OPENHYBRID_GARMIN_PERSONAL: 'true'
+          GRADLE_OPTS: "-Dorg.gradle.internal.repository.max.retries=5 -Dorg.gradle.internal.repository.initial.backoff=2000"
+        run: |
+          set -o pipefail
+          if [ -z "$VERSION_NAME" ] || ! printf '%s' "$VERSION_CODE" | grep -qE '^[0-9]+$'; then
+            echo "::error::the milestone guard did not provide a valid versionName/versionCode; refusing to build."
+            exit 1
+          fi
+          echo "Building versionName=$VERSION_NAME versionCode=$VERSION_CODE from $GITHUB_SHA with Garmin Personal API enabled"
+          # bundleRelease → .aab; assembleRelease → signed .apk. The Garmin flag is
+          # passed explicitly and its compiled presence is verified before publish.
+          # Maven Central rate-limits shared runner IPs (429); the Google mirror in
+          # settings.gradle.kts is primary, and only dependency failures retry.
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            echo "Release build attempt $attempt/3"
+            if gradle -Popenhybrid.garminPersonal=true assembleRelease bundleRelease --no-daemon --max-workers=2 2>&1 | tee /tmp/openhybrid-release-build.log; then
+              exit 0
+            fi
+            if ! grep -qE "429|Too Many Requests|Could not resolve|Could not GET" /tmp/openhybrid-release-build.log; then
+              echo "::error::Release build failed for a non-dependency reason."
+              exit 1
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Release build still blocked by dependency resolution after 3 attempts."
+              exit 1
+            fi
+            sleep $((attempt * 30))
+            attempt=$((attempt + 1))
+          done
+
+      - name: Install trusted bundletool
+        run: |
+          set -euo pipefail
+          version=1.18.3
+          jar="$RUNNER_TEMP/bundletool.jar"
+          curl --fail --silent --show-error --location --max-time 120 \
+            "https://github.com/google/bundletool/releases/download/${version}/bundletool-all-${version}.jar" \
+            --output "$jar"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $jar" | sha256sum --check --strict
+
+      - name: Verify signed artifacts and fixed identity
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+          VERSION_NAME: ${{ needs.guard.outputs.version_name }}
+          VERSION_CODE: ${{ needs.guard.outputs.version_code }}
+        run: |
+          node scripts/verify-android-release.mjs \
+            --apk android/app/build/outputs/apk/release/app-release.apk \
+            --aab android/app/build/outputs/bundle/release/app-release.aab \
+            --bundletool "$RUNNER_TEMP/bundletool.jar" \
+            --version-code "$VERSION_CODE" \
+            --version-name "$VERSION_NAME" \
+            --require-garmin-personal
+
+      - name: Prepare release assets and checksums
+        env:
+          MODE: ${{ needs.guard.outputs.mode }}
+          VERSION_NAME: ${{ needs.guard.outputs.version_name }}
+          VERSION_CODE: ${{ needs.guard.outputs.version_code }}
+          TAG: ${{ needs.guard.outputs.tag }}
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/release-assets"
+          mkdir -p "$dest"
+          apk_name="OpenHybrid-$VERSION_NAME.apk"
+          aab_name="OpenHybrid-$VERSION_NAME.aab"
+          cp android/app/build/outputs/apk/release/app-release.apk "$dest/$apk_name"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$dest/$aab_name"
+          cd "$dest"
+          sha256sum "$apk_name" "$aab_name" > "SHA256SUMS.txt"
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          cert=$("$apksigner" verify --print-certs "$apk_name" | sed -n 's/.*SHA-256 digest: //p' | head -1)
+          if [ -z "$cert" ]; then
+            echo "::error::could not read the signing certificate."
+            exit 1
+          fi
+          apk_sha=$(sha256sum "$apk_name" | awk '{print $1}')
+          apk_size=$(stat -c%s "$apk_name" 2>/dev/null || stat -f%z "$apk_name")
+          if [ "$MODE" = "tag" ]; then
+            raw_notes=$(git -C "$GITHUB_WORKSPACE" for-each-ref --format='%(contents)' "refs/tags/$TAG")
+            title=$(printf '%s\n' "$raw_notes" | sed -n '1p')
+            notes=$(printf '%s\n' "$raw_notes" | tail -n +2 | sed '/./,$!d')
+            if [ -z "${title//[[:space:]]/}" ]; then title="$TAG"; fi
+            if [ -z "${notes//[[:space:]]/}" ]; then notes="$raw_notes"; fi
+            {
+              echo "**Version:** \`$VERSION_NAME\` · **Android versionCode:** \`$VERSION_CODE\`  "
+              echo "**APK SHA-256:** \`$apk_sha\` · **Size:** $apk_size bytes  "
+              echo "**Source commit:** \`$GITHUB_SHA\`  "
+              echo "**APK signing certificate SHA-256:** \`$cert\`"
+              echo
+              echo "---"
+              echo
+              printf '%s\n' "$notes"
+            } > release-body.md
+          else
+            title="Signed build from main"
+            {
+              echo "Build-only signed build from main at $GITHUB_SHA. This is not a milestone publication."
+              echo
+              echo "- versionName: \`$VERSION_NAME\`"
+              echo "- versionCode: \`$VERSION_CODE\`"
+              echo "- Source commit: \`$GITHUB_SHA\`"
+              echo "- Certificate SHA-256: \`$cert\`"
+            } > release-body.md
+          fi
+          printf '%s\n' "$title" > "$RUNNER_TEMP/release-title.txt"
+
+      - name: Upload release assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: openhybrid-${{ needs.guard.outputs.version_name }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/release-assets
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: needs.guard.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.guard.outputs.tag }}
+          TAG_OBJECT: ${{ needs.guard.outputs.tag_object }}
+          VERSION_NAME: ${{ needs.guard.outputs.version_name }}
+          PRERELEASE: ${{ needs.guard.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          lock_ref="refs/openhybrid/release-lock"
+          acquired=0
+          cleanup() {
+            if [ "$acquired" = "1" ]; then
+              git -C "$GITHUB_WORKSPACE" push origin --delete "$lock_ref" >/dev/null 2>&1 || true
+            fi
+          }
+          trap cleanup EXIT
+          if ! gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="$lock_ref" -f sha="$GITHUB_SHA" >/dev/null; then
+            echo "::error::another milestone publication is in progress. If no other run is publishing, delete $lock_ref before retrying."
+            exit 1
+          fi
+          acquired=1
+
+          # Revalidate immediately before publication while holding the lock.
+          git fetch --force --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
+          if [ "$(git rev-parse "refs/tags/$TAG")" != "$TAG_OBJECT" ]; then
+            echo "::error::tag $TAG annotation/object changed after the build; refusing to publish."
+            exit 1
+          fi
+          if [ "$(git rev-parse "refs/tags/$TAG^{commit}")" != "$(git rev-parse HEAD)" ]; then
+            echo "::error::tag $TAG moved after the build; refusing to publish."
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::GitHub Release $TAG appeared during the build; refusing to duplicate it."
+            exit 1
+          fi
+          node scripts/release-version.mjs "$TAG"
+
+          cd "$RUNNER_TEMP/release-assets"
+          RELEASE_TITLE=$(cat "$RUNNER_TEMP/release-title.txt")
+          args=()
+          if [ "$PRERELEASE" = "true" ]; then
+            echo "Publishing $TAG as a pre-release (pre-1.0.0 or release-candidate milestone)."
+            args+=(--prerelease)
+          fi
+          # An existing release must fail rather than be overwritten; no overwrite flag is used.
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "$RELEASE_TITLE" \
+            --notes-file release-body.md \
+            "${args[@]}" \
+            "OpenHybrid-$VERSION_NAME.apk" \
+            "OpenHybrid-$VERSION_NAME.aab" \
+            "SHA256SUMS.txt"
+
+      - name: Build-only result
+        if: needs.guard.outputs.publish != 'true'
+        run: |
+          echo "publish=false — signed APK/AAB and checksums are available as workflow artifacts; no GitHub Release was created."
+          echo "Signed workflow artifacts in this public repository are not private distribution."

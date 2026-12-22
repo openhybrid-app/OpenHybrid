@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest an improvement to OpenHybrid
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        OpenHybrid is local-first and has no account, backend, cloud sync, advertising or analytics SDK. Please describe the user problem before proposing implementation details.
+  - type: textarea
+    id: problem
+    attributes:
+      label: User problem / use case
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed outcome
+      description: What should visibly change for the user?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Project constraints
+      options:
+        - label: This request does not require an OpenHybrid account/backend/cloud sync or advertising/analytics tracking.
+          required: true
+        - label: Any examples or screenshots use synthetic data without personal information.
+          required: true

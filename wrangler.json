@@ -1,0 +1,7 @@
+{
+  "name": "openhybrid",
+  "compatibility_date": "2026-11-29",
+  "assets": { "directory": "./_site" },
+  "build": { "command": "node scripts/stage-web-root.mjs _site" },
+  "previews": {}
+}

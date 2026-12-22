@@ -1,0 +1,2306 @@
+<!DOCTYPE html>
+<html lang="en" data-palette="midnight">
+<head>
+  <meta charset="UTF-8">
+  <!-- Pinch-zoom left enabled (no maximum-scale / user-scalable=no): this app is
+       data-dense with sub-0.7rem labels, so blocking zoom fails accessibility and
+       store-review heuristics. Modern mobile browsers no longer double-tap-zoom
+       form fields, so nothing here needs the old lock. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>openHybrid</title>
+
+  <!-- Crawler and social facts (roadmap: custom domain). Crawlers never run
+       JavaScript, so these are literal text; `js/site.js` declares the same
+       origin and `tests/site_origin.test.js` fails if the two disagree. Every
+       URL the APP loads stays relative (./…) so the same files keep serving
+       from any origin — a custom domain, GitHub Pages, or the Android asset
+       origin — with no rebuild. -->
+  <meta name="description" content="Offline-first hybrid strength and running tracker. Log lifts and runs, track recovery and keep your training data on your own device.">
+  <!-- Canonical metadata does not fetch or execute a subresource. -->
+  <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -->
+  <link rel="canonical" href="https://openhybrid.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="openHybrid">
+  <meta property="og:title" content="openHybrid — hybrid strength and running">
+  <meta property="og:description" content="Offline-first hybrid strength and running tracker. Log lifts and runs, track recovery and keep your training data on your own device.">
+  <meta property="og:url" content="https://openhybrid.app/">
+  <meta property="og:image" content="https://openhybrid.app/assets/brand/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="openHybrid — hybrid strength and running">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="openHybrid — hybrid strength and running">
+  <meta name="twitter:description" content="Offline-first hybrid strength and running tracker. Log lifts and runs, track recovery and keep your training data on your own device.">
+  <meta name="twitter:image" content="https://openhybrid.app/assets/brand/og-image.png">
+
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#151614">
+  <!-- One vector, three raster fallbacks: current browsers take the SVG, the
+       .ico answers the /favicon.ico request a browser makes on its own, and iOS
+       uses the opaque 180px tile. All rendered from assets/brand/icon.svg by
+       `npm run icons:gen` — never hand-edited. -->
+  <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
+
+  <!-- Content-Security-Policy — hardens the privileged Android WebView (and the
+       PWA) against arbitrary remote code. script-src is 'self' ONLY: every
+       runtime library is vendored into the signed bundle under js/vendor/, so
+       no remote executable code can reach this privileged origin and an
+       offline launch makes zero remote-JS requests. object/base/frame
+       directives shut down injection and clickjacking. Inline styles are
+       permitted (pervasive + low-risk); inline SCRIPT is NOT — the only former
+       inline script now lives in ./js/sw-reload.js. See
+       docs/security/webview-threat-model.md. -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self';
+    style-src 'self' 'unsafe-inline';
+    font-src 'self';
+    img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com;
+    connect-src 'self';
+    worker-src 'self' blob:;
+    manifest-src 'self';
+    object-src 'none';
+    base-uri 'self';
+    frame-ancestors 'none';
+    form-action 'self'">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="openHybrid">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+
+  <!-- Leaflet is loaded on demand (js/ui/leaflet-loader.js) only on map screens,
+       so a slow/unreachable CDN can never block app boot. -->
+
+  <!-- No webfont: the UI uses the platform system font (SF Pro / Roboto /
+       Segoe UI). Nothing is downloaded, so first paint cannot wait on a font
+       and offline starts keep native typography. -->
+
+  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/programs.css">
+  <link rel="stylesheet" href="./css/analytics.css">
+  <link rel="stylesheet" href="./css/hybrid-score.css">
+  <link rel="stylesheet" href="./css/progress.css">
+  <link rel="stylesheet" href="./css/recovery.css">
+  <link rel="stylesheet" href="./css/settings.css">
+  <link rel="stylesheet" href="./css/connected-services.css">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/brand-consistency.css">
+  <link rel="stylesheet" href="./css/share-studio.css">
+  <link rel="stylesheet" href="./css/home-train.css">
+  <link rel="stylesheet" href="./css/plans-studio.css">
+  <link rel="stylesheet" href="./css/library.css">
+  
+  <style>
+    .hidden-input { display: none; }
+
+    /* Offline indicator pill — fixed just above the bottom nav. */
+    .offline-indicator {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #fcd34d;
+      background: rgba(30, 27, 12, 0.94);
+      border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    }
+    .offline-indicator[hidden] { display: none; }
+    .offline-indicator__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
+    
+    .focus-header-text { font-size: 1.25rem; font-weight: 800; color: var(--text); letter-spacing: -0.5px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .card-icon-title { display: flex; align-items: center; gap: 6px; font-size: 0.65rem; color: var(--text-muted); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+
+    /* Horizontal Swiping Carousel */
+    .in-focus-carousel {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      gap: 16px;
+      padding-bottom: 12px;
+      scrollbar-width: none;
+      margin-left: -16px;
+      margin-right: -16px;
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+    .in-focus-carousel::-webkit-scrollbar { display: none; }
+    
+    .carousel-card {
+      min-width: 88%;
+      scroll-snap-align: center;
+      flex: 0 0 auto;
+    }
+
+    /* Bar Charts */
+    .bar-chart-container {
+      display: flex;
+      justify-content: space-between;
+      height: 65px;
+      margin-top: 10px;
+      position: relative;
+    }
+    .bar-chart-container::before {
+      content: '';
+      position: absolute;
+      bottom: 18px; 
+      left: 0;
+      right: 0;
+      border-bottom: 1px dashed color-mix(in srgb, var(--text) 15%, transparent);
+      z-index: 0;
+    }
+    .bar-column {
+      position: relative;
+      width: 14%;
+      height: 100%;
+      z-index: 1;
+    }
+    .bar-fill-wrap {
+      position: absolute;
+      top: 0;
+      bottom: 18px;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .bar-fill {
+      width: 14px;
+      border-radius: 4px 4px 0 0;
+      transition: height 0.3s ease;
+    }
+    .bar-label {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* At a Glance 2-col grid */
+    .glance-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .glance-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 124px;
+      overflow: hidden;
+      padding: 10px !important;
+      margin-bottom: 0 !important;
+      box-sizing: border-box;
+    }
+
+    .glance-card .text-xl {
+      font-size: 0.9rem !important;
+    }
+
+    /* ── Reinvented tile internals ──────────────────────────────── */
+    .tile-body { display: flex; flex-direction: column; gap: 3px; }
+    .tile-hero-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+    .tile-delta { font-size: 0.62rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .tile-spark { display: flex; align-items: flex-end; gap: 2px; height: 22px; margin-top: 2px; }
+    .tile-spark .spark-bar { flex: 1; min-width: 2px; border-radius: 1.5px; align-self: flex-end; }
+    .tile-insight {
+      font-size: 0.6rem; line-height: 1.3; color: var(--text-secondary);
+      margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    html[data-theme="light"] .tile-insight { border-top-color: rgba(0,0,0,0.08); }
+    .tile-tag { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .ring-tile-grid { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+    .ring-tile-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+    .tile-progress-track { height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; margin: 4px 0 3px; }
+    html[data-theme="light"] .tile-progress-track { background: rgba(0,0,0,0.10); }
+    .tile-progress-fill { height: 100%; border-radius: 3px; transition: width var(--duration-base, 0.25s) ease; }
+
+    /* Full-width tiles (Connect Health) */
+    .glance-card--full { grid-column: 1 / -1; }
+    .glance-card--connect { min-height: 0; justify-content: center; }
+    .connect-health-tile__inner { display: flex; align-items: center; gap: 12px; }
+    .connect-health-tile__icon { font-size: 1.5rem; }
+    .connect-health-tile__text { flex: 1; min-width: 0; }
+    .connect-health-tile__title { font-size: 0.85rem; font-weight: 800; color: var(--text-primary); }
+    .connect-health-tile__sub { font-size: 0.66rem; color: var(--text-secondary); margin-top: 1px; }
+    .connect-health-tile__arrow { font-size: 1.1rem; color: var(--text-secondary); }
+
+    /* ── Quick actions ──────────────────────────────────────────── */
+    .qa-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 4px; }
+    .qa-btn {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+      padding: 11px 11px; border-radius: 14px; text-align: left; cursor: pointer;
+      background: var(--surface-1);
+      border: 1px solid var(--border-default);
+      transition: transform var(--duration-base, 0.18s) ease, border-color var(--duration-base) ease;
+    }
+    .qa-btn:active { transform: scale(0.97); }
+    .qa-icon { font-size: 1.15rem; }
+    .qa-text { display: flex; flex-direction: column; min-width: 0; width: 100%; }
+    .qa-label { font-size: 0.74rem; font-weight: 800; color: var(--text-primary); white-space: nowrap; }
+    .qa-sub { font-size: 0.56rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .qa-btn--active { border-color: var(--color-amber); background: color-mix(in srgb, var(--warning) 12%, transparent); }
+    .qa-btn--active .qa-label { color: var(--color-amber); }
+    @media (hover: hover) { .qa-btn:hover { border-color: color-mix(in srgb, var(--text) 22%, transparent); } }
+
+    /* ── Restored coaching alert cards ──────────────────────────── */
+    #homeAlerts:empty { display: none; }
+    .home-alert-card { margin-bottom: 12px; padding: 14px !important; }
+    .home-alert-card--warn {
+      background: color-mix(in srgb, var(--danger) 10%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+      border-left: 3px solid var(--color-red); border-radius: 14px;
+    }
+    .home-alert-card__head { display: flex; align-items: center; gap: 7px; }
+    .home-alert-card__head h2 { font-size: 0.86rem; font-weight: 800; color: var(--text-primary); margin: 0; }
+    .home-alert-card__desc { font-size: 0.72rem; line-height: 1.4; color: var(--text-secondary); margin: 6px 0 0; }
+    /* Overtraining escalation (R10) — a stronger, ringed danger card */
+    .home-alert-card--danger {
+      border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+      border-left: 4px solid var(--color-red);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger) 12%, transparent), 0 8px 28px color-mix(in srgb, var(--danger) 10%, transparent);
+    }
+    /* The escalation is a one-row banner. The evidence, advice and the two
+       actions live in the disclosure; keeping the whole card expanded put a
+       342px warning between the header and today's decision. */
+    #homeOvertrainingCard { padding: 0 !important; overflow: hidden; }
+    #homeOvertrainingCard details { margin: 0; }
+    .home-alert-summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 64px;
+      padding: 12px 14px;
+      list-style: none;
+      cursor: pointer;
+    }
+    .home-alert-summary::-webkit-details-marker { display: none; }
+    .home-alert-summary::marker { content: ''; }
+    .home-alert-summary:focus-visible { outline: 2px solid var(--color-blue); outline-offset: -2px; border-radius: 13px; }
+    .home-alert-summary__icon {
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--danger) 16%, transparent);
+      font-size: 1rem;
+    }
+    .home-alert-summary__copy { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+    .home-alert-summary__title { color: var(--danger-text); font-size: 0.86rem; font-weight: 800; line-height: 1.25; }
+    .home-alert-summary__sub { color: var(--text-muted); font-size: 0.7rem; line-height: 1.3; }
+    .home-alert-summary__chevron {
+      flex: 0 0 auto;
+      color: var(--text-muted);
+      font-size: 1.15rem;
+      line-height: 1;
+      transition: transform 0.18s ease;
+    }
+    #homeOvertrainingDetails[open] .home-alert-summary__chevron { transform: rotate(90deg); }
+    .home-alert-detail {
+      padding: 0 14px 14px;
+      border-top: 1px solid color-mix(in srgb, var(--danger) 18%, transparent);
+    }
+    .home-alert-detail__advice { margin: 10px 0 0; color: var(--text-secondary); font-size: 0.76rem; line-height: 1.5; }
+    .home-alert-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+    .home-alert-actions .btn-action-block { flex: 1 1 auto; }
+    .home-alert-dismiss {
+      flex: 0 0 auto;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .home-alert-dismiss:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; border-radius: 10px; }
+    .btn-red { background: var(--color-red); color: #fff; font-weight: 800; }
+    .ot-signals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .ot-signal {
+      font-size: 0.66rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger-text);
+    }
+    .ot-signal--watch { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning-text); }
+
+    #cockpitRunPanel {
+      background: #0a1a20 !important;
+      border: 1px solid color-mix(in srgb, var(--accent-pressed) 40%, transparent) !important;
+      border-left: 4px solid var(--accent) !important;
+    }
+    #cockpitRunPanel .workout-run-title {
+      color: var(--accent) !important;
+      font-size: 1rem !important;
+    }
+    #cockpitRunPanel .workout-run-desc,
+    #cockpitRunPanel #cockpitRunSpecs {
+      color: #e2e8f0 !important;
+      font-size: 0.82rem !important;
+    }
+    #cockpitRunPanel .set-num-lbl {
+      color: var(--text-2) !important;
+      font-size: 0.65rem !important;
+      letter-spacing: 0.06em !important;
+    }
+    #cockpitRunPanel input {
+      background: color-mix(in srgb, var(--text) 7%, transparent) !important;
+      border-color: color-mix(in srgb, var(--accent-pressed) 25%, transparent) !important;
+      color: var(--text) !important;
+    }
+
+    .readiness-ring-container { display: flex; justify-content: center; align-items: center; margin: 2px 0; }
+    .readiness-ring { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 3px; }
+    .readiness-ring.green { background: conic-gradient(var(--accent-green) 90%, color-mix(in srgb, var(--text) 10%, transparent) 0); }
+    .readiness-ring-inner { background-color: var(--bg); width: 100%; height: 100%; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+    .subview-back-btn { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; color: var(--accent-blue); background: color-mix(in srgb, var(--info) 10%, transparent); padding: 8px 16px; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--info) 30%, transparent); margin-bottom: 20px; cursor: pointer; }
+    
+    .analytics-section { display: none; }
+    .analytics-section.active { display: block; }
+
+    /* ── Week Navigator ─────────────────────────────────────────── */
+    .week-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: color-mix(in srgb, var(--text) 4%, transparent);
+      border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      gap: 10px;
+    }
+    .week-nav-arrow {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--info) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--info) 28%, transparent);
+      color: var(--info);
+      font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, opacity 0.15s;
+      line-height: 1;
+    }
+    .week-nav-arrow:disabled {
+      opacity: 0.25;
+      cursor: default;
+      background: color-mix(in srgb, var(--text) 4%, transparent);
+      border-color: color-mix(in srgb, var(--text) 10%, transparent);
+      color: color-mix(in srgb, var(--text) 30%, transparent);
+    }
+    .week-nav-arrow:not(:disabled):active { background: color-mix(in srgb, var(--info) 28%, transparent); }
+    .week-nav-center { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1; }
+    .week-nav-eyebrow { font-size: 0.55rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
+    .week-nav-label  { font-size: 0.9rem; font-weight: 700; color: var(--text); letter-spacing: -0.2px; }
+    .week-nav-dates  { font-size: 0.68rem; color: var(--text-muted); }
+
+    /* ── Weekly Summary ─────────────────────────────────────────── */
+    .ws-hero-card {
+      background: color-mix(in srgb, var(--text) 4%, transparent);
+      border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ws-hero-sessions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .ws-hero-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .ws-hero-badge--gym { background: color-mix(in srgb, var(--info) 18%, transparent); color: var(--info); border: 1px solid color-mix(in srgb, var(--info) 30%, transparent); }
+    .ws-hero-badge--run { background: color-mix(in srgb, var(--data-6) 18%, transparent); color: #f472b6; border: 1px solid color-mix(in srgb, var(--data-6) 30%, transparent); }
+    .ws-hero-meta { display: flex; gap: 12px; font-size: 0.75rem; color: var(--text-muted); flex-wrap: wrap; }
+
+    .ws-activity-strip { display: flex; gap: 5px; margin-bottom: 20px; justify-content: space-between; }
+    .ws-day-pill {
+      flex: 1;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 3px;
+      padding: 9px 3px;
+      border-radius: 11px;
+      border: 1.5px solid;
+    }
+    .ws-day-name  { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.02em; }
+    .ws-day-type  { font-size: 0.55rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; min-height: 9px; }
+    .ws-day-sub   { font-size: 0.6rem; color: color-mix(in srgb, var(--text) 45%, transparent); font-variant-numeric: tabular-nums; }
+
+    .ws-stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 20px; }
+    .ws-stat {
+      background: color-mix(in srgb, var(--text) 4%, transparent);
+      border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+      border-radius: 12px;
+      padding: 11px 6px;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .ws-stat-value { font-size: 1rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+    .ws-stat-label { font-size: 0.58rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.07em; text-align: center; }
+
+    .ws-session-row { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid color-mix(in srgb, var(--text) 6%, transparent); align-items: flex-start; }
+    .ws-session-row:last-child { border-bottom: none; }
+    .ws-session-day    { font-size: 0.8rem; font-weight: 700; color: var(--text); min-width: 30px; padding-top: 1px; }
+    .ws-session-body   { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .ws-session-tag    { display: inline-block; font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 10px; margin-right: 6px; }
+    .ws-session-tag--gym { background: color-mix(in srgb, var(--info) 20%, transparent); color: var(--info); }
+    .ws-session-tag--run { background: color-mix(in srgb, var(--data-6) 20%, transparent); color: #f472b6; }
+    .ws-session-detail { font-size: 0.75rem; color: color-mix(in srgb, var(--text) 65%, transparent); }
+  </style>
+</head>
+<body>
+
+  <div class="toast-system" id="sysToast" role="alert" aria-live="assertive"></div>
+
+  <!-- UX4: records are announced politely, once per exercise and kind, without
+       taking over the save/error toast. The rest state has its own visible live
+       status inside the dock. -->
+  <p class="sr-only" id="workoutLiveAnnouncer" role="status" aria-live="polite" aria-atomic="true"></p>
+
+  <!-- Persistent offline indicator — reassures that logging still works and data
+       is saved on-device while the network is down. Hidden while online. -->
+  <div id="offlineIndicator" class="offline-indicator" role="status" aria-live="polite" hidden>
+    <span class="offline-indicator__dot" aria-hidden="true"></span>
+    Offline — changes save on this device
+  </div>
+
+  <main id="app-root">
+    <aside class="shell-resume" id="shellResume" aria-label="Active workout" hidden>
+      <span class="shell-resume__label">Workout in progress</span>
+      <button type="button" class="shell-resume__action" data-action="start-today-workout">Resume workout</button>
+    </aside>
+
+    <section id="view-home" class="view-container v7-surface v7-home active" aria-label="Home Dashboard">
+
+      <header class="home-header hm-header">
+        <div class="home-header-brand hm-brand-row">
+          <span class="home-wordmark" aria-label="openHybrid">open<span>Hybrid</span></span>
+          <div class="home-header-actions">
+            <button class="home-customize-btn" data-action="open-customize" data-surface="home" aria-label="Customize Home modules">
+              <span data-icon="sliders" aria-hidden="true"></span>
+            </button>
+            <button class="home-settings-btn" id="homeSettingsBtn" data-action="open-settings" aria-label="Open Settings">
+              <span data-icon="gear" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+        <div class="home-header-meta hm-header-meta">
+          <h1 id="homeGreeting" class="hm-greeting">Hello</h1>
+          <p class="hm-dateline"><span id="homeWeekBlockIndicator" class="home-week-label">Today</span><span id="homeWeekPhase" class="home-phase-label hm-phase" hidden></span></p>
+          <span class="home-greeting sr-only" id="homeFirstName" hidden></span>
+        </div>
+      </header>
+
+      <!-- Safety and load flags are adjacent to the workout decision, but only
+           render when the model actually raises them. -->
+      <div id="homeAlerts">
+        <article id="homeOvertrainingCard" class="card-dark home-alert-card home-alert-card--danger" style="display:none;" role="alert">
+          <details id="homeOvertrainingDetails">
+            <summary class="home-alert-summary">
+              <span class="home-alert-summary__icon" aria-hidden="true">🚨</span>
+              <span class="home-alert-summary__copy">
+                <span class="home-alert-summary__title" id="homeOvertrainingTitle">Overtraining risk — back off</span>
+                <span class="home-alert-summary__sub">Tap for the signals and what to do</span>
+              </span>
+              <span class="home-alert-summary__chevron" aria-hidden="true">›</span>
+            </summary>
+            <div class="home-alert-detail">
+              <p id="homeOvertrainingDesc" class="home-alert-detail__advice"></p>
+              <div id="homeOvertrainingSignals" class="ot-signals"></div>
+              <div class="home-alert-actions">
+                <button type="button" class="home-alert-dismiss" data-action="ack-overtraining">I understand</button>
+              </div>
+            </div>
+          </details>
+        </article>
+      </div>
+
+      <!-- A live fast is status, not a menu: never hide an in-progress timer. -->
+      <div class="qa-row qa-row--fasting mb-4" id="dashboardQuickActions" data-module="fasting" aria-label="Active fast" style="grid-template-columns:1fr;margin-top:10px;display:none;">
+        <button class="qa-btn" id="qaFasting" data-action="open-fasting-detail" aria-label="View your active fast">
+          <span class="qa-icon">⏱️</span>
+          <span class="qa-text"><span class="qa-label">Fasting</span><span class="qa-sub">Intermittent fasting</span></span>
+        </button>
+      </div>
+
+      <div class="hm-layout">
+        <div class="hm-primary-col">
+          <!-- A live rest is time-critical, returns directly to the workout and
+               is the single rest cue beside the Resume action. -->
+          <div id="homeRestPill" class="home-rest-pill" hidden>
+            <button type="button" class="home-rest-pill__btn" data-action="start-today-workout">
+              <span class="home-rest-pill__label" id="homeRestPillLabel">Resting</span>
+              <span class="home-rest-pill__clock" id="homeRestPillClock">0:00</span>
+              <span class="home-rest-pill__go" aria-hidden="true">Back to workout ›</span>
+            </button>
+          </div>
+
+          <!-- Compact decision-first Today summary. The full prescription lives
+               on Train. -->
+          <div id="homeTodayCard" class="hm-today-mount"></div>
+          <!-- Default recovery briefing sits directly under today's workout;
+               explicit user module order renders it in #homeModules instead. -->
+          <div id="homeRecoveryMount" class="hm-recovery-mount" hidden></div>
+
+          <section class="home-week hm-week" id="homeWeekStrip" aria-labelledby="homeWeekLabel" data-home-card="weekStrip">
+            <div class="home-week__rail" id="homeWeekRail"></div>
+          </section>
+        </div>
+
+        <div id="homeModules" class="hm-modules" aria-label="Personalised dashboard modules"></div>
+      </div>
+
+      <!-- First-run guidance replaces empty modules for a brand-new athlete. -->
+      <article id="homeFirstRun" class="card-dark home-first-run" hidden>
+        <span class="home-first-run__eyebrow">Start here</span>
+        <strong class="home-first-run__title">Your first week starts here</strong>
+        <p class="home-first-run__copy">Start today's session above, add a weigh-in, or log a past workout from History. Your dashboard fills in as you train.</p>
+        <button type="button" class="home-first-run__action" data-action="open-bw-sheet">Log a weigh-in</button>
+      </article>
+
+      <!-- A rare, dismissible backup reminder: on the browser/PWA build a JSON
+           export is the only copy of this device's training. -->
+      <div id="homeBackupNudge" class="home-backup-nudge" role="status" hidden>
+        <p class="home-backup-nudge__text" id="homeBackupNudgeText"></p>
+        <div class="home-backup-nudge__actions">
+          <button type="button" class="home-backup-nudge__export" data-action="export-data">Export</button>
+          <button type="button" class="home-backup-nudge__dismiss" data-action="dismiss-backup-nudge" aria-label="Dismiss backup reminder">×</button>
+        </div>
+      </div>
+
+      <span id="weekPanelStatus" class="sr-only" role="status" aria-live="polite"></span>
+
+    </section>
+
+    <section id="view-workout" class="view-container v7-surface v7-train" aria-label="Train">
+
+      <!-- Phase 0/2: Train is a LANDING first, not the cockpit. Today's session,
+           quick starts and recent activity live here; the cockpit opens on an
+           explicit action. Rendered by js/train/view-train-landing.js. -->
+      <div id="trainLanding"></div>
+
+      <!-- Exercise library (roadmap §25): a pushed face of Train, not a modal.
+           Rendered by js/exercises/view-library.js. -->
+      <div id="trainLibraryScreen" hidden></div>
+
+      <!-- Exercise detail (roadmap §25 / EX2): pushed from a library row.
+           Rendered by js/exercises/view-library-detail.js. -->
+      <div id="trainExerciseScreen" hidden></div>
+
+      <div id="trainCockpit" hidden>
+
+      <!-- Active session: compact stats + Finish, then a numbered exercise rail.
+           The full header/day selector/outline step aside so the first set is
+           visible (js/workout.js toggles cockpit-session-active). -->
+      <div class="cockpit-active-sticky">
+        <div class="cockpit-active-top">
+        <button class="subview-back-btn" data-action="back-to-train-landing" aria-label="Back to Train"><span class="subview-back-arrow" aria-hidden="true">←</span><span class="subview-back-label">Back to Train</span></button>
+        <div class="cockpit-active-head" id="cockpitActiveHead" hidden>
+          <div class="cockpit-active-head__stats">
+            <span><b id="cockpitActiveVolume">0 kg</b><small>Volume</small></span>
+            <span><b id="cockpitActiveSets">0/0</b><small>Working sets</small></span>
+            <span class="cockpit-active-head__clock" id="workoutDurationBar" role="timer" aria-label="Session time">
+              <b id="workoutDurationClock">00:00</b><small>Time</small>
+            </span>
+          </div>
+          <button type="button" class="cockpit-active-head__pause" id="workoutPauseBtn" data-action="toggle-workout-pause" aria-label="Pause workout" title="Pause workout" aria-pressed="false">⏸</button>
+          <button type="button" class="cockpit-active-head__finish" data-action="open-finish-modal">Finish</button>
+        </div>
+        </div>
+        <div class="cockpit-active-title-row" role="status">
+          <strong class="cockpit-active-title" id="cockpitActiveTitle"></strong>
+          <span class="cockpit-active-warmups" id="cockpitActiveWarmups" hidden></span>
+        </div>
+        <div class="cockpit-active-rail-row">
+          <div class="cockpit-exercise-rail" id="cockpitExerciseRail" role="group" aria-label="Exercise rail" hidden></div>
+          <button type="button" class="home-settings-btn cockpit-active-settings" data-action="open-workout-settings" aria-label="Workout settings" title="Workout settings">
+            <span data-icon="gear" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+
+      <div id="workoutPausedPanel" class="workout-paused-panel" role="region" hidden aria-labelledby="workoutPausedTitle">
+        <div class="workout-paused-panel__eyebrow"><span class="workout-paused-panel__dot" aria-hidden="true"></span>Workout paused</div>
+        <h2 id="workoutPausedTitle" class="workout-paused-panel__title"></h2>
+        <p id="workoutPausedStatus" class="workout-paused-panel__status">Your sets, entries and position are saved. Resume when you are ready.</p>
+        <div class="workout-paused-panel__stats" role="group" aria-label="Paused workout details">
+          <div><span>Active time</span><strong id="workoutPausedActive">00:00</strong></div>
+          <div><span>Paused</span><strong id="workoutPausedDuration">00:00</strong></div>
+          <div><span>Progress</span><strong id="workoutPausedProgress">0/0 sets</strong></div>
+        </div>
+        <button type="button" id="workoutResumeBtn" class="btn-action-block btn-blue workout-paused-panel__resume" data-action="toggle-workout-pause">Resume Workout</button>
+        <div class="workout-paused-panel__actions">
+          <button type="button" class="workout-paused-panel__secondary" data-action="open-finish-modal">Review &amp; finish</button>
+        </div>
+      </div>
+
+      <div class="workout-cockpit-header">
+        <div class="wch-meta">
+          <span class="wch-label">Train</span>
+          <h2 class="wch-title" id="cockpitWorkoutTitle">Today's Session</h2>
+          <span class="wch-sub" id="cockpitSessionStatus">Ready to train</span>
+        </div>
+        <div class="wch-actions">
+          <div class="wch-badge" id="cockpitDayBadge">
+            <span class="wch-badge-dot"></span>
+            Today
+          </div>
+          <button class="home-settings-btn" data-action="open-workout-settings" aria-label="Workout settings" title="Workout settings">
+            <span data-icon="gear" aria-hidden="true"></span>
+          </button>
+          <button class="train-quick-start-btn" data-action="open-quick-start" aria-label="Start another activity">
+            <span class="icon" data-icon="plus" aria-hidden="true"></span>
+            <span>Quick start</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="cockpitNoticeCard" class="cockpit-hook" hidden>
+        <div id="cockpitScheduleContext" class="cockpit-notice-line cockpit-notice-line--context" role="status" hidden></div>
+        <div id="cockpitScoreHook" class="cockpit-notice-line"></div>
+      </div>
+
+      <nav class="workout-day-selector" id="cockpitDaySelectorBar" aria-label="Day Selector">
+        <button class="day-pill active" data-action="set-day" data-day="mon" aria-current="page">Mon (Push)</button>
+        <button class="day-pill" data-action="set-day" data-day="tue">Tue (Pull)</button>
+        <button class="day-pill" data-action="set-day" data-day="wed">Wed (Legs)</button>
+        <button class="day-pill" data-action="set-day" data-day="thu">Thu (Push)</button>
+        <button class="day-pill" data-action="set-day" data-day="fri">Fri (Pull)</button>
+        <button class="day-pill" data-action="set-day" data-day="sat">Sat (Run)</button>
+        <button class="day-pill" data-action="set-day" data-day="sun">Sun (Rest)</button>
+      </nav>
+
+      <button id="startWorkoutBtn" class="btn-action-block btn-green mb-3" data-action="start-timer">Start Workout</button>
+
+      <!-- Rest floats above the bottom nav. It must stay reachable while the
+           session scrolls, and reparenting it into the active card moved it away
+           the moment that card collapsed. -->
+      <div class="global-timer-bar rest-pill" id="cockpitTimerBar" aria-label="Rest timer">
+        <button type="button" class="rest-pill__pause" id="restPauseBtn"
+                data-action="rest-pause" aria-pressed="false"
+                aria-label="Pause rest timer" title="Pause rest timer">⏸</button>
+        <span class="rest-pill__readout">
+          <span class="rest-pill__status" id="restTimerStatus" aria-live="polite" aria-atomic="true">Rest</span>
+          <span class="rest-pill__clock" id="cockpitTimerClock" role="timer">1:30</span>
+        </span>
+        <div class="rest-pill__actions">
+          <button class="rest-adj-btn" data-action="rest-adjust" data-delta="-15" aria-label="Subtract 15 seconds">−15</button>
+          <button class="rest-adj-btn" data-action="rest-adjust" data-delta="15" aria-label="Add 15 seconds">+15</button>
+          <button class="rest-skip-btn" data-action="dismiss-rest" aria-label="Skip">Skip</button>
+        </div>
+        <span class="rest-pill__next" id="restTimerNext" hidden></span>
+        <div class="rest-pill__rating" id="restRatingRow" hidden>
+          <span class="rest-pill__rating-value" id="restRatingValue" hidden></span>
+          <button type="button" class="rest-pill__rating-btn" id="restRateBtn"
+                  data-action="open-rest-rating" aria-controls="restRatingPanel"
+                  aria-expanded="false" aria-describedby="restRatingValue">Rate set</button>
+        </div>
+        <div class="rest-rating-panel" id="restRatingPanel" role="dialog"
+             aria-labelledby="restRatingTitle" aria-describedby="restRatingSub"
+             tabindex="-1" hidden>
+          <p class="rest-rating-title" id="restRatingTitle" role="heading" aria-level="2">Reps left in set</p>
+          <p class="rest-rating-sub" id="restRatingSub"></p>
+          <div class="set-sheet-seg set-sheet-seg--effort rest-rating-scale" id="restRatingScale"
+               role="group" aria-label="Reps in reserve"></div>
+          <p class="rest-rating-error" id="restRatingError" role="alert" hidden></p>
+          <button type="button" class="set-sheet-btn rest-rating-cancel" id="restRatingCancel"
+                  data-action="close-rest-rating">Cancel</button>
+        </div>
+        <div class="rest-progress-track">
+          <div class="rest-progress-fill" id="restProgressFill" style="width:100%"></div>
+        </div>
+      </div>
+
+      <article class="card-dark workout-run-card" id="cockpitRunPanel">
+        <!-- Slimline strip: visible only when collapsed (non-running day) -->
+        <div class="run-add-strip" data-action="expand-run">
+          <span class="run-add-icon" data-icon="run" aria-hidden="true"></span>
+          <div class="run-add-text">
+            <span class="run-add-label">Log an unscheduled run</span>
+            <span class="run-add-sub">Not in today's program · tap to expand</span>
+          </div>
+          <span class="run-add-chevron">›</span>
+        </div>
+
+        <!-- Full card body: hidden in collapsed state -->
+        <div class="run-body-content">
+        <div class="flex-between mb-3">
+          <h2 class="workout-run-title m-0" id="cockpitRunHeader"><span data-icon="run" aria-hidden="true"></span> Aerobic Session</h2>
+          <span id="runTypeBadge" class="run-type-badge" style="display:none"></span>
+        </div>
+
+        <div id="runMapContainer" style="height: 180px; width: 100%; border-radius: 8px; display: none; margin-bottom: 12px; z-index: 1;"></div>
+
+        <!-- GPS: a condition the athlete must act on (permission off, no fix,
+             saved without its map). A toast fades; these are still true after. -->
+        <div id="gpsNotice" class="gps-notice" role="status" hidden>
+          <div class="gps-notice-title" id="gpsNoticeTitle"></div>
+          <div class="gps-notice-body" id="gpsNoticeBody"></div>
+          <button type="button" class="gps-notice-retry" id="gpsNoticeRetry"
+                  data-action="gps-start" hidden>Try again</button>
+        </div>
+
+        <!-- GPS: Idle — invite to track -->
+        <div id="gpsStartPanel" class="gps-start-panel">
+          <span class="gps-start-icon">📍</span>
+          <div class="gps-start-body">
+            <div class="gps-start-title">Track This Run</div>
+            <div class="gps-start-sub">Live map · Auto-fills distance &amp; time</div>
+            <div class="gps-background-note" id="gpsBackgroundNote"></div>
+          </div>
+          <button class="gps-start-btn" data-action="gps-start">Start →</button>
+        </div>
+
+        <!-- GPS: Waiting for first fix -->
+        <div id="gpsWaitPanel" class="gps-wait-panel" style="display:none;">
+          <div class="gps-wait-spinner"></div>
+          <span class="gps-wait-text">Getting GPS signal…</span>
+        </div>
+
+        <!-- GPS: Live tracking -->
+        <div id="gpsLivePanel" style="display:none;">
+          <div id="gpsSignal" class="gps-signal" role="status" data-level="searching">
+            <span class="gps-signal-dot" aria-hidden="true"></span>
+            <span class="gps-signal-label" id="gpsSignalLabel">Searching</span>
+            <span class="gps-signal-detail" id="gpsSignalDetail">Waiting for a GPS fix</span>
+          </div>
+          <div id="gpsLiveMap" class="gps-live-map"></div>
+          <div class="gps-stats-row">
+            <div class="gps-stat">
+              <span class="gps-stat-label">TIME</span>
+              <span class="gps-stat-value" id="gpsStatTime">00:00</span>
+            </div>
+            <div class="gps-stat">
+              <span class="gps-stat-label" id="gpsDistUnitLabel">KM</span>
+              <span class="gps-stat-value" id="gpsStatDist">0.00</span>
+            </div>
+            <div class="gps-stat">
+              <span class="gps-stat-label" id="gpsPaceUnitLabel">PACE /KM</span>
+              <span class="gps-stat-value" id="gpsStatPace">—:——</span>
+            </div>
+          </div>
+          <div class="gps-action-row">
+            <button class="gps-btn-secondary" id="gpsPauseBtn" data-action="gps-pause">⏸ Pause</button>
+            <button class="gps-btn-stop" data-action="gps-stop">■ Stop &amp; Save</button>
+          </div>
+        </div>
+
+        <p class="workout-run-desc" id="cockpitRunSpecs">Loading target distance parameters...</p>
+
+        <div class="run-grid-inputs mb-2">
+          <label><span class="set-num-lbl block mb-1" id="runDistUnitLabel">Dist KM</span><input type="number" step="0.01" id="runInputDist" aria-label="Run distance" placeholder="0.00"></label>
+          <label><span class="set-num-lbl block mb-1">Time</span><input type="text" id="runInputTime" aria-label="Run time" placeholder="00:00"></label>
+          <label><span class="set-num-lbl block mb-1">RPE</span><input type="number" id="runInputRpeCockpit" aria-label="Run effort (RPE 1-10)" placeholder="1-10" min="1" max="10" step="0.5" inputmode="decimal"></label>
+        </div>
+
+        <div class="run-pace-row mb-3" id="runPaceRow">
+          <span class="run-pace-label">AVG PACE</span>
+          <input type="text" id="runInputPace" aria-label="Run pace" class="run-pace-input" placeholder="—:—— /km" autocomplete="off">
+          <span class="run-pace-unit" id="runPaceUnit">/km</span>
+        </div>
+
+        <textarea id="runInputNotes" class="run-notes-input" aria-label="Run notes" placeholder="How did it feel? Route, conditions, notes…"></textarea>
+
+        <div id="runExtraStats" style="display: none; padding-top: 8px; border-top: 1px dashed color-mix(in srgb, var(--accent) 20%, transparent);">
+          <div class="run-grid-inputs mb-2">
+            <label><span class="set-num-lbl block mb-1 text-accent-pink">Avg HR</span><input type="text" id="runInputAvgHR" placeholder="--" readonly style="text-align:center; color:var(--accent);"></label>
+            <label><span class="set-num-lbl block mb-1 text-accent-pink">Max HR</span><input type="text" id="runInputMaxHR" placeholder="--" readonly style="text-align:center; color:var(--accent);"></label>
+            <label><span class="set-num-lbl block mb-1 text-accent-blue">Elev (m)</span><input type="text" id="runInputElev" placeholder="--" readonly style="text-align:center; color:var(--info);"></label>
+            <label><span class="set-num-lbl block mb-1 text-accent-green">Cals</span><input type="text" id="runInputCals" placeholder="--" readonly style="text-align:center; color:var(--success);"></label>
+          </div>
+          <div class="run-grid-inputs mb-2" style="grid-template-columns: repeat(3, 1fr);">
+            <label><span class="set-num-lbl block mb-1 text-accent-amber">Cadence</span><input type="text" id="runInputCadence" placeholder="--" readonly style="text-align:center; color:var(--warning);"></label>
+            <label><span class="set-num-lbl block mb-1 text-accent-blue">Descent (m)</span><input type="text" id="runInputDescent" placeholder="--" readonly style="text-align:center; color:var(--info);"></label>
+            <label><span class="set-num-lbl block mb-1 text-accent-green">Training Effect</span><input type="text" id="runInputTE" placeholder="--" readonly style="text-align:center; color:var(--success);"></label>
+          </div>
+          <div id="runHrZonesContainer" style="display:none; margin-bottom:8px;">
+            <div class="set-num-lbl mb-1">HR ZONES (time in zone)</div>
+            <div id="runHrZonesBar" style="display:flex; border-radius:4px; overflow:hidden; height:8px; margin-bottom:4px;"></div>
+            <div id="runHrZonesLabels" style="display:flex; justify-content:space-between; font-size:0.6rem;"></div>
+          </div>
+          <div id="runSplitsContainer" style="display:none;">
+            <div class="set-num-lbl mb-1">KM SPLITS</div>
+            <div id="runSplitsTable"></div>
+          </div>
+        </div>
+
+        <label class="fit-import-tile fit-import-tile--run cursor-pointer mt-3">
+          <div class="fit-import-tile__icon">⌚</div>
+          <div class="fit-import-tile__text">
+            <div class="fit-import-tile__title">Import Run from Watch</div>
+            <div class="fit-import-tile__sub">Garmin · Apple Watch · .FIT file</div>
+          </div>
+          <div class="fit-import-tile__arrow">›</div>
+          <input type="file" id="fitUpload" aria-label="Import FIT run file" accept=".fit" class="hidden-input">
+        </label>
+        </div><!-- /.run-body-content -->
+
+      </article>
+
+      <div class="app-section-heading">
+        <div class="app-section-heading__title">Exercises</div>
+        <div class="app-section-heading__sub">Type weight &amp; reps, then tick ✓ to log a set</div>
+        <!-- The same action as the dashed button under the list, placed where a
+             mid-session addition is decided. On a five-lift day that button sat
+             3.7 screens down (LG1 tap audit); this one stays with the heading. -->
+        <button type="button" class="app-section-heading__action" data-action="open-add-exercise" aria-label="Add an exercise">+ Add</button>
+      </div>
+
+      <!-- Phase 2A: a glanceable index of the session, so "how much is left?"
+           does not require scrolling the whole accordion and counting. -->
+      <div id="cockpitSessionOutline" class="session-outline" hidden></div>
+
+      <div id="cockpitExercisesContainer"></div>
+
+      <button class="btn-action-block btn-dashed mt-3 mb-5" data-action="open-add-exercise">+ Add Unplanned Exercise</button>
+
+      <details class="card-dark mt-4 p-4 wk-overview">
+        <summary class="wk-overview__summary">
+          <span class="wk-overview__titles">
+            <span class="app-section-heading__title" style="font-size:0.95rem; margin-bottom:2px;">Session Overview</span>
+            <span class="app-section-heading__sub">RPE, notes &amp; watch import — tap to add</span>
+          </span>
+          <span class="wk-overview__chev" aria-hidden="true">›</span>
+        </summary>
+
+        <div id="gymStatsRow" style="display: none; padding-bottom: 12px; margin-bottom: 8px;">
+          <div class="run-grid-inputs mb-2" style="grid-template-columns: repeat(4, 1fr);">
+            <label><span class="set-num-lbl block mb-1 text-main">Time</span><input type="text" id="gymInputTime" aria-label="Gym session time" placeholder="e.g. 45 or 45:00" inputmode="text" autocapitalize="off" spellcheck="false" style="text-align: center;"></label>
+            <label><span class="set-num-lbl block mb-1 text-accent-pink">Avg HR</span><input type="text" id="gymInputAvgHR" placeholder="--" readonly style="text-align: center; color:var(--accent);"></label>
+            <label><span class="set-num-lbl block mb-1 text-accent-pink">Max HR</span><input type="text" id="gymInputMaxHR" placeholder="--" readonly style="text-align: center; color:var(--accent);"></label>
+            <label><span class="set-num-lbl block mb-1 text-accent-green">Cals</span><input type="text" id="gymInputCals" placeholder="--" readonly style="text-align: center; color:var(--success);"></label>
+          </div>
+          <div class="run-grid-inputs mb-2" style="grid-template-columns: repeat(2, 1fr);">
+            <label><span class="set-num-lbl block mb-1 text-accent-green">Training Effect</span><input type="text" id="gymInputTE" placeholder="--" readonly style="text-align: center; color:var(--success);"></label>
+            <label><span class="set-num-lbl block mb-1 text-accent-amber">Anaerobic TE</span><input type="text" id="gymInputAerobicTE" placeholder="--" readonly style="text-align: center; color:var(--warning);"></label>
+          </div>
+          <div id="gymSetsBreakdown" style="display:none;">
+            <div class="set-num-lbl mb-1">SET BREAKDOWN (from .FIT)</div>
+            <div id="gymSetsTable"></div>
+          </div>
+        </div>
+
+        <div class="flex gap-2 mb-2">
+          <input type="number" id="sessionGymRpeCockpit" placeholder="Overall Gym RPE (1-10)" min="1" max="10" step="0.5" inputmode="decimal" aria-label="Overall Gym RPE">
+        </div>
+        <textarea id="sessionNotesInput" placeholder="How did today feel? Sleep? Energy?" aria-label="Session Notes"></textarea>
+
+        <label class="fit-import-tile fit-import-tile--gym cursor-pointer mt-3">
+          <div class="fit-import-tile__icon">⌚</div>
+          <div class="fit-import-tile__text">
+            <div class="fit-import-tile__title">Import Gym Session from Watch</div>
+            <div class="fit-import-tile__sub">Garmin · Apple Watch · .FIT file</div>
+          </div>
+          <div class="fit-import-tile__arrow">›</div>
+          <input type="file" id="fitGymUpload" aria-label="Import FIT gym file" accept=".fit" class="hidden-input">
+        </label>
+      </details>
+
+      <button class="btn-action-block btn-blue mt-5" data-action="open-finish-modal">Finish Workout</button>
+      <button class="wk-clear-link mt-2" data-action="open-reset-modal">Clear today's log</button>
+      </div>
+    </section>
+
+    <section id="view-analytics" class="view-container" aria-label="Progress">
+
+      <div class="an-topline">
+        <button class="subview-back-btn" data-action="switch-tab" data-target="home">
+          ← Back to Dashboard
+        </button>
+        <span id="analyticsRangeChip" class="an-range-chip" hidden></span>
+      </div>
+      <!-- Progress control changes are announced from OUTSIDE the hub, because
+           the hub itself is re-rendered (a live region inserted with its text
+           is not reliably read). -->
+      <p id="analyticsAnnouncer" class="sr-only" role="status" aria-live="polite"></p>
+
+      <!-- ── Week Navigator ──────────────────────────────────────── -->
+      <div id="analyticsWeekNav" class="week-nav-bar">
+        <button id="weekNavPrev" class="week-nav-arrow" aria-label="Previous week" disabled>&#8592;</button>
+        <div class="week-nav-center">
+          <span class="week-nav-eyebrow">Viewing</span>
+          <span id="weekNavLabel" class="week-nav-label" aria-live="polite">Week 1 · Current</span>
+          <span id="weekNavDates" class="week-nav-dates" aria-live="polite"></span>
+          <button id="weekNavToday" class="week-nav-today hit-target" hidden>Return to this week</button>
+        </div>
+        <button id="weekNavNext" class="week-nav-arrow" aria-label="Next week" disabled>&#8594;</button>
+      </div>
+
+      <!-- ── Progress Hub (the band list) ────────────────────────── -->
+      <!-- Rendered by analytics/views/view-progress-hub.js from the
+           buildProgressDashboard models; static fallback copy only. -->
+      <div id="analytics-hub" class="analytics-section">
+        <div class="hub-head">
+          <h2 class="hub-title">Progress</h2>
+          <p class="hub-sub">Loading your week…</p>
+        </div>
+      </div>
+
+      <!-- ── Hybrid Score (flagship detail) ─────────────────────── -->
+      <div id="analytics-hybrid-score" class="analytics-section">
+        <h2 class="section-header">Hybrid Score</h2>
+        <div id="hybridScoreDetail"></div>
+      </div>
+
+      <!-- ── Week in Review (R6 — the week's story, shareable) ───── -->
+      <div id="analytics-weekly-review" class="analytics-section">
+        <h2 class="section-header">Week in Review</h2>
+        <div id="weeklyReviewContainer"></div>
+      </div>
+
+      <!-- ── Projections (R12 — race times + milestone ETAs) ─────── -->
+      <div id="analytics-projections" class="analytics-section" data-module="running">
+        <h2 class="section-header">Projections</h2>
+        <div id="projectionsContainer"></div>
+      </div>
+
+      <div id="analytics-strength" class="analytics-section">
+        <h2 class="section-header">Strength</h2>
+        
+        <div class="grid-2-col gap-2 mb-4">
+          <article class="card-dark flex-col flex-center p-2" style="border: 1px solid color-mix(in srgb, var(--info) 35%, transparent);">
+            <div class="text-xs text-muted mb-1">Total Volume</div>
+            <div id="allTimeTotalVol" class="text-lg font-heavy text-inverse">0 kg</div>
+          </article>
+          <article class="card-dark flex-col flex-center p-2" style="border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);">
+            <div class="text-xs text-muted mb-1">Sets Completed</div>
+            <div id="allTimeTotalSets" class="text-lg font-heavy text-inverse">0</div>
+          </article>
+        </div>
+
+        <h2 class="section-header mt-4">Cardio &amp; Metabolic Strain (Gym)</h2>
+        <div class="grid-2-col gap-2 mb-4">
+          <article class="card-dark flex-col flex-center p-2" style="border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);">
+            <div class="text-xs text-muted mb-1">Avg Gym HR</div>
+            <div id="allTimeGymHr" class="text-lg font-heavy text-inverse">-- bpm</div>
+          </article>
+          <article class="card-dark flex-col flex-center p-2" style="border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);">
+            <div class="text-xs text-muted mb-1">Gym Cals Burned</div>
+            <div id="allTimeGymCals" class="text-lg font-heavy text-inverse">0</div>
+          </article>
+        </div>
+
+        <h2 class="section-header">Weekly Workload</h2>
+        <article class="card-dark p-3 mb-4">
+          <div class="flex-between mb-2">
+            <div class="flex gap-3" style="align-items:center;">
+              <span style="font-size:0.7rem;color:var(--accent-blue);">■ Lift vol</span>
+              <span style="font-size:0.7rem;color:var(--accent-pink);">— Run km</span>
+            </div>
+            <span id="analyticsPeakVol" class="text-xs font-heavy text-accent-blue">0 kg peak</span>
+          </div>
+          <div id="volumeChartContainer"></div>
+        </article>
+
+        <h2 class="section-header">Estimated 1RM — All Lifts</h2>
+        <article class="card-dark p-4 mb-4">
+          <div id="allLiftsRmContainer">
+            <p style="color:var(--text-muted);font-size:0.75rem;">Complete sets to populate lift PRs.</p>
+          </div>
+        </article>
+      </div>
+
+      <!-- Phase 3B: Weekly Volume and Gym Performance merged into ONE
+           Strength Volume destination with "This week" and "Trends" tabs.
+           The old `weekly-volume` and `gym-performance` contexts both resolve
+           here and pick the opening tab, so deep links keep working. -->
+      <div id="analytics-strength-volume" class="analytics-section">
+        <div id="strengthVolumeDetail"></div>
+      </div>
+
+      <!-- Recovery metric detail (roadmap 3D): the Recovery domain's first
+           inspectable metrics, on the shared Phase 3C contract. -->
+      <div id="analytics-recovery-metric" class="analytics-section" data-module="recovery">
+        <div id="recoveryMetricDetail"></div>
+      </div>
+
+      <div id="analytics-run-performance" class="analytics-section" data-module="running">
+        <div id="runPerformanceDetail"></div>
+      </div>
+
+      <div id="analytics-strength-entity" class="analytics-section">
+        <div id="strengthEntityDetail"></div>
+      </div>
+
+      <div id="analytics-strength-metric" class="analytics-section">
+        <div id="strengthMetricDetail"></div>
+      </div>
+
+      <div id="analytics-set-effort" class="analytics-section">
+        <div id="setEffortDetail"></div>
+      </div>
+
+      <div id="analytics-running" class="analytics-section" data-module="running">
+        <h2 class="section-header">Running</h2>
+
+        <div class="grid-3-col gap-2 mb-2">
+          <article class="card-dark flex-col flex-center p-2" style="border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);">
+            <div class="text-xs text-muted mb-1">Distance</div>
+            <div id="allTimeRunDist" class="text-lg font-heavy text-inverse">0 km</div>
+          </article>
+          <article class="card-dark flex-col flex-center p-2" style="border: 1px solid color-mix(in srgb, var(--info) 35%, transparent);">
+            <div class="text-xs text-muted mb-1">Elev Gain</div>
+            <div id="allTimeRunElev" class="text-lg font-heavy text-inverse">0 m</div>
+          </article>
+          <article class="card-dark flex-col flex-center p-2" style="border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);">
+            <div class="text-xs text-muted mb-1">Cals Burned</div>
+            <div id="allTimeRunCals" class="text-lg font-heavy text-inverse">0</div>
+          </article>
+        </div>
+
+        <h2 class="section-header mt-4">Average Pace by Week</h2>
+        <article class="card-dark p-3 mb-4">
+          <div class="flex gap-3 mb-2" style="align-items:center;font-size:0.68rem;">
+            <span style="color:var(--success);">● Easy</span>
+            <span style="color:var(--warning);">● Tempo</span>
+            <span style="color:var(--danger);">● Threshold+</span>
+            <label class="flex gap-1 ml-auto" style="align-items:center;font-size:0.68rem;color:var(--text-muted);">
+              Threshold:
+              <input type="text" id="analyticsThresholdPaceInput" placeholder="4:30" maxlength="5" style="width:56px;font-size:0.7rem;padding:2px 4px;" aria-label="Threshold pace minutes per km">
+              <span>min/km</span>
+            </label>
+          </div>
+          <div id="paceTrendContainer">
+            <p style="color:var(--text-muted);font-size:0.75rem;">Log runs with time to see pace trends.</p>
+          </div>
+        </article>
+
+        <details class="watch-analytics-group mt-4">
+          <summary class="watch-analytics-summary">⌚ From your watch — HR zones &amp; cadence <span class="watch-analytics-hint">(needs a .FIT import)</span></summary>
+
+          <h2 class="section-header mt-3">Heart Rate Zones (Time in Zone)</h2>
+          <article class="card-dark p-3 mb-4">
+            <div class="flex gap-3 mb-2 font-bold" style="font-size:0.65rem;">
+              <span style="color:var(--accent);">● Z1</span>
+              <span style="color:var(--success);">● Z2</span>
+              <span style="color:var(--warning);">● Z3</span>
+              <span style="color:var(--data-3);">● Z4</span>
+              <span style="color:var(--danger);">● Z5</span>
+            </div>
+            <div id="hrZonesChartContainer">
+              <p style="color:var(--text-muted);font-size:0.75rem;">Import a .FIT file from a run to view your time in each heart-rate zone.</p>
+            </div>
+          </article>
+
+          <h2 class="section-header mt-4">Running Cadence Trend</h2>
+          <article class="card-dark p-3 mb-4">
+            <div id="cadenceChartContainer">
+              <p style="color:var(--text-muted);font-size:0.75rem;">Import a .FIT file from a run to view your cadence trend.</p>
+            </div>
+          </article>
+        </details>
+
+      </div>
+
+      <div id="analytics-running-metric" class="analytics-section" data-module="running">
+        <div id="runningMetricDetail"></div>
+      </div>
+
+      <div id="analytics-recovery-metrics" class="analytics-section" data-module="recovery">
+        <div id="recoveryMetricsList"></div>
+      </div>
+
+      <div id="analytics-recovery-performance" class="analytics-section" data-module="recovery">
+        <div id="recoveryPerformanceDetail"></div>
+      </div>
+
+      <div id="analytics-training-load" class="analytics-section" data-module="recovery" aria-label="Training load detail">
+        <div id="trainingLoadDetail"></div>
+      </div>
+
+      <div id="analytics-recovery" class="analytics-section" data-module="recovery">
+        <h2 class="section-header">Recovery &amp; Load</h2>
+        <h2 class="section-header mt-2">Fatigue Trend (Avg RPE)</h2>
+        <article class="card-dark p-3 mb-4">
+          <div class="flex gap-4 mb-2" style="align-items:center;font-size:0.68rem;">
+            <span style="color:var(--accent-green);">● Fresh &lt;6</span>
+            <span style="color:var(--accent-amber);">● Accumulating 6–8</span>
+            <span style="color:var(--accent-red);">● CNS Load &gt;8</span>
+          </div>
+          <div id="rpeTrendContainer"></div>
+        </article>
+      </div>
+
+      <div id="analytics-bodyweight" class="analytics-section">
+        <div class="flex-between" style="align-items:center;gap:12px;flex-wrap:wrap;">
+          <h2 class="section-header" style="margin-bottom:0;">Body Weight</h2>
+          <div class="settings-toggle-group" role="group" aria-label="Body weight range">
+            <button class="settings-toggle-btn" data-action="bw-range" data-days="30">30d</button>
+            <button class="settings-toggle-btn active" data-action="bw-range" data-days="90">90d</button>
+            <button class="settings-toggle-btn" data-action="bw-range" data-days="0">All</button>
+          </div>
+        </div>
+        <article class="card-dark p-3 mb-4">
+          <div class="bw-log-row">
+            <button type="button" id="bwLogWeight" class="btn-action-block btn-blue mt-0" data-action="open-bw-sheet">Log weight</button>
+            <span class="bw-log-hint" id="bwLastHint"></span>
+          </div>
+          <div id="bwChartContainer">
+            <p style="color:var(--text-muted);font-size:0.75rem;">Log body weight to see trend.</p>
+          </div>
+          <div id="bwSummary"></div>
+          <div id="bwStrengthContext"></div>
+          <details class="bw-goal-editor">
+            <summary>Goal &amp; weekly rate</summary>
+            <div class="bw-goal-grid">
+              <label><span>Goal weight</span><input type="number" step="0.1" min="0" id="bwGoalWeight" placeholder="Optional"></label>
+              <label><span>Direction</span><select id="bwRateDir"><option value="">No rate range</option><option value="lose">Lose</option><option value="gain">Gain</option><option value="hold">Hold</option></select></label>
+              <label><span>Unit</span><select id="bwRateBy"><option value="%">% of body weight / week</option><option value="w">kg/lb / week</option></select></label>
+              <label><span>From</span><input type="number" step="0.05" min="0" id="bwRateLo" placeholder="0.5"></label>
+              <label><span>To / ±</span><input type="number" step="0.05" min="0" id="bwRateHi" placeholder="1"></label>
+            </div>
+            <div class="settings-profile-actions">
+              <button type="button" class="settings-action-btn" data-action="save-bw-goal">Save goal</button>
+            </div>
+          </details>
+        </article>
+        <div id="bwMeasurements"></div>
+        <div id="bwWeeklyStats"></div>
+      </div>
+
+      <div id="analytics-measures" class="analytics-section">
+        <div id="measuresScreen"></div>
+      </div>
+
+      <div id="analytics-muscle-load" class="analytics-section">
+        <div id="muscleLoadDetail"></div>
+      </div>
+
+      <div id="analytics-fasting" class="analytics-section" data-module="fasting">
+        <!-- Content injected by analytics/views/view-fasting.js -->
+      </div>
+
+    </section>
+
+    <section id="view-program" class="view-container" aria-label="Plans">
+
+      <!-- ═══════ LIBRARY SCREEN (default entry) ═══════ -->
+      <div id="programLibraryScreen">
+
+        <!-- PLANS HOME (roadmap §22 / PL1). One surface: the active plan, the
+             recommendations, your plans, routines and one way into Browse.
+             The old Discover | My Plans tabs, the three-button utility row, the
+             always-visible search field and the chip rows are gone: content
+             starts at the top and the library lives behind Browse. -->
+        <div id="plansHome">
+          <header class="plans-home__head studio-plans-head">
+            <div class="studio-plans-head__copy">
+              <h1 class="plans-home__title">Plans</h1>
+            </div>
+            <div class="plans-home__actions">
+              <button type="button" class="plans-home__gear" data-action="open-settings" data-page="once.equipment"
+                      aria-label="Open equipment settings" title="Equipment settings">⚙</button>
+              <button type="button" class="plans-home__add studio-create-btn" data-action="open-plans-create-menu"
+                      aria-label="Create, import or paste a plan" aria-haspopup="menu" aria-expanded="false">+ Create</button>
+            </div>
+          </header>
+          <nav id="plansTabs" class="plans-tabs" role="tablist" aria-label="Plans sections">
+            <button type="button" class="plans-tab is-active" role="tab" aria-selected="true" data-action="plans-tab" data-tab="my">My plans <span class="plans-tab__count" id="plansTabCountMy"></span></button>
+            <button type="button" class="plans-tab" role="tab" aria-selected="false" tabindex="-1" data-action="plans-tab" data-tab="discover">Discover <span class="plans-tab__count" id="plansTabCountDiscover"></span></button>
+            <button type="button" class="plans-tab" role="tab" aria-selected="false" tabindex="-1" data-action="plans-tab" data-tab="routines">Routines <span class="plans-tab__count" id="plansTabCountRoutines"></span></button>
+          </nav>
+          <input type="file" id="planImportFile" accept=".json,application/json,application/octet-stream,text/plain" class="hidden-input" aria-label="Choose an openHybrid plan JSON file">
+          <input type="file" id="routineImportFile" accept=".json,application/json,application/octet-stream,text/plain" class="hidden-input" aria-label="Choose an openHybrid routine JSON file">
+
+          <!-- Discover tab: full catalogue, recommendations, collections and comparisons. -->
+          <div id="plansBrowseScreen" style="display:none;"></div>
+
+          <!-- My plans tab: the active programme hero, manageable plan library and exchange. -->
+          <div id="activeProgBanner" class="mb-4" style="display:none;"></div>
+          <section id="plansOverview" class="plans-overview" aria-label="Training block overview" hidden></section>
+          <section id="plansRecommended" class="plans-section" aria-label="Recommended for you" hidden></section>
+          <section id="progLibraryContent" class="plans-section" aria-label="Your plans"></section>
+          <section id="plansBrowseEntry" class="plans-browse-entry-wrap"></section>
+        </div>
+
+      </div>
+
+      <!-- ═══════ PROGRAM DETAIL SCREEN ═══════ -->
+      <div id="programDetailScreen" style="display:none;">
+        <div id="programDetailContent"></div>
+      </div>
+
+      <!-- ═══════ PLANS TRAINING CALENDAR ═══════ -->
+      <div id="plansCalendarScreen" style="display:none;">
+        <div id="plansCalendarContent"></div>
+      </div>
+
+      <!-- ═══════ BUILDER VIEW ═══════ -->
+      <div id="builderViewContainer" style="display:none;"></div>
+
+
+    </section>
+
+    <!-- ═══════ ATHLETE PROFILE ═══════ -->
+    <section id="view-profile" class="view-container" aria-label="Athlete Profile">
+      <div id="profileContent"></div>
+    </section>
+
+  </main>
+
+
+  <!-- Run Logger Modal -->
+  <div class="modal-overlay rl-overlay" id="runLoggerModal" role="dialog" aria-label="Log a Run" data-modal-root data-modal-close-action="close-run-logger" inert aria-hidden="true">
+    <div class="modal-sheet rl-sheet">
+      <div class="rl-header">
+        <span class="rl-title">Log Run</span>
+        <button class="settings-close-btn" data-action="close-run-logger" aria-label="Close">✕</button>
+      </div>
+
+      <div class="rl-fields">
+        <div class="rl-field-row">
+          <label class="rl-label" for="rlDate">Date</label>
+          <input type="date" id="rlDate" aria-label="Run date" class="rl-input">
+        </div>
+        <div class="rl-field-row">
+          <label class="rl-label">Distance</label>
+          <div class="rl-input-unit">
+            <input type="number" id="rlDist" class="rl-input" placeholder="0.0" step="0.1" min="0">
+            <span class="rl-unit-badge" id="rlDistUnit">km</span>
+          </div>
+        </div>
+        <div class="rl-field-row">
+          <label class="rl-label">Duration</label>
+          <input type="text" id="rlTime" class="rl-input" placeholder="mm:ss" inputmode="text" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="rl-field-row">
+          <label class="rl-label" for="rlRpe">RPE</label>
+          <div class="rl-input-unit">
+            <input type="number" id="rlRpe" class="rl-input" placeholder="1–10" min="1" max="10" step="0.5" inputmode="decimal">
+            <span class="rl-unit-badge">/10</span>
+          </div>
+        </div>
+        <div class="rl-field-row">
+          <label class="rl-label">Avg HR</label>
+          <div class="rl-input-unit">
+            <input type="number" id="rlAvgHR" class="rl-input" placeholder="—" min="0">
+            <span class="rl-unit-badge">bpm</span>
+          </div>
+        </div>
+        <div class="rl-field-row">
+          <label class="rl-label">Elevation</label>
+          <div class="rl-input-unit">
+            <input type="number" id="rlElev" class="rl-input" placeholder="—" min="0">
+            <span class="rl-unit-badge">m</span>
+          </div>
+        </div>
+        <div class="rl-field-row rl-field-col">
+          <label class="rl-label">Notes</label>
+          <textarea id="rlNotes" class="rl-input rl-textarea" placeholder="How did it feel?" rows="2"></textarea>
+        </div>
+      </div>
+
+      <div class="rl-actions">
+        <button class="btn-action-block btn-ghost mt-0" data-action="close-run-logger">Cancel</button>
+        <button class="btn-action-block btn-blue mt-0" data-action="save-run-log">Save Run</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Onboarding -->
+  <div class="ob-overlay" id="onboardingOverlay" role="dialog" aria-label="Setup" data-modal-root data-modal-dismissible="false" inert aria-hidden="true">
+
+    <!-- Step 1: Recovery-first welcome, then new-profile name -->
+    <div class="ob-step ob-step-active" id="ob-step-1">
+      <div class="ob-card">
+        <div class="ob-entry-panel" id="obRecoveryGateway">
+          <div class="ob-emoji" data-icon="bolt" aria-hidden="true"></div>
+          <h1 class="ob-heading">Welcome to<br>openHybrid</h1>
+          <p class="ob-sub">Build strength. Run faster. Keep your training history yours.</p>
+
+          <button class="ob-cta ob-entry-primary" data-action="ob-start-new">
+            <span>Set up openHybrid</span>
+            <small>Start a new profile on this device</small>
+          </button>
+
+          <div class="ob-returning-card" aria-labelledby="obReturningTitle">
+            <h2 id="obReturningTitle">Already trained with openHybrid?</h2>
+            <p>Recover your existing profile instead of setting up again.</p>
+            <button class="ob-recovery-action ob-recovery-action--backup" data-action="ob-import-backup">
+              <span class="ob-recovery-action__icon" aria-hidden="true">↥</span>
+              <span><strong>Restore backup file</strong><small>Import your openHybrid JSON · works offline</small></span>
+            </button>
+            <input type="file" id="onboardingImportFile" aria-label="Choose openHybrid backup file to restore" accept=".json,application/json,application/octet-stream,text/plain" class="hidden-input">
+          </div>
+          <p class="ob-entry-warning">Setting up openHybrid starts a new empty profile. Restore first if you have existing training data.</p>
+        </div>
+
+        <div class="ob-entry-panel" id="obNewProfileSetup" hidden>
+          <button class="ob-back-link ob-entry-back" data-action="ob-back-recovery">← Back to restore options</button>
+          <div class="ob-emoji" data-icon="bolt" aria-hidden="true"></div>
+          <h1 class="ob-heading">Create your<br>openHybrid profile</h1>
+          <p class="ob-sub">Build strength. Run faster. Let's set you up.</p>
+          <div class="ob-field">
+            <label class="ob-label" for="obName">What's your name?</label>
+            <input type="text" id="obName" class="ob-input" placeholder="Your name" autocomplete="given-name">
+          </div>
+          <fieldset class="ob-field ob-sex-field">
+            <legend class="ob-label" id="obSexLabel">Sex</legend>
+            <p class="ob-field-hint ob-sex-hint" id="obSexHint">Select your sex to ensure physiological and fitness calculations use the appropriate parameters.</p>
+            <div class="ob-toggle-group ob-sex-options" id="obSexChoices" role="group" aria-labelledby="obSexLabel" aria-describedby="obSexHint">
+              <button type="button" class="ob-toggle-btn ob-sex-btn" data-action="ob-sex" data-sex="male" aria-pressed="false">Male</button>
+              <button type="button" class="ob-toggle-btn ob-sex-btn" data-action="ob-sex" data-sex="female" aria-pressed="false">Female</button>
+            </div>
+            <p class="ob-field-error" id="obSexError" role="alert" hidden></p>
+          </fieldset>
+          <button class="ob-cta" data-action="ob-next" data-to="2">Continue →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Goal -->
+    <div class="ob-step" id="ob-step-2">
+      <div class="ob-card">
+        <h1 class="ob-heading">What's your<br>main goal?</h1>
+        <p class="ob-sub">We'll pick the right program for you.</p>
+        <div class="ob-goal-grid">
+          <button class="ob-goal-btn" data-action="ob-goal" data-goal="strength">
+            <span class="ob-goal-icon" data-icon="dumbbell" aria-hidden="true"></span>
+            <span class="ob-goal-name">Strength First</span>
+            <span class="ob-goal-desc">Build muscle &amp; strength, light cardio</span>
+          </button>
+          <button class="ob-goal-btn active" data-action="ob-goal" data-goal="hybrid">
+            <span class="ob-goal-icon" data-icon="bolt" aria-hidden="true"></span>
+            <span class="ob-goal-name">True Hybrid</span>
+            <span class="ob-goal-desc">Balance lifting and running</span>
+          </button>
+          <button class="ob-goal-btn" data-action="ob-goal" data-goal="endurance">
+            <span class="ob-goal-icon" data-icon="run" aria-hidden="true"></span>
+            <span class="ob-goal-name">Run-Focused</span>
+            <span class="ob-goal-desc">Improve race performance, maintain strength</span>
+          </button>
+        </div>
+        <button type="button" class="ob-back-link" data-action="ob-back" data-to="1">← Back</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Fitness Level & Equipment -->
+    <div class="ob-step" id="ob-step-3">
+      <div class="ob-card">
+        <h1 class="ob-heading">Tell us about<br>yourself</h1>
+        <p class="ob-sub">Helps tailor intensity recommendations.</p>
+        <div class="ob-field">
+          <label class="ob-label">Experience level</label>
+          <div class="ob-goal-grid">
+            <button class="ob-goal-btn" data-action="ob-level" data-level="beginner">
+              <span class="ob-goal-icon" data-icon="seed" aria-hidden="true"></span>
+              <span class="ob-goal-name">Beginner</span>
+              <span class="ob-goal-desc">&lt; 1 year training</span>
+            </button>
+            <button class="ob-goal-btn active" data-action="ob-level" data-level="intermediate">
+              <span class="ob-goal-icon" data-icon="bolt" aria-hidden="true"></span>
+              <span class="ob-goal-name">Intermediate</span>
+              <span class="ob-goal-desc">1–4 years</span>
+            </button>
+            <button class="ob-goal-btn" data-action="ob-level" data-level="advanced">
+              <span class="ob-goal-icon" data-icon="trophy" aria-hidden="true"></span>
+              <span class="ob-goal-name">Advanced</span>
+              <span class="ob-goal-desc">4+ years</span>
+            </button>
+          </div>
+        </div>
+        <div class="ob-field" style="margin-top:20px;">
+          <label class="ob-label">How often do you train?</label>
+          <div class="ob-toggle-group">
+            <button class="ob-toggle-btn" data-action="ob-frequency" data-freq="low">1–2 / wk</button>
+            <button class="ob-toggle-btn active" data-action="ob-frequency" data-freq="some">3–4 / wk</button>
+            <button class="ob-toggle-btn" data-action="ob-frequency" data-freq="high">5–6 / wk</button>
+            <button class="ob-toggle-btn" data-action="ob-frequency" data-freq="daily">Daily</button>
+          </div>
+        </div>
+        <div class="ob-field" style="margin-top:20px;">
+          <label class="ob-label">Typical session length</label>
+          <div class="ob-toggle-group">
+            <button class="ob-toggle-btn" data-action="ob-session" data-minutes="30">30 min</button>
+            <button class="ob-toggle-btn active" data-action="ob-session" data-minutes="45">45 min</button>
+            <button class="ob-toggle-btn" data-action="ob-session" data-minutes="60">60 min</button>
+            <button class="ob-toggle-btn" data-action="ob-session" data-minutes="90">75+ min</button>
+          </div>
+          <p class="ob-field-hint">We use this to rank starter plans that actually fit the time you have.</p>
+        </div>
+        <div class="ob-field" style="margin-top:20px;">
+          <label class="ob-label">How recovered do you usually feel?</label>
+          <div class="ob-toggle-group">
+            <button class="ob-toggle-btn" data-action="ob-recovery" data-recovery="low">Run down</button>
+            <button class="ob-toggle-btn active" data-action="ob-recovery" data-recovery="ok">OK</button>
+            <button class="ob-toggle-btn" data-action="ob-recovery" data-recovery="fresh">Fresh</button>
+          </div>
+        </div>
+        <div class="ob-field" style="margin-top:20px;">
+          <label class="ob-label">Equipment access</label>
+          <div class="ob-toggle-group">
+            <button class="ob-toggle-btn" data-action="ob-equipment" data-tier="home">Home basics</button>
+            <button class="ob-toggle-btn active" data-action="ob-equipment" data-tier="gym">Full Gym</button>
+          </div>
+          <p class="ob-field-hint">We’ll set a sensible equipment map; you can fine-tune individual items in Settings.</p>
+        </div>
+        <button class="ob-cta" data-action="ob-next" data-to="4" style="margin-top:24px;">Continue →</button>
+        <button class="ob-back-link" data-action="ob-back" data-to="2">← Back</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Program -->
+    <div class="ob-step" id="ob-step-4">
+      <div class="ob-card">
+        <h1 class="ob-heading">Pick your program</h1>
+        <p class="ob-sub">You can switch anytime in the Program tab.</p>
+        <div class="ob-prog-list" id="obProgramList"></div>
+        <button class="ob-back-link" data-action="ob-back" data-to="3">← Back</button>
+      </div>
+    </div>
+
+    <!-- Step 5: Quick Setup -->
+    <div class="ob-step" id="ob-step-5">
+      <div class="ob-card">
+        <div class="ob-emoji">🎯</div>
+        <h1 class="ob-heading">Quick Setup</h1>
+        <p class="ob-sub">Optional — change these anytime in Settings.</p>
+        <div class="ob-field">
+          <label class="ob-label">Body weight</label>
+          <div class="ob-row">
+            <input type="number" id="obBodyWeight" class="ob-input ob-input-sm" placeholder="75" min="1" step="0.5">
+            <div class="ob-toggle-group">
+              <button class="ob-toggle-btn active" data-action="ob-unit" data-unit="kg">kg</button>
+              <button class="ob-toggle-btn" data-action="ob-unit" data-unit="lb">lb</button>
+            </div>
+          </div>
+        </div>
+        <div class="ob-field">
+          <label class="ob-label">Distance unit</label>
+          <div class="ob-toggle-group">
+            <button class="ob-toggle-btn active" data-action="ob-dist-unit" data-unit="km">km</button>
+            <button class="ob-toggle-btn" data-action="ob-dist-unit" data-unit="mi">miles</button>
+          </div>
+        </div>
+        <button class="ob-cta" data-action="ob-next" data-to="6">Continue →</button>
+        <button class="ob-skip" data-action="ob-next" data-to="6">Skip for now</button>
+        <button type="button" class="ob-back-link" data-action="ob-back" data-to="4">← Back</button>
+      </div>
+    </div>
+
+    <!-- Step 6: Daily Coach (notification permission — the daily habit loop) -->
+    <div class="ob-step" id="ob-step-6">
+      <div class="ob-card">
+        <div class="ob-emoji">☀️</div>
+        <h1 class="ob-heading">Meet your<br>daily coach</h1>
+        <p class="ob-sub">Every morning: today's session and one mission — delivered before you train.</p>
+        <button class="ob-cta" data-action="ob-notif-enable">Enable morning briefings 🔔</button>
+        <button class="ob-skip" data-action="ob-notif-skip">Maybe later</button>
+        <button class="ob-back-link" data-action="ob-back" data-to="5">← Back</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Mandatory Sex selection for existing/legacy profiles with no resolved value -->
+  <div class="sex-gate" id="sexGate" role="dialog" aria-labelledby="sexGateTitle" aria-describedby="sexGateCopy" data-modal-root data-modal-dismissible="false" data-modal-exclusive="true" inert aria-hidden="true">
+    <div class="sex-gate__card">
+      <div class="sex-gate__mark" data-icon="user" aria-hidden="true"></div>
+      <p class="sex-gate__eyebrow">Profile</p>
+      <h1 class="sex-gate__title" id="sexGateTitle" tabindex="-1">Select your sex</h1>
+      <p class="sex-gate__copy" id="sexGateCopy">Select your sex to ensure physiological and fitness calculations use the appropriate parameters.</p>
+      <div class="sex-gate__field">
+        <span class="sex-gate__label" id="sexGateLabel">Sex</span>
+        <div class="sex-gate__options" role="group" aria-labelledby="sexGateLabel" aria-describedby="sexGateCopy">
+          <button type="button" class="sex-gate__option" data-action="sex-gate-choice" data-sex="male" aria-pressed="false">Male</button>
+          <button type="button" class="sex-gate__option" data-action="sex-gate-choice" data-sex="female" aria-pressed="false">Female</button>
+        </div>
+      </div>
+      <p class="sex-gate__note">You can change this later in Settings → Profile.</p>
+      <p class="sex-gate__error" id="sexGateError" role="alert" hidden></p>
+      <button type="button" class="sex-gate__continue" id="sexGateContinue" data-action="sex-gate-save" disabled>Continue</button>
+    </div>
+  </div>
+
+  <!-- Settings Panel -->
+  <div class="settings-overlay" id="settingsOverlay" aria-hidden="true" inert>
+    <div class="settings-panel" id="settingsPanel" aria-label="Settings">
+
+      <div class="settings-header" id="settingsRootHeader">
+        <button type="button" class="settings-back-btn" data-action="close-settings" aria-label="Back to Home">
+          <span aria-hidden="true">←</span><span>Home</span>
+        </button>
+        <h1 class="settings-header-title">Settings</h1>
+        <span class="settings-header-spacer" aria-hidden="true"></span>
+      </div>
+      <input type="file" id="avatarFilePicker" accept="image/*" style="display:none;" aria-hidden="true">
+
+      <div class="settings-body" id="settingsPageHost"></div>
+    </div>
+
+    <div class="settings-panel settings-profile-panel" id="settingsProfilePanel" aria-label="Profile">
+      <div class="settings-header">
+        <button type="button" class="settings-back-btn" data-action="back-to-settings" aria-label="Back to Settings">
+          <span aria-hidden="true">←</span><span>Settings</span>
+        </button>
+        <h1 class="settings-header-title">Profile</h1>
+        <span class="settings-header-spacer" aria-hidden="true"></span>
+      </div>
+      <div class="settings-body">
+        <div id="settingsProfileContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workout settings sheet — opens from the active cockpit and returns with state intact. -->
+  <div class="modal-overlay" id="workoutSettingsSheet" data-modal-root data-modal-close-action="close-workout-settings" role="dialog" aria-labelledby="workoutSettingsTitle" inert aria-hidden="true">
+    <div class="modal-content workout-settings-sheet">
+      <div class="s-picker__head">
+        <h2 class="s-picker__title" id="workoutSettingsTitle">Workout settings</h2>
+        <button type="button" class="s-picker__close" data-action="close-workout-settings" aria-label="Close">✕</button>
+      </div>
+      <div id="workoutSettingsContent"></div>
+    </div>
+  </div>
+
+  <!-- Session Recap — full-screen review of one day's session (from Finish + calendar tap) -->
+  <section id="sessionRecapScreen" style="display:none;" aria-label="Session Recap">
+    <div id="sessionRecapScroll" class="recap-scroll"><div id="sessionRecapContent"></div></div>
+    <footer class="recap-footer">
+      <div class="recap-next">
+        <button class="recap-next__link" data-action="recap-open-history">Workout history</button>
+        <button class="recap-next__link" data-action="recap-open-progress">Progress</button>
+      </div>
+      <button class="recap-done" data-action="close-session-recap">Done</button>
+    </footer>
+  </section>
+
+  <!-- Activities — separate history rows and exact strength/run detail -->
+  <section id="activitiesScreen" style="display:none;" aria-label="History" aria-hidden="true" inert>
+    <header class="activities-topbar">
+      <button id="activitiesBack" class="subview-back-btn" data-action="close-activities" aria-label="Close history">‹</button>
+      <h1 id="activitiesTitle">History</h1>
+      <div id="activitiesHeaderActions"></div>
+    </header>
+    <main id="activitiesContent"></main>
+  </section>
+
+  <!-- History day sheet — one calendar day's sessions without leaving the month -->
+  <div id="historyDayBackdrop" class="sheet-backdrop" data-action="close-history-day"></div>
+  <div id="historyDaySheet" class="bottom-sheet history-day-sheet" role="dialog" aria-labelledby="historyDayTitle" data-modal-root data-modal-close-action="close-history-day" data-modal-companion="#historyDayBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 id="historyDayTitle" class="bottom-sheet-title">Day</h3>
+      <button class="sheet-close-btn" data-action="close-history-day" aria-label="Close">✕</button>
+    </div>
+    <div id="historyDayBody" class="history-day-body"></div>
+    <div class="edit-saved-actions">
+      <button class="btn-action-block btn-ghost" data-action="history-day-full">View full day</button>
+    </div>
+  </div>
+
+  <div id="activityUndoBar" class="activity-undo-bar" role="status" aria-live="polite" hidden>
+    <span id="activityUndoMessage">Activity deleted</span>
+    <button data-action="undo-activity-delete">Undo</button>
+  </div>
+
+  <!-- Quick Activity — clean full-screen live tracker for a Home Quick Start walk/run -->
+  <section id="activityScreen" style="display:none;" aria-label="Quick Activity">
+    <div class="activity-topbar">
+      <button class="subview-back-btn" data-action="cancel-quick-activity">← Cancel</button>
+      <span class="activity-title" id="activityTitle">Activity</span>
+    </div>
+
+    <!-- A blocked start. This screen has no start panel, so without this a
+         denied permission left it holding nothing but "← Cancel". -->
+    <div id="qsNotice" class="gps-notice gps-notice--screen" role="status" hidden>
+      <div class="gps-notice-title" id="qsNoticeTitle"></div>
+      <div class="gps-notice-body" id="qsNoticeBody"></div>
+      <button type="button" class="gps-notice-retry" id="qsNoticeRetry"
+              data-action="qs-retry" hidden>Try again</button>
+    </div>
+
+    <!-- Waiting for first GPS fix -->
+    <div id="qsWaitPanel" class="gps-wait-panel" style="display:none;">
+      <div class="gps-wait-spinner"></div>
+      <span class="gps-wait-text">Getting GPS signal…</span>
+    </div>
+
+    <!-- Live tracking -->
+    <div id="qsLivePanel" style="display:none;">
+      <div id="qsSignal" class="gps-signal" role="status" data-level="searching">
+        <span class="gps-signal-dot" aria-hidden="true"></span>
+        <span class="gps-signal-label" id="qsSignalLabel">Searching</span>
+        <span class="gps-signal-detail" id="qsSignalDetail">Waiting for a GPS fix</span>
+      </div>
+      <div id="qsLiveMap" class="activity-live-map"></div>
+      <div class="activity-stats">
+        <div class="activity-stat">
+          <span class="activity-stat-value" id="qsStatTime">00:00</span>
+          <span class="activity-stat-label">TIME</span>
+        </div>
+        <div class="activity-stat activity-stat--hero">
+          <span class="activity-stat-value" id="qsStatDist">0.00</span>
+          <span class="activity-stat-label" id="qsDistUnitLabel">KM</span>
+        </div>
+        <div class="activity-stat">
+          <span class="activity-stat-value" id="qsStatPace">—:——</span>
+          <span class="activity-stat-label" id="qsPaceUnitLabel">PACE /KM</span>
+        </div>
+      </div>
+      <div class="activity-actions">
+        <button class="gps-btn-secondary" id="qsPauseBtn" data-action="gps-pause">⏸ Pause</button>
+        <button class="gps-btn-stop" data-action="gps-stop">■ Finish</button>
+      </div>
+    </div>
+
+    <!-- Whether tracking survives a screen lock is a property of the build, and
+         the athlete needs it BEFORE they pocket the phone, not after. Sits
+         outside the panels so it is there while waiting and while running. -->
+    <p class="gps-background-note" id="qsBackgroundNote"></p>
+  </section>
+
+  <nav class="bottom-nav" aria-label="Main Navigation">
+    <button class="nav-item active" data-target="home" data-action="switch-tab" aria-current="page"><span class="icon" data-icon="home" aria-hidden="true"></span><span>Home</span></button>
+    <button class="nav-item" data-target="workout" data-action="switch-tab"><span class="icon" data-icon="dumbbell" aria-hidden="true"></span><span>Train</span></button>
+    <button class="nav-item" data-target="analytics" data-action="switch-tab"><span class="icon" data-icon="chart" aria-hidden="true"></span><span>Progress</span></button>
+    <button class="nav-item" data-target="program" data-action="switch-tab"><span class="icon" data-icon="clipboard" aria-hidden="true"></span><span>Plans</span></button>
+  </nav>
+
+  <!-- Program Rating Modal -->
+  <div class="modal-overlay" id="programRatingModal" role="dialog" aria-labelledby="ratingModalTitle" data-modal-root data-modal-close-action="close-rating-modal" inert aria-hidden="true">
+    <div class="modal-content">
+      <h2 id="ratingModalTitle" class="text-2xl font-heavy text-inverse mb-1">Rate This Program</h2>
+      <p class="text-lg text-muted mb-4" id="ratingModalProgramName"></p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:20px;" id="ratingStars">
+        <button class="rating-star" data-action="rating-star" data-rating="1" aria-label="Rate 1 star" style="font-size:2rem;background:none;border:none;cursor:pointer;opacity:0.4;color:color-mix(in srgb, var(--text) 50%, transparent);">★</button>
+        <button class="rating-star" data-action="rating-star" data-rating="2" aria-label="Rate 2 stars" style="font-size:2rem;background:none;border:none;cursor:pointer;opacity:0.4;color:color-mix(in srgb, var(--text) 50%, transparent);">★</button>
+        <button class="rating-star" data-action="rating-star" data-rating="3" aria-label="Rate 3 stars" style="font-size:2rem;background:none;border:none;cursor:pointer;opacity:0.4;color:color-mix(in srgb, var(--text) 50%, transparent);">★</button>
+        <button class="rating-star" data-action="rating-star" data-rating="4" aria-label="Rate 4 stars" style="font-size:2rem;background:none;border:none;cursor:pointer;opacity:0.4;color:color-mix(in srgb, var(--text) 50%, transparent);">★</button>
+        <button class="rating-star" data-action="rating-star" data-rating="5" aria-label="Rate 5 stars" style="font-size:2rem;background:none;border:none;cursor:pointer;opacity:0.4;color:color-mix(in srgb, var(--text) 50%, transparent);">★</button>
+      </div>
+      <textarea id="ratingReviewText" placeholder="Optional: write a short review…" style="width:100%;background:color-mix(in srgb, var(--text) 6%, transparent);border:1px solid color-mix(in srgb, var(--text) 10%, transparent);border-radius:12px;color:inherit;font-family:inherit;font-size:0.9rem;padding:10px 12px;resize:vertical;min-height:80px;box-sizing:border-box;margin-bottom:16px;"></textarea>
+      <button class="btn-action-block btn-blue" data-action="submit-program-rating">Save Rating</button>
+      <button class="btn-action-block" style="margin-top:8px;background:transparent;border:1px solid color-mix(in srgb, var(--text) 10%, transparent);color:color-mix(in srgb, var(--text) 60%, transparent);" data-action="close-rating-modal">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Workout review before finishing. It reuses the canonical History detail
+       (Summary | Breakdown) for the unfinished draft, then keeps the one
+       transactional Finish action in a fixed dock. -->
+  <div class="modal-overlay finish-review-overlay" id="summaryModal" role="dialog" aria-labelledby="summaryModalTitle" data-modal-root data-modal-close-action="cancel-finish-modal" inert aria-hidden="true">
+    <div class="modal-content finish-review">
+      <header class="finish-review__bar">
+        <button type="button" class="finish-review__icon-btn" data-action="cancel-finish-modal" aria-label="Back to workout">←</button>
+        <div class="finish-review__headcopy">
+          <span class="finish-review__eyebrow" id="summaryModalCopy">Review your completed work before finishing.</span>
+          <h2 id="summaryModalTitle">Finish workout?</h2>
+        </div>
+        <button type="button" class="finish-review__icon-btn" data-action="cancel-finish-modal" aria-label="Close review">✕</button>
+      </header>
+      <div class="finish-review__scroll" id="summaryReviewScroll">
+        <div class="summary-workout-row">
+          <span class="summary-workout-name" id="summaryWorkoutName"></span>
+          <button type="button" class="summary-workout-rename" data-action="rename-active-workout">Rename</button>
+        </div>
+        <p id="summaryCompletionProgress" class="finish-review__progress"></p>
+        <div id="summaryPreview" class="finish-review__preview" aria-label="Workout detail preview"></div>
+        <!-- Notable progress. Hidden entirely when nothing was beaten — most good
+             sessions are not PR sessions, and praise on every one of them teaches
+             the athlete to ignore the line that matters. -->
+        <div id="summaryHighlights" class="summary-highlights" hidden></div>
+        <details id="summaryEffortDetails" class="summary-effort finish-review__details">
+          <summary class="summary-effort__toggle">Finish details <span class="summary-effort__hint">duration, effort and notes</span></summary>
+          <div class="summary-effort__body">
+            <label for="summaryDuration" class="finish-review__label">Session duration</label>
+            <input type="text" id="summaryDuration" inputmode="text" autocapitalize="off" spellcheck="false" placeholder="e.g. 45 or 45:00" class="finish-review__input">
+            <div id="summaryGymRpeBlock">
+              <label for="summaryGymRPE" class="finish-review__label">Gym effort (RPE 1–10)</label>
+              <input type="number" id="summaryGymRPE" min="1" max="10" step="0.5" inputmode="decimal" placeholder="e.g. 7" class="finish-review__input">
+            </div>
+            <div id="summaryRunRpeBlock">
+              <label for="summaryRunRPE" class="finish-review__label">Run effort (RPE 1–10)</label>
+              <input type="number" id="summaryRunRPE" min="1" max="10" step="0.5" inputmode="decimal" placeholder="e.g. 6" class="finish-review__input">
+            </div>
+            <label for="summaryNotes" class="finish-review__label">Session notes</label>
+            <textarea id="summaryNotes" rows="2" placeholder="Anything worth remembering next time" class="finish-review__input"></textarea>
+          </div>
+        </details>
+        <!-- Legacy compact values kept for assistive/test parity; the detailed
+             preview above is the one visible presentation. -->
+        <div hidden aria-hidden="true"><span id="summaryVolume">0 kg</span><span id="summarySets">0</span></div>
+      </div>
+      <footer class="finish-review__dock">
+        <p id="summarySaveStatus" class="summary-save-status" role="alert" hidden></p>
+        <div id="summarySaveRecovery" class="summary-save-recovery" hidden>
+          <button type="button" class="summary-save-recovery__btn" data-action="export-data">Export backup</button>
+        </div>
+        <div class="finish-review__actions">
+          <button id="summarySaveAction" class="btn-action-block btn-blue" data-action="close-finish-modal">Finish Workout</button>
+          <button class="btn-action-block btn-ghost" data-action="cancel-finish-modal">Resume Workout</button>
+        </div>
+        <div class="summary-danger">
+          <button id="summaryDiscardAction" class="btn-action-block btn-danger-quiet" data-action="discard-finish-workout">Discard workout</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="modal-overlay el-overlay" id="addExerciseModal" role="dialog" aria-label="Add Exercise" data-modal-root data-modal-close-action="close-add-exercise" inert aria-hidden="true">
+    <div class="modal-sheet el-sheet">
+      <div class="el-header">
+        <span class="el-title">Add Exercise</span>
+        <button class="settings-close-btn" data-action="close-add-exercise" aria-label="Close">&#x2715;</button>
+      </div>
+      <div class="el-search-wrap">
+        <input type="search" id="elSearchInput" class="el-search" aria-label="Search exercises" placeholder="Search exercises&#x2026;" autocomplete="off">
+      </div>
+      <div class="el-filter-row">
+        <label><span class="sr-only">Filter by muscle</span><select id="elMuscleFilter">
+          <option value="">All muscles</option>
+          <option value="chest">Chest</option>
+          <option value="back">Back</option>
+          <option value="shoulders">Shoulders</option>
+          <option value="arms">Arms</option>
+          <option value="legs">Legs</option>
+          <option value="core">Core</option>
+        </select></label>
+        <!-- Movement, not muscle: this control was labelled "muscle group" while
+             filtering push/pull/legs/core/conditioning. -->
+        <label><span class="sr-only">Filter by movement</span><select id="elCategoryFilter">
+          <option value="">All movements</option>
+          <option value="push">Push</option>
+          <option value="pull">Pull</option>
+          <option value="legs">Legs</option>
+          <option value="core">Core</option>
+          <option value="conditioning">Conditioning</option>
+        </select></label>
+        <label><span class="sr-only">Filter by equipment</span><select id="elEquipmentFilter">
+          <option value="">All equipment</option>
+          <option value="ezBar">EZ bar</option>
+          <option value="barbell">Barbell</option>
+          <option value="rack">Rack</option>
+          <option value="bench">Bench</option>
+          <option value="dumbbells">Dumbbells</option>
+          <option value="bands">Bands</option>
+          <option value="cables">Cables</option>
+          <option value="machine">Machine</option>
+          <option value="bodyweight">Bodyweight</option>
+          <option value="kettlebells">Kettlebells</option>
+          <option value="pullupBar">Pull-up bar</option>
+          <option value="erg">Erg</option>
+          <option value="sled">Sled</option>
+          <option value="sandbag">Sandbag</option>
+          <option value="other">Other</option>
+        </select></label>
+      </div>
+      <p id="elResultSummary" class="el-result-summary" role="status" aria-live="polite"></p>
+      <div class="el-list" id="elList"></div>
+      <button type="button" class="el-browse-all" data-action="open-exercise-library">
+        <span class="el-browse-all__title">Browse the whole library</span>
+        <span class="el-browse-all__sub">Search, filter and read the guide without starting a workout</span>
+      </button>
+      <div class="el-custom-row">
+        <input type="text" id="customExerciseTextInput" class="el-custom-input" aria-label="Custom exercise name" placeholder="Or type a custom exercise name&#x2026;" autocomplete="off">
+        <button id="elCustomAddBtn" class="el-custom-add-btn" data-action="confirm-add-exercise">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay exercise-detail-overlay" id="exerciseDetailModal" role="dialog" aria-labelledby="exerciseDetailTitle" data-modal-root data-modal-close-action="close-exercise-detail" inert aria-hidden="true">
+    <article class="modal-content exercise-detail-card">
+      <button class="settings-close-btn exercise-detail__close" data-action="close-exercise-detail" aria-label="Close exercise details">&#x2715;</button>
+      <div id="exerciseDetailBody"></div>
+    </article>
+  </div>
+
+  <div class="modal-overlay el-overlay" id="programCompareModal" role="dialog" aria-label="Compare Programs" data-modal-root data-modal-close-action="close-compare" inert aria-hidden="true">
+    <div class="modal-sheet el-sheet">
+      <div class="el-header">
+        <span class="el-title">Compare Programs</span>
+        <button class="settings-close-btn" data-action="close-compare" aria-label="Close">&#x2715;</button>
+      </div>
+      <div class="el-search-wrap" id="compareSearchWrap">
+        <input type="search" id="compareSearchInput" class="el-search" placeholder="Pick a program to compare against&#x2026;" autocomplete="off">
+      </div>
+      <div class="el-list" id="compareBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay el-overlay" id="swapExerciseModal" role="dialog" aria-label="Swap Exercise" data-modal-root data-modal-close-action="close-swap-exercise" inert aria-hidden="true">
+    <div class="modal-sheet el-sheet">
+      <div class="el-header">
+        <span class="el-title">Swap Exercise</span>
+        <button class="settings-close-btn" data-action="close-swap-exercise" aria-label="Close">&#x2715;</button>
+      </div>
+      <p class="text-xs text-muted" id="swapSubtitle" style="padding:0 16px 8px;">Substitute an unstarted exercise, or add an alternative after logging.</p>
+      <div class="el-list" id="swapList"></div>
+      <div class="el-custom-row">
+        <input type="text" id="swapCustomInput" class="el-custom-input" aria-label="Exercise to swap in" placeholder="Or type any exercise to swap in&#x2026;" autocomplete="off">
+        <button class="el-custom-add-btn" data-action="swap-confirm-custom">Swap</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="confirmResetModal" role="dialog" aria-labelledby="resetModalTitle" data-modal-root data-modal-close-action="close-reset-modal" inert aria-hidden="true">
+    <div class="modal-content">
+      <h2 id="resetModalTitle" class="text-2xl font-heavy text-accent-red mb-1">Clear Today's Log?</h2>
+      <p id="resetModalCopy" class="text-lg text-muted mb-5">This will erase all logged sets, runs, and notes for the currently selected day. This action cannot be undone.</p>
+      <div class="flex gap-2">
+        <button class="btn-action-block btn-ghost mt-0" data-action="close-reset-modal">Cancel</button>
+        <button id="resetModalAction" class="btn-action-block btn-danger mt-0" data-action="execute-reset">Clear Logs</button>
+      </div>
+    </div>
+  </div>
+
+<div id="weekAdvanceModal" class="modal-overlay" role="dialog" aria-labelledby="weekAdvanceMessage" data-modal-root data-modal-close-action="cancel-week-advance" inert aria-hidden="true">
+    <div class="modal-content" style="background: var(--bg-dark); padding: 24px; border-radius: 12px; max-width: 350px; text-align: center; border: 1px solid var(--border-light);">
+      <h3 class="text-xl font-heavy text-main mb-3">Time to Advance?</h3>
+      <p id="weekAdvanceMessage" class="text-sub mb-5" style="color: var(--text-muted);"></p>
+      <div style="display: flex; gap: 12px; justify-content: center;">
+        <button class="btn-action-block btn-ghost" style="flex: 1;" data-action="cancel-week-advance">Not Yet</button>
+        <button class="btn-action-block btn-blue" style="flex: 1;" data-action="confirm-week-advance">Start Next Week</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Program workout picker — start any session from the current week today. -->
+  <div id="programWorkoutPickerBackdrop" class="sheet-backdrop" data-action="close-program-workout-picker"></div>
+  <div id="programWorkoutPicker" class="bottom-sheet program-workout-picker" role="dialog" aria-labelledby="programWorkoutPickerTitle" data-modal-root data-modal-close-action="close-program-workout-picker" data-modal-companion="#programWorkoutPickerBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <div>
+        <h3 id="programWorkoutPickerTitle" class="bottom-sheet-title">Choose a workout</h3>
+        <p class="program-workout-picker__sub">Program sessions stay tied to their plan. One-off workouts stay separate.</p>
+      </div>
+      <button class="sheet-close-btn" data-action="close-program-workout-picker" aria-label="Close">✕</button>
+    </div>
+    <div id="programWorkoutPickerList" class="program-workout-picker__list"></div>
+  </div>
+
+  <!-- Routine folder picker — move a routine between folders, no drag required. -->
+  <div id="routineFolderBackdrop" class="sheet-backdrop" data-action="close-routine-folder-sheet"></div>
+  <div id="routineFolderSheet" class="bottom-sheet routine-folder-sheet" role="dialog" aria-labelledby="routineFolderTitle" data-modal-root data-modal-close-action="close-routine-folder-sheet" data-modal-companion="#routineFolderBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <div>
+        <h3 id="routineFolderTitle" class="bottom-sheet-title">Move to folder</h3>
+        <p class="routine-folder-sheet__sub">Folders only organise routines. Your program and logged training stay untouched.</p>
+      </div>
+      <button class="sheet-close-btn" data-action="close-routine-folder-sheet" aria-label="Close">✕</button>
+    </div>
+    <div id="routineFolderList" class="routine-folder-sheet__list"></div>
+  </div>
+
+  <!-- Routine category picker — optional metadata for finding a session again. -->
+  <div id="routineCategoryBackdrop" class="sheet-backdrop" data-action="close-routine-category-sheet"></div>
+  <div id="routineCategorySheet" class="bottom-sheet routine-folder-sheet" role="dialog" aria-labelledby="routineCategoryTitle" data-modal-root data-modal-close-action="close-routine-category-sheet" data-modal-companion="#routineCategoryBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <div>
+        <h3 id="routineCategoryTitle" class="bottom-sheet-title">Routine category</h3>
+        <p class="routine-folder-sheet__sub">A category helps you find a session again. It never changes the exercises, folder or logged training.</p>
+      </div>
+      <button class="sheet-close-btn" data-action="close-routine-category-sheet" aria-label="Close">✕</button>
+    </div>
+    <div id="routineCategoryList" class="routine-folder-sheet__list"></div>
+  </div>
+
+  <!-- TI4 lighter-week preview — read-only until Apply; one future modifier. -->
+  <div id="lighterWeekBackdrop" class="sheet-backdrop" data-action="close-lighter-week"></div>
+  <div id="lighterWeekSheet" class="bottom-sheet" role="dialog" aria-labelledby="lighterWeekTitle" data-modal-root data-modal-close-action="close-lighter-week" data-modal-companion="#lighterWeekBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 id="lighterWeekTitle" class="bottom-sheet-title">Review a lighter week</h3>
+      <button class="sheet-close-btn" data-action="close-lighter-week" aria-label="Close">✕</button>
+    </div>
+    <div id="lighterWeekBody" class="bw-sheet-body"></div>
+    <div class="bottom-sheet-actions">
+      <button type="button" class="btn-action-block btn-ghost mt-0" data-action="close-lighter-week">Keep my plan</button>
+      <button type="button" class="btn-action-block btn-blue mt-0" id="lighterWeekApply" data-action="apply-lighter-week" disabled>Apply</button>
+    </div>
+  </div>
+
+  <!-- Weigh-in sheet — prefilled with the last weight; steppers make the common edits one tap. -->
+  <div id="bwSheetBackdrop" class="sheet-backdrop" data-action="close-bw-sheet"></div>
+  <div id="bwSheet" class="bottom-sheet" role="dialog" aria-labelledby="bwSheetTitle" data-modal-root data-modal-close-action="close-bw-sheet" data-modal-companion="#bwSheetBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 id="bwSheetTitle" class="bottom-sheet-title">Log body weight</h3>
+      <button class="sheet-close-btn" data-action="close-bw-sheet" aria-label="Close">✕</button>
+    </div>
+    <div class="bw-sheet-context">
+      <div class="bw-sheet-context__row">
+        <span class="bw-sheet-context__label">Last recorded</span>
+        <span class="bw-sheet-context__value" id="bwSheetLast">No weigh-ins yet</span>
+        <button type="button" class="bw-sheet-use-last" id="bwSheetUseLast" data-action="bw-use-last" hidden>Use last value</button>
+      </div>
+      <div class="bw-sheet-context__row">
+        <span class="bw-sheet-context__label">Goal</span>
+        <span class="bw-sheet-context__value" id="bwSheetGoal">Not set</span>
+      </div>
+    </div>
+    <div class="bw-sheet-step">
+      <button type="button" class="bw-sheet-pm" data-action="bw-step" data-delta="-0.1" aria-label="Decrease by 0.1">−</button>
+      <label class="bw-sheet-read">
+        <input id="bwSheetWeight" type="number" step="0.1" inputmode="decimal" aria-label="Weight">
+        <span id="bwSheetUnit">kg</span>
+      </label>
+      <button type="button" class="bw-sheet-pm" data-action="bw-step" data-delta="0.1" aria-label="Increase by 0.1">+</button>
+    </div>
+    <div class="bw-sheet-chips">
+      <button type="button" data-action="bw-step" data-delta="-1">−1</button>
+      <button type="button" data-action="bw-step" data-delta="-0.5">−0.5</button>
+      <button type="button" data-action="bw-step" data-delta="0.5">+0.5</button>
+      <button type="button" data-action="bw-step" data-delta="1">+1</button>
+    </div>
+    <div class="settings-row">
+      <label class="settings-row-label" for="bwSheetDate">Date</label>
+      <input type="date" class="settings-input" id="bwSheetDate">
+    </div>
+    <div class="settings-profile-actions">
+      <button type="button" class="btn-action-block btn-blue mt-0" style="width:100%;" data-action="save-bw-sheet">Save</button>
+    </div>
+    <div id="bwSheetRecent" class="bw-sheet-recent"></div>
+  </div>
+
+  <div id="measurementsSheetBackdrop" class="sheet-backdrop" data-action="close-measurements-sheet"></div>
+  <div id="measurementsSheet" class="bottom-sheet" role="dialog" aria-labelledby="measurementsSheetTitle" data-modal-root data-modal-close-action="close-measurements-sheet" data-modal-companion="#measurementsSheetBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 id="measurementsSheetTitle" class="bottom-sheet-title">Log measurements</h3>
+      <span id="msSheetUnit" class="ms-sheet-unit">cm</span>
+      <button class="sheet-close-btn" data-action="close-measurements-sheet" aria-label="Close">✕</button>
+    </div>
+    <div class="ms-sheet-photo" id="msSheetPhoto">
+      <div class="ms-sheet-photo__preview" id="msSheetPhotoPreview" aria-live="polite">
+        <span class="ms-sheet-photo__empty">No picture</span>
+      </div>
+      <div class="ms-sheet-photo__actions">
+        <button type="button" class="ms-sheet-photo__pick" data-ms-photo-pick="library">Add picture</button>
+        <button type="button" class="ms-sheet-photo__pick" data-ms-photo-pick="camera">Take photo</button>
+        <input type="file" accept="image/*" hidden id="msSheetPhotoFile" data-ms-photo="library">
+        <input type="file" accept="image/*" capture="environment" hidden data-ms-photo="camera">
+        <button type="button" class="ms-sheet-photo__remove" data-action="ms-sheet-photo-remove" hidden>Remove picture</button>
+      </div>
+    </div>
+    <div class="ms-sheet-grid">
+        <label class="ms-sheet-field ms-sheet-field--full ms-sheet-field--weight">
+          <span>Body weight (<span id="msSheetWeightUnit">kg</span>)</span>
+          <input id="msSheet_weight" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Body weight">
+        </label>
+        <label class="ms-sheet-field"><span>Neck</span><input id="msSheet_neck" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Neck"></label>
+        <label class="ms-sheet-field"><span>Shoulders</span><input id="msSheet_shoulders" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Shoulders"></label>
+        <label class="ms-sheet-field"><span>Chest</span><input id="msSheet_chest" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Chest"></label>
+        <label class="ms-sheet-field"><span>Waist</span><input id="msSheet_waist" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Waist"></label>
+        <label class="ms-sheet-field"><span>Hips</span><input id="msSheet_hips" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Hips"></label>
+        <label class="ms-sheet-field"><span>Glutes</span><input id="msSheet_glutes" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Glutes"></label>
+        <details class="ms-sheet-more">
+          <summary>Arms, thighs and calves</summary>
+          <p class="ms-sheet-hint">Earlier single Arm and Thigh readings are preserved and exported as “Arm” and “Thigh”. A wrong one can only be removed by deleting that whole date.</p>
+          <div class="ms-sheet-more-grid">
+            <label class="ms-sheet-field"><span>Arm L</span><input id="msSheet_arm_l" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Arm L"></label>
+            <label class="ms-sheet-field"><span>Arm R</span><input id="msSheet_arm_r" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Arm R"></label>
+            <label class="ms-sheet-field"><span>Forearm L</span><input id="msSheet_forearm_l" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Forearm L"></label>
+            <label class="ms-sheet-field"><span>Forearm R</span><input id="msSheet_forearm_r" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Forearm R"></label>
+            <label class="ms-sheet-field"><span>Thigh L</span><input id="msSheet_thigh_l" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Thigh L"></label>
+            <label class="ms-sheet-field"><span>Thigh R</span><input id="msSheet_thigh_r" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Thigh R"></label>
+            <label class="ms-sheet-field"><span>Calf L</span><input id="msSheet_calf_l" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Calf L"></label>
+            <label class="ms-sheet-field"><span>Calf R</span><input id="msSheet_calf_r" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Calf R"></label>
+          </div>
+        </details>
+        <label class="ms-sheet-field ms-sheet-field--full ms-sheet-field--bodyfat">
+          <span>Body fat (%)</span>
+          <input id="msSheet_bodyFat" type="number" step="0.1" min="2" max="70" inputmode="decimal" aria-label="Body fat (%)" aria-describedby="msSheet_bodyFatHint">
+          <small id="msSheet_bodyFatHint" class="ms-sheet-hint">From a scale, calipers or DEXA — entered, not estimated.</small>
+        </label>
+    </div>
+    <div class="settings-row">
+      <label class="settings-row-label" for="msSheetDate">Date</label>
+      <input type="date" class="settings-input" id="msSheetDate">
+    </div>
+    <div class="settings-profile-actions">
+      <button type="button" class="btn-action-block btn-blue mt-0" style="width:100%;" data-action="save-measurements-sheet">Save</button>
+    </div>
+    <div id="msSheetRecent" class="bw-sheet-recent"></div>
+  </div>
+
+  <!-- Per-set sheet — the row's metadata lives here instead of in an expanding
+       row, so the logger keeps one line per set and one primary action (the
+       tick). Opened by tapping the set number or the PREVIOUS column. -->
+  <div id="setSheetBackdrop" class="sheet-backdrop" data-action="close-set-sheet"></div>
+  <div id="setSheet" class="bottom-sheet set-sheet" role="dialog" aria-labelledby="setSheetTitle" data-modal-root data-modal-close-action="close-set-sheet" data-modal-companion="#setSheetBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 id="setSheetTitle" class="bottom-sheet-title">Set</h3>
+      <button class="sheet-close-btn" data-action="close-set-sheet" aria-label="Close">✕</button>
+    </div>
+    <p id="setSheetSub" class="set-sheet-sub"></p>
+
+    <p class="set-sheet-lbl">Set type</p>
+    <div class="set-sheet-seg" id="setSheetType" role="group" aria-label="Set type">
+      <button type="button" data-action="set-sheet-type" data-type="">Working</button>
+      <button type="button" data-action="set-sheet-type" data-type="W">Warm-up</button>
+      <button type="button" data-action="set-sheet-type" data-type="D">Drop</button>
+      <button type="button" data-action="set-sheet-type" data-type="F">AMRAP</button>
+    </div>
+
+    <p class="set-sheet-lbl">Value</p>
+    <div class="set-sheet-seg" id="setSheetMode" role="group" aria-label="Set value">
+      <button type="button" data-action="set-sheet-mode" data-mode="reps">Reps</button>
+      <button type="button" data-action="set-sheet-mode" data-mode="time">Time</button>
+      <button type="button" data-action="set-sheet-mode" data-mode="distance">Distance</button>
+    </div>
+
+    <div id="setSheetLoadWrap">
+      <p class="set-sheet-lbl">Load</p>
+      <div class="set-sheet-seg" id="setSheetLoad" role="group" aria-label="Load">
+        <button type="button" data-action="set-sheet-load" data-mode="weighted">Weighted</button>
+        <button type="button" data-action="set-sheet-load" data-mode="bodyweight">Body<wbr>weight</button>
+        <button type="button" data-action="set-sheet-load" data-mode="assisted">Assisted</button>
+        <button type="button" data-action="set-sheet-load" data-mode="banded">Band</button>
+      </div>
+    </div>
+
+    <div id="setSheetAssistWrap" hidden>
+      <label class="set-sheet-lbl" for="setSheetAssistValue">Assistance</label>
+      <div class="set-sheet-assist-row">
+        <input id="setSheetAssistValue" class="set-sheet-assist-input" type="number" inputmode="decimal" min="0" step="0.5" autocomplete="off" aria-describedby="setSheetAssistHint" placeholder="0">
+        <span id="setSheetAssistUnit" class="set-sheet-assist-unit">kg</span>
+      </div>
+      <p id="setSheetAssistHint" class="set-sheet-hint">Not counted as volume.</p>
+    </div>
+
+    <div id="setSheetBandWrap" hidden>
+      <p class="set-sheet-lbl" id="setSheetBandLabel">Band</p>
+      <div class="set-sheet-seg set-sheet-seg--rest" id="setSheetBand" role="group" aria-label="Band strength">
+        <button type="button" data-action="set-sheet-band" data-band="L">Light</button>
+        <button type="button" data-action="set-sheet-band" data-band="M">Medium</button>
+        <button type="button" data-action="set-sheet-band" data-band="H">Heavy</button>
+      </div>
+    </div>
+
+    <div id="setSheetBasisWrap">
+      <p class="set-sheet-lbl">Weight means</p>
+      <div class="set-sheet-seg" id="setSheetBasis" role="group" aria-label="Weight meaning">
+        <button type="button" data-action="set-sheet-basis" data-basis="each">Each</button>
+        <button type="button" data-action="set-sheet-basis" data-basis="total">Both</button>
+        <button type="button" data-action="set-sheet-basis" data-basis="per-side">Per side</button>
+      </div>
+    </div>
+
+    <div id="setSheetSidesWrap" hidden>
+      <p class="set-sheet-lbl">Record left / right</p>
+      <div class="set-sheet-seg" id="setSheetSides" role="group" aria-label="Side logging for this set">
+        <button type="button" data-action="set-sheet-sides" data-sides="paired">Together</button>
+        <button type="button" data-action="set-sheet-sides" data-sides="independent">Separate L/R</button>
+      </div>
+      <p class="set-sheet-hint">Together logs identical sides in one row. Separate L/R records each side's load, reps, effort and completion.</p>
+    </div>
+
+    <p class="set-sheet-lbl">Rest for this exercise</p>
+    <div class="set-sheet-seg set-sheet-seg--rest" id="setSheetRest" role="group" aria-label="Rest for this exercise">
+      <button type="button" data-action="set-sheet-rest" data-rest="-1">Default</button>
+      <button type="button" data-action="set-sheet-rest" data-rest="0">Off</button>
+      <button type="button" data-action="set-sheet-rest" data-rest="60">1:00</button>
+      <button type="button" data-action="set-sheet-rest" data-rest="90">1:30</button>
+      <button type="button" data-action="set-sheet-rest" data-rest="120">2:00</button>
+      <button type="button" data-action="set-sheet-rest" data-rest="180">3:00</button>
+    </div>
+    <p class="set-sheet-hint" id="setSheetRestScope">Remembered for this exercise. A plan rest or a legacy per-set rest takes priority.</p>
+
+    <p class="set-sheet-lbl">Effort</p>
+    <div class="set-sheet-effort-row">
+      <span id="setSheetEffortSummary" class="set-sheet-effort-value">Not rated</span>
+      <button type="button" class="set-sheet-btn" id="setSheetEditEffort" data-action="open-effort-picker">Edit effort</button>
+    </div>
+    <button type="button" class="set-sheet-btn set-sheet-failure-btn" data-action="toggle-set-failure" data-failure-toggle aria-pressed="false">Failure</button>
+
+    <div class="set-sheet-actions">
+      <button type="button" class="set-sheet-btn" data-action="set-sheet-note">Note <span id="setSheetNoteState"></span></button>
+      <button type="button" class="set-sheet-btn" data-action="set-sheet-tempo">Tempo <span id="setSheetTempoState"></span></button>
+      <button type="button" class="set-sheet-btn" data-action="set-sheet-custom-rest">Custom rest…</button>
+      <button type="button" class="set-sheet-btn" data-action="set-sheet-duplicate">Duplicate</button>
+      <button type="button" class="set-sheet-btn" data-action="set-sheet-insert-above">Insert above</button>
+      <button type="button" class="set-sheet-btn" data-action="set-sheet-insert-below">Insert below</button>
+      <button type="button" class="set-sheet-btn set-sheet-btn--wide" data-action="set-sheet-plates">Plate calculator</button>
+    </div>
+
+    <button type="button" class="set-sheet-remove" data-action="set-sheet-remove">Remove set</button>
+  </div>
+
+  <!-- WLC-05 compact effort picker — opened from an inline RIR/RPE cell or the
+       Edit effort row in Set options. Stacked above the per-set sheet. -->
+  <div id="effortPickerBackdrop" class="sheet-backdrop sheet-backdrop--effort" data-action="close-effort-picker"></div>
+  <div id="effortPicker" class="bottom-sheet effort-picker-sheet" role="dialog" aria-labelledby="effortPickerTitle" data-modal-root data-modal-close-action="close-effort-picker" data-modal-companion="#effortPickerBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 id="effortPickerTitle" class="bottom-sheet-title">Reps left in set</h3>
+      <button class="sheet-close-btn" data-action="close-effort-picker" aria-label="Close">✕</button>
+    </div>
+    <p id="effortPickerSub" class="set-sheet-sub"></p>
+    <div id="effortPickerScale" class="effort-picker-scale" role="group" aria-label="Reps in reserve"></div>
+    <p id="effortPickerError" class="effort-picker-error" role="alert" hidden></p>
+    <div class="effort-picker-actions">
+      <button type="button" class="set-sheet-btn effort-picker-failure" id="effortPickerFailure" data-action="toggle-effort-failure" aria-pressed="false">Failure</button>
+      <button type="button" class="set-sheet-btn effort-picker-clear" id="effortPickerClear" data-action="clear-effort" aria-label="Clear rating and leave unrated">Clear rating</button>
+    </div>
+  </div>
+
+  <!-- Plate calculator — opened from the per-set sheet. It reads the ACTIVE
+       equipment profile, so it can never show a plate the athlete does not
+       own. Stacked above the set sheet: Escape closes it back to the set
+       sheet, and "Use this weight" is the only path that writes anything.
+       The set sheet deliberately stays exposed to assistive technology behind
+       this dialog (the stack keeps it non-inert); see the nested-modal note in
+       js/workout/plate-sheet.js for the residual aria-modal caveat. -->
+  <div id="plateSheetBackdrop" class="sheet-backdrop sheet-backdrop--plate" data-action="close-plate-sheet"></div>
+  <div id="plateSheet" class="bottom-sheet plate-sheet" role="dialog" aria-labelledby="plateSheetTitle" data-modal-root data-modal-close-action="close-plate-sheet" data-modal-companion="#plateSheetBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 id="plateSheetTitle" class="bottom-sheet-title">Plate calculator</h3>
+      <button class="sheet-close-btn" data-action="close-plate-sheet" aria-label="Close">✕</button>
+    </div>
+    <p id="plateSheetSub" class="set-sheet-sub"></p>
+
+    <label class="plate-sheet-field" for="plateTarget">
+      <span class="set-sheet-lbl plate-sheet-lbl">Target total</span>
+      <input id="plateTarget" class="plate-sheet-input" type="number" inputmode="decimal"
+             step="any" min="0" autocomplete="off"
+             aria-describedby="plateSheetHeadline plateUseReason" aria-invalid="false">
+    </label>
+
+    <div class="plate-sheet-kit">
+      <span id="plateSheetBar" class="plate-sheet-kit__item"></span>
+      <span id="plateSheetPlates" class="plate-sheet-kit__item"></span>
+    </div>
+
+    <div id="plateSheetResult" class="plate-sheet-result" role="status" aria-live="polite">
+      <div id="plateSheetHeadline" class="plate-sheet-headline"></div>
+      <p id="plateSheetShortfall" class="plate-sheet-note is-warn" hidden></p>
+      <p id="plateSheetBelowBar" class="plate-sheet-note is-warn" hidden></p>
+      <p id="plateSheetLimited" class="plate-sheet-note is-warn" hidden></p>
+      <div class="plate-sheet-group" id="plateSheetPerSideGroup" hidden>
+        <p class="set-sheet-lbl">Per side</p>
+        <div class="plate-sheet-chips" id="plateSheetPerSide"></div>
+      </div>
+      <div class="plate-sheet-group" id="plateSheetPairsGroup" hidden>
+        <p class="set-sheet-lbl">From the rack · both sides</p>
+        <div class="plate-sheet-chips" id="plateSheetPairs"></div>
+      </div>
+    </div>
+
+    <button type="button" id="plateUseWeight" class="plate-sheet-use" data-action="plate-use-weight" aria-describedby="plateUseReason">Use this weight</button>
+    <p id="plateUseReason" class="plate-sheet-reason" aria-live="polite"></p>
+  </div>
+
+  <!-- Quick-start sheet — opened from Train; start another workout, run, walk or fast. -->
+  <div id="quickStartBackdrop" class="sheet-backdrop" data-action="close-quick-start"></div>
+  <div id="quickStartSheet" class="bottom-sheet" role="dialog" aria-labelledby="qsTitle" data-modal-root data-modal-close-action="close-quick-start" data-modal-companion="#quickStartBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 id="qsTitle" class="bottom-sheet-title">Quick start</h3>
+      <button class="sheet-close-btn" data-action="close-quick-start" aria-label="Close">✕</button>
+    </div>
+    <div class="qs-grid">
+      <button class="qs-item qs-item--primary" data-action="qs-workout" aria-label="Start today's workout"><span class="qs-item__icon" data-icon="dumbbell" aria-hidden="true"></span><span class="qs-item__label">Workout</span></button>
+      <button class="qs-item" data-action="qs-run"  data-module="running" aria-label="Start a run"><span class="qs-item__icon" data-icon="run" aria-hidden="true"></span><span class="qs-item__label">Run</span></button>
+      <button class="qs-item" data-action="qs-walk" data-module="running" aria-label="Start a walk"><span class="qs-item__icon" data-icon="walk" aria-hidden="true"></span><span class="qs-item__label">Walk</span></button>
+      <button class="qs-item" data-action="qs-fast" data-module="fasting" aria-label="Start a fast"><span class="qs-item__icon" data-icon="clock" aria-hidden="true"></span><span class="qs-item__label">Fast</span></button>
+    </div>
+    <div style="height: 16px;"></div>
+  </div>
+
+  <!-- Surface customization sheet — shared by Home and Progress. -->
+  <div id="customizeBackdrop" class="sheet-backdrop" data-action="close-customize"></div>
+  <div id="customizeSheet" class="bottom-sheet" role="dialog" aria-labelledby="customizeTitle" data-modal-root data-modal-close-action="close-customize" data-modal-companion="#customizeBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 id="customizeTitle" class="bottom-sheet-title">Customize Home</h3>
+      <button class="sheet-close-btn" data-action="close-customize" aria-label="Close">✕</button>
+    </div>
+    <p class="customize-sub" id="customizeSub">Hide cards you do not use. Safety flags, Today and navigation stay visible.</p>
+    <div id="customizeList" class="customize-list"></div>
+    <button class="settings-action-btn" data-action="reset-customize">Reset to default</button>
+    <div style="height: 16px;"></div>
+  </div>
+
+  <!-- Licences — the shipped notices, readable offline from Settings → About. -->
+  <div id="licensesBackdrop" class="sheet-backdrop" data-action="close-licenses"></div>
+  <div id="licensesSheet" class="bottom-sheet licenses-sheet" role="dialog" aria-labelledby="licensesTitle" data-modal-root data-modal-close-action="close-licenses" data-modal-companion="#licensesBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 id="licensesTitle" class="bottom-sheet-title">Licences</h3>
+      <button class="sheet-close-btn" data-action="close-licenses" aria-label="Close">✕</button>
+    </div>
+    <p class="bottom-sheet-hint">openHybrid is AGPL-3.0-only. The third-party notices and the Apache licence text shipped with this build are below.</p>
+    <div id="licensesBody" class="licenses-sheet__body"></div>
+    <div style="height: 16px;"></div>
+  </div>
+
+  <!-- Edit a saved activity — strength sets or run basics. -->
+  <div id="editSavedBackdrop" class="sheet-backdrop" data-action="close-edit-saved"></div>
+  <div id="editSavedSheet" class="bottom-sheet edit-saved-sheet" role="dialog" aria-labelledby="editSavedTitle" data-modal-root data-modal-close-action="close-edit-saved" data-modal-companion="#editSavedBackdrop" inert aria-hidden="true">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 id="editSavedTitle" class="bottom-sheet-title">Edit workout</h3>
+      <button class="sheet-close-btn" data-action="close-edit-saved" aria-label="Close">✕</button>
+    </div>
+    <div id="editSavedBody" class="edit-saved-body"></div>
+    <div class="edit-saved-actions">
+      <button class="btn-action-block btn-green" data-action="save-edit-saved">Save changes</button>
+      <button class="btn-action-block btn-ghost" data-action="close-edit-saved">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Fasting Detail Sheet -->
+  <div id="fastingSheetBackdrop" class="fasting-sheet-backdrop" data-action="close-fasting-detail"></div>
+  <div id="fastingSheet" class="fasting-sheet" role="dialog" aria-label="Fasting details" data-modal-root data-modal-close-action="close-fasting-detail" data-modal-companion="#fastingSheetBackdrop" inert aria-hidden="true">
+    <!-- content injected by home.js openFastingDetail() -->
+  </div>
+
+  <!-- PR Goal Modal -->
+  <div id="shareStudio" class="modal-overlay share-studio-overlay" data-modal-root data-modal-dialog=".share-studio" inert aria-hidden="true">
+    <section class="share-studio" role="dialog" aria-labelledby="shareStudioTitle"></section>
+  </div>
+  <div id="prGoalModal" class="modal-overlay" role="dialog" aria-labelledby="prGoalTitle" data-modal-root data-modal-close-action="close-pr-goal-modal" inert aria-hidden="true">
+    <div class="modal-content">
+      <h2 id="prGoalTitle" class="text-xl font-heavy text-main mb-1">Set PR Goal</h2>
+      <p id="prGoalSubtitle" class="text-sub mb-4" style="color: var(--text-muted); font-size: 0.85rem;"></p>
+      <input type="number" id="prGoalInput" min="0" step="0.5" placeholder="e.g. 100" style="width: 100%; margin-bottom: 4px;">
+      <p style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 16px;">Enter 0 to clear an existing goal.</p>
+      <div class="flex gap-2">
+        <button class="btn-action-block btn-ghost mt-0" data-action="close-pr-goal-modal">Cancel</button>
+        <button class="btn-action-block btn-blue mt-0" data-action="confirm-pr-goal">Save Goal</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/sw-reload.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

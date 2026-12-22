@@ -1,0 +1,667 @@
+// =============================================================================
+// SETTINGS PAGES BROWSER CHECK — Phase 4
+//
+// The new IA: 13 pushed pages, one search index, live summaries and the
+// existing side-effect owners. Covers navigation, search, units conversion,
+// module gating, rest tiers, equipment, data and Health Connect.
+// =============================================================================
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createBrowserContext, resolveChromium, pinClock } from './browser-runtime.mjs';
+import { settingsCategoryForPage } from '../js/settings/categories.js';
+import { APP_BUILD_ID } from '../js/build-info.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const runtime = await resolveChromium();
+if (!runtime) process.exit(process.argv.includes('--required') ? 1 : 0);
+const { chromium, executablePath } = runtime;
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const server = createServer(async (req, res) => {
+  try {
+    const rel = (req.url || '/') === '/' ? 'index.html' : decodeURIComponent((req.url || '').split('?')[0]).replace(/^\//, '');
+    const file = path.resolve(ROOT, rel);
+    if (!file.startsWith(`${ROOT}${path.sep}`) && file !== path.join(ROOT, 'index.html')) throw new Error('unsafe');
+    const body = await readFile(file);
+    res.writeHead(200, { 'content-type': MIME[path.extname(rel)] || 'application/octet-stream' });
+    res.end(body);
+  } catch { res.writeHead(404); res.end('not found'); }
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const base = `http://127.0.0.1:${server.address().port}`;
+const state = {
+  schemaVersion: 16, currentWeek: '1', activeProgramId: 'hybrid_engine', activeActivationId: 'act_set',
+  weekStartedAt: '2026-11-16',
+  settings: { sex: 'male',
+    name: 'Browser', theme: 'dark', palette: 'midnight', weightUnit: 'kg', distanceUnit: 'km', weekStartDay: 'mon', onboardingComplete: true,
+    fitnessGoal: 'hybrid', fitnessLevel: 'intermediate', equipmentTier: 'gym', reducedMotion: 'system',
+    equipment: { barbell: true, rack: true, dumbbells: true, cables: true, pullupBar: true },
+    bandWeights: { L: 10, M: 20, H: 30 }, equipmentProfiles: [], restPeriods: { warmup: 45, compound: 180, accessory: 120, isolation: 90 },
+    notificationsEnabled: true,
+  },
+  customPrograms: [],
+  weeks: { '1': { activationId: 'act_set', programId: 'hybrid_engine', dates: { mon: '2026-11-16' }, lifts: { mon: { Squat: [{ w: '100', r: '5', c: true }] } }, runs: {}, sessionStatus: {}, sessionSummary: {}, runSessions: {}, liftOrder: {}, liftMeta: {}, notes: {}, gymRpe: {}, bodyWeight: {}, gymStats: {} } },
+  bodyWeightLog: [], wellnessLog: [], healthConnect: { connected: false, hrv: [], restingHR: [], sleep: [], steps: [], vo2max: [] },
+  programLibrary: { bookmarks: [], completions: [], recentlyViewed: [], personalRatings: {}, activeFilters: {} },
+  hybridScore: { history: [], xp: 0, lastRecordedDate: null }, loadMetrics: { atl: 0, ctl: 0 },
+};
+
+const browser = await chromium.launch({ headless: true, executablePath });
+const failures = [];
+const ok = (condition, label) => { if (condition) console.log(`  ok · ${label}`); else { failures.push(label); console.error(`FAIL: ${label}`); } };
+const contrastRatio = (foreground, background) => {
+  const parse = (value) => {
+    const match = String(value || '').match(/rgba?\(([^)]+)\)/);
+    if (!match) return null;
+    const parts = match[1].split(/[,/ ]+/).filter(Boolean).map(Number);
+    return parts.length >= 3 ? { r: parts[0], g: parts[1], b: parts[2], a: parts[3] ?? 1 } : null;
+  };
+  const fg = parse(foreground);
+  const bg = parse(background);
+  if (!fg || !bg || bg.a < 0.95) return null;
+  const composite = {
+    r: fg.r * fg.a + bg.r * (1 - fg.a),
+    g: fg.g * fg.a + bg.g * (1 - fg.a),
+    b: fg.b * fg.a + bg.b * (1 - fg.a),
+  };
+  const lum = (color) => {
+    const channels = [color.r, color.g, color.b].map((value) => {
+      const x = value / 255;
+      return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  };
+  const a = lum(composite);
+  const b = lum(bg);
+  return Number(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(2));
+};
+const backToHome = async (page) => {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    if (await page.locator('#settingsPageHost .s-home').count()) return;
+    const back = page.locator('#settingsPageHost [data-action="back-to-settings"]').first();
+    if (!(await back.count())) break;
+    await back.click();
+    await page.waitForTimeout(220);
+  }
+  await page.waitForSelector('#settingsPageHost .s-home');
+};
+const openCategory = async (page, categoryId) => {
+  await page.click(`#settingsPageHost [data-action="open-settings-category"][data-context="${categoryId}"]`);
+  await page.waitForSelector('#settingsPageHost .s-page');
+};
+const openPage = async (page, id) => {
+  if (!(await page.locator('#settingsPageHost .s-home').count())) await backToHome(page);
+  const category = settingsCategoryForPage(id);
+  if (!category) throw new Error(`No Settings category for ${id}`);
+  await openCategory(page, category.id);
+  await page.click(`#settingsPageHost [data-action="open-settings-page"][data-context="${id}"]`);
+  await page.waitForSelector('#settingsPageHost .s-page');
+  await page.waitForTimeout(120);
+};
+try {
+  const context = await createBrowserContext(browser, { viewport: { width: 390, height: 844 }, timezoneId: 'Australia/Sydney' });
+  await context.addInitScript(([key, value]) => localStorage.setItem(key, value), ['hybrid_engine_v2_state', JSON.stringify(state)]);
+  await context.addInitScript(pinClock, Date.parse('2026-11-20T09:00:00+11:00'));
+  // Deterministic permission state for the reminders warning.
+  await context.addInitScript(() => {
+    if (typeof Notification !== 'undefined') {
+      try { Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' }); } catch (_) {}
+    }
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.goto(base, { waitUntil: 'networkidle' });
+  await page.waitForSelector('#homeWeekStrip');
+  await page.click('#homeSettingsBtn');
+  await page.waitForSelector('#settingsOverlay.active');
+
+  const home = await page.evaluate(() => ({
+    categories: [...document.querySelectorAll('#settingsPageHost [data-action="open-settings-category"]')].map((el) => el.getAttribute('data-context')),
+    labels: [...document.querySelectorAll('#settingsPageHost [data-action="open-settings-category"] .s-row__label')].map((el) => el.textContent.trim()),
+    pages: [...document.querySelectorAll('#settingsPageHost [data-action="open-settings-page"]')].map((el) => el.getAttribute('data-context')),
+    tabs: document.querySelectorAll('#settingsTabs').length,
+    profile: document.querySelectorAll('#settingsPageHost [data-action="open-settings-profile"]').length,
+    search: !!document.querySelector('#settingsSearch'),
+    dataPanel: !!document.querySelector('#settingsPageHost .s-data-panel'),
+    manageData: document.querySelectorAll('#settingsPageHost .s-data-panel [data-action="open-settings-page"]').length,
+  }));
+  ok(home.categories.join('|') === 'athlete|training|connected-apps|notifications|personalisation|data-storage|app-support',
+    `seven categories in task order (${home.categories.join('|')})`);
+  ok(home.labels.join('|') === 'Profile|Training|Connected apps|Notifications|Appearance|Data & privacy|About',
+    `category labels (${home.labels.join('|')})`);
+  ok(home.pages.length === 1 && home.pages[0] === 'data.backup', `the data panel is the only direct leaf link (${home.pages.join('|')})`);
+  ok(home.tabs === 0, 'no filter tabs remain');
+  ok(home.search && home.dataPanel && home.manageData === 1, 'search and the quiet data summary are present');
+  ok(home.profile === 0, 'the landing has no duplicate profile entry');
+
+  // About category shows the installed running version prominently.
+  await openCategory(page, 'app-support');
+  const versionDisplay = await page.evaluate(() => ({
+    title: document.querySelector('#settingsInstalledVersionTitle')?.textContent?.trim() || '',
+    buildId: document.querySelector('#settingsInstalledBuildId')?.textContent?.trim() || '',
+    detail: document.querySelector('#settingsPageHost .s-version-panel .s-data-panel__detail')?.textContent?.trim() || '',
+    aboutSummary: document.querySelector('#settingsPageHost [data-action="open-settings-page"][data-context="about"] .s-row__value')?.textContent?.trim() || '',
+  }));
+  ok(/^openHybrid v\d+\.\d+\.\d+(-rc\.[1-9]\d*)?$/.test(versionDisplay.title),
+    `About prominently shows the installed semantic version (${versionDisplay.title})`);
+  ok(/^b[0-9a-f]{12}$/.test(versionDisplay.buildId) && versionDisplay.buildId === APP_BUILD_ID,
+    `About shows the running internal build identifier (${versionDisplay.buildId})`);
+  ok(versionDisplay.aboutSummary === versionDisplay.title,
+    `About summary agrees with the installed version (${versionDisplay.aboutSummary})`);
+  ok(/running on this device/i.test(versionDisplay.detail), 'version copy identifies the running build');
+  await backToHome(page);
+
+  // Profile category owns the single profile entry.
+  await openCategory(page, 'athlete');
+  ok(await page.locator('#settingsPageHost .s-page__title').textContent() === 'Profile', 'Profile category renders');
+  ok(await page.locator('#settingsPageHost [data-action="open-settings-profile"]').count() === 1,
+    'Profile category has exactly one profile entry');
+  ok(await page.locator('#settingsPageHost [data-action="open-settings-page"]').count() === 0,
+    'Profile category has no duplicate leaf rows');
+  await backToHome(page);
+
+  // Category → leaf → Back restores the exact leaf row focus, then Back again
+  // restores the category row focus on the landing.
+  await openCategory(page, 'training');
+  await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="training.workout"]');
+  await page.waitForSelector('#settingsPageHost .s-page');
+  ok(await page.locator('#settingsPageHost .s-back').getAttribute('aria-label') === 'Back to Training',
+    'leaf Back names the Training category');
+  await page.click('#settingsPageHost .s-back');
+  await page.waitForFunction(() => location.hash === '#/settings/training');
+  await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="training.workout"]');
+  await page.waitForTimeout(120);
+  ok(await page.locator('#settingsPageHost [data-action="open-settings-page"][data-context="training.workout"]').evaluate(
+    (row) => document.activeElement === row), 'leaf Back restores focus to the exact category leaf row');
+  await page.click('#settingsPageHost .s-back');
+  await page.waitForSelector('#settingsPageHost .s-home');
+  await page.waitForTimeout(120);
+  ok(await page.locator('#settingsPageHost [data-action="open-settings-category"][data-context="training"]').evaluate(
+    (row) => document.activeElement === row), 'category Back restores focus to the exact directory row');
+
+  // Search finds the Data & backup leaf and no longer false-matches Equipment.
+  await page.fill('#settingsSearch', 'backup');
+  const backupResults = await page.evaluate(() => [...document.querySelectorAll('#settingsPageHost [data-action="open-settings-result"]')].map((el) => el.getAttribute('data-context')));
+  ok(backupResults.includes('data.backup') && !backupResults.includes('once.equipment'),
+    `search backup finds Data & backup, not Equipment (${backupResults.join('|')})`);
+  await page.click('#settingsPageHost [data-action="open-settings-result"][data-context="data.backup"]');
+  await page.waitForFunction(() => location.hash === '#/settings/data');
+  await page.waitForSelector('#settingsPageHost .s-page');
+  ok(await page.locator('#settingsPageHost .s-page__title').textContent() === 'Data & backup', 'search result opens the exact leaf');
+  await page.click('#settingsPageHost .s-back');
+  await page.waitForFunction(() => location.hash === '#/settings');
+  await page.waitForTimeout(140);
+  ok(await page.locator('#settingsSearch').inputValue() === 'backup', 'Back restores the leaf search query');
+  ok(await page.locator('#settingsPageHost [data-action="open-settings-result"][data-context="data.backup"]').evaluate(
+    (row) => document.activeElement === row), 'Back restores focus to the leaf search result');
+  await page.fill('#settingsSearch', '');
+  await page.waitForSelector('#settingsPageHost [data-action="open-settings-category"]');
+
+  // The landing data summary opens the existing Data & backup leaf.
+  await page.click('#settingsPageHost .s-data-panel [data-action="open-settings-page"][data-context="data.backup"]');
+  await page.waitForFunction(() => location.hash === '#/settings/data');
+  await page.waitForSelector('#settingsPageHost .s-page');
+  ok(await page.locator('#settingsPageHost .s-page__title').textContent() === 'Data & backup',
+    'Manage data opens Data & backup');
+  ok(await page.locator('#settingsPageHost .s-back').getAttribute('aria-label') === 'Back to Settings',
+    'deep leaf opened from the landing names Settings');
+  await backToHome(page);
+
+  // Appearance: text size scales the ROOT (one CSS hook), not one component.
+  await openPage(page, 'once.look');
+  await page.click('[data-setting-segment="textSize"][data-value="xlarge"]');
+  await page.waitForFunction(() => document.documentElement.dataset.textSize === 'xlarge');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.textSize === 'xlarge', null, { timeout: 3000 }).catch(() => {});
+  const large = await page.evaluate(() => ({
+    attr: document.documentElement.dataset.textSize,
+    font: parseFloat(getComputedStyle(document.documentElement).fontSize),
+    stored: JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.textSize,
+  }));
+  ok(large.attr === 'xlarge' && large.stored === 'xlarge', 'text size persists');
+  ok(large.font > 18, `Extra large grows the root font (${large.font}px)`);
+  await page.click('[data-setting-segment="textSize"][data-value="default"]');
+  await page.waitForFunction(() => document.documentElement.dataset.textSize === 'default');
+  ok(true, 'text size returns to Default');
+  await backToHome(page);
+  await page.waitForSelector('#settingsPageHost [data-action="open-settings-category"][data-context="personalisation"]');
+
+
+  // Search finds a setting, opens its page and pulses the exact row.
+  await page.fill('#settingsSearch', 'theme');
+  const results = await page.locator('[data-action="open-settings-result"]').count();
+  ok(results >= 1, 'search returns settings results');
+  await page.fill('#settingsSearch', 'thm');
+  ok(await page.locator('[data-action="open-settings-result"][data-context="theme"]').count() === 1, 'search is fuzzy across labels');
+  await page.fill('#settingsSearch', 'theme');
+  await page.click('[data-action="open-settings-result"][data-context="theme"]');
+  await page.waitForFunction(() => location.hash.startsWith('#/settings/look-home'));
+  ok(await page.locator('#settingsPageHost [data-setting-key="theme"]').count() >= 1, 'search result opens Look & Home on Theme');
+  await page.click('#settingsPageHost .s-back');
+  await page.waitForFunction(() => location.hash === '#/settings');
+  ok(await page.locator('#settingsSearch').inputValue() === 'theme', 'Back restores the Settings query');
+  ok(await page.locator('[data-action="open-settings-result"][data-context="theme"]').evaluate(
+    (row) => document.activeElement === row), 'Back restores focus to the exact Settings result');
+  await page.fill('#settingsSearch', '');
+  await page.waitForSelector('#settingsPageHost [data-action="open-settings-category"][data-context="personalisation"]');
+
+  // ST6: the unit switch is DISPLAY-ONLY — no confirm, no rewrite. Storage stays
+  // canonical kilograms; the athlete just reads pounds from now on.
+  await openPage(page, 'once.units');
+  const unitLabels = await page.evaluate(() => Object.fromEntries(['weightUnit', 'distanceUnit', 'measurementUnit'].map((key) => [
+    key,
+    [...document.querySelectorAll(`#settingsPageHost [data-setting-segment="${key}"]`)].map((button) => button.textContent.trim()),
+  ])));
+  ok(JSON.stringify(unitLabels.weightUnit) === JSON.stringify(['kg', 'lbs'])
+    && JSON.stringify(unitLabels.distanceUnit) === JSON.stringify(['km', 'mi'])
+    && JSON.stringify(unitLabels.measurementUnit) === JSON.stringify(['cm', 'in']),
+  `Units labels use canonical lowercase symbols (${JSON.stringify(unitLabels)})`);
+  await page.click('[data-setting-segment="weightUnit"][data-value="lbs"]');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.weightUnit === 'lbs');
+  const switched = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}');
+    return {
+      unit: saved.settings?.weightUnit,
+      weight: saved.weeks?.['1']?.lifts?.mon?.Squat?.[0]?.w,
+      unitBasis: saved.unitBasis,
+      toast: document.getElementById('sysToast')?.textContent?.trim() || '',
+    };
+  });
+  ok(switched.unit === 'lbs' && Number(switched.weight) === 100,
+    `the stored 100 kg set is NOT rewritten (${switched.weight})`);
+  ok(!(await page.locator('.cmodal__btn--ok').count()), 'the unit switch asks for no confirmation');
+  ok(/stored data unchanged/i.test(switched.toast), `the toast says nothing was rewritten (${switched.toast})`);
+
+  // Threshold pace rejects a typo and stores a valid mm:ss.
+  await page.fill('#settingsThresholdPace', '4.30');
+  await page.locator('#settingsThresholdPace').press('Tab');
+  ok((await page.textContent('#sysToast')) === 'Enter pace as mm:ss', 'invalid threshold pace is refused');
+  await page.fill('#settingsThresholdPace', '4:30');
+  await page.locator('#settingsThresholdPace').press('Tab');
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.thresholdPaceSeconds) === 270, '4:30 stores 270 s');
+
+  const readPaceField = () => page.evaluate(() => ({
+    value: document.getElementById('settingsThresholdPace')?.value || '',
+    unit: document.getElementById('settingsThresholdPaceUnit')?.textContent?.trim() || '',
+    aria: document.getElementById('settingsThresholdPace')?.getAttribute('aria-label') || '',
+    stored: JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.thresholdPaceSeconds,
+  }));
+  const switchDistance = async (unit) => {
+    await page.click(`[data-setting-segment="distanceUnit"][data-value="${unit}"]`);
+    await page.waitForFunction((next) => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.distanceUnit === next, unit);
+    await page.waitForTimeout(200);
+  };
+  const kmField = await readPaceField();
+  ok(kmField.value === '4:30' && kmField.unit === '/km', `km pace shows 4:30 /km (${kmField.value} ${kmField.unit})`);
+  await switchDistance('mi');
+  const miField = await readPaceField();
+  ok(miField.value === '7:15' && miField.unit === '/mi', `mi pace shows 7:15 /mi (${miField.value} ${miField.unit})`);
+  ok(/minutes per mi/.test(miField.aria), `pace aria names the unit (${miField.aria})`);
+  ok(miField.stored === 270, `unit switch does not rewrite canonical seconds (${miField.stored})`);
+  for (let index = 0; index < 3; index += 1) {
+    await switchDistance('km');
+    await switchDistance('mi');
+  }
+  const stable = await readPaceField();
+  ok(stable.value === '7:15' && stable.stored === 270, `repeated unit switches do not drift (${stable.value}, ${stable.stored})`);
+  await page.fill('#settingsThresholdPace', '8:03');
+  await page.locator('#settingsThresholdPace').press('Tab');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.thresholdPaceSeconds === 300);
+  await switchDistance('km');
+  const converted = await readPaceField();
+  ok(converted.value === '5:00' && converted.unit === '/km' && converted.stored === 300,
+    `8:03 /mi stores 300 s/km and renders 5:00 /km (${converted.value} ${converted.stored})`);
+  await switchDistance('mi');
+  await page.fill('#settingsThresholdPace', '4.30');
+  await page.locator('#settingsThresholdPace').press('Tab');
+  ok((await page.textContent('#sysToast')) === 'Enter pace as mm:ss', 'invalid mi pace is refused');
+  const invalid = await readPaceField();
+  ok(invalid.stored === 300, `invalid mi pace leaves canonical storage untouched (${invalid.stored})`);
+
+  await backToHome(page);
+
+  // Rest tiers: presets and a custom value still reach the existing owner.
+  await openPage(page, 'training.timers');
+  const presetState = () => page.evaluate(() => [...document.querySelectorAll('[data-action="rest-preset"]')].map((button) => ({
+    name: button.getAttribute('data-preset'),
+    selected: button.classList.contains('is-selected'),
+    pressed: button.getAttribute('aria-pressed'),
+  })));
+  const initialPreset = await presetState();
+  ok(initialPreset.find((preset) => preset.name === 'hypertrophy')?.selected === true
+    && initialPreset.find((preset) => preset.name === 'hypertrophy')?.pressed === 'true',
+    `Standard is selected initially (${JSON.stringify(initialPreset)})`);
+  ok(initialPreset.filter((preset) => preset.selected).length === 1, 'only one preset is selected initially');
+  await page.click('[data-action="rest-preset"][data-preset="efficient"]');
+  ok((await page.inputValue('#settingsRestCompound')) === '2:00', 'rest preset updates the compound tier');
+  const efficient = await presetState();
+  ok(efficient.find((preset) => preset.name === 'efficient')?.selected === true
+    && efficient.find((preset) => preset.name === 'efficient')?.pressed === 'true'
+    && efficient.filter((preset) => preset.selected).length === 1,
+    `Efficient is the only selected preset (${JSON.stringify(efficient)})`);
+  await page.fill('#settingsRestCompound', '2:15');
+  await page.locator('#settingsRestCompound').press('Tab');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.restPeriods?.compound === 135);
+  const custom = await presetState();
+  ok(custom.every((preset) => !preset.selected && preset.pressed === 'false'),
+    `custom rest leaves all presets unselected (${JSON.stringify(custom)})`);
+
+  // Reset and reload both re-establish the exact preset state.
+  await page.click('[data-action="reset-settings-page"][data-page="training.timers"]');
+  await page.waitForSelector('[data-cm="ok"]');
+  await page.click('[data-cm="ok"]');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.restPeriods?.compound === 180);
+  const reset = await presetState();
+  ok(reset.find((preset) => preset.name === 'hypertrophy')?.selected === true
+    && reset.filter((preset) => preset.selected).length === 1,
+    'reset restores the Standard selected state');
+  await page.goto(base, { waitUntil: 'networkidle' });
+  await page.click('#homeSettingsBtn');
+  await page.waitForSelector('#settingsOverlay.active');
+  await openPage(page, 'training.timers');
+  const reloaded = await presetState();
+  ok(reloaded.find((preset) => preset.name === 'hypertrophy')?.selected === true
+    && reloaded.find((preset) => preset.name === 'hypertrophy')?.pressed === 'true',
+    'reload keeps the Standard selected state');
+
+  // Module gating hides the related row and the notification.
+  await backToHome(page);
+  await openPage(page, 'once.modules');
+  await page.locator('label.s-switch', { has: page.locator('input[data-setting-key="modules.fasting"]') }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.moduleFasting === 'off');
+  await backToHome(page);
+  await openPage(page, 'training.reminders');
+  ok(await page.locator('input[data-setting-key="notifFastingStage"]').count() === 0, 'fasting nudge hides with its module');
+  const notif = await page.evaluate(() => ({
+    permission: !!document.getElementById('settingsNotifPermission'),
+    allow: !!document.querySelector('#settingsNotifPermission [data-action="request-notifications"]'),
+    text: document.getElementById('settingsNotifPermission')?.textContent?.replace(/\s+/g, ' ').trim() || '',
+  }));
+  ok(notif.permission, 'the reminders page warns about permission');
+  ok(notif.allow, 'the permission warning offers an Allow action');
+  ok(/permission|notification/i.test(notif.text), `the permission warning explains itself (${notif.text})`);
+  await backToHome(page);
+  await openPage(page, 'once.modules');
+  await page.locator('label.s-switch', { has: page.locator('input[data-setting-key="modules.fasting"]') }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.moduleFasting === 'on');
+
+  // Disabled module: Integrations is absent from its category and from search;
+  // the module switch itself stays findable.
+  await page.locator('label.s-switch', { has: page.locator('input[data-setting-key="modules.health"]') }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.moduleHealth === 'off');
+  await backToHome(page);
+  await page.fill('#settingsSearch', 'health connect');
+  const healthResults = await page.evaluate(() => [...document.querySelectorAll('#settingsPageHost [data-action="open-settings-result"]')].map((el) => el.getAttribute('data-context')));
+  ok(!healthResults.includes('connections.integrations')
+    && !healthResults.includes('healthConnect.stepGoal')
+    && !healthResults.includes('healthConnect.syncFields'),
+    `health off: search omits unavailable integration results (${healthResults.join('|')})`);
+  ok(healthResults.includes('modules.health'), 'health off: the Modules switch stays searchable');
+  await page.fill('#settingsSearch', '');
+  await openCategory(page, 'connected-apps');
+  ok(await page.locator('#settingsPageHost [data-action="open-settings-page"][data-context="connections.integrations"]').count() === 0,
+    'health off: Connected apps omits the gated leaf');
+  await backToHome(page);
+  await openPage(page, 'once.modules');
+  await page.locator('label.s-switch', { has: page.locator('input[data-setting-key="modules.health"]') }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.moduleHealth === 'on');
+
+  // Equipment page renders the profile, kit, plates and bands controls.
+  await backToHome(page);
+  await openPage(page, 'once.equipment');
+  const equipment = await page.evaluate(() => ({
+    profile: !!document.querySelector('#settingsEquipmentProfile'),
+    plates: !!document.querySelector('#settingsPlates'),
+    bands: !!document.querySelector('#settingsBandLight'),
+    kit: document.querySelectorAll('[data-equipment]').length,
+    overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+  }));
+  ok(equipment.profile && equipment.plates && equipment.bands, 'equipment profile, plates and bands render');
+  ok(equipment.kit >= 9, 'all equipment switches render');
+  ok(!equipment.overflow, 'equipment page does not overflow');
+
+  // Data & backup exposes every export/import action, storage and danger.
+  await backToHome(page);
+  await openPage(page, 'data.backup');
+  const dataActions = await page.evaluate(() => [...document.querySelectorAll('#settingsPageHost [data-action]')].map((el) => el.getAttribute('data-action')));
+  const autoBackupSupported = await page.evaluate(() => !!window.HybridAutoBackupBridge);
+  const expectedActions = ['export-data', 'export-training-context', 'export-csv', 'import-data', 'import-external-csv', 'reset-all-data'];
+  if (autoBackupSupported) expectedActions.push('auto-backup-folder');
+  for (const action of expectedActions) {
+    ok(dataActions.includes(action), `Data & backup has ${action}`);
+  }
+  if (!autoBackupSupported) {
+    ok(!dataActions.includes('auto-backup-folder'), 'a browser omits the Android-only automatic-backup folder action');
+  }
+  ok(await page.locator('#settingsPageHost #settingsImportFile').count() === 1, 'the import file input exists');
+  ok(!dataActions.includes('import-fit-files'), 'Data & privacy no longer duplicates the Connected apps FIT import');
+
+  // Connected services links to the dedicated Health Connect detail page.
+  await backToHome(page);
+  await openPage(page, 'connections.integrations');
+  ok(await page.locator('#settingsPageHost [data-action="import-fit-files"]').count() === 1, 'Connected apps keeps FIT import reachable');
+  ok(await page.locator('#settingsPageHost [data-action="open-settings-page"][data-context="connections.health-connect"]').count() === 1, 'Connected services links to Health Connect detail');
+  await page.click('#settingsPageHost [data-action="open-settings-page"][data-context="connections.health-connect"]');
+  await page.waitForSelector('#settingsPageHost [data-hc-field]');
+  await page.waitForTimeout(220);
+  ok(await page.locator('#settingsStepGoal').count() === 1, 'Health Connect step goal renders');
+  ok((await page.inputValue('#settingsStepGoal')) === '10,000', 'the step goal is grouped (10,000)');
+  ok(await page.locator('[data-hc-field="steps"]').count() === 1, 'Health Connect sync fields render');
+  const hc = await page.evaluate(() => ({
+    disabled: [...document.querySelectorAll('[data-hc-field]')].every((el) => el.disabled),
+    rows: [...document.querySelectorAll('[data-hc-field]')].map((el) => el.closest('.s-row')?.getAttribute('aria-disabled')),
+    reason: document.body.textContent.includes('Connect Health Connect first.'),
+    strava: /\bStrava\b/.test(document.body.textContent),
+  }));
+  ok(hc.disabled && hc.rows.every((v) => v === 'true'), 'Health Connect data toggles are disabled until connected');
+  ok(hc.reason, 'the disabled toggles name their reason');
+  ok(!hc.strava, 'the dead Strava row is gone');
+  const stepGoalText = await page.inputValue('#settingsStepGoal');
+  ok(stepGoalText === '10,000', `the step goal is grouped (${stepGoalText})`);
+  await page.fill('#settingsStepGoal', '12,500');
+  await page.press('#settingsStepGoal', 'Tab');
+  await page.waitForTimeout(120);
+  const storedGoal = await page.evaluate(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}').healthConnect?.stepGoal);
+  ok(storedGoal === 12500, `a grouped step goal saves the plain number (${storedGoal})`);
+  await page.fill('#settingsStepGoal', '10');
+  await page.press('#settingsStepGoal', 'Tab');
+  await page.waitForTimeout(120);
+  const keptGoal = await page.evaluate(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}').healthConnect?.stepGoal);
+  const revertedGoal = await page.inputValue('#settingsStepGoal');
+  ok(keptGoal === 12500 && revertedGoal === '12,500', `an implausible step goal is refused and the field reverts (${keptGoal}/${revertedGoal})`);
+
+  // Search no-results is announced, and closing/reopening clears it.
+  await backToHome(page);
+  await page.fill('#settingsSearch', 'zzzz-no-setting');
+  const empty = await page.locator('#settingsPageHost .s-empty').textContent();
+  ok(/No settings match/.test(empty || ''), 'no-results state is shown');
+  await page.click('#settingsOverlay [data-action="close-settings"]');
+  await page.waitForFunction(
+    () => !document.getElementById('settingsOverlay')?.classList.contains('active'),
+    null,
+    { timeout: 5000 },
+  );
+  await page.click('#homeSettingsBtn');
+  await page.waitForSelector('#settingsOverlay.active');
+  ok((await page.inputValue('#settingsSearch')) === '', 'reopening Settings clears search');
+
+  // Profile search result opens the Profile panel at the exact anchor row.
+  await page.fill('#settingsSearch', 'name');
+  await page.click('#settingsPageHost [data-action="open-settings-result"][data-context="name"]');
+  await page.waitForSelector('#settingsProfilePanel.active');
+  await page.waitForFunction(() => location.hash === '#/settings/profile/name');
+  await page.waitForTimeout(260);
+  const profileAnchor = await page.evaluate(() => {
+    const row = document.querySelector('#settingsProfilePanel [data-setting-key="name"]');
+    const scroller = document.querySelector('#settingsProfilePanel .settings-body');
+    const rect = row?.getBoundingClientRect();
+    const hostRect = scroller?.getBoundingClientRect();
+    return {
+      found: !!row,
+      pulsed: !!row?.classList.contains('is-pulse'),
+      visible: !!rect && !!hostRect && rect.bottom > hostRect.top && rect.top < hostRect.bottom,
+    };
+  });
+  ok(profileAnchor.found, 'Profile search result resolves to the visible Name row');
+  ok(profileAnchor.pulsed, 'Profile search result pulses the anchored row');
+  ok(profileAnchor.visible, 'Profile search result scrolls the anchored row into view');
+  await page.click('#settingsProfilePanel [data-action="back-to-settings"]');
+  await page.waitForFunction(() => location.hash === '#/settings');
+  await page.waitForTimeout(160);
+  ok(await page.locator('#settingsSearch').inputValue() === 'name', 'Returning from Profile restores the Settings query');
+  await page.fill('#settingsSearch', '');
+  await page.waitForSelector('#settingsPageHost [data-action="open-settings-category"]');
+
+  // Licences: the shipped notices render in-app, not behind a GitHub link.
+  await openPage(page, 'about');
+  await page.click('[data-action="open-licenses"]');
+  await page.waitForSelector('#licensesSheet.active');
+  await page.waitForSelector('#licensesBody pre', { timeout: 4000 });
+  const licences = await page.evaluate(() => ({
+    text: document.getElementById('licensesBody')?.textContent || '',
+    focused: document.activeElement?.className || '',
+    dialogs: document.querySelectorAll('[role="dialog"][aria-modal="true"]').length,
+    overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+  }));
+  ok(/Body Muscles/.test(licences.text), 'Licences shows the Body Muscles notice');
+  ok(/This product includes software developed by Ivan Vulović/.test(licences.text), 'the upstream NOTICE is reproduced');
+  ok(/Apache License/.test(licences.text), 'the Apache licence text is present');
+  ok(licences.focused.includes('sheet-close-btn'), 'focus lands on the Licences close button');
+  ok(licences.dialogs === 1, 'exactly one modal dialog is exposed');
+  ok(!licences.overflow, 'the Licences sheet does not overflow');
+  await page.click('#licensesSheet [data-action="close-licenses"]');
+  await page.waitForTimeout(150);
+  ok(await page.evaluate(() => !document.querySelector('#licensesSheet.active')), 'Licences closes');
+  ok(await page.evaluate(() => document.activeElement?.getAttribute('data-action')) === 'open-licenses',
+    'focus returns to the Licences row');
+  await backToHome(page);
+
+  ok(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+  await context.close();
+
+  // An optional numeric profile value that has never been set reads as unset,
+  // not as a fabricated 0 cm, and the stepper can still enter a real height.
+  {
+    const ctx = await createBrowserContext(browser, { viewport: { width: 390, height: 844 }, timezoneId: 'Australia/Sydney' });
+    await ctx.addInitScript(([key, value]) => localStorage.setItem(key, value), ['hybrid_engine_v2_state', JSON.stringify({ ...state, settings: { sex: 'male', ...state.settings } })]);
+    await ctx.addInitScript(pinClock, Date.parse('2026-11-20T09:00:00+11:00'));
+    const p = await ctx.newPage();
+    await p.goto(`${base}/#/settings/profile`, { waitUntil: 'networkidle' });
+    await p.waitForSelector('#settingsProfilePanel.active', { timeout: 10000 });
+    const heightBefore = await p.evaluate(() => ({
+      text: document.querySelector('#settingsProfilePanel [data-setting-output="heightCm"]')?.textContent?.trim() || '',
+      stored: JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.heightCm ?? null,
+    }));
+    ok(heightBefore.text === 'Not set' && !/0\s*cm/.test(heightBefore.text) && heightBefore.stored == null,
+      `Profile shows an unset height placeholder, not 0 cm (${JSON.stringify(heightBefore)})`);
+    await p.click('#settingsProfilePanel [data-setting-step="heightCm"][data-direction="1"]');
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.heightCm >= 50);
+    const heightAfter = await p.evaluate(() => ({
+      text: document.querySelector('#settingsProfilePanel [data-setting-output="heightCm"]')?.textContent?.trim() || '',
+      stored: JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}')?.settings?.heightCm ?? null,
+    }));
+    ok(/\d+(\.\d+)?\s*cm/.test(heightAfter.text) && !/Not set/.test(heightAfter.text) && heightAfter.stored >= 50 && heightAfter.stored <= 300,
+      `Height can be entered from unset and persists in cm (${JSON.stringify(heightAfter)})`);
+    await ctx.close();
+  }
+
+  // Narrow/wide + opposite theme: the same page contract, no overflow.
+  for (const [width, theme] of [[320, 'light'], [412, 'dark']]) {
+    const ctx = await createBrowserContext(browser, { viewport: { width, height: 844 }, timezoneId: 'Australia/Sydney', colorScheme: theme });
+    await ctx.addInitScript(([key, value]) => localStorage.setItem(key, value), ['hybrid_engine_v2_state', JSON.stringify({ ...state, settings: { sex: 'male', ...state.settings, theme } })]);
+    await ctx.addInitScript(pinClock, Date.parse('2026-11-20T09:00:00+11:00'));
+    const p2 = await ctx.newPage();
+    const errs = [];
+    p2.on('pageerror', (error) => errs.push(String(error)));
+    await p2.goto(base, { waitUntil: 'networkidle' });
+    await p2.click('#homeSettingsBtn');
+    await p2.waitForSelector('#settingsOverlay.active');
+    for (const id of ['training.workout', 'training.timers', 'once.units', 'once.look', 'once.equipment']) {
+      await openPage(p2, id);
+      const overflow = await p2.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+      const rows = await p2.locator('#settingsPageHost .s-row').count();
+      ok(!overflow && rows > 0, `${width}px/${theme} ${id}: rows render without overflow`);
+      if (id === 'once.units') {
+        const colors = await p2.evaluate(() => {
+          const node = document.getElementById('settingsThresholdPaceUnit');
+          let background = { r: 255, g: 255, b: 255, a: 1 };
+          for (let cursor = node; cursor; cursor = cursor.parentElement) {
+            const match = getComputedStyle(cursor).backgroundColor.match(/rgba?\(([^)]+)\)/);
+            if (!match) continue;
+            const parts = match[1].split(/[,/ ]+/).filter(Boolean).map(Number);
+            if (parts.length >= 3 && (parts[3] ?? 1) >= 0.95) {
+              background = { r: parts[0], g: parts[1], b: parts[2], a: 1 };
+              break;
+            }
+          }
+          return { unit: node?.textContent?.trim() || '', colour: node ? getComputedStyle(node).color : '', background: `rgb(${background.r}, ${background.g}, ${background.b})` };
+        });
+        const ratio = contrastRatio(colors.colour, colors.background);
+        ok(colors.unit === '/km' && ratio >= 4.5,
+          `${width}px/${theme} pace unit "${colors.unit}" contrast ${ratio}:1`);
+      }
+      await backToHome(p2);
+    }
+    ok(errs.length === 0, `${width}px/${theme}: no page errors`);
+    await ctx.close();
+  }
+
+  // 320px at 200% text: the pace unit and selected preset stay readable and
+  // inside their rows.
+  {
+    const ctx = await createBrowserContext(browser, { viewport: { width: 320, height: 900 }, timezoneId: 'Australia/Sydney', colorScheme: 'light' });
+    await ctx.addInitScript(([key, value]) => localStorage.setItem(key, value), ['hybrid_engine_v2_state', JSON.stringify({ ...state, settings: { sex: 'male', ...state.settings, theme: 'light' } })]);
+    await ctx.addInitScript(pinClock, Date.parse('2026-11-20T09:00:00+11:00'));
+    const p = await ctx.newPage();
+    const errs = [];
+    p.on('pageerror', (error) => errs.push(String(error)));
+    await p.goto(base, { waitUntil: 'networkidle' });
+    await p.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await p.click('#homeSettingsBtn');
+    await p.waitForSelector('#settingsOverlay.active');
+    await openPage(p, 'once.units');
+    const units = await p.evaluate(() => {
+      const suffix = document.getElementById('settingsThresholdPaceUnit');
+      const input = document.getElementById('settingsThresholdPace');
+      const row = suffix?.closest('.s-row');
+      const rect = (node) => node?.getBoundingClientRect();
+      return {
+        suffix: rect(suffix), input: rect(input), row: rect(row),
+        colour: suffix ? getComputedStyle(suffix).color : '',
+        background: row ? getComputedStyle(row).backgroundColor : '',
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    ok(units.overflow === 0, `320/200 units: no horizontal overflow (${units.overflow}px)`);
+    ok(units.suffix && units.row && units.suffix.right <= units.row.right + 1,
+      '320/200 units: /km suffix stays inside the row');
+    await backToHome(p);
+    await openPage(p, 'training.timers');
+    const timers = await p.evaluate(() => {
+      const selected = document.querySelector('[data-action="rest-preset"].is-selected');
+      const rect = selected?.getBoundingClientRect();
+      return {
+        text: selected?.textContent?.trim() || '',
+        pressed: selected?.getAttribute('aria-pressed') || '',
+        height: Math.round(rect?.height || 0),
+        inside: !!rect && rect.right <= document.documentElement.clientWidth + 1,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    ok(timers.text === 'Standard' && timers.pressed === 'true', `320/200 timers: Standard is selected (${timers.text}, ${timers.pressed})`);
+    ok(timers.height >= 44 && timers.inside, `320/200 timers: selected preset keeps its target and stays on-screen (${timers.height}px)`);
+    ok(timers.overflow === 0, `320/200 timers: no horizontal overflow (${timers.overflow}px)`);
+    ok(errs.length === 0, `320/200 settings: no page errors (${errs.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.close(resolve));
+}
+if (failures.length) {
+  console.error(`\nsettings-nav-browser-check: ${failures.length} failure(s)`);
+  for (const failure of failures) console.error(`  - ${failure}`);
+  process.exit(1);
+}
+console.log('\nsettings-nav-browser-check: PASS — seven categories, 12 leaves, search, anchors, units, modules and data.');

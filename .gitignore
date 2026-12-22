@@ -1,0 +1,13 @@
+node_modules/
+_site/
+.wrangler/
+.claude/
+.DS_Store
+
+# Android build artifacts
+android/.gradle/
+android/build/
+android/app/build/
+android/.kotlin/
+android/local.properties
+android/app/src/main/assets/www/

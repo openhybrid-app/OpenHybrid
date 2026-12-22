@@ -1,0 +1,99 @@
+// @ts-check
+// =============================================================================
+// SESSION PREVIEW (js/workout/session-preview.js)
+//
+// One resolver for "what is in today's session?" used by the Train landing and
+// Home's Today card. It reads the SAME liftTarget the cockpit uses and the SAME
+// dated exercise history the logger reads, so the preview cannot promise a
+// prescription or a last-time number the workout screen will not honour.
+// =============================================================================
+
+import { getWeekModifier } from '../schema.js';
+import { computeDiagnosticForLift, liftTarget, repGoalFromTarget } from '../engine.js';
+import { getExerciseNote } from './exercise-config.js';
+import { latestExercisePerformance } from './exercise-history.js';
+import { fromCanonicalWeight } from '../metrics/weight-unit.js';
+import { formatEffortTarget } from './adaptive-progression.js';
+
+/**
+ * @typedef {{
+ *   name: string,
+ *   sets: number,
+ *   reps: string,
+ *   weight: number|null,
+ *   effort: string,
+ *   restSec: number|null,
+ *   note: string,
+ *   last: { weight: number, reps: number, date: string }|null,
+ * }} SessionExercise
+ */
+
+/**
+ * @param {any} state
+ * @param {any} program
+ * @param {string} day
+ * @returns {SessionExercise[]}
+ */
+export function sessionExercisePreview(state, program, day) {
+  const blueprint = program?.days?.[day];
+  const lifts = Array.isArray(blueprint?.lifts) ? blueprint.lifts : [];
+  if (!lifts.length) return [];
+  const week = String(state?.currentWeek || '1');
+  const modifier = getWeekModifier(program, week);
+  const unit = state?.settings?.weightUnit;
+  // A PREVIEW is display-only: the starting load and last performance leave here
+  // in the athlete's unit, stored history stays canonical.
+  const show = (stored) => {
+    const value = fromCanonicalWeight(stored, unit);
+    return value == null ? null : Math.round(value * 10) / 10;
+  };
+  return lifts.map((name) => {
+    const target = liftTarget(blueprint?.desc, name, modifier, { program, week, dayKey: day });
+    const last = latestExercisePerformance(state, String(name));
+    const effort = formatEffortTarget(target);
+    // Suggested next load/target comes from the same engine diagnostic the
+    // cockpit uses. When the engine cannot give a grounded target, we show no
+    // suggestion rather than inventing one.
+    let suggestion = null;
+    let focusNote = '';
+    try {
+      const diagnostic = computeDiagnosticForLift(week, day, String(name), repGoalFromTarget(target?.reps) || 0, { program, target });
+      const prog = diagnostic?.progression;
+      if (prog && Number.isFinite(Number(prog.weight)) && Number(prog.weight) > 0) {
+        suggestion = {
+          action: String(prog.action || ''),
+          weight: Number(prog.weight),
+          reps: Number(prog.reps) || 0,
+          rationale: String(prog.rationale || ''),
+        };
+      } else if (prog && prog.action === 'rep-up' && Number.isFinite(Number(prog.reps))) {
+        suggestion = {
+          action: 'rep-up',
+          weight: null,
+          reps: Number(prog.reps),
+          rationale: String(prog.rationale || ''),
+        };
+      }
+      focusNote = String(diagnostic?.focusNote || '');
+    } catch { /* suggestion is optional preparation context */ }
+    return {
+      name: String(name),
+      sets: Number(target?.sets) || 0,
+      reps: target?.reps == null ? '' : String(target.reps),
+      weight: Number.isFinite(Number(target?.weight)) && Number(target.weight) > 0
+        ? show(Number(target.weight))
+        : null,
+      effort,
+      restSec: Number(target?.restSec) > 0 ? Number(target.restSec) : null,
+      note: getExerciseNote(state, name),
+      suggestion,
+      focusNote,
+      // The heaviest/e1RM-best set from the most recent dated session. Holds and
+      // carries have no comparable weight×rep line, so they stay out of the
+      // compact preview rather than inventing a number.
+      last: last && Number(last.weight) > 0 && Number(last.reps) > 0
+        ? { weight: show(Number(last.weight)), reps: Number(last.reps), date: last.date }
+        : null,
+    };
+  });
+}

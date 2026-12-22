@@ -1,0 +1,247 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import {
+  loadWorkflowSources,
+  validateWorkflowSources,
+} from '../scripts/verify-workflow-gates.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const sources = loadWorkflowSources();
+
+test('actual publication workflows satisfy every required gate', () => {
+  assert.deepEqual(validateWorkflowSources(sources), []);
+});
+
+test('GitHub Pages deployment is retired; Cloudflare Workers owns production', () => {
+  assert.equal(existsSync(path.join(ROOT, '.github/workflows/pages.yml')), false,
+    'pages.yml must not run a second full verification + deploy on every main merge');
+  assert.match(readFileSync(path.join(ROOT, 'scripts/verify-workflow-gates.mjs'), 'utf8'), /pages\.yml/,
+    'the workflow gate must keep the retirement explicit');
+});
+
+test('failure injection: a static web verification failure cannot be removed silently', () => {
+  const broken = { ...sources, verify: sources.verify.replace('run: npm run verify', 'run: echo bypassed') };
+  assert.match(validateWorkflowSources(broken).join('\n'), /full JS verification/);
+});
+
+test('failure injection: npm verify cannot drop a required JS gate', () => {
+  const pkg = JSON.parse(sources.packageJson);
+  for (const gate of ['typecheck', 'version:check', 'build-id:check', 'precache:check', 'workflow:check', 'npm test', 'smoke']) {
+    const brokenPackage = structuredClone(pkg);
+    brokenPackage.scripts.verify = brokenPackage.scripts.verify.replace(gate, 'removed');
+    const broken = { ...sources, packageJson: JSON.stringify(brokenPackage) };
+    assert.notDeepEqual(validateWorkflowSources(broken), [], gate);
+  }
+});
+
+test('failure injection: a skipped browser installation/report/check is rejected', () => {
+  const noBrowser = { ...sources, verify: sources.verify
+    .replace('run: npx playwright install --with-deps chromium', 'run: echo skipped')
+    .replace('run: npm run browser:verify', 'run: echo skipped') };
+  assert.match(validateWorkflowSources(noBrowser).join('\n'), /Chromium/);
+  assert.match(validateWorkflowSources(noBrowser).join('\n'), /real-browser/);
+
+  const noReport = { ...sources, verify: sources.verify.replace('--report=browser-reports', '--verbose') };
+  assert.match(validateWorkflowSources(noReport).join('\n'), /verifiable report/);
+
+  const noAttempt = { ...sources, verify: sources.verify
+    .replace('browser-report-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}', 'browser-report-${{ matrix.shard }}')
+    .replace('shard-${SHARD}-attempt-${RUN_ATTEMPT}.json', 'shard-${SHARD}.json') };
+  assert.match(validateWorkflowSources(noAttempt).join('\n'), /run id and attempt/);
+  assert.match(validateWorkflowSources(noAttempt).join('\n'), /attempt-scoped filename/);
+});
+
+test('failure injection: the production public-version bump gate is required on PRs', () => {
+  const noGate = { ...sources, verify: sources.verify.replace('node scripts/check-version-bump.mjs "$BASE_SHA" "$HEAD_SHA"', 'echo skipped') };
+  assert.match(validateWorkflowSources(noGate).join('\n'), /public version bump/);
+
+  const noBase = { ...sources, verify: sources.verify.replaceAll(
+    '          BASE_SHA: ${{ github.event.pull_request.base.sha }}\n',
+    '',
+  ) };
+  assert.match(validateWorkflowSources(noBase).join('\n'), /exact PR base/);
+  const noHead = { ...sources, verify: sources.verify.replaceAll(
+    '          HEAD_SHA: ${{ github.event.pull_request.head.sha }}\n',
+    '',
+  ) };
+  assert.match(validateWorkflowSources(noHead).join('\n'), /exact PR head/);
+
+  const noHistory = { ...sources, verify: sources.verify.replace(
+    '    timeout-minutes: 15\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7\n        with:\n          fetch-depth: 0',
+    '    timeout-minutes: 15\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7',
+  ) };
+  assert.match(validateWorkflowSources(noHistory).join('\n'), /fetch the PR base commit/);
+});
+
+test('failure injection: duplicate branch verification or an uncancelled PR run is rejected', () => {
+  const withPush = { ...sources, verify: sources.verify
+    .replace('  pull_request:\n', '  pull_request:\n  push:\n    branches: [main]\n') };
+  assert.match(validateWorkflowSources(withPush).join('\n'), /branch pushes/);
+
+  const noCancel = { ...sources, verify: sources.verify
+    .replace("  cancel-in-progress: ${{ github.event_name == 'pull_request' }}", '  cancel-in-progress: false') };
+  assert.match(validateWorkflowSources(noCancel).join('\n'), /cancel superseded pull-request runs/);
+
+  const oldGroup = { ...sources, verify: sources.verify
+    .replace('github.event.pull_request.number || github.run_id', 'github.ref') };
+  assert.match(validateWorkflowSources(oldGroup).join('\n'), /non-PR runs by run id/);
+});
+
+test('failure injection: the classifier and its docs-only conditions are required', () => {
+  const noClassifier = { ...sources, verify: sources.verify
+    .replace('node scripts/classify-changes.mjs', 'echo skipped') };
+  assert.match(validateWorkflowSources(noClassifier).join('\n'), /canonical change-classification/);
+
+  const noDocsCondition = { ...sources, verify: sources.verify
+    .replace("if: always() && (needs.classify.result != 'success' || needs.classify.outputs.docs_only != 'true')", 'if: always()') };
+  assert.match(validateWorkflowSources(noDocsCondition).join('\n'), /proven docs-only/);
+
+  const noAndroidNeeds = { ...sources, verify: sources.verify
+    .replace('  android:\n    name: Android verification\n    needs: [classify]', '  android:\n    name: Android verification') };
+  assert.match(validateWorkflowSources(noAndroidNeeds).join('\n'), /Android verification must depend on the classifier/);
+});
+
+test('failure injection: the three-shard matrix and its aggregate gate are required', () => {
+  const noShards = { ...sources, verify: sources.verify.replace('shard: [1, 2, 3]', 'shard: [1]') };
+  assert.match(validateWorkflowSources(noShards).join('\n'), /three shards/);
+
+  const noNeeds = { ...sources, verify: sources.verify
+    .replace('needs: [classify, web-static, browser, android]', 'needs: [web-static, browser]') };
+  assert.match(validateWorkflowSources(noNeeds).join('\n'), /include every suite/);
+
+  const noAlways = { ...sources, verify: sources.verify
+    .replace('    if: always()\n    needs: [classify, web-static, browser, android]', '    needs: [classify, web-static, browser, android]') };
+  assert.match(validateWorkflowSources(noAlways).join('\n'), /even when a dependency fails/);
+
+  const noPolicy = { ...sources, verify: sources.verify
+    .replace('run: node scripts/verify-required-results.mjs', 'run: echo skipped') };
+  assert.match(validateWorkflowSources(noPolicy).join('\n'), /fail-closed required-results policy/);
+
+  const noPrHead = { ...sources, verify: sources.verify
+    .replace('          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}\n        run: node scripts/verify-required-results.mjs', '        run: node scripts/verify-required-results.mjs') };
+  assert.match(validateWorkflowSources(noPrHead).join('\n'), /exact PR head/);
+});
+
+test('failure injection: a missing Android test, lint, or APK task is rejected', () => {
+  for (const task of ['testDebugUnitTest', 'lintDebug', 'assembleDebug']) {
+    // The Android step repeats the task list for its transient-failure retry,
+    // so strip every occurrence to prove the gate requires the command at all.
+    const broken = { ...sources, verify: sources.verify.replaceAll(task, '') };
+    assert.notDeepEqual(validateWorkflowSources(broken), [], task);
+  }
+});
+
+test('failure injection: the milestone release cannot drop its guard, verification or tag checks', () => {
+  const noNeeds = { ...sources, release: sources.release.replace('    needs: [guard, verify]', '    needs: [verify]') };
+  assert.match(validateWorkflowSources(noNeeds).join('\n'), /guard and verification/);
+
+  const noAncestry = { ...sources, release: sources.release.replace('git merge-base --is-ancestor HEAD origin/main', 'true') };
+  assert.match(validateWorkflowSources(noAncestry).join('\n'), /main commit/);
+
+  const noReleaseCheck = { ...sources, release: sources.release.replace('gh release view "$TAG" >/dev/null 2>&1', 'true') };
+  assert.match(validateWorkflowSources(noReleaseCheck).join('\n'), /refuse an existing release/);
+
+  const clobber = { ...sources, release: sources.release.replace('gh release create "$TAG" \\', 'gh release create "$TAG" --clobber \\') };
+  assert.match(validateWorkflowSources(clobber).join('\n'), /never overwrite/);
+
+  const noChecksums = { ...sources, release: sources.release.replace(
+    'sha256sum "$apk_name" "$aab_name" > "SHA256SUMS.txt"',
+    'echo skipped',
+  ) };
+  assert.match(validateWorkflowSources(noChecksums).join('\n'), /SHA-256/);
+
+  const noGarminFlag = { ...sources, release: sources.release.replace(
+    '-Popenhybrid.garminPersonal=true assembleRelease bundleRelease',
+    'assembleRelease bundleRelease',
+  ) };
+  assert.match(validateWorkflowSources(noGarminFlag).join('\n'), /Garmin Personal API/);
+
+  const noGarminVerify = { ...sources, release: sources.release.replace(' --require-garmin-personal', '') };
+  assert.match(validateWorkflowSources(noGarminVerify).join('\n'), /Garmin bridge is compiled/);
+
+  const hiddenGarminEnv = { ...sources, release: sources.release.replace("          OPENHYBRID_GARMIN_PERSONAL: 'true'\n", '') };
+  assert.match(validateWorkflowSources(hiddenGarminEnv).join('\n'), /explicitly select the Garmin Personal API bridge/);
+
+  const oldAssetName = { ...sources, release: sources.release.replace('apk_name="OpenHybrid-$VERSION_NAME.apk"', 'apk_name="openhybrid-$VERSION_NAME.apk"') };
+  assert.match(validateWorkflowSources(oldAssetName).join('\n'), /OpenHybrid-<version>\.apk/);
+
+  const tagTitle = { ...sources, release: sources.release.replace('--title "$RELEASE_TITLE"', '--title "$TAG"') };
+  assert.match(validateWorkflowSources(tagTitle).join('\n'), /owner-facing release title/);
+
+  const cwdTagRead = { ...sources, release: sources.release.replace('raw_notes=$(git -C "$GITHUB_WORKSPACE" for-each-ref', 'raw_notes=$(git for-each-ref') };
+  assert.match(validateWorkflowSources(cwdTagRead).join('\n'), /annotated tag from the repository/);
+
+  const noVersionCode = { ...sources, release: sources.release.replaceAll('${{ needs.guard.outputs.version_code }}', '1') };
+  assert.match(validateWorkflowSources(noVersionCode).join('\n'), /guard versionCode/);
+
+  const noVersionCheck = { ...sources, release: sources.release.replace('          node scripts/version.mjs --check\n', '') };
+  assert.match(validateWorkflowSources(noVersionCheck).join('\n'), /public version source mirrors/);
+
+  const noReleaseNotesCheck = { ...sources, release: sources.release.replace('tag $TAG has no release notes', 'tag $TAG is ready') };
+  assert.match(validateWorkflowSources(noReleaseNotesCheck).join('\n'), /user-facing release notes/);
+
+  const noPublicationGate = { ...sources, release: sources.release.replaceAll('OPENHYBRID_PUBLIC_RELEASE_ENABLED', 'OPENHYBRID_PUBLICATION') };
+  assert.match(validateWorkflowSources(noPublicationGate).join('\n'), /publication variable is enabled/);
+});
+
+test('failure injection: the release cannot return to automatic main builds or a shared concurrency lock', () => {
+  const mainPush = { ...sources, release: sources.release.replace("  push:\n    tags: ['v*.*.*']", "  push:\n    branches: [main]\n    tags: ['v*.*.*']") };
+  assert.match(validateWorkflowSources(mainPush).join('\n'), /every main merge/);
+
+  const withConcurrency = { ...sources, release: sources.release.replace('jobs:\n', 'concurrency:\n  group: release\njobs:\n') };
+  assert.match(validateWorkflowSources(withConcurrency).join('\n'), /share a concurrency group/);
+});
+
+
+test('failure injection: build-only, identity, revalidation and pre-release controls are required', () => {
+  const noPublishInput = { ...sources, release: sources.release.replace(
+    "      publish:\n        description: 'Publish a GitHub Release (false = signed build artifacts only)'\n        required: false\n        type: boolean\n        default: false\n",
+    '',
+  ) };
+  assert.match(validateWorkflowSources(noPublishInput).join('\n'), /build-only mode/);
+
+  const noIdentity = { ...sources, release: sources.release.replace('node scripts/verify-android-release.mjs', 'echo skipped') };
+  assert.match(validateWorkflowSources(noIdentity).join('\n'), /application ID, version metadata/);
+
+  const noTagRevalidation = { ...sources, release: sources.release.replace('git fetch --force --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"', 'true') };
+  assert.match(validateWorkflowSources(noTagRevalidation).join('\n'), /tag identity/);
+
+  const noVersionRevalidation = { ...sources, release: sources.release.replace('          node scripts/release-version.mjs "$TAG"\n', '          echo skipped\n') };
+  assert.match(validateWorkflowSources(noVersionRevalidation).join('\n'), /version ordering/);
+
+  const unconditionalPublish = { ...sources, release: sources.release.replace(
+    "      - name: Publish GitHub Release\n        if: needs.guard.outputs.publish == 'true'",
+    '      - name: Publish GitHub Release',
+  ) };
+  assert.match(validateWorkflowSources(unconditionalPublish).join('\n'), /authorised publish decision/);
+
+  const noPrerelease = { ...sources, release: sources.release.replace('            args+=(--prerelease)', '            true') };
+  assert.match(validateWorkflowSources(noPrerelease).join('\n'), /pre-releases/);
+
+  const noBuildOnlyNotice = { ...sources, release: sources.release.replace('publish=false — signed APK/AAB', 'signed APK/AAB') };
+  assert.match(validateWorkflowSources(noBuildOnlyNotice).join('\n'), /build-only run must state/);
+
+  const noMainMode = { ...sources, release: sources.release.replace('scripts/release-version.mjs --main-build', 'scripts/release-version.mjs') };
+  assert.match(validateWorkflowSources(noMainMode).join('\n'), /main-build version mode/);
+
+  const noBundletool = { ...sources, release: sources.release.replace('--bundletool', '--skip-bundle') };
+  assert.match(validateWorkflowSources(noBundletool).join('\n'), /AAB manifest with bundletool/);
+
+  const noLock = { ...sources, release: sources.release.replaceAll('refs/openhybrid/release-lock', 'refs/ignored') };
+  assert.match(validateWorkflowSources(noLock).join('\n'), /repository-wide release lock/);
+
+  const noTrap = { ...sources, release: sources.release.replace('trap cleanup EXIT', 'true') };
+  assert.match(validateWorkflowSources(noTrap).join('\n'), /cleaned up on exit/);
+
+  const noRepo = { ...sources, release: sources.release.replace('            --repo "$GITHUB_REPOSITORY" \\\n', '') };
+  assert.match(validateWorkflowSources(noRepo).join('\n'), /pass the repository explicitly/);
+
+  const badCleanup = { ...sources, release: sources.release.replace('git -C "$GITHUB_WORKSPACE" push origin --delete', 'git push origin --delete') };
+  assert.match(validateWorkflowSources(badCleanup).join('\n'), /deleted from the repository even after staging assets/);
+
+  const noPrivateNotice = { ...sources, release: sources.release.replace('not private distribution', 'distribution') };
+  assert.match(validateWorkflowSources(noPrivateNotice).join('\n'), /non-private distribution/);
+});

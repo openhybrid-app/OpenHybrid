@@ -1,0 +1,114 @@
+// @ts-check
+// Shared exercise technique/details surface for logging and program building.
+
+import { escapeHtml } from '../util.js';
+import {
+  EXERCISE_CATEGORY_LABELS, equipmentLabel, movementLabel, resolveExercise,
+} from './catalog.js';
+import { getExerciseTechnique } from './technique.js';
+import { closeManagedModal, openManagedModal } from '../ui/modal-stack.js';
+
+let obscuredParentModal = null;
+
+function label(value) {
+  return String(value || '')
+    .replaceAll('_', ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+/**
+ * Render supported catalogue metadata without inventing guidance for legacy
+ * entries that have not yet been editorially reviewed.
+ */
+export function exerciseDetailHtml(value) {
+  const item = resolveExercise(value);
+  if (!item) return '<p class="exercise-detail__empty">Exercise details are not available.</p>';
+  const primary = Object.keys(item.muscles).filter((muscle) => item.muscles[muscle] === 1);
+  const secondary = Object.keys(item.muscles).filter((muscle) => item.muscles[muscle] > 0 && item.muscles[muscle] < 1);
+  const chips = [
+    EXERCISE_CATEGORY_LABELS[item.category] || label(item.category),
+    item.difficulty ? label(item.difficulty) : '',
+    movementLabel(item.movement),
+    ...item.equipment.map(equipmentLabel),
+  ].filter(Boolean);
+  const technique = getExerciseTechnique(item.name);
+  const steps = technique.coverage === 'complete' ? technique.execution : item.instructions;
+  const guidance = steps.length
+    ? `<ol class="exercise-detail__steps">${steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>`
+    : '<p class="exercise-detail__empty">Form guide not reviewed yet.</p>';
+  const safetyNotes = technique.safety?.length ? technique.safety : item.safetyNotes;
+  const safety = safetyNotes.length
+    ? `<ul class="exercise-detail__safety">${safetyNotes.map((note) => `<li>${escapeHtml(note)}</li>`).join('')}</ul>`
+    : '<p class="exercise-detail__empty">No exercise-specific safety notes are available.</p>';
+  const detailBlock = (title, body) => body
+    ? `<section class="exercise-detail__section"><h3>${escapeHtml(title)}</h3><div class="exercise-detail__guidance-text">${body}</div></section>`
+    : '';
+  const paragraph = (text) => text ? `<p>${escapeHtml(text)}</p>` : '';
+  const list = (items) => items?.length
+    ? `<ul>${items.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : '';
+  const setupBlock = [
+    paragraph(technique.setup),
+    paragraph(technique.start),
+    paragraph(technique.setupConsiderations),
+  ].join('');
+  const cuesBlock = [list(technique.cues), paragraph(technique.breathing), paragraph(technique.return)].join('');
+  const mistakesBlock = list(technique.mistakes);
+  return `<header class="exercise-detail__hero">
+      <p class="exercise-detail__eyebrow">Exercise technique</p>
+      <h2 id="exerciseDetailTitle">${escapeHtml(item.name)}</h2>
+      <div class="exercise-detail__chips">${chips.map((chip) => `<span>${escapeHtml(chip)}</span>`).join('')}</div>
+    </header>
+    <section class="exercise-detail__section">
+      <h3>Muscles</h3>
+      <dl class="exercise-detail__muscles">
+        <div><dt>Primary</dt><dd>${primary.length ? primary.map(label).join(', ') : 'Not classified'}</dd></div>
+        <div><dt>Secondary</dt><dd>${secondary.length ? secondary.map(label).join(', ') : 'None listed'}</dd></div>
+      </dl>
+    </section>
+    ${detailBlock('Setup & starting position', setupBlock)}
+    <section class="exercise-detail__section"><h3>How to perform it</h3>${guidance}</section>
+    ${detailBlock('Coaching cues & breathing', cuesBlock)}
+    ${detailBlock('Common mistakes', mistakesBlock)}
+    <section class="exercise-detail__section exercise-detail__section--safety"><h3>Safety</h3>${safety}</section>`;
+}
+
+export function openExerciseDetail(value) {
+  const modal = document.getElementById('exerciseDetailModal');
+  const body = document.getElementById('exerciseDetailBody');
+  if (!modal || !body || !resolveExercise(value)) return;
+  obscuredParentModal = document.activeElement instanceof Element
+    ? document.activeElement.closest('[data-modal-root]')
+    : null;
+  if (obscuredParentModal === modal) obscuredParentModal = null;
+  body.innerHTML = exerciseDetailHtml(value);
+  modal.classList.add('active');
+  openManagedModal(modal, { initialFocus: '[data-action="close-exercise-detail"]' });
+  // Only the topmost dialog is exposed to assistive technology. The shared
+  // modal stack restores background interaction; this explicit parent state
+  // keeps a nested picker/detail pair from simultaneously claiming aria-modal.
+  if (obscuredParentModal) {
+    obscuredParentModal.setAttribute('inert', '');
+    obscuredParentModal.setAttribute('aria-hidden', 'true');
+    obscuredParentModal.removeAttribute('aria-modal');
+  }
+}
+
+export function closeExerciseDetail() {
+  const modal = document.getElementById('exerciseDetailModal');
+  if (!modal) return;
+  modal.classList.remove('active');
+  closeManagedModal(modal);
+  if (obscuredParentModal) {
+    obscuredParentModal.removeAttribute('inert');
+    obscuredParentModal.setAttribute('aria-hidden', 'false');
+    obscuredParentModal.setAttribute('aria-modal', 'true');
+    obscuredParentModal = null;
+  }
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;
+    if (target?.getAttribute('data-action') === 'close-exercise-detail') closeExerciseDetail();
+  });
+}

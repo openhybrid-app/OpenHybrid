@@ -1,0 +1,292 @@
+{
+  "format": "openhybrid-export",
+  "version": 4,
+  "schemaVersion": 23,
+  "exportedAt": "2026-11-30T09:00:00.000Z",
+  "appVersion": "0.12.0",
+  "state": {
+    "schemaVersion": 23,
+    "unitBasis": "kg",
+    "currentWeek": "2",
+    "activeProgramId": "hybrid_engine",
+    "activeActivationId": "act_sample",
+    "settings": {
+      "name": "Sample Athlete",
+      "sex": "male",
+      "weightUnit": "kg",
+      "distanceUnit": "km",
+      "weekStartDay": "mon",
+      "theme": "dark",
+      "onboardingComplete": true,
+      "targetWeight": 78
+    },
+    "weeks": {
+      "1": {
+        "activationId": "act_sample",
+        "dates": {
+          "mon": "2026-11-16",
+          "wed": "2026-11-18",
+          "fri": "2026-11-20"
+        },
+        "lifts": {
+          "mon": {
+            "Back Squat": [
+              {
+                "c": true,
+                "w": "100",
+                "r": "5"
+              },
+              {
+                "c": true,
+                "w": "100",
+                "r": "5"
+              },
+              {
+                "c": true,
+                "w": "100",
+                "r": "5"
+              }
+            ],
+            "Romanian Deadlift": [
+              {
+                "c": true,
+                "w": "80",
+                "r": "8"
+              }
+            ]
+          },
+          "wed": {
+            "Bench Press": [
+              {
+                "c": true,
+                "w": "70",
+                "r": "5"
+              },
+              {
+                "c": true,
+                "w": "70",
+                "r": "5",
+                "rir": 2
+              },
+              {
+                "c": true,
+                "w": "70",
+                "r": "5",
+                "rir": 1
+              }
+            ],
+            "Barbell Row": [
+              {
+                "c": true,
+                "w": "60",
+                "r": "8"
+              }
+            ]
+          },
+          "fri": {
+            "Deadlift": [
+              {
+                "c": true,
+                "w": "140",
+                "r": "3"
+              }
+            ],
+            "Overhead Press": [
+              {
+                "c": true,
+                "w": "45",
+                "r": "6"
+              }
+            ]
+          }
+        },
+        "notes": {
+          "mon": "Felt strong. Squats moved well."
+        },
+        "sessionStatus": {
+          "mon": "finished",
+          "wed": "finished"
+        }
+      },
+      "2": {
+        "activationId": "act_sample",
+        "dates": {
+          "mon": "2026-11-23",
+          "wed": "2026-11-25"
+        },
+        "lifts": {
+          "mon": {
+            "Back Squat": [
+              {
+                "c": true,
+                "w": "102.5",
+                "r": "5"
+              },
+              {
+                "c": true,
+                "w": "102.5",
+                "r": "5"
+              }
+            ]
+          },
+          "wed": {
+            "Bench Press": [
+              {
+                "c": true,
+                "w": "72.5",
+                "r": "5"
+              },
+              {
+                "c": true,
+                "w": "72.5",
+                "r": "5",
+                "rir": 1
+              }
+            ]
+          }
+        },
+        "runSessions": {
+          "mon": [
+            {
+              "sessionId": "sample-run-1",
+              "dist": "5.0",
+              "time": "26:30",
+              "type": "run",
+              "source": "gps",
+              "startTs": 1763942400000,
+              "rpe": 6
+            }
+          ]
+        },
+        "notes": {
+          "wed": "Bench felt heavy after a short night."
+        }
+      }
+    },
+    "bodyWeightLog": [
+      {
+        "date": "2026-11-09",
+        "weight": 81.2
+      },
+      {
+        "date": "2026-11-16",
+        "weight": 80.9
+      },
+      {
+        "date": "2026-11-23",
+        "weight": 80.4
+      }
+    ],
+    "bodyMeasurements": [
+      {
+        "date": "2026-11-16",
+        "waist": 84,
+        "chest": 104,
+        "arm_l": 36,
+        "bodyFat": 18.5
+      }
+    ],
+    "wellnessLog": [
+      {
+        "date": "2026-11-23",
+        "sleep": 7.5,
+        "mood": 4,
+        "soreness": 2
+      }
+    ],
+    "progressPhotos": [],
+    "customPrograms": [
+      {
+        "id": "p_sample",
+        "name": "Sample Two-Day",
+        "totalWeeks": 4,
+        "days": {
+          "mon": {
+            "title": "Lower",
+            "lifts": [
+              "Back Squat",
+              "Romanian Deadlift"
+            ]
+          },
+          "wed": {
+            "title": "Upper",
+            "lifts": [
+              "Bench Press",
+              "Barbell Row"
+            ]
+          }
+        }
+      }
+    ],
+    "routines": [
+      {
+        "id": "rtn_sample",
+        "name": "Sample Upper",
+        "kind": "routine",
+        "days": {
+          "wed": {
+            "lifts": [
+              "Bench Press",
+              "Barbell Row"
+            ]
+          }
+        },
+        "prescriptions": {
+          "wed": {
+            "Bench Press": {
+              "sets": 3,
+              "reps": 5
+            },
+            "Barbell Row": {
+              "sets": 3,
+              "reps": 8
+            }
+          }
+        }
+      }
+    ],
+    "libraryFolders": [
+      {
+        "id": "fld_sample",
+        "name": "Sample folder",
+        "sortOrder": 0
+      }
+    ],
+    "prGoals": {
+      "Back Squat": 140,
+      "Bench Press": 100
+    },
+    "weekSchedule": {},
+    "fastingSession": {
+      "active": false,
+      "startTime": null,
+      "goal": 16,
+      "history": []
+    },
+    "programLibrary": {
+      "bookmarks": [
+        "hybrid_engine"
+      ],
+      "completions": [],
+      "recentlyViewed": [],
+      "personalRatings": {},
+      "activeFilters": {}
+    },
+    "garmin": {
+      "configured": false,
+      "connected": false,
+      "lastSync": null,
+      "lastAttemptAt": null,
+      "lastError": null,
+      "keyExpiresAt": null,
+      "syncHealth": true,
+      "syncActivities": true,
+      "historyFrom": null,
+      "daily": {},
+      "activities": {},
+      "fieldStatus": {}
+    }
+  },
+  "routeRecords": [],
+  "routes": {}
+}

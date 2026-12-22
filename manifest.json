@@ -1,0 +1,34 @@
+{
+  "short_name": "openHybrid",
+  "name": "openHybrid — Train Smarter",
+  "description": "Hybrid strength and running training platform. Track lifts, runs, recovery and fasting.",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/index.html",
+  "start_url": "./",
+  "scope": "./",
+  "background_color": "#060606",
+  "theme_color": "#060606",
+  "display": "standalone",
+  "orientation": "portrait",
+  "categories": ["health", "fitness", "sports"],
+  "prefer_related_applications": false
+}

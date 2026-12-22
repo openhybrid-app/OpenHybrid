@@ -1,0 +1,65 @@
+# Contributing to OpenHybrid
+
+Thank you for helping improve OpenHybrid. Contributions are accepted under the
+project's **AGPL-3.0-only** licence.
+
+## Ground rules
+
+- Keep the product local-first: no account, backend, cloud sync, analytics or
+  advertising SDK, and no unsolicited network calls.
+- Preserve existing data compatibility. Schema or storage changes must be
+  additive, validated, backed up and round-trip tested.
+- Use vanilla JavaScript ES modules and plain CSS. Do not add a bundler,
+  framework or new runtime dependency without prior maintainer approval.
+- Use the existing Studio design system (`DESIGN_SYSTEM.md`), components and
+  tokens. Do not introduce a competing palette or parallel UI patterns.
+- Never include real training, health, location, credential or personal data in
+  issues, fixtures, screenshots or commits. Use synthetic fixtures.
+
+## Development setup
+
+Requirements: Node.js 20–22, npm, and (for Android) JDK 17 + Android SDK 36.
+
+```bash
+npm ci
+npm run verify          # static gates + Node tests + smoke
+npm run browser:verify  # 87 real-Chromium checks
+npm run preflight       # verify + full browser suite
+```
+
+Android checks:
+
+```bash
+node scripts/stage-web-root.mjs android/app/src/main/assets/www
+cd android
+gradle testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+```
+
+See `ARCHITECTURE.md`, `docs/ENGINEERING_CONTRACTS.md`,
+`docs/ARCHITECTURE_DECISIONS.md` and `docs/versioning.md` for ownership,
+contracts and release rules.
+
+## Workflow
+
+1. Open an issue or discussion for substantial changes before implementing.
+2. Create a focused branch; keep changes small and avoid unrelated refactors.
+3. Add regression tests and run the relevant real-browser/Android checks.
+4. Regenerate `js/build-info.js` (`npm run build-id:gen`) and `sw.js`
+   (`npm run precache:gen`) after shipped runtime changes.
+5. Open a pull request using the template with real command results and
+   screenshots inspected. Ensure all required checks pass.
+6. Update `package.json` `version` and `androidVersionCode` for production
+   changes. Never reset or reuse `androidVersionCode`.
+
+## Pull request expectations
+
+- Clear summary, user-visible result, data/privacy impact and non-goals.
+- Tests covering regressions and edge cases; no weakened assertions or bypassed
+  gates.
+- Accessibility: keyboard/non-gesture paths, focus return, 44px targets,
+  320/390/412px layouts and 200% text.
+- Screenshots from synthetic data only.
+
+By contributing, you confirm you have the right to submit the work under
+AGPL-3.0-only and that third-party material is attributed in `NOTICE.md` and
+`LICENSES/`.

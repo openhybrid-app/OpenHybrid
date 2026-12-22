@@ -1,0 +1,737 @@
+{
+  "reviewedAt": "2026-12-19T04:59:28.610Z",
+  "baseline": "merged main d58d3463 (0.21.0)",
+  "conditions": {
+    "machine": {
+      "platform": "darwin",
+      "release": "24.6.0",
+      "arch": "arm64",
+      "cpu": "Apple M1",
+      "logicalCpus": 8,
+      "totalMemoryBytes": 8589934592
+    },
+    "node": "v22.23.5",
+    "chromium": "159.0.8154.6",
+    "playwrightHeadless": true,
+    "origin": "local Node HTTP server on 127.0.0.1 serving scripts/stage-web-root.mjs allowlist",
+    "externalNetwork": "blocked by browser-check route guard (createBrowserContext)",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "deviceScaleFactor": 1,
+    "timezone": "Australia/Sydney",
+    "pinnedClock": "2026-11-29T22:00:00.000Z",
+    "reducedMotion": "reduce",
+    "coldLoadMethod": "fresh isolated browser context per trial; localStorage seeded on same-origin /__seed page before navigating to the app; time from navigation start until Home Today card and app API are ready",
+    "backupMethod": "Settings → Data & backup export download; restore via Settings → Data & backup merge into a fresh 4-week recipient state",
+    "note": "Wall-clock timings are machine-specific; compare only on the same machine and conditions. Medians of three trials are reported where applicable."
+  },
+  "datasets": {
+    "small-4w": {
+      "years": 0.08,
+      "fitActivities": 0,
+      "weeks": 5,
+      "strengthSets": 116,
+      "bodyWeightLog": 6,
+      "stateChars": 19973,
+      "stateMB": 0.02,
+      "streamSamples": 0,
+      "trials": [
+        {
+          "trial": 1,
+          "seedMs": 7,
+          "streamsWritten": 0,
+          "bootMs": 511,
+          "navigation": {
+            "domContentLoadedMs": 482,
+            "loadEventMs": 498,
+            "transferSize": 139687
+          },
+          "firstPaintMs": 132,
+          "firstContentfulPaintMs": 132,
+          "domNodes": 1593,
+          "storedStateChars": 23755,
+          "storedStateBytesApprox": 47510,
+          "memory": {
+            "usedJSHeapMB": 22.9,
+            "totalJSHeapMB": 29.6,
+            "limitMB": 4192
+          },
+          "homeText": "Today’s planned workout Upper Strength Synthetic Hybrid Build · Week 5 of 8 · Peak · 3 exe",
+          "progressOpenMs": 197,
+          "progressAllRangeMs": 47,
+          "progress": {
+            "domNodes": 2642,
+            "bands": 9,
+            "textLength": 3979
+          },
+          "historyOpenMs": 37,
+          "history": {
+            "rows": 20,
+            "domNodes": 2915,
+            "scrollHeight": 1816,
+            "countText": "20 activit"
+          },
+          "detailOpenMs": 36,
+          "detail": {
+            "title": "Run",
+            "domNodes": 2654,
+            "textLength": 160
+          }
+        },
+        {
+          "trial": 2,
+          "seedMs": 5,
+          "streamsWritten": 0,
+          "bootMs": 511,
+          "navigation": {
+            "domContentLoadedMs": 485,
+            "loadEventMs": 500,
+            "transferSize": 139687
+          },
+          "firstPaintMs": 92,
+          "firstContentfulPaintMs": 92,
+          "domNodes": 1593,
+          "storedStateChars": 23755,
+          "storedStateBytesApprox": 47510,
+          "memory": {
+            "usedJSHeapMB": 22.9,
+            "totalJSHeapMB": 29.9,
+            "limitMB": 4192
+          },
+          "homeText": "Today’s planned workout Upper Strength Synthetic Hybrid Build · Week 5 of 8 · Peak · 3 exe",
+          "progressOpenMs": 147,
+          "progressAllRangeMs": null,
+          "progress": {
+            "domNodes": 2642,
+            "bands": 9,
+            "textLength": 3979
+          },
+          "historyOpenMs": 37,
+          "history": {
+            "rows": 20,
+            "domNodes": 2936,
+            "scrollHeight": 1816,
+            "countText": "20 activit"
+          },
+          "detailOpenMs": 34,
+          "detail": {
+            "title": "Run",
+            "domNodes": 2675,
+            "textLength": 160
+          }
+        },
+        {
+          "trial": 3,
+          "seedMs": 4,
+          "streamsWritten": 0,
+          "bootMs": 452,
+          "navigation": {
+            "domContentLoadedMs": 427,
+            "loadEventMs": 442,
+            "transferSize": 139687
+          },
+          "firstPaintMs": 108,
+          "firstContentfulPaintMs": 108,
+          "domNodes": 1593,
+          "storedStateChars": 23755,
+          "storedStateBytesApprox": 47510,
+          "memory": {
+            "usedJSHeapMB": 23.1,
+            "totalJSHeapMB": 30.4,
+            "limitMB": 4192
+          },
+          "homeText": "Today’s planned workout Upper Strength Synthetic Hybrid Build · Week 5 of 8 · Peak · 3 exe",
+          "progressOpenMs": 148,
+          "progressAllRangeMs": null,
+          "progress": {
+            "domNodes": 2642,
+            "bands": 9,
+            "textLength": 3979
+          },
+          "historyOpenMs": 37,
+          "history": {
+            "rows": 20,
+            "domNodes": 2936,
+            "scrollHeight": 1816,
+            "countText": "20 activit"
+          },
+          "detailOpenMs": 37,
+          "detail": {
+            "title": "Run",
+            "domNodes": 2675,
+            "textLength": 160
+          }
+        }
+      ]
+    },
+    "5y-strength": {
+      "years": 5,
+      "fitActivities": 0,
+      "weeks": 260,
+      "strengthSets": 20720,
+      "bodyWeightLog": 260,
+      "stateChars": 1361321,
+      "stateMB": 1.3,
+      "streamSamples": 0,
+      "trials": [
+        {
+          "trial": 1,
+          "seedMs": 41,
+          "streamsWritten": 0,
+          "bootMs": 922,
+          "navigation": {
+            "domContentLoadedMs": 888,
+            "loadEventMs": 895,
+            "transferSize": 139687
+          },
+          "firstPaintMs": 96,
+          "firstContentfulPaintMs": 96,
+          "domNodes": 1585,
+          "storedStateChars": 1364804,
+          "storedStateBytesApprox": 2729608,
+          "memory": {
+            "usedJSHeapMB": 44.1,
+            "totalJSHeapMB": 66.5,
+            "limitMB": 4192
+          },
+          "homeText": "Today’s planned workout Upper Strength Synthetic Hybrid Build · Week 4 of 8 · Peak · 3 exe",
+          "progressOpenMs": 310,
+          "progressAllRangeMs": 268,
+          "progress": {
+            "domNodes": 2560,
+            "bands": 9,
+            "textLength": 3809
+          },
+          "historyOpenMs": 173,
+          "history": {
+            "rows": 1036,
+            "domNodes": 17698,
+            "scrollHeight": 1799,
+            "countText": "1036 activit"
+          },
+          "detailOpenMs": 256,
+          "detail": {
+            "title": "Saturday Strength",
+            "domNodes": 4361,
+            "textLength": 864
+          }
+        },
+        {
+          "trial": 2,
+          "seedMs": 41,
+          "streamsWritten": 0,
+          "bootMs": 930,
+          "navigation": {
+            "domContentLoadedMs": 895,
+            "loadEventMs": 902,
+            "transferSize": 139687
+          },
+          "firstPaintMs": 96,
+          "firstContentfulPaintMs": 96,
+          "domNodes": 1585,
+          "storedStateChars": 1364804,
+          "storedStateBytesApprox": 2729608,
+          "memory": {
+            "usedJSHeapMB": 44.1,
+            "totalJSHeapMB": 67,
+            "limitMB": 4192
+          },
+          "homeText": "Today’s planned workout Upper Strength Synthetic Hybrid Build · Week 4 of 8 · Peak · 3 exe",
+          "progressOpenMs": 319,
+          "progressAllRangeMs": null,
+          "progress": {
+            "domNodes": 2560,
+            "bands": 9,
+            "textLength": 3809
+          },
+          "historyOpenMs": 184,
+          "history": {
+            "rows": 1036,
+            "domNodes": 16119,
+            "scrollHeight": 1799,
+            "countText": "1036 activit"
+          },
+          "detailOpenMs": 242,
+          "detail": {
+            "title": "Saturday Strength",
+            "domNodes": 2782,
+            "textLength": 864
+          }
+        },
+        {
+          "trial": 3,
+          "seedMs": 44,
+          "streamsWritten": 0,
+          "bootMs": 910,
+          "navigation": {
+            "domContentLoadedMs": 875,
+            "loadEventMs": 883,
+            "transferSize": 139687
+          },
+          "firstPaintMs": 108,
+          "firstContentfulPaintMs": 108,
+          "domNodes": 1585,
+          "storedStateChars": 1364804,
+          "storedStateBytesApprox": 2729608,
+          "memory": {
+            "usedJSHeapMB": 44,
+            "totalJSHeapMB": 66.5,
+            "limitMB": 4192
+          },
+          "homeText": "Today’s planned workout Upper Strength Synthetic Hybrid Build · Week 4 of 8 · Peak · 3 exe",
+          "progressOpenMs": 334,
+          "progressAllRangeMs": null,
+          "progress": {
+            "domNodes": 2560,
+            "bands": 9,
+            "textLength": 3809
+          },
+          "historyOpenMs": 200,
+          "history": {
+            "rows": 1036,
+            "domNodes": 16119,
+            "scrollHeight": 1799,
+            "countText": "1036 activit"
+          },
+          "detailOpenMs": 233,
+          "detail": {
+            "title": "Saturday Strength",
+            "domNodes": 2782,
+            "textLength": 864
+          }
+        }
+      ]
+    },
+    "10y-strength": {
+      "years": 10,
+      "fitActivities": 0,
+      "weeks": 520,
+      "strengthSets": 41520,
+      "bodyWeightLog": 520,
+      "stateChars": 2727601,
+      "stateMB": 2.6,
+      "streamSamples": 0,
+      "trials": [
+        {
+          "trial": 1,
+          "seedMs": 77,
+          "streamsWritten": 0,
+          "bootMs": 1324,
+          "navigation": {
+            "domContentLoadedMs": 1257,
+            "loadEventMs": 1263,
+            "transferSize": 139687
+          },
+          "firstPaintMs": 108,
+          "firstContentfulPaintMs": 108,
+          "domNodes": 1585,
+          "storedStateChars": 2731095,
+          "storedStateBytesApprox": 5462190,
+          "memory": {
+            "usedJSHeapMB": 44.1,
+            "totalJSHeapMB": 78.9,
+            "limitMB": 4192
+          },
+          "homeText": "Today’s planned workout Upper Strength Synthetic Hybrid Build · Week 4 of 8 · Peak · 3 exe",
+          "progressOpenMs": 475,
+          "progressAllRangeMs": 475,
+          "progress": {
+            "domNodes": 2532,
+            "bands": 9,
+            "textLength": 3677
+          },
+          "historyOpenMs": 260,
+          "history": {
+            "rows": 2076,
+            "domNodes": 31821,
+            "scrollHeight": 1799,
+            "countText": "2076 activit"
+          },
+          "detailOpenMs": 439,
+          "detail": {
+            "title": "Saturday Strength",
+            "domNodes": 4904,
+            "textLength": 864
+          }
+        },
+        {
+          "trial": 2,
+          "seedMs": 75,
+          "streamsWritten": 0,
+          "bootMs": 1343,
+          "navigation": {
+            "domContentLoadedMs": 1287,
+            "loadEventMs": 1294,
+            "transferSize": 139687
+          },
+          "firstPaintMs": 96,
+          "firstContentfulPaintMs": 96,
+          "domNodes": 1585,
+          "storedStateChars": 2731095,
+          "storedStateBytesApprox": 5462190,
+          "memory": {
+            "usedJSHeapMB": 44.2,
+            "totalJSHeapMB": 78.9,
+            "limitMB": 4192
+          },
+          "homeText": "Today’s planned workout Upper Strength Synthetic Hybrid Build · Week 4 of 8 · Peak · 3 exe",
+          "progressOpenMs": 478,
+          "progressAllRangeMs": null,
+          "progress": {
+            "domNodes": 2532,
+            "bands": 9,
+            "textLength": 3677
+          },
+          "historyOpenMs": 308,
+          "history": {
+            "rows": 2076,
+            "domNodes": 29671,
+            "scrollHeight": 1799,
+            "countText": "2076 activit"
+          },
+          "detailOpenMs": 431,
+          "detail": {
+            "title": "Saturday Strength",
+            "domNodes": 2754,
+            "textLength": 864
+          }
+        },
+        {
+          "trial": 3,
+          "seedMs": 76,
+          "streamsWritten": 0,
+          "bootMs": 1298,
+          "navigation": {
+            "domContentLoadedMs": 1232,
+            "loadEventMs": 1238,
+            "transferSize": 139687
+          },
+          "firstPaintMs": 112,
+          "firstContentfulPaintMs": 112,
+          "domNodes": 1585,
+          "storedStateChars": 2731095,
+          "storedStateBytesApprox": 5462190,
+          "memory": {
+            "usedJSHeapMB": 44.2,
+            "totalJSHeapMB": 79.6,
+            "limitMB": 4192
+          },
+          "homeText": "Today’s planned workout Upper Strength Synthetic Hybrid Build · Week 4 of 8 · Peak · 3 exe",
+          "progressOpenMs": 472,
+          "progressAllRangeMs": null,
+          "progress": {
+            "domNodes": 2532,
+            "bands": 9,
+            "textLength": 3677
+          },
+          "historyOpenMs": 340,
+          "history": {
+            "rows": 2076,
+            "domNodes": 29671,
+            "scrollHeight": 1799,
+            "countText": "2076 activit"
+          },
+          "detailOpenMs": 426,
+          "detail": {
+            "title": "Saturday Strength",
+            "domNodes": 2754,
+            "textLength": 864
+          }
+        }
+      ]
+    },
+    "10y-500fit": {
+      "years": 10,
+      "fitActivities": 500,
+      "weeks": 1020,
+      "strengthSets": 41520,
+      "bodyWeightLog": 520,
+      "stateChars": 4766060,
+      "stateMB": 4.55,
+      "streamSamples": 180500,
+      "trials": [
+        {
+          "trial": 1,
+          "seedMs": 679,
+          "streamsWritten": 500,
+          "bootMs": 1357,
+          "navigation": {
+            "domContentLoadedMs": 1294,
+            "loadEventMs": 1301,
+            "transferSize": 139687
+          },
+          "firstPaintMs": 116,
+          "firstContentfulPaintMs": 116,
+          "domNodes": 1585,
+          "storedStateChars": 4769554,
+          "storedStateBytesApprox": 9539108,
+          "memory": {
+            "usedJSHeapMB": 91.2,
+            "totalJSHeapMB": 160.8,
+            "limitMB": 4192
+          },
+          "homeText": "Today’s planned workout Upper Strength Synthetic Hybrid Build · Week 4 of 8 · Peak · 3 exe",
+          "progressOpenMs": 509,
+          "progressAllRangeMs": 506,
+          "progress": {
+            "domNodes": 2532,
+            "bands": 9,
+            "textLength": 3677
+          },
+          "historyOpenMs": 448,
+          "history": {
+            "rows": 2576,
+            "domNodes": 38675,
+            "scrollHeight": 1799,
+            "countText": "2576 activit"
+          },
+          "detailOpenMs": 469,
+          "detail": {
+            "title": "Saturday Strength",
+            "domNodes": 5257,
+            "textLength": 864
+          }
+        },
+        {
+          "trial": 2,
+          "seedMs": 674,
+          "streamsWritten": 500,
+          "bootMs": 1322,
+          "navigation": {
+            "domContentLoadedMs": 1261,
+            "loadEventMs": 1268,
+            "transferSize": 139687
+          },
+          "firstPaintMs": 92,
+          "firstContentfulPaintMs": 92,
+          "domNodes": 1585,
+          "storedStateChars": 4769554,
+          "storedStateBytesApprox": 9539108,
+          "memory": {
+            "usedJSHeapMB": 91.3,
+            "totalJSHeapMB": 161,
+            "limitMB": 4192
+          },
+          "homeText": "Today’s planned workout Upper Strength Synthetic Hybrid Build · Week 4 of 8 · Peak · 3 exe",
+          "progressOpenMs": 515,
+          "progressAllRangeMs": null,
+          "progress": {
+            "domNodes": 2532,
+            "bands": 9,
+            "textLength": 3677
+          },
+          "historyOpenMs": 430,
+          "history": {
+            "rows": 2576,
+            "domNodes": 36172,
+            "scrollHeight": 1799,
+            "countText": "2576 activit"
+          },
+          "detailOpenMs": 460,
+          "detail": {
+            "title": "Saturday Strength",
+            "domNodes": 2754,
+            "textLength": 864
+          }
+        },
+        {
+          "trial": 3,
+          "seedMs": 667,
+          "streamsWritten": 500,
+          "bootMs": 1402,
+          "navigation": {
+            "domContentLoadedMs": 1337,
+            "loadEventMs": 1345,
+            "transferSize": 139687
+          },
+          "firstPaintMs": 96,
+          "firstContentfulPaintMs": 96,
+          "domNodes": 1585,
+          "storedStateChars": 4769554,
+          "storedStateBytesApprox": 9539108,
+          "memory": {
+            "usedJSHeapMB": 91.2,
+            "totalJSHeapMB": 160.5,
+            "limitMB": 4192
+          },
+          "homeText": "Today’s planned workout Upper Strength Synthetic Hybrid Build · Week 4 of 8 · Peak · 3 exe",
+          "progressOpenMs": 518,
+          "progressAllRangeMs": null,
+          "progress": {
+            "domNodes": 2532,
+            "bands": 9,
+            "textLength": 3677
+          },
+          "historyOpenMs": 403,
+          "history": {
+            "rows": 2576,
+            "domNodes": 36172,
+            "scrollHeight": 1799,
+            "countText": "2576 activit"
+          },
+          "detailOpenMs": 464,
+          "detail": {
+            "title": "Saturday Strength",
+            "domNodes": 2754,
+            "textLength": 864
+          }
+        }
+      ]
+    }
+  },
+  "medians": {
+    "small-4w": {
+      "bootMs": 511,
+      "progressOpenMs": 148,
+      "historyOpenMs": 37,
+      "detailOpenMs": 36,
+      "progressAllRangeMs": 47,
+      "fcpMs": 108,
+      "domNodesHome": 1593,
+      "domNodesHistory": 2936,
+      "historyRows": 20,
+      "progressBands": 9,
+      "storedStateChars": 23755,
+      "memoryMB": 22.9
+    },
+    "5y-strength": {
+      "bootMs": 922,
+      "progressOpenMs": 319,
+      "historyOpenMs": 184,
+      "detailOpenMs": 242,
+      "progressAllRangeMs": 268,
+      "fcpMs": 96,
+      "domNodesHome": 1585,
+      "domNodesHistory": 16119,
+      "historyRows": 1036,
+      "progressBands": 9,
+      "storedStateChars": 1364804,
+      "memoryMB": 44.1
+    },
+    "10y-strength": {
+      "bootMs": 1324,
+      "progressOpenMs": 475,
+      "historyOpenMs": 308,
+      "detailOpenMs": 431,
+      "progressAllRangeMs": 475,
+      "fcpMs": 108,
+      "domNodesHome": 1585,
+      "domNodesHistory": 29671,
+      "historyRows": 2076,
+      "progressBands": 9,
+      "storedStateChars": 2731095,
+      "memoryMB": 44.1
+    },
+    "10y-500fit": {
+      "bootMs": 1357,
+      "progressOpenMs": 515,
+      "historyOpenMs": 430,
+      "detailOpenMs": 464,
+      "progressAllRangeMs": 506,
+      "fcpMs": 96,
+      "domNodesHome": 1585,
+      "domNodesHistory": 36172,
+      "historyRows": 2576,
+      "progressBands": 9,
+      "storedStateChars": 4769554,
+      "memoryMB": 91.2
+    }
+  },
+  "backups": {
+    "small-4w": {
+      "exportMs": 48,
+      "backupBytes": 55812,
+      "backupMB": 0.05,
+      "envelope": {
+        "format": "openhybrid-export",
+        "version": 4,
+        "schemaVersion": 21,
+        "streams": 0,
+        "streamSamples": 0,
+        "weeks": 5
+      },
+      "restoreAccepted": true,
+      "previewMs": 113,
+      "restoreMs": 120,
+      "restoredStreams": 0,
+      "outcome": "Import complete Nothing changed 0 records added · 0 updated 78 already present · 0 records could not be read or needed repair Nothing changed — this file is already in your data. Download the backup taken before importin",
+      "error": null
+    },
+    "5y-strength": {
+      "exportMs": 72,
+      "backupBytes": 4065003,
+      "backupMB": 3.88,
+      "envelope": {
+        "format": "openhybrid-export",
+        "version": 4,
+        "schemaVersion": 21,
+        "streams": 0,
+        "streamSamples": 0,
+        "weeks": 260
+      },
+      "restoreAccepted": true,
+      "previewMs": 115,
+      "restoreMs": 132,
+      "restoredStreams": 0,
+      "outcome": "Import complete Your training was imported 510 records added · 0 updated 68 already present · 0 records could not be read or needed repair Download the backup taken before importing The app reloads to show the imported d",
+      "error": null
+    },
+    "10y-strength": {
+      "exportMs": 81,
+      "backupBytes": 8132174,
+      "backupMB": 7.76,
+      "envelope": {
+        "format": "openhybrid-export",
+        "version": 4,
+        "schemaVersion": 21,
+        "streams": 0,
+        "streamSamples": 0,
+        "weeks": 520
+      },
+      "restoreAccepted": true,
+      "previewMs": 117,
+      "restoreMs": 148,
+      "restoredStreams": 0,
+      "outcome": "Import complete Your training was imported 1030 records added · 0 updated 68 already present · 0 records could not be read or needed repair Download the backup taken before importing The app reloads to show the imported ",
+      "error": null
+    },
+    "10y-500fit": {
+      "exportMs": 1516,
+      "backupBytes": 125258142,
+      "backupMB": 119.46,
+      "envelope": {
+        "format": "openhybrid-export",
+        "version": 4,
+        "schemaVersion": 21,
+        "streams": 500,
+        "streamSamples": 180500,
+        "weeks": 1020
+      },
+      "restoreAccepted": false,
+      "previewMs": 16,
+      "restoreMs": null,
+      "restoredStreams": null,
+      "outcome": "THAT BACKUP IS 119.5 MB — OVER THE 60 MB IMPORT LIMIT. GPS ROUTES ARE USUALLY THE BULK OF IT.",
+      "error": "THAT BACKUP IS 119.5 MB — OVER THE 60 MB IMPORT LIMIT. GPS ROUTES ARE USUALLY THE BULK OF IT."
+    }
+  },
+  "fitParse": {
+    "files": 40,
+    "fixtures": "alternating running and f45 synthetic FIT binaries",
+    "totalMs": 119,
+    "averageMs": 3,
+    "minMs": 0.9,
+    "maxMs": 13,
+    "note": "Parse + engine build only (no IndexedDB write/render); Node runtime, warm process."
+  },
+  "observations": [
+    {
+      "name": "10y-500fit: own backup refused on restore",
+      "detail": "Export produced a 119.46 MB complete backup (500 streams, 180500 samples). Importing it through Settings → Data & backup showed no preview; toast/refusal: \"THAT BACKUP IS 119.5 MB — OVER THE 60 MB IMPORT LIMIT. GPS ROUTES ARE USUALLY THE BULK OF IT.\" (THAT BACKUP IS 119.5 MB — OVER THE 60 MB IMPORT LIMIT. GPS ROUTES ARE USUALLY THE BULK OF IT.)."
+    }
+  ],
+  "failures": [],
+  "finishedAt": "2026-12-19T05:00:20.545Z"
+}

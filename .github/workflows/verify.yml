@@ -1,0 +1,238 @@
+name: Required verification
+
+# ONE full verification per pull-request head. The PR run is authoritative; a
+# branch push does not start a second full suite. The same workflow is called by
+# the signed release job, where the full suite always runs.
+on:
+  workflow_call:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same PR cancels the superseded run. Non-PR runs are
+# grouped by run id, never by ref: GitHub replaces a pending run even when
+# cancel-in-progress is false, and an authorised milestone build must never be
+# silently discarded.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Documentation-only classification is advisory. The aggregate job recomputes
+  # it from the checked-out diff and fails closed if the classifier is missing,
+  # failed or disagrees.
+  classify:
+    name: Classify changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Classify the exact PR diff
+        id: classify
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          docs_only=$(node scripts/classify-changes.mjs "$BASE_SHA" "$HEAD_SHA")
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+
+  # Fast, non-browser gates run once. They do not need Chromium, so keeping them
+  # out of the browser shards removes a repeated install from every runner.
+  web-static:
+    name: Web static verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Require a public semantic version bump for production changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-version-bump.mjs "$BASE_SHA" "$HEAD_SHA"
+
+      - name: Syntax-check every JavaScript module
+        run: |
+          find js scripts sw.js -name '*.js' -print0 \
+            | xargs -0 -n1 node --check
+
+      - name: Type, precache, workflow, unit, and smoke verification
+        run: npm run verify
+
+  # Every required real-browser check comes from the ONE inventory in
+  # scripts/lib/browser-check-inventory.mjs. The three shards are partitioned by
+  # the measured duration weights there, so a slow check cannot pile onto one
+  # runner. `fail-fast: false` preserves the full diagnostic evidence.
+  browser:
+    name: Browser checks (${{ matrix.shard }}/3)
+    # A failed/missing classifier or a non-docs diff runs the full suite. Only a
+    # successful docs-only classification may skip it, and the aggregate
+    # independently proves that classification again.
+    needs: [classify]
+    if: always() && (needs.classify.result != 'success' || needs.classify.outputs.docs_only != 'true')
+    runs-on: ubuntu-latest
+    # Chromium installation can have a slow CDN retry (observed 13 minutes).
+    # Keep the job bounded without taking that time out of the actual tests;
+    # each individual browser check still has its own finite timeout.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Install required Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Required real-browser checks (shard ${{ matrix.shard }}/3)
+        env:
+          # Keep the GitHub expression out of the shell snippet: Semgrep's
+          # action-workflow rules parse `run:` as Bash and choke on `${{ }}`.
+          SHARD: ${{ matrix.shard }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          OPENHYBRID_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: npm run browser:verify -- --shard=${SHARD}/3 --report=browser-reports/shard-${SHARD}-attempt-${RUN_ATTEMPT}.json
+
+      - name: Upload shard report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          # Attempt in the name keeps a rerun's report separate from the failed
+          # artifact it replaced. The aggregate selects the latest attempt per
+          # shard and validates run/head/PR-head/inventory provenance.
+          name: browser-report-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: browser-reports/shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}.json
+          if-no-files-found: error
+
+  android:
+    name: Android verification
+    needs: [classify]
+    if: always() && (needs.classify.result != 'success' || needs.classify.outputs.docs_only != 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          gradle-version: '8.13'
+
+      - name: Install Android SDK platform 36
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" --sdk_root=$ANDROID_HOME
+
+      - name: Install locked web dependencies
+        run: npm ci
+
+      - name: Stage production web assets
+        run: node scripts/stage-web-root.mjs android/app/src/main/assets/www
+
+      - name: Test, lint, and assemble debug APK
+        working-directory: android
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+          GRADLE_OPTS: "-Dorg.gradle.internal.repository.max.retries=5 -Dorg.gradle.internal.repository.initial.backoff=2000"
+        run: |
+          set -o pipefail
+          # Maven Central rate-limits shared GitHub runner IPs (429). The
+          # Google-hosted mirror in settings.gradle.kts is the primary fix;
+          # retry only dependency-resolution failures with backoff. A real
+          # test/lint failure still fails immediately.
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            echo "Android build attempt $attempt/3"
+            if gradle testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest --no-daemon --max-workers=2 2>&1 | tee /tmp/openhybrid-verify-build.log; then
+              exit 0
+            fi
+            if ! grep -qE "429|Too Many Requests|Could not resolve|Could not GET" /tmp/openhybrid-verify-build.log; then
+              echo "::error::Gradle failed for a non-dependency reason."
+              exit 1
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Gradle still blocked by dependency resolution after 3 attempts."
+              exit 1
+            fi
+            sleep $((attempt * 20))
+            attempt=$((attempt + 1))
+          done
+
+  # ONE authoritative result. It recomputes the change classification, applies
+  # the fail-closed policy and, on a full run, proves all three shard reports
+  # cover the inventory exactly once for this run, attempt and head.
+  required:
+    name: Required verification
+    if: always()
+    needs: [classify, web-static, browser, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The aggregate re-derives the docs-only classification from the same
+          # base and PR head; both commits must be in history.
+          fetch-depth: 0
+
+      - name: Download browser shard reports
+        # A docs-only run has no reports; the policy proves that is legitimate.
+        if: always() && (needs.classify.result != 'success' || needs.classify.outputs.docs_only != 'true')
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: browser-report-*
+          path: browser-reports
+          merge-multiple: true
+
+      - name: Verify the authoritative result
+        if: always()
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CLASSIFY_RESULT: ${{ needs.classify.result }}
+          CLASSIFY_DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
+          STATIC_RESULT: ${{ needs.web-static.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+          ANDROID_RESULT: ${{ needs.android.result }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/verify-required-results.mjs browser-reports/shard-*-attempt-*.json

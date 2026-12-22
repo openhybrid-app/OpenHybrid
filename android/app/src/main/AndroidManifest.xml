@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- GPS run tracking -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Run tracking survives screen-lock/app-switch via a location foreground
+         service (persistent notification while tracking). Requires a matching
+         foreground-service declaration in the Play Console at submission. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
+    <!-- Required for local notifications (API 33+). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 16+ Live Updates (promoted ongoing workout notification).
+         Non-runtime permission; older releases ignore it and keep the standard
+         ongoing chronometer notification. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Rest-timer alerts must survive screen-off/Doze. This is user-granted
+         special access; the app falls back to an inexact alarm when denied.
+         Do NOT add USE_EXACT_ALARM: it is Play-policy restricted. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Re-arm the daily training reminder alarm after a device reboot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Health Connect read permissions — EXACTLY the supported-field contract
+         (HealthFieldContract.kt / js/health/health-fields.js): steps, resting
+         heart rate, HRV, sleep. History enables the >30-day backfill and
+         degrades gracefully if the user denies it. Do not add a permission here
+         without a matching field in the contract, or the app would request data
+         it can never surface (R14). -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
+
+    <!-- Required: declare Health Connect as a queried package on API 30+ -->
+    <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+        <intent>
+            <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+        </intent>
+    </queries>
+
+    <!-- Backup DISABLED by design (allowBackup=false + data_extraction_rules):
+         the WebView app-data directory holds sensitive health, GPS route and
+         workout history (localStorage + IndexedDB). Android Auto Backup /
+         device-to-device transfer would copy that off-device without an explicit
+         user export. Users move data via in-app export + optional Supabase sync.
+         See docs/ARCHITECTURE_DECISIONS.md (ADR-002). -->
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@style/Theme.HybridApp.Starting"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:supportsRtl="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:enableOnBackInvokedCallback="true">
+
+        <service
+            android:name=".GpsTrackingService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.workout-share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/workout_share_paths" />
+        </provider>
+
+        <!-- Daily reminder alarm target (triggered by our own PendingIntent). -->
+        <receiver android:name=".ReminderReceiver" android:exported="false" />
+        <!-- Single rest-timer alarm target. Never exported. -->
+        <receiver android:name=".RestAlertReceiver" android:exported="false" />
+        <!-- Ongoing workout notification actions. Explicit, non-exported. -->
+        <receiver android:name=".WorkoutLiveActionReceiver" android:exported="false" />
+        <!-- Re-arms the reminder and rest alarms on boot. -->
+        <receiver android:name=".BootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            Required by Health Connect: an activity-alias that handles the
+            VIEW_PERMISSION_USAGE intent so Health Connect can show users which
+            data this app reads and why. Without this the permission request
+            is silently rejected before the system dialog ever appears.
+        -->
+        <activity-alias
+            android:name=".ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+
+    </application>
+
+</manifest>

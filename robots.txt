@@ -1,0 +1,7 @@
+# openHybrid — https://openhybrid.app
+#
+# The whole app is one document (index.html) plus hash routes (#/settings), so
+# there are no per-page URLs to enumerate and no sitemap to publish. Crawling is
+# allowed: the app is open source and public.
+User-agent: *
+Allow: /
