@@ -143,9 +143,9 @@ change.
 - Default local build: `GARMIN_PERSONAL_API=false`; no Garmin JS interface.
 - Garmin-enabled release build: `-Popenhybrid.garminPersonal=true` compiles the
   same `app.openhybrid.android` application ID with the existing release signing
-  configuration. `versionCode` = repository commit count (from the build commit,
-  above the distributed-build ledger floor and above current main), `versionName` = public
-  semantic version. No debug-only data, no production signing keys in the repo,
+  configuration. `versionCode` = explicit `package.json` `androidVersionCode`
+  (independent of the build commit, above the distributed-build ledger floor and above current main),
+  `versionName` = public semantic version. No debug-only data, no production signing keys in the repo,
   no new Android permissions (internet already required).
 - Existing OpenHybrid data is preserved by schema migration v22 and existing
   JSON/OHB backup compatibility; the app still loads the same local origin and

@@ -18,7 +18,7 @@ project's **AGPL-3.0-only** licence.
 
 ## Development setup
 
-Requirements: Node.js 20–22, npm, and (for Android) JDK 17 + Android SDK 36.
+Requirements: Node.js 20.19+ or 22.12+ (Node 20–22), npm, and (for Android) JDK 17 + Android SDK 36.
 
 ```bash
 npm ci

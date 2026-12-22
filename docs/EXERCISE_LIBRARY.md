@@ -57,7 +57,7 @@ missing/no-muscle rows, counts by text source, and the output size.
   `EXERCISE_CATEGORIES`. Mobility/stretching/yoga/rehab entries become `conditioning`/`mobility`
   and are not volume-eligible.
 - **Review status** — imported entries get `difficulty: null` and `safetyNotes: []`.
-  They must not pretend to be reviewed. The existing reviewed core remains the 157-entry layer.
+  They must not pretend to be reviewed. The existing reviewed core remains the 163-entry layer; 22 imported entries have been promoted in place with authored guidance (185 reviewed sets total), and the remaining metadata-only imports keep `difficulty: null` and no guidance.
 - **Browse order** — with no search query, filtered browse shows the reviewed core first, then the
   imported text catalogue alphabetically. A muscle/equipment filter must not bury a common lift
   under thousands of alphabetically earlier stretches.

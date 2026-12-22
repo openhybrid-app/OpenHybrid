@@ -2052,10 +2052,12 @@ clips at 320–430px in Light or Studio dark. Verification:
   A mid-run `onPositionError` must never tear down the session.
 - No iOS project exists. iOS is OUT OF SCOPE for the current launch push.
 - Exercise metadata: `instructions`/`difficulty`/`safetyNotes` are AUTHORED per
-  exercise via `REVIEWED()` and land a batch at a time (157/157 core entries done, picked by
-  real programme usage). **The curated core is fixed at 157 entries** — no promotion
-  from the full catalogue without a new product decision; every core entry is
-  reviewed, and any new entry still lands in a reviewed batch. `tests/exercise_catalog.test.js` guards the shape — an
+  exercise via `REVIEWED()` and land a batch at a time (163/163 core entries have
+  authored guidance, and 22 imported entries were promoted in place — 185
+  reviewed sets total, picked by real programme usage). **The curated core is
+  fixed at 163 entries** — no further promotion from the full catalogue without
+  a new product decision; every core entry is reviewed, and any new entry still
+  lands in a reviewed batch. `tests/exercise_catalog.test.js` guards the shape — an
   entry with instructions must have a valid difficulty and a safety note, and
   every line must read as a sentence. Safety notes are a claim shown to someone
   loading a barbell: keep batches small enough to review, never bulk-generate.

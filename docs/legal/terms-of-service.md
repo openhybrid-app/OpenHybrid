@@ -19,6 +19,15 @@ governed by the licence.
   affiliated with or endorsed by Garmin or Ko-fi. Ko-fi processes any voluntary
   contribution directly; OpenHybrid does not process payments.
 
+## Support and optional funding
+
+Ko-fi contributions are voluntary and support the project's continued
+development. They do not purchase digital goods, services, app features or
+supporter-only access, and no feature is conditional on a contribution.
+OpenHybrid processes no payment and does not represent contributions as
+tax-deductible. Ko-fi handles any payment and related data under its own terms
+and privacy policy.
+
 ## Your data
 
 You keep ownership of the training data you create. OpenHybrid processes it on

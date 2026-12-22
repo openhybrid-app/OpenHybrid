@@ -373,7 +373,7 @@ There is **no Play Store listing** and the AAB is not distributed publicly. The 
 OpenHybrid is vanilla JavaScript ES modules and plain CSS in a PWA, wrapped by a small Kotlin Android WebView shell. There is no bundler, framework, backend or account system.
 
 ```bash
-npm ci                  # Node.js 20–22
+npm ci                  # Node.js 20.19+ or 22.12+
 npm run verify          # typecheck, version/build-id/precache checks, guards, unit tests, smoke
 npm run browser:verify  # real-Chromium product checks
 npm run preflight       # verify plus the full browser suite

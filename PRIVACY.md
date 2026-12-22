@@ -15,9 +15,13 @@ first-party analytics service exists.
 
 ## Optional features
 
-- **Health Connect (Android):** read-only access to the fields you select —
-  steps, sleep, resting heart rate and HRV. Permission is optional and
-  reversible; denial never deletes training data.
+- **Health Connect (Android):** optional, read-only access to the fields you
+  select — steps, sleep, resting heart rate and HRV — plus the history
+  permission you can grant to read data older than 30 days. Permission is
+  optional and reversible; denial never deletes training data. Health Connect
+  readings are stored locally and, if you create a backup, are included in the
+  backup file unless you choose a kind that excludes them; they are never sent
+  to OpenHybrid.
 - **Garmin Connect Personal API (optional Android integration):** each user
   creates and enters their own Garmin Connect Personal API key. The key and
   cached token are encrypted with Android Keystore on-device and never included
@@ -25,16 +29,23 @@ first-party analytics service exists.
   directly from the device; no OpenHybrid server is involved. Use is subject to
   Garmin's own terms; OpenHybrid is not affiliated with, endorsed by or
   sponsored by Garmin.
+- **Hosted web app:** the static app at openhybrid.app is served by Cloudflare;
+  Cloudflare receives ordinary HTTP request metadata (such as IP address,
+  requested asset, user agent and timestamp) as the hosting/CDN provider.
 - **Maps:** route maps request tiles from OpenStreetMap only when you view a
   map; the provider receives ordinary request metadata such as IP address.
 - **Optional support link:** Settings → About → Support OpenHybrid opens the
   project's Ko-fi page in your browser only when you choose it. OpenHybrid
   embeds no Ko-fi widget, script, pixel or payment processing; Ko-fi handles
   voluntary contributions under its own terms and privacy policy.
-- **Backups:** encrypted exports are created locally with a password you choose.
+- **Backups and exports:** encrypted backups are created locally with a password
+  you choose. A backup can include your local training records, locally saved
+  health readings (including Health Connect and Garmin summaries), activity
+  summaries, and for comprehensive backups GPS routes and sensor streams. They
+  exclude credentials, tokens, encryption passwords and signing material.
   Optional WebDAV/Nextcloud uploads go only to a server you configure;
-  credentials are sealed with Android Keystore. Backups exclude credentials,
-  tokens and signing material.
+  credentials are sealed with Android Keystore. Android folder backups are
+  explicitly labelled as unencrypted.
 
 ## Permissions
 
@@ -55,7 +66,10 @@ never automatically attaches training data, health information, backups, logs
 or device identifiers to an email. Send only what is needed; avoid real health
 or location data and use synthetic examples where possible. Replies are
 best-effort with no response-time guarantee, and Ko-fi is governed by Ko-fi's
-own terms and privacy policy.
+own terms and privacy policy. GitHub Issues and repository links open GitHub,
+which processes data under GitHub's terms; public issues are visible to
+everyone, so never post personal health data, credentials or precise location
+there.
 
 ## Your choices
 

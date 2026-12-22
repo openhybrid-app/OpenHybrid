@@ -12,8 +12,16 @@ Your data stays on your device with offline support and encrypted backup options
 
 **Category:** Health & Fitness
 
-**Privacy policy:** Hosted privacy policy to be finalised before store
-submission; see `PRIVACY.md` and `docs/legal/privacy-policy.md`.
+**Privacy policy:** A publicly accessible, non-PDF privacy policy URL must be
+published and entered before store submission; see `PRIVACY.md` and
+`docs/legal/privacy-policy.md` (drafts pending owner/legal review). The listing
+must include the medical disclaimer: OpenHybrid is not a medical device and does
+not diagnose, treat, cure or prevent any medical condition; consult a qualified
+healthcare professional for medical advice. Health Connect access and health
+features require the Play Console Health apps declaration; complete Data safety
+answers from actual behaviour. External Ko-fi support links must be reviewed
+against Play's Payments policy before a store build carries them; no in-app
+purchases or supporter-only features exist.
 
 **Support:** See [SUPPORT.md](../SUPPORT.md). User support and general enquiries:
 support@openhybrid.app and contact@openhybrid.app. Bugs and feature requests use
