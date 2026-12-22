@@ -28,7 +28,9 @@ project and are not reused for public applications. The new application
 coexists with the legacy app under a distinct applicationId. Public Android
 publication remains paused pending physical-device and legal acceptance and
 explicit maintainer approval. Production web at `https://openhybrid.app` runs
-0.33.1 as a PWA only; no public Android APK/AAB is distributed.
+0.33.1 as a PWA only; no public Android APK or AAB is distributed.
+Public GitHub Releases, when authorised, publish only the signed universal APK
+and its `SHA256SUMS.txt`; the AAB remains private for store submissions.
 
 ## Version policy
 

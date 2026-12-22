@@ -1938,11 +1938,13 @@ clips at 320–430px in Light or Studio dark. Verification:
   identifiers separate from both the public version and `APP_BUILD_ID`.
   Signed Android artifacts are built only for an owner-created annotated
   `v<package.json version>` tag on `main` (including future `-rc.N` tags), or a
-  manual dispatch on that tag. Main merges deploy the PWA but do not sign. The
-  tag must equal the public version; `versionCode` remains the repository commit
-  count and is never reset/decreased: it must exceed the highest distributed
-  signed build (`1607`, `docs/RELEASES.md`, pinned by
-  `tests/release_version.test.js`) and the previous GitHub Release. The guard
+  manual dispatch on that tag. Merging to `main` does not deploy the web app
+  or sign Android artifacts (web deployment is a manual Worker step; see
+  `docs/DEPLOYMENT.md`). The tag must equal the public version; `versionCode`
+  is the explicit `package.json` `androidVersionCode`, independent of git
+  commit count, and is never reset/decreased: it must exceed the migration
+  baseline floor (`1646`, `docs/RELEASES.md`, pinned by
+  `tests/release_version.test.js`) and every previous GitHub Release. The guard
   refuses a non-tag ref, a lightweight tag, a tag outside `main`, an existing
   release, a tag/version mismatch, a semantic downgrade/duplicate (including RC
   ordering and an RC after its stable version), a non-increasing versionCode
@@ -1954,17 +1956,21 @@ clips at 320–430px in Light or Studio dark. Verification:
   signed APK is checked against the fixed
   application ID, embedded version metadata and certificate; the AAB is
   independently checked for the same version metadata via **bundletool**, a
-  valid JAR signature via **jarsigner** and the same certificate via keytool.
+  valid JAR signature via **jarsigner** and the same certificate via keytool
+  so store-preparation safeguards stay verified, but the AAB is never copied to
+  release assets, uploaded as a workflow artifact or attached to a GitHub
+  Release; store builds are retained privately outside this public workflow.
   The annotated tag object and version ordering are revalidated immediately
   before `gh release create` while holding the atomic
   `refs/openhybrid/release-lock`; a second publisher fails without cancelling
-  the first. A manual `publish=false` run builds and uploads the signed APK/AAB
-  and checksums without creating a release. It may target the current `main` tip
-  (internal versionName `0.0.0-main.<commitCount>`) or an existing milestone
-  tag. Signed workflow artifacts in this public repository are downloadable by
-  anyone with repository access and are **not private distribution**. The
-  release publishes the signed APK, AAB, a SHA-256 checksum file, notes and the
-  exact source commit, and never overwrites an existing release. Signing
+  the first. A manual `publish=false` run builds, verifies and uploads the
+  signed universal APK and its checksums (not the AAB) without creating a
+  release. It may target the current `main` tip (internal versionName
+  `0.0.0-main.<commitCount>`) or an existing milestone tag. Signed workflow
+  artifacts in this public repository are downloadable by anyone with
+  repository access and are **not private distribution**. The release publishes
+  the signed universal APK, `SHA256SUMS.txt` for that APK, notes and the exact
+  source commit, and never overwrites an existing release. Signing
   continuity, application ID, existing installations, offline behaviour and
   user data are preserved. There is deliberately no shared concurrency group:
   GitHub can replace a pending run even when `cancel-in-progress` is false;

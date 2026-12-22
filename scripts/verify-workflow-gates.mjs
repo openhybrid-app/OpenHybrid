@@ -166,15 +166,19 @@ export function validateWorkflowSources({ verify, release, packageJson }) {
     'the build must use the guard versionName');
   requireText(errors, build, /VERSION_CODE:\s*\$\{\{\s*needs\.guard\.outputs\.version_code\s*\}\}/,
     'the build must use the guard versionCode');
-  requireText(errors, build, /sha256sum "\$apk_name" "\$aab_name" > "SHA256SUMS\.txt"/,
-    'release assets must include SHA-256 checksums');
+  requireText(errors, build, /sha256sum "\$apk_name" > "SHA256SUMS\.txt"/,
+    'release assets must include a SHA-256 checksum for the signed APK');
   requireText(errors, build, /apk_name="OpenHybrid-\$VERSION_NAME\.apk"/,
     'public APK asset must use the OpenHybrid-<version>.apk name');
-  requireText(errors, build, /aab_name="OpenHybrid-\$VERSION_NAME\.aab"/,
-    'release bundle asset must use the OpenHybrid-<version>.aab name');
+  if (/aab_name=|cp android\/app\/build\/outputs\/bundle\/release\/app-release\.aab "\$dest|sha256sum "\$apk_name" "\$aab_name"/.test(build)) {
+    errors.push('release assets must publish only the APK and checksums; the AAB must stay private');
+  }
   requireText(errors, build, /gh release create/, 'the release must publish a GitHub Release');
   requireText(errors, build, /gh release create "\$TAG" \\\n\s+--repo "\$GITHUB_REPOSITORY"/,
     'release creation must pass the repository explicitly so it works from the staged asset directory');
+  if (/gh release create[\s\S]*?OpenHybrid-\$VERSION_NAME\.aab/.test(build)) {
+    errors.push('GitHub Releases must publish only the signed universal APK and checksums, never the AAB');
+  }
   requireText(errors, build, /--verify-tag/, 'release creation must verify the tag');
   requireText(errors, build, /--title "\$RELEASE_TITLE"/,
     'release creation must use the owner-facing release title from the annotated tag');
@@ -182,7 +186,9 @@ export function validateWorkflowSources({ verify, release, packageJson }) {
   requireText(errors, build, /Source commit/, 'release notes must name the exact source commit');
   requireText(errors, build, /raw_notes=\$\(git -C "\$GITHUB_WORKSPACE" for-each-ref/,
     'release notes must read the annotated tag from the repository even after staging assets');
-  requireText(errors, build, /assembleRelease bundleRelease/, 'Signed release must build APK and AAB artifacts');
+  requireText(errors, build, /assembleRelease bundleRelease/, 'Signed release must build the APK and AAB');
+  requireText(errors, build, /--aab android\/app\/build\/outputs\/bundle\/release\/app-release\.aab/,
+    'the release must still verify the signed AAB internally for store-preparation safeguards');
   requireText(errors, build, /OPENHYBRID_GARMIN_PERSONAL:\s*'true'/,
     'public release build must explicitly select the Garmin Personal API bridge');
   requireText(errors, build, /-Popenhybrid\.garminPersonal=true assembleRelease bundleRelease/,

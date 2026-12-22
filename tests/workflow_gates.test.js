@@ -148,7 +148,7 @@ test('failure injection: the milestone release cannot drop its guard, verificati
   assert.match(validateWorkflowSources(clobber).join('\n'), /never overwrite/);
 
   const noChecksums = { ...sources, release: sources.release.replace(
-    'sha256sum "$apk_name" "$aab_name" > "SHA256SUMS.txt"',
+    'sha256sum "$apk_name" > "SHA256SUMS.txt"',
     'echo skipped',
   ) };
   assert.match(validateWorkflowSources(noChecksums).join('\n'), /SHA-256/);
@@ -221,7 +221,7 @@ test('failure injection: build-only, identity, revalidation and pre-release cont
   const noPrerelease = { ...sources, release: sources.release.replace('            args+=(--prerelease)', '            true') };
   assert.match(validateWorkflowSources(noPrerelease).join('\n'), /pre-releases/);
 
-  const noBuildOnlyNotice = { ...sources, release: sources.release.replace('publish=false — signed APK/AAB', 'signed APK/AAB') };
+  const noBuildOnlyNotice = { ...sources, release: sources.release.replace('publish=false — signed APK and SHA256SUMS.txt', 'signed APK and SHA256SUMS.txt') };
   assert.match(validateWorkflowSources(noBuildOnlyNotice).join('\n'), /build-only run must state/);
 
   const noMainMode = { ...sources, release: sources.release.replace('scripts/release-version.mjs --main-build', 'scripts/release-version.mjs') };
@@ -244,4 +244,24 @@ test('failure injection: build-only, identity, revalidation and pre-release cont
 
   const noPrivateNotice = { ...sources, release: sources.release.replace('not private distribution', 'distribution') };
   assert.match(validateWorkflowSources(noPrivateNotice).join('\n'), /non-private distribution/);
+});
+
+test('public release assets are APK + checksums only; the AAB is verified but kept private', () => {
+  const withAabAsset = { ...sources, release: sources.release.replace(
+    'sha256sum "$apk_name" > "SHA256SUMS.txt"',
+    'aab_name="OpenHybrid-$VERSION_NAME.aab"\n          cp android/app/build/outputs/bundle/release/app-release.aab "$dest/$aab_name"\n          sha256sum "$apk_name" "$aab_name" > "SHA256SUMS.txt"',
+  ) };
+  assert.match(validateWorkflowSources(withAabAsset).join('\n'), /AAB must stay private/);
+
+  const withAabRelease = { ...sources, release: sources.release.replace(
+    '            "OpenHybrid-$VERSION_NAME.apk" \\\n            "SHA256SUMS.txt"',
+    '            "OpenHybrid-$VERSION_NAME.apk" \\\n            "OpenHybrid-$VERSION_NAME.aab" \\\n            "SHA256SUMS.txt"',
+  ) };
+  assert.match(validateWorkflowSources(withAabRelease).join('\n'), /never the AAB/);
+
+  const noAabVerify = { ...sources, release: sources.release.replace(
+    '            --aab android/app/build/outputs/bundle/release/app-release.aab \\\n',
+    '',
+  ) };
+  assert.match(validateWorkflowSources(noAabVerify).join('\n'), /verify the signed AAB internally/);
 });

@@ -51,7 +51,8 @@ source/acceptance candidate is **1649** (0.33.2). Production web remains on
    version/tag, runs full verification, builds a signed release APK/AAB with
    the project signing identity, verifies package identity, targetSdk 36,
    non-debuggable packaging, certificate and compiled Garmin markers, and
-   creates checksums.
+   creates checksums. The APK and `SHA256SUMS.txt` are published; the AAB is
+   verified internally but kept private for store submissions.
 5. Public GitHub Release publication is gated by repository variable
    `OPENHYBRID_PUBLIC_RELEASE_ENABLED=true` plus explicit maintainer approval.
    While absent/false, tag builds fail closed before signing or publishing.

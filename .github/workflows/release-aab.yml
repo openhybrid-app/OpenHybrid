@@ -1,14 +1,18 @@
 name: Milestone Android release
 
-# Signed APK/AAB and an optional GitHub Release for an owner-authorised
-# milestone tag, plus a signed build-only path on the approved main commit.
+# Signed universal release APK with checksums and an optional GitHub Release for
+# an owner-authorised milestone tag, plus a signed build-only path on the
+# approved main commit. The workflow also compiles and verifies the signed AAB
+# for store-preparation safeguards, but never copies, uploads or publishes the
+# AAB: keep store builds private and submit them separately.
 #
 # There is NO automatic build on main merges and NO automatic tag creation.
 # Publishing requires an annotated `vMAJOR.MINOR.PATCH` or
 # `vMAJOR.MINOR.PATCH-rc.N` tag on main, whose message is the user-facing
 # release notes. Pre-1.0 and rc tags publish as pre-releases. A manual
-# `publish=false` dispatch (the default) builds, verifies and uploads signed
-# artifacts without creating a release; it runs on main or on an existing tag.
+# `publish=false` dispatch (the default) builds, verifies and uploads the signed
+# APK and checksums without creating a release; it runs on main or on an
+# existing tag.
 #
 # Signed workflow artifacts in this public repository are downloadable by anyone
 # with repository access. They are a testing/QA channel, not private
@@ -266,11 +270,9 @@ jobs:
           dest="$RUNNER_TEMP/release-assets"
           mkdir -p "$dest"
           apk_name="OpenHybrid-$VERSION_NAME.apk"
-          aab_name="OpenHybrid-$VERSION_NAME.aab"
           cp android/app/build/outputs/apk/release/app-release.apk "$dest/$apk_name"
-          cp android/app/build/outputs/bundle/release/app-release.aab "$dest/$aab_name"
           cd "$dest"
-          sha256sum "$apk_name" "$aab_name" > "SHA256SUMS.txt"
+          sha256sum "$apk_name" > "SHA256SUMS.txt"
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           cert=$("$apksigner" verify --print-certs "$apk_name" | sed -n 's/.*SHA-256 digest: //p' | head -1)
           if [ -z "$cert" ]; then
@@ -291,6 +293,8 @@ jobs:
               echo "**Source commit:** \`$GITHUB_SHA\`  "
               echo "**APK signing certificate SHA-256:** \`$cert\`"
               echo
+              echo "Release assets: signed universal APK and \`SHA256SUMS.txt\`. The AAB is verified during the build but kept private for store submissions and is not published."
+              echo
               echo "---"
               echo
               printf '%s\n' "$notes"
@@ -304,6 +308,8 @@ jobs:
               echo "- versionCode: \`$VERSION_CODE\`"
               echo "- Source commit: \`$GITHUB_SHA\`"
               echo "- Certificate SHA-256: \`$cert\`"
+              echo
+              echo "Only the signed APK and checksums are uploaded; the verified AAB is kept private for store submissions."
             } > release-body.md
           fi
           printf '%s\n' "$title" > "$RUNNER_TEMP/release-title.txt"
@@ -371,11 +377,10 @@ jobs:
             --notes-file release-body.md \
             "${args[@]}" \
             "OpenHybrid-$VERSION_NAME.apk" \
-            "OpenHybrid-$VERSION_NAME.aab" \
             "SHA256SUMS.txt"
 
       - name: Build-only result
         if: needs.guard.outputs.publish != 'true'
         run: |
-          echo "publish=false — signed APK/AAB and checksums are available as workflow artifacts; no GitHub Release was created."
+          echo "publish=false — signed APK and SHA256SUMS.txt are available as workflow artifacts; no GitHub Release was created. The verified AAB is not uploaded."
           echo "Signed workflow artifacts in this public repository are not private distribution."

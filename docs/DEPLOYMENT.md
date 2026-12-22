@@ -85,12 +85,14 @@ new service-worker/domain migration as part of routine release work.
 
 ## Android release process (currently paused)
 
-Public Android APK/AAB publication is **paused** until explicit maintainer
-approval after physical-device and legal gates. The latest signed,
-Garmin-enabled 0.33.2/1649 acceptance candidate is kept privately by
-maintainers for physical acceptance testing only; the previous verified
-0.33.1/1648 candidate is preserved for upgrade testing. Neither is distributed
-from the repository or GitHub Releases.
+Public Android publication is **paused** until explicit maintainer approval
+after physical-device and legal gates. The latest signed, Garmin-enabled
+0.33.2/1649 acceptance candidate is kept privately by maintainers for physical
+acceptance testing only; the previous verified 0.33.1/1648 candidate is
+preserved for upgrade testing. Neither is distributed from the repository or
+GitHub Releases. Future public GitHub Releases distribute only the signed
+universal APK and `SHA256SUMS.txt`; the AAB remains private for store
+submissions.
 
 - Public version `package.json` `version` and explicit monotonic
   `androidVersionCode` must increase for production application changes
@@ -100,11 +102,15 @@ from the repository or GitHub Releases.
   The private keystore and passwords remain offline/maintainer-controlled and
   are never committed. Signing material must be backed up privately.
 - The release workflow (`.github/workflows/release-aab.yml`) validates the
-  annotated tag, version, full verification, signed APK/AAB identity,
+  annotated tag, version, full verification, signed APK and AAB identity,
   targetSdk 36, non-debuggable packaging, certificate and compiled Garmin
-  markers. Publication is fail-closed unless an authorised release explicitly
+  markers. It builds and verifies the AAB internally for store-preparation
+  safeguards, but uploads and publishes only the signed universal APK,
+  `SHA256SUMS.txt` and release metadata; the AAB is never a workflow artifact
+  or GitHub Release asset. Keep store AAB builds privately outside the public
+  workflow. Publication is fail-closed unless an authorised release explicitly
   enables the publication variable and provides private signing secrets.
-- Do not create a public tag, GitHub Release or APK/AAB artifact until
+- Do not create a public tag, GitHub Release or public Android artifact until
   physical-device acceptance, Garmin/Health Connect live checks, legal review
   and explicit approval are complete.
 - The optional external **Support OpenHybrid** link opens Ko-fi in the system
