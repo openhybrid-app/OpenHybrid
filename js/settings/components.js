@@ -61,7 +61,9 @@ export function settingsRow(row) {
     ? `<span class="s-row__value" title="${escapeHTML(row.summary || row.value)}">${escapeHTML(row.summary || row.value)}</span>`
     : '';
   const control = row.control ? `<span class="s-row__control">${row.control}</span>` : '';
-  const chevron = row.nav ? '<span class="s-row__chevron" aria-hidden="true">›</span>' : '';
+  const chevron = row.nav || row.href
+    ? `<span class="s-row__chevron${row.href ? ' s-row__external' : ''}" aria-hidden="true">${row.href ? '↗' : '›'}</span>`
+    : '';
   const classes = ['s-row'];
   if (row.nav) classes.push('s-row--nav');
   if (row.disabled) classes.push('is-disabled');

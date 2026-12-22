@@ -42,6 +42,20 @@ rules. Production changes reach `main` only through the protected exact-head
 PR checks; web deployment is a manual maintainer step, not an automatic branch
 deploy.
 
+## Support and contact
+
+Public channels and privacy guidance are collected in [SUPPORT.md](SUPPORT.md):
+
+- **General and project enquiries:** [contact@openhybrid.app](mailto:contact@openhybrid.app)
+- **User support:** [support@openhybrid.app](mailto:support@openhybrid.app)
+- **Bug reports:** [GitHub Issues — bug report](https://github.com/openhybrid-app/OpenHybrid/issues/new?template=bug_report.yml)
+- **Feature requests:** [GitHub Issues — feature request](https://github.com/openhybrid-app/OpenHybrid/issues/new?template=feature_request.yml) (GitHub Discussions are not currently enabled)
+- **Security vulnerabilities:** report privately to [security@openhybrid.app](mailto:security@openhybrid.app) or through [GitHub private vulnerability reporting](https://github.com/openhybrid-app/OpenHybrid/security/advisories/new); do not open a public issue. See [SECURITY.md](SECURITY.md).
+- **Voluntary support:** [Buy me a coffee on Ko-fi](https://ko-fi.com/openhybrid) — optional; no feature depends on it.
+
+Never send backups, health records, credentials, API keys, precise locations or
+device identifiers. Support is best-effort with no response-time guarantee.
+
 ## Workflow
 
 1. Open an issue or discussion for substantial changes before implementing.

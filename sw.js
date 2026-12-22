@@ -16,7 +16,7 @@
 // (a node --test), so a newly-added, offline-reachable module can never again
 // be silently omitted from the cache.
 // ==========================================
-const CACHE_NAME = 'openhybrid-v122-merge-hb8fdc18a6d74';
+const CACHE_NAME = 'openhybrid-v122-merge-h23db029d0714';
 
 // GENERATED — do not hand-edit. Run: node scripts/gen-precache.mjs
 const REQUIRED_ASSETS = [
@@ -433,6 +433,7 @@ const REQUIRED_ASSETS = [
   "./js/strength/pr-labels.js",
   "./js/strength/records.js",
   "./js/strength/set-records.js",
+  "./js/support.js",
   "./js/sw-reload.js",
   "./js/templates.js",
   "./js/theme.js",

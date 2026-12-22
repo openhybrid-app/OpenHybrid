@@ -50,7 +50,8 @@
          the WebView app-data directory holds sensitive health, GPS route and
          workout history (localStorage + IndexedDB). Android Auto Backup /
          device-to-device transfer would copy that off-device without an explicit
-         user export. Users move data via in-app export + optional Supabase sync.
+         user export. Users move data via in-app export + optional encrypted
+        WebDAV/Nextcloud backup.
          See docs/ARCHITECTURE_DECISIONS.md (ADR-002). -->
     <application
         android:label="@string/app_name"

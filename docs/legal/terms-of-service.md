@@ -14,9 +14,10 @@ governed by the licence.
 - Do not misuse the hosted service, attempt unauthorised access, or use it to
   violate law or third-party rights.
 - Optional third-party integrations (for example Garmin Connect Personal API,
-  Health Connect, OpenStreetMap tiles, your own WebDAV server) are governed by
-  their providers' terms. OpenHybrid is not affiliated with or endorsed by
-  Garmin.
+  Health Connect, OpenStreetMap tiles, your own WebDAV server, or the optional
+  Ko-fi support link) are governed by their providers' terms. OpenHybrid is not
+  affiliated with or endorsed by Garmin or Ko-fi. Ko-fi processes any voluntary
+  contribution directly; OpenHybrid does not process payments.
 
 ## Your data
 
@@ -46,3 +47,10 @@ these terms limits liability that cannot be limited by law.
 
 We may update these terms as the project evolves and will revise the date above.
 Continued use after changes constitutes acceptance of the updated terms.
+
+## Contact
+
+Questions about these terms can be sent to contact@openhybrid.app. Support
+requests use support@openhybrid.app; security reports should use
+security@openhybrid.app or GitHub private vulnerability reporting. Replies are
+best-effort with no response-time guarantee.

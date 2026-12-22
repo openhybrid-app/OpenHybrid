@@ -6,14 +6,17 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 
 ## Current delivery view
 
-The current application baseline is **0.33.1**, schema v23, with local-first
+The current source baseline is **0.33.2**, schema v23, with local-first
 training data, 87 real-Chromium product checks, 512 declared navigation intents
 and a staged production allowlist. The canonical repository and security/CI
 baseline are established on the public repository; production web at
 `https://openhybrid.app` runs 0.33.1 and is deployed manually from verified
 `main` (see `docs/DEPLOYMENT.md`). Public Android distribution remains paused
 pending physical-device acceptance, legal review and explicit maintainer
-approval.
+approval. Official support/contact channels (`contact@`, `support@`,
+`security@openhybrid.app`) and optional Support OpenHybrid
+(`https://ko-fi.com/openhybrid`) are centralised in `js/support.js` and
+`SUPPORT.md`; links open externally only when selected.
 
 ## Delivered foundations
 

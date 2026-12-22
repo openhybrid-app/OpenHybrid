@@ -117,6 +117,7 @@ const _parseRest = (str) => {
   return Number.isFinite(n) ? n : null;
 };
 import { showToast } from './state.js';
+import { copyTextToClipboard } from './ui/clipboard.js';
 import { rearmReminder, notificationsGranted, cancelReminders } from './notifications.js';
 import { confirmModal, textPromptModal } from './ui/confirm-modal.js';
 import { renderAthleteProfile } from './athlete-profile.js';
@@ -427,9 +428,18 @@ export function initSettings(getStateFn) {
     _settingsHashBound = true;
     window.addEventListener('hashchange', applySettingsRouteFromHash);
     document.addEventListener('click', (event) => {
-      const target = event.target instanceof Element ? event.target.closest('[data-setting-segment], [data-setting-step], [data-action="open-settings-page"], [data-action="open-settings-category"], [data-action="open-settings-result"], [data-action="open-workout-settings"], [data-action="close-workout-settings"], [data-action="reset-rest-override"], [data-action="reset-settings-page"], [data-action="open-customize"], [data-action="open-licenses"], [data-action="close-licenses"]') : null;
+      const target = event.target instanceof Element ? event.target.closest('[data-setting-segment], [data-setting-step], [data-action="open-settings-page"], [data-action="open-settings-category"], [data-action="open-settings-result"], [data-action="open-workout-settings"], [data-action="close-workout-settings"], [data-action="reset-rest-override"], [data-action="reset-settings-page"], [data-action="open-customize"], [data-action="open-licenses"], [data-action="close-licenses"], [data-copy-email]') : null;
       if (!target) return;
       const action = target.getAttribute('data-action');
+      if (target.hasAttribute('data-copy-email')) {
+        event.preventDefault();
+        const email = target.getAttribute('data-copy-email') || '';
+        if (!/^[a-z0-9._%+-]+@openhybrid\.app$/i.test(email)) return;
+        void copyTextToClipboard(email).then((ok) => {
+          showToast(ok ? `${email} copied` : `Could not copy ${email}`, !ok);
+        });
+        return;
+      }
       if (action === 'open-licenses') { openLicensesSheet(); return; }
       if (action === 'close-licenses') { closeLicensesSheet(); return; }
       if (target.hasAttribute('data-setting-segment')) {

@@ -2,7 +2,10 @@ blank_issues_enabled: false
 contact_links:
   - name: Security or privacy vulnerability
     url: https://github.com/openhybrid-app/OpenHybrid/security/advisories/new
-    about: Report vulnerabilities and sensitive privacy issues privately. Do not post credentials or personal health data.
+    about: Report vulnerabilities privately through GitHub, or email security@openhybrid.app. Never post exploit details, credentials or personal health data publicly.
+  - name: Support and contact
+    url: https://github.com/openhybrid-app/OpenHybrid/blob/main/SUPPORT.md
+    about: User support support@openhybrid.app, general enquiries contact@openhybrid.app, bug and feature channels, and privacy guidance.
   - name: Contributing guide
     url: https://github.com/openhybrid-app/OpenHybrid/blob/main/CONTRIBUTING.md
     about: Development setup, verification commands and pull-request expectations.

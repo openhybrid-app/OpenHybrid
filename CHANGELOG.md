@@ -3,6 +3,29 @@
 All notable changes to OpenHybrid are recorded here. Versions follow semantic
 versioning; Android `versionCode` is explicit and monotonic in `package.json`.
 
+## 0.33.2 — optional support, contact channels and documentation accuracy
+
+- Added a single support configuration source in `js/support.js` for the
+  owner-approved public channels: documentation, GitHub bug/feature reports,
+  support@openhybrid.app, security@openhybrid.app, source code and the verified
+  optional Ko-fi page `https://ko-fi.com/openhybrid`.
+- Settings → About now groups App build info, **Help & support**, **Support
+  OpenHybrid** and Diagnostics using existing Studio components. External rows
+  carry an external indicator; email rows offer Email and Copy actions; Android
+  opens mailto links in an email app and copies the address as a fallback when
+  none is available. No widgets, scripts, tracking, payment processing, new
+  permissions, stored state, prompts, reminders, tiers or personal identifiers
+  were added.
+- Added `.github/FUNDING.yml` for GitHub's native Ko-fi funding button, a local
+  SVG README support link, [SUPPORT.md](SUPPORT.md), official contact channels
+  in README/SECURITY/CONTRIBUTING/privacy documents and issue chooser, and
+  matching organisation-profile support.
+- Corrected the public written-guide count to 185 and removed a stale Supabase
+  reference from the Android manifest comment. No schema, workout, persistence
+  or network behaviour changed.
+- Private Garmin-enabled 0.33.2/1649 acceptance candidate built locally for
+  physical testing only; public Android distribution remains paused.
+
 ## 0.33.1 — security hardening
 
 - Hardened trusted snapshot restore and settings path traversal against

@@ -27,6 +27,7 @@ import { describeLastBackup } from '../portability/backup-status.js';
 import { currentExportAdapter, exportAdapterSummary } from '../portability/export-service.js';
 import { automaticBackupSupported } from '../portability/auto-backup.js';
 import { cachedRemoteBackupStatus } from '../portability/remote-backup.js';
+import { renderSupportFunding, renderSupportLinksGroup } from '../support.js';
 import {
   settingsEntry, settingsForPage, settingsPageForRoute, settingEnabled, settingVisible,
   settingsPageById,
@@ -617,8 +618,13 @@ function installedVersionPanel() {
   </section>`;
 }
 
-/** @param {any} state */
-function aboutPage(state) {
+/**
+ * About page body. Public links come from js/support.js; the funding group
+ * remains dormant if no verified funding URL is configured.
+ * @param {any} state
+ * @param {unknown} [fundingUrl]
+ */
+export function aboutPageHTML(state, fundingUrl = undefined) {
   return `
     ${settingsGroup({
       label: 'App',
@@ -626,12 +632,13 @@ function aboutPage(state) {
         settingsRow({ label: 'Installed version', icon: 'book', tone: 'slate', summary: `openHybrid v${APP_VERSION}`, footnote: 'The version running on this device.' }),
         settingsRow({ label: 'Internal build', icon: 'book', tone: 'slate', summary: APP_BUILD_ID, footnote: 'Identifies the exact bundled application build.' }),
         settingsRow({ label: 'Updates', icon: 'download', tone: 'blue', summary: 'Manual install · no background update check', footnote: 'OpenHybrid never checks for updates automatically. Install a newer version from the project releases page when you choose to update.' }),
-        settingsRow({ label: 'Source code', icon: 'book', tone: 'blue', summary: 'GitHub · AGPL-3.0', nav: true, href: 'https://github.com/openhybrid-app/OpenHybrid' }),
         settingsRow({ label: 'Licences & acknowledgements', icon: 'book', tone: 'slate', summary: 'AGPL-3.0 · third-party notices', nav: true, action: 'open-licenses' }),
       ],
     })}
+    ${renderSupportLinksGroup()}
+    ${renderSupportFunding(fundingUrl)}
     ${settingsGroup({
-      label: 'Support',
+      label: 'Diagnostics',
       rows: [
         settingsRow({ label: 'Diagnostics', icon: 'activity', tone: 'green', summary: 'Storage, app data and recovery status', footnote: 'Local only · no account. Opens the on-device storage and recovery diagnostics sheet.', nav: true, action: 'open-storage-diagnostics-sheet' }),
       ],
@@ -710,7 +717,7 @@ export function renderSettingsPage(host, route, state, store) {
     footnote: 'Watches import as FIT files. Nothing pairs over Bluetooth, and the files are read on this phone.',
   });
   else if (page.id === 'connections.coach') body = settingsGroup({ label: 'AI Coach', rows: [settingsRow({ label: 'Not set up', icon: 'sparkle', tone: 'purple', footnote: 'openHybrid has no AI provider or API key. Use Data & backup → Training context to take a compact summary to any external tool.' })] });
-  else if (page.id === 'about') body = aboutPage(state);
+  else if (page.id === 'about') body = aboutPageHTML(state);
   else {
     body = genericGroups(page.id, state, store);
     if (page.id === 'training.timers') body += timersPage(state, store);

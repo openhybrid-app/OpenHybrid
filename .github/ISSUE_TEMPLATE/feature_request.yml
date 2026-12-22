@@ -7,6 +7,7 @@ body:
     attributes:
       value: |
         OpenHybrid is local-first and has no account, backend, cloud sync, advertising or analytics SDK. Please describe the user problem before proposing implementation details.
+        Feature requests use GitHub Issues (Discussions are not currently enabled). Do **not** include personal health data, location, credentials, API keys, backups or device identifiers; use synthetic examples or redact sensitive values.
   - type: textarea
     id: problem
     attributes:

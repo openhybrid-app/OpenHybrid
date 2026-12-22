@@ -27,6 +27,10 @@ first-party analytics service exists.
   sponsored by Garmin.
 - **Maps:** route maps request tiles from OpenStreetMap only when you view a
   map; the provider receives ordinary request metadata such as IP address.
+- **Optional support link:** Settings → About → Support OpenHybrid opens the
+  project's Ko-fi page in your browser only when you choose it. OpenHybrid
+  embeds no Ko-fi widget, script, pixel or payment processing; Ko-fi handles
+  voluntary contributions under its own terms and privacy policy.
 - **Backups:** encrypted exports are created locally with a password you choose.
   Optional WebDAV/Nextcloud uploads go only to a server you configure;
   credentials are sealed with Android Keystore. Backups exclude credentials,
@@ -40,6 +44,19 @@ first-party analytics service exists.
 - Network: local app assets and user-triggered map tiles/integrations.
 - File access: only files you choose for import/export/backup.
 
+## Contact and email
+
+Public channels are listed in [SUPPORT.md](SUPPORT.md): contact@openhybrid.app
+for general enquiries, support@openhybrid.app for user assistance and
+security@openhybrid.app for private security reports (GitHub private
+vulnerability reporting also remains available). When you choose to email us,
+your email provider and ours process the message and address you send. The app
+never automatically attaches training data, health information, backups, logs
+or device identifiers to an email. Send only what is needed; avoid real health
+or location data and use synthetic examples where possible. Replies are
+best-effort with no response-time guarantee, and Ko-fi is governed by Ko-fi's
+own terms and privacy policy.
+
 ## Your choices
 
 Export your data at any time (`Settings → Data & privacy`), delete individual
@@ -49,4 +66,5 @@ data; keep an exported backup if you may reinstall.
 
 This document is a plain-language summary. Formal legal drafts are under
 `docs/legal/` and must be reviewed before any app-store publication. For
-sensitive security/privacy reports, use GitHub private vulnerability reporting.
+sensitive security/privacy reports, use GitHub private vulnerability reporting
+or security@openhybrid.app.

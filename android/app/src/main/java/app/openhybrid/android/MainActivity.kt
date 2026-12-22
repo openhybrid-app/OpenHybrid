@@ -5,6 +5,8 @@ import android.app.Activity
 import android.app.DownloadManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -515,14 +517,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Opens an untrusted http/https link in the system browser via an explicit
-     * intent. Non-web schemes (intent:, custom app schemes, javascript:, …) are
-     * dropped rather than forwarded — the privileged app must not be a redirector
-     * for arbitrary schemes. Fails safe when no browser is installed.
+     * Opens an untrusted http/https link in the system browser, or a mailto:
+     * link in the user's email app, via an explicit intent. Other schemes
+     * (intent:, custom app schemes, javascript:, file:, data:, …) are dropped
+     * rather than forwarded — the privileged app must not be a redirector for
+     * arbitrary schemes. When no browser/email app is installed the failure is
+     * reported; a mailto address is copied to the clipboard as a fallback.
      */
     private fun openExternally(uri: Uri) {
-        val scheme = TrustedOrigin.schemeOf(uri.toString())
-        if (scheme != "http" && scheme != "https") return
+        val scheme = ExternalLinkPolicy.allowedScheme(uri.toString()) ?: return
+        if (scheme == "mailto") {
+            openMailTo(uri)
+            return
+        }
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -531,6 +538,24 @@ class MainActivity : AppCompatActivity() {
             startActivity(intent)
         } catch (_: android.content.ActivityNotFoundException) {
             Toast.makeText(this, "No app found to open this link", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openMailTo(uri: Uri) {
+        val intent = Intent(Intent.ACTION_SENDTO, uri).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            startActivity(intent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            val address = ExternalLinkPolicy.mailtoAddress(uri.toString())
+            if (address != null) {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Email address", address))
+                Toast.makeText(this, "No email app found — address copied", Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(this, "No email app found", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
