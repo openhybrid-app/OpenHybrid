@@ -1,0 +1,56 @@
+# 05 — Confirmed defect register
+
+All entries below were reproduced with
+[`repro/repro-suspected-defects.mjs`](repro/repro-suspected-defects.mjs) against
+the unmodified 0.38.0 modules. Full output:
+[`evidence/repro-output.txt`](evidence/repro-output.txt).
+
+Status key: **DEFECT** = wrong or contradictory behaviour; **GAP** = absent
+connection/logic; **PRESERVED** = intentional behaviour that must not be
+"fixed"; **RISK** = theoretical or unverified without a fixture.
+
+| ID | Sev | Status | Defect | Evidence (repro ID / output) | Files (0.38.0) | Milestone |
+|---|---|---|---|---|---|---|
+| **D-01** | High | DEFECT | Building-baseline guard bypassed by 2 recent RPEs; ACWR unknown interpreted as 0 → "Load is low — ramp it up", badge Detraining, "fitness is starting to slip" | `A1`: baseline `early-weeks`, `sufficient:false`; rec headline `Load is low — ramp it up`, badge `Detraining` | `js/brain/recommendations.js:24-40, 121-130, 187-223` (esp. `:188`, `:215-222`) | 4B |
+| **D-02** | High | DEFECT | High readiness ≥85 overrides programmed deload in morning mission while same briefing says keep light | `B1`: `deloadNotePresent:true`, coach headline `Deload week — keep it light`, mission `Complete today's gym session — you're primed, a good day to push` | `js/brain/morning-briefing.js:62-84` (`:81-82`), `:96-155` | 4B |
+| **D-03** | High | DEFECT | Ask-the-coach "train-today" repeats unguarded push on deload (and ignores return/context) | `B2`: answer `Great day to train — multiple signals say you're primed (readiness 92). A good day to push a little.` | `js/brain/coach-qa.js:35-47` | 4B |
+| **D-04** | High | DEFECT | Shared `dayVerdict()` is not consumed by any production surface; precedence is re-derived in recommendations, briefing, readiness, coach-qa, today card and projectScore | `C1`: total matches in `js/` = 1 (definition file), consumers = [] | `js/brain/day-verdict.js:30-70`; `js/home.js:700-760`; `js/home/dashboard-model.js:125-128` | 4B |
+| **D-05** | Medium | DEFECT | Sleep-debt risk and coach sleep-completeness read only `state.healthConnect.sleep`; readiness/recovery read merged Garmin+HC source. Garmin-primary athlete's 3 short nights give risk signals [] while readiness sleep component is 30 | `D2`: `latestHealthReading`=5.2 source `garmin`, readiness sleep component 30, `sleepDebtSignal:false`, riskSignals [] | `js/brain/risk.js:39-53`; `js/brain/coach-evidence.js:20-29, 118-131`; compare `js/health/health-sources.js` | 4D |
+| **D-06** | Medium | GAP | ACWR spike + TSB debt (same sRPE series) alone reach high "Overtraining risk — back off"; readiness load component overlaps too | `D3`: score 5, level `high`, signals `['acwrSpike','deepFatigue']`, no non-load signal | `js/brain/risk.js:23-34, 111-134, 145-155`; `js/analytics/readiness.js:113-127` | 4D |
+| **D-07** | High | DEFECT | Workout moved away (Thu→Fri): Home shows rest card but model rec, briefing session and mission still describe the moved Thursday workout; rest card guidance quotes moved session advice | `E1`: scheduledToday null, todayMovedAway true, rec sessionLabel `Gym Session`, mission `Complete today's gym session`, cardState `rest`, cardGuidance `Your load is in the productive zone.` | `js/home.js:703-711, 718-748`; `js/home/dashboard-model.js:125-128`; `js/brain/morning-briefing.js:111-121, 155`; `js/home/today-card.js:521-533` | 4B |
+| **D-08** | High | DEFECT | Skipped occurrence still presented as today's planned workout (`card.state = ready`, title Upper Strength) and briefing still says complete today's session | `E2`: daySkipped true, scheduledToday null, cardState `ready`, cardTitle `Upper Strength` | `js/schedule/week.js:112-115, 213-238`; `js/home.js:704-709`; `js/home/today-card.js:70-90, 476-547` | 4B |
+| **D-09** | Medium | DEFECT | Equipment-environment stamp is honoured by logger lookup but not by progression / recap next target / coaching; Gym B 100 kg becomes Gym A 102.5 kg suggestion while Gym A history is empty | `E4`: allHistoryRows 1, gymACompatibleRows 0, action `load-up`, weight 102.5, reason "…at 100 kg on 14 Dec" | `js/workout/exercise-history.js:164-170`; `js/workout.js:682-684`; `js/engine.js:1035, 1291-1310, 385-403`; `js/session-recap.js:80-90`; `js/equipment/environments.js:147-158` (unused helper) | 4C |
+| **D-10** | Medium | DEFECT | Deload recognition fragmented: applied deload and `deload:true`+non-leading label are deload to phase owner but progression still returns next slot; `strength-insight` / `stall-list` use leading-label regex; `adaptive-progression.plannedDeload` never passed; `hybrid-score` uses contains-"deload" | `E5`: phase isDeload true for `Recovery week` + `deload:true`; `E5b`: `deloadApplied='1'` → `resolveNextProgressionSlot` returns week 2 | `js/programs/phase.js:22-47`; `js/schema.js:20-22`; `js/engine.js:283-288, 935, 941, 1055, 1142, 1145, 1276`; `js/workout/adaptive-progression.js:1044-1054`; `js/home/strength-insight.js:42-47`; `js/analytics/stall-list.js:25-29`; `js/brain/hybrid-score/config.js:120-124` | 4B + 4C |
+| **D-11** | High | DEFECT | Retained week override (rest / changed title or lifts) ignored by Home recommendation, briefing and Today card; they read base `program.days` while engine/scheduler read `dayBlueprintForWeek` | `E6`: effective blueprint `Rest` (isRest true), rec sessionLabel `Gym Session`, briefing `Gym Session`, cardState `ready`, cardTitle `Upper Strength` | `js/home/today-card.js:68-90, 211-238`; `js/home/dashboard-model.js:125-128`; `js/brain/morning-briefing.js:111-121`; `js/brain/recommendations.js:114-120`; `js/schedule/adaptive.js:293-294` (`hasPlan` base gate) | 4B |
+| **D-12** | Medium | DEFECT (code trace) | Active one-off session / return plan / adapted session not known to briefing, mission, recommendation or coach-qa; today-card overrides to one-off/resume while daily model still describes the programme day | Not separately reproduced (code trace); scenario S14/S26 cover | `js/home/today-card.js:305-330`; `js/brain/morning-briefing.js:62-121`; `js/brain/recommendations.js:114-157` | 4B |
+| **D-13** | Medium | DEFECT (code trace) | Weekly review `plannedProgress` passes base `plan.days[scheduled.day]` to `plannedDayProgress`; week override rest/lifts not reflected in adherence | Code trace; same family as E6 | `js/brain/weekly-review.js:178-196` | 4B |
+| **D-14** | Medium | DEFECT (code trace) | Strength-insight missed-session scan uses `scheduledDayForDate` (good for moves/skips) but its deload guard is label-only and it has its own priority order; can still return missed/return advice during applied deload | Code trace; related to E5b | `js/home/strength-insight.js:14-16, 42-47, 299-515` | 4B/4C |
+| **D-15** | Low | DEFECT (code trace) | Return threshold inconsistency: `strength-insight` docstring/action uses 14-day window/`>21 days`, progression uses 15/41; UI copy may disagree by a day | Code trace | `js/home/strength-insight.js:6-9, 421-452`; `js/workout/adaptive-progression.js:35-46` | 4C |
+| **D-16** | Medium | DEFECT (code trace) | Hybrid Score strength/endurance/load pillars use program-week numeric series (`strengthLoadSeries`, `weeklyE1rmByLift`, `recoveryCostBreakdown`), while dated load/readiness/analytics include archived/imported/one-off work; a returning athlete's score can disagree with Progress | Code trace | `js/brain/hybrid-score/pillars.js:179-280, 286-337`; `js/brain/load_models.js:30-40, 90-120`; `js/metrics/metrics-strength.js:38-60` | 4D/4G |
+| **D-17** | Low | DEFECT (code trace) | `readinessRecommendation` emits "primed for high-intensity training or PR attempt today" at high readiness without deload/return context; readiness UI/band can display it | Code trace; B1/B2 demonstrate same class | `js/analytics/scoring/readiness-scoring.js:256-258`; views using `ready.recommendation` | 4B |
+| **D-18** | Low | DEFECT (code trace) | `generateRecommendation` and briefing use base programme day for title/lifts; moved-to-today works only because `homeDay` maps, but week override/rotation can diverge from scheduler | Code trace; E6 | `js/brain/recommendations.js:115`; `js/brain/morning-briefing.js:111` | 4B |
+
+## Preserved behaviours (do not "fix")
+
+| ID | Behaviour | Why it is correct | Repro |
+|---|---|---|---|
+| **P-01** | Time-adapted shortened session produces `insufficient-evidence` / hold, not load-up or miss penalty | Intentional reduced volume is not performance failure; preserves honest comparison | `E3` output |
+| **P-02** | Recovery-aware progression ignores `highRpeStreak` and `scoreSlide` | Avoids circular feedback (advice from sessions feeding future advice) and double-counting hard effort; settings toggle disables bridge only | `D1`; `tests/progression_consistency.test.js` |
+| **P-03** | First session / sparse baseline excludes load from readiness and risk | Prevents alarming new athletes and fabricated ACWR | `tests/load_baseline.test.js` |
+| **P-04** | Missing/invalid RIR/RPE stays neutral; never zero RIR | Prevents false failure and false effort signal | adaptive/effort tests |
+| **P-05** | No automatic history rewrite, schedule move or programme change | Preview + apply + Undo is the product contract | Phase 3 tests |
+| **P-06** | First-ever lift is not a PR; e1RM excluded for high reps/bodyweight/bands/assisted | Honest records | PR/e1rm tests |
+| **P-07** | Hybrid Score uses `readyNoLoad` so load isn't double-counted in recovery pillar | Correct separation | `recovery_trend_e6` / hybrid-score tests |
+
+## Theoretical risks / not yet confirmed with fixtures
+
+| ID | Risk | Why not confirmed | Proposed validation |
+|---|---|---|---|
+| R-01 | `hrvStatusFromRows` with only 2 readings may over-label "elevated/suppressed" (mean includes latest) | No failing product test; heuristic acceptable? | Add scenario fixtures and decide threshold rule in 4D |
+| R-02 | `recovery-baseline` and readiness compute different HRV deviations for the same day | Both are visible on separate surfaces; may confuse, not yet a direct contradiction | UX copy review + fixture |
+| R-03 | `risk.js` "Overtraining risk" + "injury risk" copy may read as medical prediction | Copy review, not a functional bug | Owner copy decision in 4D |
+| R-04 | Hybrid Score momentum includes today's updated history entry when re-rendered | Depends render timing; minor score smoothing concern | Deterministic sequence test in 4G |
+| R-05 | Adaptive progression `plannedDeload` dead branch could hide a future caller bug | No current production caller passes it | Remove or wire in 4C |
+| R-06 | `release`/week override changes via Phase 3 "future occurrences" edits base template safely but "remaining weeks" writes overrides; Home sees base (confirmed E6) | Confirmed as E6; retained changes also may not propagate to already materialised scaffold beyond current? Covered by Phase 3 tests | Add E6 regression |
+| R-07 | Environment switch mid-session stamps mixed profile IDs; progression may see mixed rows | `exercisePerformanceHistory` rowEnvironment becomes `mixed` and is treated as mismatch only if filter passed (currently not) | 4C fixture |
+| R-08 | `generateRecommendation` fallback session classification in catch uses empty strings; minor | Defensive only | No action |

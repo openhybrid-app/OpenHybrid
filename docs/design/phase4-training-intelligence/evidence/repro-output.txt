@@ -1,0 +1,86 @@
+
+[A1] Insufficient load baseline + two recent RPEs bypasses the building-baseline guard
+  observed: {"baselineStatus":"early-weeks","baselineSufficient":false,"headline":"Load is low — ramp it up","badge":"Detraining","advice":"Your training load has dropped off and fitness is starting to slip. Get today's full session in — consistency now protects the base you've built."}
+  expected: "Building your baseline guard (neutral, \"Keep logging your workouts…\")"
+  verdict: DEFECT_CONFIRMED
+
+[B1] High readiness overrides a programmed deload in the morning mission
+  observed: {"deloadNotePresent":true,"coachHeadline":"Deload week — keep it light","mission":"Complete today's gym session — you’re primed, a good day to push","textIncludesPush":true}
+  expected: "Deload mission keeps intent light; no push instruction on a programmed deload"
+  verdict: DEFECT_CONFIRMED
+
+[B2] Ask-the-coach repeats the unguarded push recommendation on the same deload day
+  observed: {"intent":"train-today","answer":"Great day to train — multiple signals say you're primed (readiness 92). A good day to push a little."}
+  expected: "The ask-the-coach answer respects the same deload/week disposition as the verdict/recommendation"
+  verdict: DEFECT_CONFIRMED
+
+[C1] dayVerdict() has no production consumer — precedence lives in each surface
+  observed: {"totalMatches":1,"definitionFileMatches":1,"consumers":[]}
+  expected: "At least the briefing/recommendation/cockpit/analytics surfaces consume the one shared verdict"
+  verdict: DEFECT_CONFIRMED
+
+[D1] Recovery-aware progression intentionally ignores highRpeStreak and scoreSlide
+  observed: {"ignored":["highRpeStreak","scoreSlide"],"filteredLevel":"none","filteredSignals":[]}
+  expected: "Both circular signals stay excluded; risk level becomes none when only a hard-effort streak is present"
+  verdict: PRESERVED_BEHAVIOUR
+
+[D2] Garmin-primary sleep reaches readiness but never reaches the risk sleep-debt signal
+  observed: {"latestSleepReading":5.2,"sleepSource":"garmin","readinessSleepComponent":30,"riskSignals":[],"sleepDebtSignal":false}
+  expected: "A risk signal that reads sleep should use the same merged health source as readiness"
+  verdict: DEFECT_CONFIRMED
+
+[D3] Load-only ACWR spike + TSB debt (same sRPE series) reaches high escalation alone
+  observed: {"level":"high","score":5,"signals":["acwrSpike","deepFatigue"],"headline":"Overtraining risk — back off"}
+  expected: "Escalation should require an independent non-load signal or state clearly that this is load-based"
+  verdict: CONFIRMED_GAP
+
+[E1] A workout moved away to Friday: Home renders rest but coaches Thursday’s moved workout
+  observed: {"scheduledDayToday":null,"homeDay":"thu","todayMovedAway":true,"recHeadline":"On track — stick to the plan","recSessionLabel":"Gym Session","briefingSessionLabel":"Gym Session","briefingMission":"Complete today's gym session","cardState":"rest","cardGuidance":"Your load is in the productive zone."}
+  expected: "Rest day guidance on a moved-away day; no training mission for a session that moved to Friday"
+  verdict: DEFECT_CONFIRMED
+
+[E2] A skipped session is still presented as today’s planned workout on Home
+  observed: {"daySkipped":true,"scheduledDayToday":null,"homeDay":"thu","todayMovedAway":false,"cardState":"ready","cardTitle":"Upper Strength","briefingMission":"Complete today's gym session"}
+  expected: "Skipped occurrence should not be presented as today’s required workout in Home/card/briefing"
+  verdict: DEFECT_CONFIRMED
+
+[E3] A time-adapted session with fewer sets is treated as uncomparable (honest hold, preserved)
+  observed: {"action":"insufficient-evidence","outcome":"insufficient-evidence","reason":"The saved workout planned 2 working sets against a 4-set prescription, so no automatic change is suggested."}
+  expected: "No automatic load increase or failure penalty from an intentionally shortened session"
+  verdict: PRESERVED_BEHAVIOUR
+
+[E4] Gym A progression uses Gym B’s 100 kg history even though the logger hides it
+  observed: {"allHistoryRows":1,"gymACompatibleRows":0,"progressionAction":"load-up","progressionWeight":102.5,"progressionReason":"You reached 8 reps on all 3 sets at 100 kg on 14 Dec."}
+  expected: "Progression compares only compatible environment history (or explicitly asks the athlete when environments differ)"
+  verdict: DEFECT_CONFIRMED
+
+[E5] A week flagged deload:true with a non-"Deload" label is a deload to the phase owner but not to progression guards
+  observed: {"phaseIsDeload":true,"phaseLabel":"Recovery week","modifierDeloadFlag":true,"schemaIsDeloadModifier":true,"phaseResolverSaysDeload":true}
+  expected: "One deload truth shared by phase presentation, recommendation, day verdict and progression"
+  verdict: DEFECT_CONFIRMED
+
+[E5b] Applied deload (deloadApplied) is recognized by the phase owner but progression still projects the next slot
+  observed: {"appliedPhaseIsDeload":true,"phaseLabel":"Applied deload · Build","nextProgressionSlotReturned":true,"nextSlotWeek":"2"}
+  expected: "Progression should suppress automatic progression across an applied deload exactly as the phase owner says it is a deload"
+  verdict: DEFECT_CONFIRMED
+
+[E6] A retained week override turning today into rest is ignored by Home recommendation, briefing and Today card
+  observed: {"effectiveBlueprintTitle":"Rest","effectiveBlueprintIsRest":true,"recSessionLabel":"Gym Session","briefingSessionLabel":"Gym Session","cardState":"ready","cardTitle":"Upper Strength"}
+  expected: "Today card, briefing and recommendation read the same effective week blueprint (rest here, not a lift)"
+  verdict: DEFECT_CONFIRMED
+
+=== SUMMARY ===
+A1: DEFECT_CONFIRMED — Insufficient load baseline + two recent RPEs bypasses the building-baseline guard
+B1: DEFECT_CONFIRMED — High readiness overrides a programmed deload in the morning mission
+B2: DEFECT_CONFIRMED — Ask-the-coach repeats the unguarded push recommendation on the same deload day
+C1: DEFECT_CONFIRMED — dayVerdict() has no production consumer — precedence lives in each surface
+D1: PRESERVED_BEHAVIOUR — Recovery-aware progression intentionally ignores highRpeStreak and scoreSlide
+D2: DEFECT_CONFIRMED — Garmin-primary sleep reaches readiness but never reaches the risk sleep-debt signal
+D3: CONFIRMED_GAP — Load-only ACWR spike + TSB debt (same sRPE series) reaches high escalation alone
+E1: DEFECT_CONFIRMED — A workout moved away to Friday: Home renders rest but coaches Thursday’s moved workout
+E2: DEFECT_CONFIRMED — A skipped session is still presented as today’s planned workout on Home
+E3: PRESERVED_BEHAVIOUR — A time-adapted session with fewer sets is treated as uncomparable (honest hold, preserved)
+E4: DEFECT_CONFIRMED — Gym A progression uses Gym B’s 100 kg history even though the logger hides it
+E5: DEFECT_CONFIRMED — A week flagged deload:true with a non-"Deload" label is a deload to the phase owner but not to progression guards
+E5b: DEFECT_CONFIRMED — Applied deload (deloadApplied) is recognized by the phase owner but progression still projects the next slot
+E6: DEFECT_CONFIRMED — A retained week override turning today into rest is ignored by Home recommendation, briefing and Today card

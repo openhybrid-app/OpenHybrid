@@ -1,0 +1,54 @@
+# Phase 3 static import-closure comparison (0.37.1 → 0.38.0)
+
+Measured from `git archive` trees of `4f40c871` (0.37.1) and `e4b2689a`
+(0.38.0) with a recursive static `import` traversal (relative imports only;
+dynamic imports are not used in these entry graphs). This measures source
+modules that must be fetched/parsed/evaluated before the entry can run.
+
+| Entry | 0.37.1 files | 0.37.1 KB | 0.38.0 files | 0.38.0 KB | Delta |
+|---|---:|---:|---:|---:|---:|
+| `js/app.js` | 487 | 10,029 | 501 | 10,351 | **+14 files, +322 KB** |
+| `js/home.js` | 193 | 5,185 | 194 | 5,228 | +1 file, +43 KB |
+| `js/workout.js` | 219 | 5,815 | 226 | 5,991 | **+7 files, +176 KB** |
+| `js/analytics.js` | 268 | 6,055 | 268 | 6,068 | 0 files, +13 KB |
+| `js/engine.js` | 68 | 3,668 | 68 | 3,681 | 0 files, +13 KB |
+
+New modules pulled into the `app.js` startup closure in 0.38.0:
+
+```
+js/equipment/environment-sheet.js         16.1 KB
+js/equipment/environments.js               7.9 KB
+js/schedule/adaptive-sheet.js             20.1 KB
+js/schedule/adaptive.js                   48.3 KB
+js/ui/feature-sheet.js                     5.8 KB
+js/workout/change-retention.js            36.6 KB
+js/workout/finish-retention-ui.js          8.4 KB
+js/workout/quick-builder-sheet.js         14.1 KB
+js/workout/quick-builder.js               26.6 KB
+js/workout/return-sheet.js                 7.8 KB
+js/workout/return-to-training.js          28.4 KB
+js/workout/substitution-engine.js         18.7 KB
+js/workout/time-adaptation-sheet.js       12.7 KB
+js/workout/time-adaptation.js             39.7 KB
+Total new modules: 14 · 291.3 KB
+```
+
+Direct new static imports in `js/app.js`:
+`schedule/adaptive-sheet.js`, `equipment/environment-sheet.js`,
+`workout/time-adaptation-sheet.js`, `workout/quick-builder-sheet.js`,
+`workout/return-sheet.js`.
+
+Other 0.38.0 additions caught by the closure: `js/ui/feature-sheet.js`,
+`js/workout/substitution-engine.js`, `js/workout/finish-retention-ui.js`,
+`js/workout/change-retention.js` (via app/workout paths). `index.html` also
+adds the render-blocking `css/adaptive.css` (19,209 bytes). Precache asset
+entries in `sw.js` grew from 531 to 546 (+15).
+
+Conclusion: every Phase 3 sheet and its pure engine is currently loaded on
+first app start even if the athlete never opens the sheets. This is the
+structural cause consistent with the Phase 3 measured startup increase
+(app startup medians 518→698 ms etc., documented in
+`docs/design/phase3-adaptive-planning.md` §9.2). Lazy-loading these sheets and
+their transitive-only modules at the `data-action` handler boundary is the
+first performance task of 4G (or staged earlier in 4B) and requires no storage
+change.

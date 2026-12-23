@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>OpenHybrid Phase 4A — Coaching UX mockup</title>
+  <link rel="stylesheet" href="../../../../css/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+    html[data-theme="light"] { --action-fill: var(--accent); }
+    html.text-200 { font-size: 200%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .phone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      overflow-x: hidden;
+    }
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 22px 20px 10px;
+    }
+    .eyebrow {
+      margin: 0;
+      font-size: 0.6875rem;
+      line-height: 1.2;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-3);
+    }
+    h1 {
+      margin: 6px 0 0;
+      font-size: 1.625rem;
+      line-height: 1.15;
+      font-weight: 680;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      line-height: 1.2;
+      font-weight: 660;
+      letter-spacing: -0.015em;
+    }
+    h3 {
+      margin: 0;
+      font-size: 0.9375rem;
+      line-height: 1.3;
+      font-weight: 650;
+    }
+    p { margin: 0; }
+    .sub { color: var(--text-2); font-size: 0.8125rem; line-height: 1.4; }
+    .meta { color: var(--text-3); font-size: 0.75rem; line-height: 1.35; }
+    .content { padding: 0 20px; flex: 1; }
+    .section {
+      padding: 14px 0;
+      border-top: 1px solid var(--divider);
+    }
+    .section:first-child { border-top: 0; padding-top: 8px; }
+    .focus {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--surface-1);
+      border: 1px solid var(--divider);
+    }
+    .focus h2 { margin-top: 6px; }
+    .focus p { margin-top: 8px; color: var(--text-2); }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .row--top { align-items: flex-start; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.6875rem;
+      font-weight: 650;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .pill--neutral { background: var(--surface-2); color: var(--text-2); }
+    .pill--accent { background: var(--accent-subtle); color: var(--accent-text); }
+    .pill--good { background: var(--success-subtle); color: var(--success-text); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    button, .btn {
+      font: inherit;
+      cursor: pointer;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      padding: 0 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+    .btn--primary {
+      background: var(--action-fill);
+      color: var(--action-ink);
+      font-weight: 650;
+      flex: 1 1 180px;
+    }
+    .btn--quiet {
+      background: transparent;
+      color: var(--text-2);
+      border-color: var(--divider);
+      font-weight: 600;
+    }
+    .link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--accent-text);
+      font-weight: 600;
+      font-size: 0.8125rem;
+      white-space: nowrap;
+      flex: none;
+    }
+    .link svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none;
+    }
+    .session-title { display: flex; justify-content: space-between; gap: 12px; }
+    .session-list { margin: 10px 0 0; padding: 0; list-style: none; }
+    .session-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+      border-top: 1px solid var(--divider);
+      font-size: 0.8125rem;
+    }
+    .session-list li:first-child { border-top: 0; }
+    .session-list b { font-weight: 600; }
+    .recovery-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin-top: 8px;
+    }
+    .tiny-label { font-size: 0.6875rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+    .value { font-size: 0.9375rem; font-weight: 650; }
+    .value--good { color: var(--success-text); }
+    .value--warn { color: var(--warning-text); }
+    .set-list { margin-top: 14px; border-top: 1px solid var(--divider); }
+    .set-row {
+      display: grid;
+      grid-template-columns: 32px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      min-height: 52px;
+      border-bottom: 1px solid var(--divider);
+      font-size: 0.8125rem;
+    }
+    .set-num { color: var(--text-3); font-weight: 650; font-size: 0.75rem; }
+    .set-main { font-weight: 620; }
+    .set-sub { color: var(--text-3); font-size: 0.75rem; margin-top: 2px; }
+    .set-state { color: var(--text-2); font-size: 0.75rem; font-weight: 600; }
+    .set-row--done .set-state { color: var(--success-text); }
+    .set-row--next { background: var(--accent-subtle); margin: 0 -10px; padding: 0 10px; border-radius: 10px; border-bottom-color: transparent; }
+    .target-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+    .target-box .value { font-size: 1rem; }
+    .why {
+      margin-top: 10px;
+      padding-left: 10px;
+      border-left: 2px solid var(--accent);
+      color: var(--text-2);
+      font-size: 0.8125rem;
+    }
+    .finish-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 0;
+      border-top: 1px solid var(--divider);
+    }
+    .finish-row:first-child { border-top: 0; padding-top: 0; }
+    .finish-row .status { margin-top: 4px; color: var(--text-2); font-size: 0.8125rem; }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 16px;
+      margin-top: 12px;
+    }
+    .stat .num { font-size: 1.125rem; font-weight: 680; letter-spacing: -0.01em; }
+    .bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 72px;
+      margin-top: 14px;
+    }
+    .bar {
+      flex: 1;
+      min-width: 0;
+      border-radius: 5px 5px 2px 2px;
+      background: var(--surface-3);
+      position: relative;
+    }
+    .bar--accent { background: var(--accent); }
+    .bar-labels { display: flex; gap: 8px; margin-top: 5px; }
+    .bar-labels span { flex: 1; text-align: center; font-size: 0.625rem; color: var(--text-3); }
+    .goal {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+    .goal-track {
+      height: 8px;
+      margin-top: 10px;
+      border-radius: 99px;
+      background: var(--surface-3);
+      overflow: hidden;
+    }
+    .goal-fill { height: 100%; width: 92%; border-radius: inherit; background: var(--accent); }
+    .collapsible {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 52px;
+      padding: 0;
+      width: 100%;
+      border: 0;
+      border-top: 1px solid var(--divider);
+      border-bottom: 1px solid var(--divider);
+      background: transparent;
+      color: var(--text-2);
+      font: inherit;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-align: left;
+    }
+    .tabbar {
+      position: static;
+      margin-top: auto;
+      z-index: 5;
+      display: flex;
+      justify-content: center;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: var(--bg);
+      border-top: 1px solid var(--divider);
+    }
+    .tabbar-inner {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      width: 100%;
+      max-width: 430px;
+      height: 64px;
+    }
+    .tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-width: 44px;
+      min-height: 44px;
+      overflow: hidden;
+      color: var(--text-3);
+      font-size: 0.625rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .tab span {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tab svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .tab--active { color: var(--accent-text); }
+    .top-icon {
+      width: 44px; height: 44px; border-radius: 12px; border: 0;
+      background: transparent; color: var(--text-2); padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex: none;
+    }
+    .top-icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .back-head { display: flex; align-items: flex-start; gap: 8px; }
+    .back-head .topbar-text { flex: 1; min-width: 0; }
+    .nowrap { white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="phone" id="app"></div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const theme = params.get('theme') === 'light' ? 'light' : 'dark';
+    const text = params.get('text') === '200' ? '200' : '';
+    const screen = params.get('screen') || 'home';
+    document.documentElement.dataset.theme = theme;
+    if (text) document.documentElement.classList.add('text-' + text);
+
+    const icons = {
+      home: '<svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20h-5v-5H9v5H4z"/></svg>',
+      train: '<svg viewBox="0 0 24 24"><path d="M6.5 8.5v7M17.5 8.5v7M4 10v4M20 10v4M6.5 12h11"/></svg>',
+      progress: '<svg viewBox="0 0 24 24"><path d="M5 19V10M12 19V5M19 19v-7"/></svg>',
+      plans: '<svg viewBox="0 0 24 24"><path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h4"/></svg>',
+      back: '<svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg>',
+      chevron: '<svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>',
+      gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>'
+    };
+
+    function tabbar(active) {
+      return `<nav class="tabbar" aria-label="Primary">
+        <div class="tabbar-inner">
+          ${[['home','Home'],['train','Train'],['progress','Progress'],['plans','Plans']].map(([id,label]) => `
+            <a class="tab${active === id ? ' tab--active' : ''}" href="#" aria-current="${active === id ? 'page' : 'false'}">
+              ${icons[id]}<span>${label}</span>
+            </a>`).join('')}
+        </div>
+      </nav>`;
+    }
+
+    function header({ eyebrow, title, sub, gear = true, leading = false, trailing = '' }) {
+      return `<header class="topbar">
+        ${leading ? `<button class="top-icon" aria-label="Back">${icons.back}</button>` : ''}
+        <div style="flex:1;min-width:0">
+          <p class="eyebrow">${eyebrow}</p>
+          <h1>${title}</h1>
+          ${sub ? `<p class="sub" style="margin-top:4px">${sub}</p>` : ''}
+        </div>
+        ${trailing || (gear ? `<button class="top-icon" aria-label="Settings">${icons.gear}</button>` : '')}
+      </header>`;
+    }
+
+    const screens = {
+      home() {
+        return `${header({ eyebrow: 'Thursday, 24 December', title: 'Good morning, Sam', sub: 'Week 5 of 8 · Build' })}
+          <main class="content">
+            <section class="section">
+              <div class="focus">
+                <p class="eyebrow">Today’s coaching</p>
+                <h2>Follow your plan today</h2>
+                <p>Your recovery signals are steady and your recent load is in its normal range. Complete today’s session as prescribed — no extra sets needed.</p>
+                <div class="actions">
+                  <button class="btn btn--primary">Start Upper Strength</button>
+                  <button class="btn btn--quiet">Adjust</button>
+                </div>
+                <p class="meta" style="margin-top:10px">3 recovery signals · high confidence</p>
+              </div>
+            </section>
+
+            <section class="section">
+              <div class="row row--top">
+                <div>
+                  <p class="eyebrow">Today’s planned workout</p>
+                  <h3 style="margin-top:4px">Upper Strength</h3>
+                  <p class="sub" style="margin-top:3px">4 exercises · 14 sets · ~45 min · Bench press focus</p>
+                </div>
+                <span class="pill pill--neutral">Gym</span>
+              </div>
+              <ul class="session-list">
+                <li><b>Bench Press</b><span>4 × 5–8 · 77.5 kg</span></li>
+                <li><b>Barbell Row</b><span>4 × 8–10 · 70 kg</span></li>
+                <li><b>Overhead Press</b><span>3 × 6–8 · 45 kg</span></li>
+              </ul>
+              <button class="link">View full workout ${icons.chevron}</button>
+            </section>
+
+            <section class="section">
+              <p class="eyebrow">Recovery</p>
+              <div class="row" style="margin-top:4px">
+                <span class="value value--good">Steady</span>
+                <button class="link">Details ${icons.chevron}</button>
+              </div>
+              <div class="recovery-grid">
+                <span class="meta">Sleep 7.6 h</span>
+                <span class="meta">HRV baseline</span>
+                <span class="meta">Resting HR 54 bpm</span>
+              </div>
+            </section>
+
+            <section class="section">
+              <p class="eyebrow">Next up</p>
+              <p class="sub" style="margin-top:4px">Friday · Lower Strength · ~45 min</p>
+            </section>
+          </main>
+          ${tabbar('home')}`;
+      },
+      'home-deload'() {
+        return `${header({ eyebrow: 'Thursday, 24 December', title: 'Good morning, Sam', sub: 'Week 4 of 8 · Deload' })}
+          <main class="content">
+            <section class="section">
+              <div class="focus">
+                <p class="eyebrow">Today’s coaching</p>
+                <h2>Deload week — keep it light</h2>
+                <p>Today is intentionally reduced. Follow the lighter prescription and stop short of hard effort — this week is where the work consolidates.</p>
+                <div class="actions">
+                  <button class="btn btn--primary">Start Upper Strength</button>
+                  <button class="btn btn--quiet">Adjust</button>
+                </div>
+                <p class="meta" style="margin-top:10px">Planned deload · no progression increase this week</p>
+              </div>
+            </section>
+
+            <section class="section">
+              <div class="row row--top">
+                <div>
+                  <p class="eyebrow">Today’s planned workout</p>
+                  <h3 style="margin-top:4px">Upper Strength</h3>
+                  <p class="sub" style="margin-top:3px">4 exercises · 8 sets · ~25 min · Deload loads</p>
+                </div>
+                <span class="pill pill--accent">Deload</span>
+              </div>
+              <ul class="session-list">
+                <li><b>Bench Press</b><span>2 × 5 · 65 kg</span></li>
+                <li><b>Barbell Row</b><span>2 × 8 · 57.5 kg</span></li>
+                <li><b>Overhead Press</b><span>2 × 6 · 37.5 kg</span></li>
+              </ul>
+            </section>
+
+            <section class="section">
+              <p class="eyebrow">Recovery</p>
+              <div class="row" style="margin-top:4px">
+                <span class="value value--good">Steady</span>
+                <span class="pill pill--good">Readiness high</span>
+              </div>
+              <p class="sub" style="margin-top:6px">Strong recovery signals support the deload — they do not cancel it.</p>
+            </section>
+          </main>
+          ${tabbar('home')}`;
+      },
+      workout() {
+        return `${header({ eyebrow: 'Workout · 3 of 14 sets', title: 'Upper Strength', sub: 'Week 5 of 8 · Build', leading: true, trailing: '<span class="pill pill--neutral" style="align-self:center">In progress</span>' })}
+          <main class="content">
+            <section class="section" style="padding-top:0">
+              <p class="eyebrow">Exercise 1 of 4</p>
+              <h2 style="margin-top:3px">Bench Press</h2>
+              <div class="target-box">
+                <div><span class="tiny-label">Today’s target</span><div class="value">4 × 5–8</div></div>
+                <div><span class="tiny-label">Suggested load</span><div class="value value--good">77.5 kg</div></div>
+              </div>
+              <p class="why"><strong>Why:</strong> You hit 8 reps on all 4 sets at 75 kg last Wednesday with 2 RIR, so the next step is 2.5 kg.</p>
+              <div class="set-list">
+                <div class="set-row set-row--done">
+                  <span class="set-num">1</span>
+                  <div><div class="set-main">77.5 kg × 8</div><div class="set-sub">RIR 2 · 0:42</div></div>
+                  <span class="set-state">✓ Done</span>
+                </div>
+                <div class="set-row set-row--done">
+                  <span class="set-num">2</span>
+                  <div><div class="set-main">77.5 kg × 8</div><div class="set-sub">RIR 2 · 0:44</div></div>
+                  <span class="set-state">✓ Done</span>
+                </div>
+                <div class="set-row set-row--next">
+                  <span class="set-num">3</span>
+                  <div><div class="set-main">77.5 kg × 7</div><div class="set-sub">Target 5–8 · RIR optional</div></div>
+                  <span class="set-state">Next</span>
+                </div>
+                <div class="set-row">
+                  <span class="set-num">4</span>
+                  <div><div class="set-main">77.5 kg</div><div class="set-sub">Target 5–8</div></div>
+                  <span class="set-state">—</span>
+                </div>
+              </div>
+              <div class="actions">
+                <button class="btn btn--primary">Complete set</button>
+                <button class="btn btn--quiet">Swap</button>
+                <button class="btn btn--quiet">Fit to time</button>
+              </div>
+              <p class="meta" style="margin-top:10px">Suggestions are advisory — your log is always yours.</p>
+            </section>
+          </main>
+          ${tabbar('train')}`;
+      },
+      finish() {
+        return `${header({ eyebrow: 'Session complete · Thursday', title: 'Nice work, Sam', sub: 'Upper Strength · 18 working sets · 46 min' })}
+          <main class="content">
+            <section class="section">
+              <div class="focus">
+                <p class="eyebrow">What today changed</p>
+                <div class="finish-row" style="margin-top:10px;border-top:0;padding-top:0">
+                  <div>
+                    <h3>Bench Press</h3>
+                    <p class="status">You hit 8 reps on all 4 sets at 77.5 kg. Next: <b>80 kg × 5–8</b>.</p>
+                  </div>
+                  <span class="pill pill--good">Up</span>
+                </div>
+                <div class="finish-row" style="border-top:1px solid var(--divider)">
+                  <div>
+                    <h3>Barbell Row</h3>
+                    <p class="status">Last set fell short of 8 reps. Hold <b>70 kg × 8</b> next time.</p>
+                  </div>
+                  <span class="pill pill--neutral">Hold</span>
+                </div>
+                <div class="finish-row" style="border-top:1px solid var(--divider)">
+                  <div>
+                    <h3>Overhead Press</h3>
+                    <p class="status">Target met at 45 kg × 6. Next: <b>47.5 kg × 5–6</b>.</p>
+                  </div>
+                  <span class="pill pill--good">Up</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="section">
+              <p class="eyebrow">Recovery</p>
+              <div class="row" style="margin-top:4px">
+                <span class="value">Steady — no adjustment needed</span>
+              </div>
+              <p class="sub" style="margin-top:6px">Sleep and recent load are within your usual range. Reassess tomorrow before adding anything extra.</p>
+            </section>
+
+            <section class="section" style="padding-bottom:6px">
+              <button class="collapsible">Keep a change for future workouts? <span class="meta">Optional</span></button>
+              <div class="actions">
+                <button class="btn btn--primary">Done</button>
+                <button class="btn btn--quiet">Share</button>
+              </div>
+            </section>
+          </main>
+          ${tabbar('train')}`;
+      },
+      progress() {
+        return `${header({ eyebrow: 'Progress · Week 5 of 8 · Build', title: 'Your training this week', sub: 'Monday 21 – Sunday 27 December' })}
+          <main class="content">
+            <section class="section">
+              <div class="stat-grid">
+                <div class="stat"><span class="tiny-label">Sessions</span><div class="num">4 of 4</div><p class="meta">all planned work done</p></div>
+                <div class="stat"><span class="tiny-label">Lifted</span><div class="num">18,240 kg</div><p class="meta">+4% vs last week</p></div>
+                <div class="stat"><span class="tiny-label">Running</span><div class="num">12.4 km</div><p class="meta">2 runs · steady</p></div>
+                <div class="stat"><span class="tiny-label">Sleep</span><div class="num">7.4 h</div><p class="meta">average · 2 short nights</p></div>
+              </div>
+            </section>
+
+            <section class="section">
+              <p class="eyebrow">What it means</p>
+              <h3 style="margin-top:4px">Strength is moving; running is holding steady</h3>
+              <p class="sub" style="margin-top:5px">Two of three main lifts improved this week. Running volume stayed close to your recent base — that is the right place for it during a build block.</p>
+              <div class="bars" aria-label="Weekly lifting volume, last six weeks">
+                ${[44, 52, 58, 55, 68, 76].map((h, i) => `<div class="bar${i === 5 ? ' bar--accent' : ''}" style="height:${h}%"></div>`).join('')}
+              </div>
+              <div class="bar-labels"><span>W1</span><span>W2</span><span>W3</span><span>W4</span><span>W5</span><span>Now</span></div>
+            </section>
+
+            <section class="section">
+              <p class="eyebrow">Goal progress</p>
+              <div class="goal">
+                <div class="row">
+                  <h3>Bench Press · 100 kg</h3>
+                  <span class="meta">est. 1RM 92 kg</span>
+                </div>
+                <div class="goal-track"><div class="goal-fill"></div></div>
+                <p class="meta" style="margin-top:8px">8 kg to go. Trend is not consistent enough to project a date yet.</p>
+              </div>
+              <button class="link" style="margin-top:4px">Edit goals ${icons.chevron}</button>
+            </section>
+
+            <section class="section">
+              <p class="eyebrow">Next week’s focus</p>
+              <p class="sub" style="margin-top:4px">Add <b>2.5 kg</b> to Bench Press and keep Saturday’s long run easy. No other changes suggested.</p>
+              <button class="link" style="margin-top:4px">Read weekly review ${icons.chevron}</button>
+            </section>
+          </main>
+          ${tabbar('progress')}`;
+      }
+    };
+
+    document.getElementById('app').innerHTML = (screens[screen] || screens.home)();
+  </script>
+</body>
+</html>

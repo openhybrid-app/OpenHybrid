@@ -1,0 +1,231 @@
+{
+  "capturedAt": "2026-12-23T19:38:59.099Z",
+  "captures": [
+    {
+      "name": "home-dark-390",
+      "file": "screenshots/home-dark-390.png",
+      "screen": "home",
+      "theme": "dark",
+      "width": 390,
+      "height": 844,
+      "audit": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 907
+      }
+    },
+    {
+      "name": "home-light-390",
+      "file": "screenshots/home-light-390.png",
+      "screen": "home",
+      "theme": "light",
+      "width": 390,
+      "height": 844,
+      "audit": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 907
+      }
+    },
+    {
+      "name": "home-deload-dark-390",
+      "file": "screenshots/home-deload-dark-390.png",
+      "screen": "home-deload",
+      "theme": "dark",
+      "width": 390,
+      "height": 844,
+      "audit": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 844
+      }
+    },
+    {
+      "name": "home-deload-light-390",
+      "file": "screenshots/home-deload-light-390.png",
+      "screen": "home-deload",
+      "theme": "light",
+      "width": 390,
+      "height": 844,
+      "audit": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 844
+      }
+    },
+    {
+      "name": "workout-dark-390",
+      "file": "screenshots/workout-dark-390.png",
+      "screen": "workout",
+      "theme": "dark",
+      "width": 390,
+      "height": 844,
+      "audit": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 844
+      }
+    },
+    {
+      "name": "workout-light-390",
+      "file": "screenshots/workout-light-390.png",
+      "screen": "workout",
+      "theme": "light",
+      "width": 390,
+      "height": 844,
+      "audit": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 844
+      }
+    },
+    {
+      "name": "finish-dark-390",
+      "file": "screenshots/finish-dark-390.png",
+      "screen": "finish",
+      "theme": "dark",
+      "width": 390,
+      "height": 844,
+      "audit": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 844
+      }
+    },
+    {
+      "name": "finish-light-390",
+      "file": "screenshots/finish-light-390.png",
+      "screen": "finish",
+      "theme": "light",
+      "width": 390,
+      "height": 844,
+      "audit": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 844
+      }
+    },
+    {
+      "name": "progress-dark-390",
+      "file": "screenshots/progress-dark-390.png",
+      "screen": "progress",
+      "theme": "dark",
+      "width": 390,
+      "height": 844,
+      "audit": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 908
+      }
+    },
+    {
+      "name": "progress-light-390",
+      "file": "screenshots/progress-light-390.png",
+      "screen": "progress",
+      "theme": "light",
+      "width": 390,
+      "height": 844,
+      "audit": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 908
+      }
+    },
+    {
+      "name": "home-dark-320",
+      "file": "screenshots/home-dark-320.png",
+      "screen": "home",
+      "theme": "dark",
+      "width": 320,
+      "height": 640,
+      "audit": {
+        "viewportWidth": 320,
+        "scrollWidth": 320,
+        "bodyScrollWidth": 320,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 991
+      }
+    },
+    {
+      "name": "home-light-320",
+      "file": "screenshots/home-light-320.png",
+      "screen": "home",
+      "theme": "light",
+      "width": 320,
+      "height": 640,
+      "audit": {
+        "viewportWidth": 320,
+        "scrollWidth": 320,
+        "bodyScrollWidth": 320,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 991
+      }
+    },
+    {
+      "name": "home-dark-390-200pct",
+      "file": "screenshots/home-dark-390-200pct.png",
+      "screen": "home",
+      "theme": "dark",
+      "width": 390,
+      "height": 1200,
+      "text": "200",
+      "audit": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 1918
+      }
+    },
+    {
+      "name": "home-deload-dark-320-200pct",
+      "file": "screenshots/home-deload-dark-320-200pct.png",
+      "screen": "home-deload",
+      "theme": "dark",
+      "width": 320,
+      "height": 1200,
+      "text": "200",
+      "audit": {
+        "viewportWidth": 320,
+        "scrollWidth": 320,
+        "bodyScrollWidth": 320,
+        "overflowX": false,
+        "smallTargets": [],
+        "height": 2084
+      }
+    }
+  ]
+}
