@@ -2,6 +2,17 @@
 
 *Current baseline snapshot: 23 December 2026.*
 
+## Unreleased Phase 3 candidate · 0.38.0 (versionCode 1656)
+
+Branch `opencode/phase3-adaptive-planning` implements Phase 3 Adaptive
+Planning & Workout Flexibility on top of public `main@4f40c871` (0.37.1).
+It is **not merged, tagged, deployed or published**; production web and the
+Android public beta remain 0.37.1 (versionCode 1655). Candidate details and
+verification evidence are in
+[`docs/design/phase3-adaptive-planning.md`](docs/design/phase3-adaptive-planning.md)
+and [`docs/release-notes/0.38.0.md`](docs/release-notes/0.38.0.md); signed
+candidate APK/AAB artifacts are retained privately only.
+
 ## Current baseline · 0.37.1 (versionCode 1655) · 23 December 2026
 
 **Merged, deployed, tagged and publicly released.** Public `main` at
