@@ -14306,3 +14306,102 @@ html[data-theme="light"] .manual-activity-overlay .cmodal.manual-activity-sheet,
 html[data-theme="light"] .copy-session-overlay .cmodal.copy-session-sheet { background: var(--surface-1); }
 .copy-session-sheet .cmodal__title, .manual-activity-sheet .cmodal__title { margin: 0 0 6px; font-size: 1.05rem; font-weight: 800; color: var(--text-primary); }
 .copy-session-sheet .cmodal__msg, .manual-activity-sheet .cmodal__msg { margin: 0 0 12px; color: var(--text-secondary); font-size: .8rem; line-height: 1.45; }
+
+/* ==========================================================================
+   Phase 2 — Workout presentation modes (presentation only; one live session)
+   ========================================================================== */
+html[data-workout-mode="focus"] #view-workout .cockpit-exercise.collapsed,
+html[data-workout-mode="focus"] #view-workout .cockpit-hook,
+html[data-workout-mode="focus"] #view-workout #cockpitNoticeCard,
+html[data-workout-mode="focus"] #view-workout #cockpitSessionOutline,
+html[data-workout-mode="focus"] #view-workout .cockpit-routine-note,
+html[data-workout-mode="focus"] #view-workout .previous-session,
+html[data-workout-mode="focus"] #view-workout .set-rows-hint,
+html[data-workout-mode="focus"] #view-workout .cockpit-technique-link,
+html[data-workout-mode="focus"] #view-workout .btn-append-secondary,
+html[data-workout-mode="focus"] #view-workout .cockpit-active-head__stats,
+html[data-workout-mode="focus"] #view-workout .superset-connector,
+html[data-workout-mode="focus"] #view-workout .superset-group-header {
+  display: none !important;
+}
+html[data-workout-mode="compact"] #view-workout .cockpit-ex-diagnostic,
+html[data-workout-mode="compact"] #view-workout .cockpit-convention-line,
+html[data-workout-mode="compact"] #view-workout .previous-session,
+html[data-workout-mode="compact"] #view-workout .set-rows-hint,
+html[data-workout-mode="compact"] #view-workout .cockpit-technique-link,
+html[data-workout-mode="compact"] #view-workout .cockpit-focus__why,
+html[data-workout-mode="compact"] #view-workout #cockpitNoticeCard,
+html[data-workout-mode="compact"] #view-workout .cockpit-routine-note {
+  display: none !important;
+}
+html[data-workout-mode="compact"] #view-workout .cockpit-exercise:not(.collapsed) .cockpit-header {
+  padding-top: 9px;
+  padding-bottom: 7px;
+}
+html[data-workout-mode="compact"] #view-workout .cockpit-exercise:not(.collapsed) .cockpit-body {
+  padding-top: 7px;
+  padding-bottom: 10px;
+}
+html[data-workout-mode="compact"] #view-workout .cockpit-focus {
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+html[data-workout-mode="compact"] #view-workout .set-row-shell {
+  margin-bottom: 5px;
+}
+html[data-workout-mode="compact"] #view-workout .btn-pad-append {
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-workout-mode] #view-workout * { scroll-behavior: auto !important; }
+}
+
+/* Equipment-aware weight choices in the per-set options sheet */
+#setSheetWeightChoices { display: grid; gap: 6px; margin: 10px 0 4px; }
+#setSheetWeightChoices[hidden] { display: none; }
+.set-sheet-weight-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.set-sheet-weight-chip {
+  min-height: 44px;
+  min-width: 64px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.set-sheet-weight-chip:active { background: var(--surface-3); }
+.set-sheet-weight-chip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Set options keeps its scrollable controls in one region and the destructive
+   Remove action as a fixed footer so it is always reachable without scrolling
+   (including when the equipment weight choices are shown). */
+.set-sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.set-sheet-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+.set-sheet-remove {
+  flex: 0 0 auto;
+  margin-top: 6px;
+}

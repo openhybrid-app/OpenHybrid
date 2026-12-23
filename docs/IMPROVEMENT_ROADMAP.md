@@ -6,10 +6,35 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 
 ## Current delivery view
 
-The current production release is **0.36.1**, schema v23, with local-first
-training data, 89 real-Chromium product checks, 514 declared navigation intents
-and a staged production allowlist. The canonical repository and security/CI
-baseline are established on the public repository; production web at
+The current production release is **0.36.1** (public beta), schema v23, with
+local-first training data, 90 real-Chromium product checks, 516 declared
+navigation intents and a staged production allowlist. **Phase 2 personalisation
+(0.37.0, `versionCode 1654`) is an unreleased owner-review candidate branch:**
+it is not merged, deployed, tagged or published, and no stable 1.0 acceptance
+is claimed. The public beta remains the steady state until owner approval.
+
+**Delivered Phase 2 candidate (0.37.0, unreleased):** optional Strength / Hybrid
+/ Running / Custom experience presets over the *existing* module switches and
+Home/Progress layouts, configured during onboarding focus or Settings → Modules
+and reversible through a saved Custom snapshot; individual module/card
+customisation moves an active preset to Custom; existing 0.36.1 profiles are
+never rewritten on upgrade; hidden-module data/history/exports are preserved
+and inactive Health/Garmin/Fasting background work is gated. Workout logging
+adds presentation-only Standard / Focus / Compact views over the one live
+session (switching mid-workout preserves drafts, completion, rest, rows and
+calculations), select-on-focus and keyboard-style Enter advancement including
+independent L/R sides, equipment-aware weight suggestions from the active
+equipment profile in Set options, and immediate live-total refresh after
+correcting a completed set. Large-history quota persistence retries without
+rebuildable derived caches only. Demo mode demonstrates presets and views with
+isolation verified across preference changes, refresh, Reset/Exit, workout
+completion, service-worker update and offline reload. Dedicated evidence:
+`scripts/phase2-experience-browser-check.mjs` (added to the 90-check inventory),
+`tests/experience_presets.test.js`, `tests/workout_presentation.test.js`,
+`tests/phase2_reliability.test.js`, `scripts/phase2-workflow-metrics.mjs` and
+`docs/screenshots/phase2-personalisation/README.md`.
+
+The canonical repository and security/CI baseline are established on the public repository; production web at
 `https://openhybrid.app` runs 0.36.1 (build `b11140a643dec`, cache
 `openhybrid-v122-merge-h0c7555319490`, Worker version
 `fccdd695-2f06-4321-98fa-73cde6300649`) and is deployed manually from verified
@@ -99,6 +124,15 @@ Existing [product decisions](../PRODUCT.md), [versioning rules](versioning.md)
 and [release gates](DEPLOYMENT.md) still apply. A proposed milestone does
 not authorise implementation of parked features, publication or deployment.
 
+**Version reconciliation (23 December 2026):** actual public releases continued
+the pre-1.0 public beta — `0.34.0`, `0.35.0`, `0.36.0`, `0.36.1`. The
+`1.1.0`–`1.38.0` labels in the older planning tables below were placeholders
+from the 0.33.1 baseline, not a claim that stable 1.x releases started. Phase 2
+combines the "Choose how much to see" and "Log comfortably" outcomes in the
+unreleased **0.37.0** public-beta candidate. Later rows remain pre-1.0 planning
+targets to be renumbered when scheduled; `v1.0.0` stays reserved for the first
+complete stable public release after the approved readiness gates.
+
 An athlete should be able to open the app, know what to do today, log it offline and understand what to do next. Every release should improve one of those steps or make the record safer to keep. Someone who only lifts should still recognise the app after nutrition, watches and coaching arrive.
 
 ### Launch the current app
@@ -126,7 +160,13 @@ An athlete should be able to open the app, know what to do today, log it offline
 
 **Publish each accepted minor version after 1.0.** The version after 1.9.0 is 1.10.0. Reserve the last digit for fixes. A minor milestone describes a finished user outcome. Integrate related work on a branch so a single milestone can contain several reviewed changes. If production changes land separately, follow the repository version rules and update this table to the actual shipped numbers.
 
-The signed Android **0.35.0 Settings 4.0 Public Beta** is now published as a GitHub pre-release (`v0.35.0`); the previous **0.34.0 Public Beta** release remains preserved. Its release notes record the outstanding post-release device/live-testing and legal gates. Play Store publication remains paused, AABs stay private, and the roadmap itself authorises no deployment or publication.
+The signed Android **0.36.1 Reliability & Interactive Demo (0.36.0 hotfix) Public
+Beta** is the current published GitHub pre-release (`v0.36.1`); the earlier
+0.34.0 and 0.35.0 releases remain preserved. Its release notes record the
+outstanding post-release device/live-testing and legal gates. The unreleased
+**0.37.0 personalisation candidate** is private for owner review until exact-head
+approval. Play Store publication remains paused, AABs stay private, and the
+roadmap itself authorises no deployment or publication.
 
 ### Rules that keep the app small
 
@@ -149,13 +189,12 @@ The signed Android **0.35.0 Settings 4.0 Public Beta** is now published as a Git
 
 | Version | User outcome and acceptance test | GitHub |
 |---|---|---|
-| 1.1.0 | **Choose how much to see.** Add Lift, Hybrid and Custom presets to existing modules, with reorderable shortcuts and Progress sections. Compare default flows with 0.33.1. Switching presets and back restores the previous layout and records. | Stable |
-| 1.2.0 | **Bring your history.** Improve Hevy, Strong and OpenGym fidelity, add FitNotes and JEFIT, preserve supersets and resolve ambiguous exercises. Preview, undo and re-import without duplicates. Test an upgrade with existing history. | Stable |
-| 1.3.0 | **Paste a workout.** Parse common shorthand, aliases, kg/lb, RIR/RPE, bodyweight and circuits locally. Preview unresolved rows. Start, backfill or save as a routine. No silent guesses. | Stable |
-| 1.4.0 | **Log comfortably.** Standard, Focus and Compact views share one live session. Offer equipment-aware weight choices, exact entry, optional metrics, last-trained context and swipe to duplicate. Changing views preserves unfinished edits. | Stable |
-| 1.5.0 | **Rest and finish reliably.** Add per-exercise timers, transition rests, overtime, sound and vibration controls. Keep a single timer by default. Offer to trim an unusually long idle tail. Verify screen-off, pause and resume on Android. | Stable |
+| 0.37.0 | **Choose how much to see and log comfortably.** Strategy and everyday-training refinement: optional Strength / Hybrid / Running / Custom presets over existing modules, cards, shortcuts and Progress sections; Standard / Focus / Compact workout presentations sharing one session; equipment-aware weight choices and fast direct entry. Existing users keep their layout, records and history; switching back restores Custom. Compare the journey counts with 0.36.1. | Pre-release (unreleased candidate) |
+| 0.37.1 (planned) | **Bring your history.** Improve Hevy, Strong and OpenGym fidelity, add FitNotes and JEFIT, preserve supersets and resolve ambiguous exercises. Preview, undo and re-import without duplicates. Test an upgrade with existing history. | Pre-release |
+| 0.37.2 (planned) | **Paste a workout.** Parse common shorthand, aliases, kg/lb, RIR/RPE, bodyweight and circuits locally. Preview unresolved rows. Start, backfill or save as a routine. No silent guesses. | Pre-release |
+| 0.37.3 (planned) | **Rest and finish reliably.** Add per-exercise timers, transition rests, overtime, sound and vibration controls. Keep a single timer by default. Offer to trim an unusually long idle tail. Verify screen-off, pause and resume on Android. | Pre-release |
 
-**Review at 1.5.0** · Ask a new lifter to import or paste one session and log the next without help. Ask an existing lifter to complete the same workout as on 0.33.1. Fix extra steps or confusing prompts before adding planning controls.
+**Review at 0.37.3 (planned pre-1.0 row)** · Ask a new lifter to import or paste one session and log the next without help. Ask an existing lifter to complete the same workout as on 0.36.1. Fix extra steps or confusing prompts before adding planning controls.
 
 ### Phase B · Make a plan survive real life
 

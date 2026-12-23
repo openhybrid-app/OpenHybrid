@@ -1376,7 +1376,31 @@ function writeLocalNow({
     }
     saved = true;
   } catch (e) {
-    console.error('Failed to save state locally:', e);
+    // Large-history quota recovery: `exerciseStats` and `loadMetrics` are
+    // derived caches rebuilt from logged sets on every load. If the full state
+    // is too large for localStorage (for example a browser without IndexedDB
+    // slice support), persist the same records without those caches rather than
+    // rejecting a valid workout save. User data is never dropped here.
+    const quotaError = !splitActive && (
+      String((/** @type {any} */ (e))?.name || '') === 'QuotaExceededError'
+      || /quota/i.test(String((/** @type {any} */ (e))?.message || ''))
+    );
+    if (quotaError) {
+      try {
+        const trimmed = { ...appState };
+        delete trimmed.exerciseStats;
+        delete trimmed.loadMetrics;
+        const trimmedJson = JSON.stringify(trimmed);
+        if (trimmedJson.length < json.length) {
+          localStorage.setItem(STORAGE_KEY, trimmedJson);
+          if (mirrorOn) {
+            try { localStorage.setItem(SAVED_AT_KEY, savedAt); } catch { /* tie-breaker only */ }
+          }
+          saved = true;
+        }
+      } catch { /* fall through to the honest failure path */ }
+    }
+    if (!saved) console.error('Failed to save state locally:', e);
   }
   if (!saved) {
     suppressSuccessToastsUntilNextTurn();

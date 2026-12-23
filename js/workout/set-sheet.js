@@ -38,6 +38,12 @@ import { closeManagedModal, openManagedModal } from '../ui/modal-stack.js';
 import { getSelectedDay, getState, rerenderWorkout } from './context.js';
 import { openPlateSheet } from './plate-sheet.js';
 import { displayWeightString, normalizeWeightUnit } from '../metrics/weight-unit.js';
+import { weightChoicesForSet } from './weight-choices.js';
+import { weightUnitLabel } from './units.js';
+
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[char]));
 
 /** The set the sheet is currently editing, so a redraw can refresh in place. */
 let _open = /** @type {{ liftName: string, setIndex: number } | null} */ (null);
@@ -246,6 +252,41 @@ function render(liftName, setIndex) {
     /** @type {HTMLButtonElement} */ (platesButton).disabled = !showPlates;
   }
 
+  // Equipment-aware weight choices for the row this sheet belongs to. The
+  // sheet stays read-only until a choice goes through the row's own weight
+  // input/change path, so conversion, validation and persistence stay in one
+  // owner. Hidden for non-weighted rows and profiles without a matching ladder.
+  const weightChoicesWrap = document.getElementById('setSheetWeightChoices');
+  const weightChoiceList = document.getElementById('setSheetWeightChoiceList');
+  const weightChoiceHint = document.getElementById('setSheetWeightChoiceHint');
+  if (weightChoicesWrap && weightChoiceList) {
+    const card = document.querySelector(`.cockpit-exercise[data-liftname="${(window.CSS && CSS.escape) ? CSS.escape(liftName) : liftName}"]`);
+    const row = card?.querySelectorAll('.cockpit-set-row')[setIndex] || null;
+    const input = /** @type {HTMLInputElement|null} */ (row?.querySelector('.input-weight-node'));
+    const rawTarget = String(input?.value || '').trim() || String(input?.getAttribute('placeholder') || '').trim();
+    const targetNum = Number.parseFloat(rawTarget.replace(',', '.'));
+    const canChoose = !versioned && resolvedMode === 'weighted' && !!input;
+    const weightModel = canChoose
+      ? weightChoicesForSet({
+        state,
+        liftName,
+        target: Number.isFinite(targetNum) ? targetNum : null,
+        unit: weightUnitLabel(state),
+      })
+      : null;
+    const choices = weightModel?.choices?.length ? weightModel.choices : [];
+    weightChoicesWrap.toggleAttribute('hidden', choices.length === 0);
+    if (choices.length) {
+      weightChoiceList.innerHTML = choices.map((choice) => `<button type="button" class="set-sheet-weight-chip"
+        data-action="set-sheet-weight" data-weight="${esc(choice.display)}"
+        aria-label="Use ${esc(choice.label)}">${esc(choice.label)}</button>`).join('');
+      if (weightChoiceHint) weightChoiceHint.textContent = `${weightModel.sourceLabel} · choosing fills this set's weight.`;
+    } else {
+      weightChoiceList.innerHTML = '';
+      if (weightChoiceHint) weightChoiceHint.textContent = '';
+    }
+  }
+
   const failure = root.querySelector('[data-failure-toggle]');
   if (failure) {
     failure.classList.toggle('is-active', !!set.failure);
@@ -319,6 +360,19 @@ export async function handleSetSheetAction(target, action, liftName, sIdx) {
     // The set sheet stays open underneath, so Escape on the calculator comes
     // back here; the callback closes it only after a real weight was applied.
     openPlateSheet(name, index, { onApplied: closeSetSheet });
+    return;
+  }
+  if (action === 'set-sheet-weight') {
+    const value = target.getAttribute('data-weight') || '';
+    if (!value) return;
+    const card = document.querySelector(`.cockpit-exercise[data-liftname="${(window.CSS && CSS.escape) ? CSS.escape(name) : name}"]`);
+    const row = card?.querySelectorAll('.cockpit-set-row')[index] || null;
+    const input = /** @type {HTMLInputElement|null} */ (row?.querySelector('.input-weight-node'));
+    if (!input) return;
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    closeSetSheet({ flushAssist: false });
     return;
   }
   if (action === 'set-sheet-type') {

@@ -1,0 +1,146 @@
+{
+  "phase": "Phase 2 personalisation & everyday training",
+  "baselineVersion": "0.36.1",
+  "candidateVersion": "0.37.0",
+  "note": "Real Chromium, same machine, pinned synthetic clock, interactions counted from trusted click/keydown/change/input events. Timings are same-machine comparisons, not device guarantees.",
+  "baseline": {
+    "new_strength_athlete_first_workout": {
+      "ms": 6392,
+      "error": null,
+      "clicks": 12,
+      "keys": 0,
+      "changes": 3,
+      "inputs": 3
+    },
+    "existing_start_todays_session": {
+      "ms": 4136,
+      "error": null,
+      "clicks": 1,
+      "keys": 0,
+      "changes": 0,
+      "inputs": 0
+    },
+    "experienced_lifter_logs_three_sets": {
+      "ms": 218,
+      "error": null,
+      "clicks": 3,
+      "keys": 21,
+      "changes": 9,
+      "inputs": 18
+    },
+    "hybrid_review_today_and_recovery": {
+      "ms": 4097,
+      "error": null,
+      "clicks": 1,
+      "keys": 0,
+      "changes": 0,
+      "inputs": 0
+    },
+    "athlete_changes_gym_profile": {
+      "ms": 4132,
+      "error": null,
+      "clicks": 3,
+      "keys": 0,
+      "changes": 0,
+      "inputs": 0
+    },
+    "returning_after_interrupted_workout": {
+      "ms": 93,
+      "error": null,
+      "clicks": 1,
+      "keys": 0,
+      "changes": 0,
+      "inputs": 0
+    },
+    "review_previous_exercise_performance": {
+      "ms": 115,
+      "error": null,
+      "clicks": 1,
+      "keys": 0,
+      "changes": 0,
+      "inputs": 0
+    },
+    "change_experience_preferences": {
+      "ms": 4611,
+      "error": null,
+      "clicks": 11,
+      "keys": 0,
+      "changes": 4,
+      "inputs": 4
+    },
+    "offline_progress_heavy_history": {
+      "ms": 536,
+      "error": null
+    }
+  },
+  "candidate": {
+    "new_strength_athlete_first_workout": {
+      "ms": 6356,
+      "error": null,
+      "clicks": 12,
+      "keys": 0,
+      "changes": 3,
+      "inputs": 3
+    },
+    "existing_start_todays_session": {
+      "ms": 4135,
+      "error": null,
+      "clicks": 1,
+      "keys": 0,
+      "changes": 0,
+      "inputs": 0
+    },
+    "experienced_lifter_logs_three_sets": {
+      "ms": 201,
+      "error": null,
+      "clicks": 3,
+      "keys": 21,
+      "changes": 9,
+      "inputs": 18
+    },
+    "hybrid_review_today_and_recovery": {
+      "ms": 4087,
+      "error": null,
+      "clicks": 1,
+      "keys": 0,
+      "changes": 0,
+      "inputs": 0
+    },
+    "athlete_changes_gym_profile": {
+      "ms": 4158,
+      "error": null,
+      "clicks": 3,
+      "keys": 0,
+      "changes": 0,
+      "inputs": 0
+    },
+    "returning_after_interrupted_workout": {
+      "ms": 95,
+      "error": null,
+      "clicks": 1,
+      "keys": 0,
+      "changes": 0,
+      "inputs": 0
+    },
+    "review_previous_exercise_performance": {
+      "ms": 117,
+      "error": null,
+      "clicks": 1,
+      "keys": 0,
+      "changes": 0,
+      "inputs": 0
+    },
+    "change_experience_preferences": {
+      "ms": 4140,
+      "error": null,
+      "clicks": 4,
+      "keys": 0,
+      "changes": 0,
+      "inputs": 0
+    },
+    "offline_progress_heavy_history": {
+      "ms": 540,
+      "error": null
+    }
+  }
+}

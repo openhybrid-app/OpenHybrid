@@ -12,6 +12,7 @@
 // from the Overview — the row stays here and Open still reaches it.
 // =============================================================================
 import { cardsFor, isCardVisible, moveCard, orderedCards, resetSurface, setCardVisible, subCardsFor } from './customize.js';
+import { markExperienceCustom } from '../experience-presets.js';
 import {
   progressSection, progressSectionModuleOff, progressSectionSubtitle,
 } from '../analytics/progress-sections.js';
@@ -164,7 +165,10 @@ async function handleChange(target) {
 async function saveUiChange(settings, change) {
   const hadUi = Object.hasOwn(settings, 'ui');
   const previous = settings.ui;
+  const hadPreset = Object.hasOwn(settings, 'experiencePreset');
+  const previousPreset = settings.experiencePreset;
   change();
+  markExperienceCustom(_getState?.());
   const candidate = settings.ui;
   try {
     if (await _save?.(true, { requireLocal: true }) === true) return true;
@@ -172,6 +176,8 @@ async function saveUiChange(settings, change) {
   if (settings.ui === candidate) {
     if (hadUi) settings.ui = previous;
     else delete settings.ui;
+    if (hadPreset) settings.experiencePreset = previousPreset;
+    else delete settings.experiencePreset;
   }
   return false;
 }
@@ -197,6 +203,7 @@ function revealSection(id) {
   const state = _getState?.();
   if (!state) return;
   setCardVisible(state.settings, 'progress', id, true);
+  markExperienceCustom(state);
   _save?.(true);
   closeCustomizeSheet();
   _onChange?.('progress');

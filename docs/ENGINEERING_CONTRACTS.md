@@ -2885,3 +2885,47 @@ programme; draft branches only, no merge/deploy/tag.*
   and `pendingRecordings` are sanitized, connection-scoped on same device and
   stripped from imported backups. No new dependency, permission, backend,
   telemetry or storage model.
+
+## Phase 2 — personalisation and everyday training contracts (0.37.0 candidate)
+
+- **Experience presets (`js/experience-presets.js`)** are presentation-only
+  views over the existing `settings.modules` switches, `hybridTraining` and
+  `settings.ui` (`home`/`progress` hidden + order). Strength/Hybrid/Running are
+  immutable blueprints; `settings.experienceCustom` stores the athlete's own
+  previous layout plus module booleans so switching to Custom restores it
+  exactly. Existing profiles without `settings.experiencePreset` are never
+  rewritten on load/upgrade; they report Custom unless their untouched config
+  matches a blueprint, in which case inference is read-only. Manual module/hybrid
+  or Home/Progress layout edits while a preset is active set
+  `experiencePreset: 'custom'` and never delete records. Onboarding focus derives
+  the preset through the existing five steps (no extra step). Hidden modules
+  gate background work (Garmin auto-sync and fasting nudges/ticker) but keep
+  all records/History/exports. The preset chooser is rendered on the existing
+  Settings → Training → Modules page; it adds no permanent navigation tab.
+- **Workout presentation (`js/workout/presentation.js`, CSS
+  `html[data-workout-mode]`)** — `settings.workoutPresentation` is
+  `standard` (default), `focus` or `compact`. Modes are CSS/attribute-only
+  presentation over the one live cockpit: no state write, re-render, row
+  creation/deletion, rest reset or calculation change on switch. Focus hides
+  collapsed cards/extra panels while keeping the exercise rail; Compact folds
+  secondary disclosure and tightens spacing while preserving 44px controls.
+  The setting is available in Workout settings and Settings → Workout.
+- **Direct entry and corrections** — focusing a numeric set/side field selects
+  its current value so typing replaces it; Enter advances weight → value → next
+  set (and independent-side weight → value → side/next row). Correcting a
+  completed set still revalidates through the existing set validator; a valid
+  change immediately refreshes cockpit volume/set totals/PR stamps, and an
+  invalid change unticks honestly.
+- **Equipment-aware weight choices (`js/workout/weight-choices.js`)** read the
+  active equipment profile (exact reachable plate totals within owned pair
+  caps, dumbbell ladder, or per-exercise machine stack) in display units. Set
+  options renders up to four 44px chips only for weighted rows with a matching
+  kit; tapping one writes through the row's canonical input/change weight path
+  (one conversion/persistence owner), never directly into state.
+- **Quota fallback (`js/state.js` writeLocalNow)** — if the full non-split
+  localStorage write hits `QuotaExceededError`, one retry writes the same state
+  without the rebuildable `exerciseStats`/`loadMetrics` caches. Logged records,
+  settings and history are never omitted; load recomputes the derived caches.
+- **Demo** seeds the Hybrid preset (optional Fasting hidden) and Standard view;
+  demo preference changes stay inside the isolated namespace across refresh,
+  reset, exit, workout completion, service-worker update and offline reload.

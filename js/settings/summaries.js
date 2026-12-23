@@ -15,6 +15,7 @@ import { settingsEntry, settingSummary } from './registry.js';
 import { cardsFor, homePreviewDensity, hasCustomHomeOrder, normalizeUi } from '../ui/customize.js';
 import { describeLastBackup } from '../portability/backup-status.js';
 import { normalizeSyncFields } from '../health/health-fields.js';
+import { currentExperiencePreset, experiencePresetLabel } from '../experience-presets.js';
 
 const titleCase = (value) => {
   const text = String(value || '');
@@ -146,7 +147,8 @@ function remindersSummary(state) {
 /** @param {any} state */
 function modulesSummary(state) {
   const count = ['running', 'fasting', 'health', 'recovery'].filter((id) => moduleEnabled(state, id)).length;
-  return `${count} of 4 modules on${hybridTrainingEnabled(state) ? '' : ' · Hybrid presentation off'}`;
+  const preset = experiencePresetLabel(currentExperiencePreset(state));
+  return `${preset} · ${count} of 4 modules on${hybridTrainingEnabled(state) ? '' : ' · Hybrid presentation off'}`;
 }
 
 /** @param {any} state */
@@ -167,7 +169,8 @@ export function pageSummary(pageId, state) {
       const effort = settingPreview(state, 'effortTrackingMode') || 'RIR';
       const step = settingPreview(state, 'progressionIncrement');
       const restTimer = state?.settings?.restTimerEnabled === false ? 'Rest timer off' : 'Rest timer on';
-      return [effort, restTimer, step ? `Progression +${step}` : ''].filter(Boolean).join(' · ');
+      const view = settingPreview(state, 'workoutPresentation');
+      return [effort, view && `${view} view`, restTimer, step ? `Progression +${step}` : ''].filter(Boolean).join(' · ');
     }
     case 'training.progression': {
       const step = settingPreview(state, 'progressionIncrement');

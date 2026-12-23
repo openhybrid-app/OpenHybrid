@@ -43,6 +43,7 @@ import { escapeHtml, plural } from './util.js';
 import { buildEmptyWorkoutCard, buildSetRow, buildExerciseCard } from './templates.js';
 import { buildSessionOutline, outlineSummaryLine, shortExerciseName } from './workout/session-outline.js';
 import { buildExerciseFocus, suggestionRowPolicy } from './workout/exercise-focus.js';
+import { applyWorkoutPresentation } from './workout/presentation.js';
 import { finalRestNextSetContext, formatRestNextSetContext } from './workout/rest-context.js';
 import { explainTarget, formatProgressionSource } from './workout/target-why.js';
 import { plannedSetsForLift } from './workout/set-plan.js';
@@ -1267,6 +1268,7 @@ export function renderWorkout() {
   if (!workoutContextReady()) return;
   
   const appState = _getState();
+  applyWorkoutPresentation(appState.settings);
   const selectedDay = activeWorkoutDay(appState, _getSelectedDay());
 
   const wk = activeWorkoutWeekKey(appState);
@@ -2433,6 +2435,7 @@ export function updateInputState(inputNode) {
       // card count, session count, rail, outline, completed styling and the
       // next-set cue all come from the same refresh path.
       try { evaluateAccordionAutoFlowTransitions(); } catch (e) { console.warn(e); }
+      try { refreshCockpitActiveStats(); } catch (e) { console.warn(e); }
       return;
     }
     detectSetPR(row, liftName, sIdx, setObj, appState, wk, selectedDay);
@@ -2445,6 +2448,9 @@ export function updateInputState(inputNode) {
   // The next row may be the one being edited; keep the rest dock's target in
   // step with the committed field values.
   syncRestNextSetContext();
+  // A corrected completed set changes live volume/PR surfaces immediately;
+  // waiting for the next tick would leave the cockpit showing stale totals.
+  try { refreshCockpitActiveStats(); } catch (e) { console.warn(e); }
 }
 
 /** Read side fields from one expanded L/R row without inventing unentered work. */
@@ -4463,6 +4469,14 @@ document.addEventListener('focusin', (e) => {
   if (target?.classList?.contains('input-weight-node')) {
     refreshCockpitPlateLines(target.closest?.('.cockpit-exercise'), target.closest?.('.cockpit-set-row'));
   }
+  // Rapid precise entry: a keyboard/pointer focus selects an existing numeric
+  // value so typing replaces it instead of appending to an old 100 kg.
+  if (target?.classList?.contains('input-weight-node')
+    || target?.classList?.contains('input-set-value-node')
+    || target?.classList?.contains('input-side-weight-node')
+    || target?.classList?.contains('input-side-value-node')) {
+    try { target.select?.(); } catch (_) { /* best effort */ }
+  }
 });
 
 document.addEventListener('focusout', (e) => {
@@ -4526,10 +4540,30 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || !target?.classList) return;
   const isWeight = target.classList.contains('input-weight-node');
   const isValue = target.classList.contains('input-set-value-node');
-  if (!isWeight && !isValue) return;
+  const sideWeight = target.classList.contains('input-side-weight-node');
+  const sideValue = target.classList.contains('input-side-value-node');
+  if (!isWeight && !isValue && !sideWeight && !sideValue) return;
   e.preventDefault();
   const row = target.closest('.cockpit-set-row');
   if (!row) return;
+  if (sideWeight || sideValue) {
+    const side = target.getAttribute('data-side') === 'right' ? 'right' : 'left';
+    if (sideWeight) {
+      const next = row.querySelector(`.input-side-value-node[data-side="${side}"]`);
+      if (next) { next.focus(); try { next.select(); } catch (_) {} }
+      return;
+    }
+    if (side === 'left') {
+      const nextWeight = row.querySelector('.input-side-weight-node[data-side="right"]');
+      if (nextWeight) { nextWeight.focus(); try { nextWeight.select(); } catch (_) {} }
+      return;
+    }
+    const rightCheck = row.querySelector('.side-check[data-side="right"]');
+    if (rightCheck) { rightCheck.focus(); return; }
+    const advanced = focusNextSetRow(row);
+    if (!advanced) row.querySelector('.gym-check')?.focus();
+    return;
+  }
   if (isWeight) {
     const value = _setValueInput(row);
     if (value) {

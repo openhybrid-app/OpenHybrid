@@ -2,6 +2,58 @@
 
 *Current baseline snapshot: 23 December 2026.*
 
+## Phase 2 personalisation candidate · 0.37.0 (versionCode 1654) · 23 December 2026
+
+**Unreleased, owner-review candidate — NOT merged, deployed, tagged or
+published.** Branch `opencode/phase2-personalisation` is based on public `main`
+`cfa3f8ad16cc767c75b4a8d180099931c688b4c3` (runtime `4096fbd7998133cac29f94d203c98bf00645994f`,
+0.36.1 public beta, schema v23 unchanged). Target version `0.37.0`, Android
+`versionCode 1654`, internal build `b0a6c279e83c2`, service-worker cache
+`openhybrid-v122-merge-h3ae15cfa7d52`. Work is committed on branch
+`opencode/phase2-personalisation`; no merge, tag, GitHub Release, deployment or
+publication has been performed (draft PR/head status in the delivery report).
+
+- **Delivered:** optional Strength / Hybrid / Running / Custom experience
+  presets (existing module switches + hybrid flag + Home/Progress hidden/order;
+  saved Custom snapshot restored when switching back; existing 0.36.1 profiles
+  unchanged; onboarding focus derives preset inside the existing five steps;
+  chooser on Settings → Training → Modules with no new tab); Standard / Focus /
+  Compact workout presentations on one live session with mid-workout switching
+  preserving drafts/completion/rest/rows/calculations; select-on-focus direct
+  numeric entry and Enter flow including independent sides; equipment-aware
+  Set options weight chips from active plate/dumbbell/machine profile; immediate
+  volume/PR refresh after correcting a completed set; quota fallback omitting
+  only rebuildable derived caches; Health-off Garmin and Fasting inactive
+  background gates; demo Hybrid preset/Standard seed + preference/update
+  isolation checks; reconciled roadmap/versioning/downgrade docs.
+- **Evidence:** `npm run verify` passed typecheck/version/build-ID/precache/
+  workflow/theme guards, **4,423 Node tests (0 fail, 0 skip)** and smoke.
+  Dedicated `tests/experience_presets.test.js`, `tests/workout_presentation.test.js`,
+  `tests/phase2_reliability.test.js`; real-browser
+  `scripts/phase2-experience-browser-check.mjs` added to the 90-check inventory;
+  extended `scripts/demo-mode-browser-check.mjs`; workflow metrics in
+  `docs/design/phase2-workflow-metrics.json` and rendered before/after gallery
+  in `docs/screenshots/phase2-personalisation/README.md`. Full local preflight
+  result is recorded in `docs/design/phase2-personalisation.md` and the
+  candidate closeout below.
+- **Private artifact:** the private candidate directory
+  `candidate-0.37.0-1654/` outside the repository contains the signed
+  Garmin-enabled `openhybrid-0.37.0-build1654.apk`
+  (`4,457,320` bytes; SHA-256
+  `2d39c1426c215cdb5bcb259f36a6bdbb3978785660c767b202776c52bf724dcb`)
+  and private AAB (`5,446,206` bytes; SHA-256
+  `005b377f0d9cd412c0ad9ba93757651ec05ddd01e6c50f496a8307312d7ded32`).
+  `scripts/verify-android-release.mjs --require-garmin-personal` passed:
+  `app.openhybrid.android 0.37.0 (1654)`, certificate
+  `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
+  Artifacts are **not** published; AAB remains private.
+- **Outstanding:** owner review of this exact branch head and authorisation to
+  push/open a draft PR; exact-head GitHub CI; physical Pixel 8 Pro
+  install/upgrade/logging/keyboard/rest/notification/inset/export checks; live
+  Garmin/Health Connect validation; legal/privacy review. Downgrade guidance is
+  now documented in `docs/DEPLOYMENT.md` (versionCode cannot decrease; export,
+  uninstall/reinstall earlier signed APK, restore a compatible backup).
+
 ## Current baseline · 0.36.1 (versionCode 1653) · 23 December 2026
 
 **Merged, deployed, tagged and publicly released.** Public `main` at

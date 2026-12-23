@@ -59,6 +59,7 @@ Demo mode never reads, modifies, merges, clears or exposes a real user's data.
   readings (labelled `Demo sample · simulated Health Connect`), history and
   milestones derived by the existing engines.
 - 30 synthetic GPS routes and run sessions with splits/heart-rate data.
+- The seeded Settings → Modules experience preset starts on **Hybrid** (Running/Health/Recovery on, optional Fasting hidden) and workout view is **Standard**; visitors can try Strength/Running/Custom and Focus/Compact inside the same isolated demo namespace.
 - Two generated synthetic progress-image blobs in the demo IndexedDB.
 - No real identity, measurements, training history, GPS location or health
   data is read or copied; all dates roll forward with the local date.
@@ -88,9 +89,11 @@ Demo mode never reads, modifies, merges, clears or exposes a real user's data.
 - `scripts/demo-mode-browser-check.mjs` — real Chromium isolation with a
   populated real profile open in another tab: named-property/enumeration and
   IndexedDB isolation, reload/reset/exit/Get started/Back/Forward, Escape and
-  focus return, 320px layout overlap/overflow, orphan reclamation, fail-closed
+  focus return, preference changes (experience preset + workout view) across
+  refresh/reset, 320px layout overlap/overflow, orphan reclamation, fail-closed
   initialisation, logging and finishing a demo workout, blocked
-  services/network, offline service-worker boot and fresh-tab namespaces.
+  services/network, offline service-worker boot, a real service-worker update
+  with updated cache and unchanged real storage, and fresh-tab namespaces.
 - `tests/web_root_allowlist.test.js` — staged demo assets, `_headers` CSP and
   `_redirects` demo rewrite.
 - `sw.js` serves the cached shell for offline `/demo` navigations.

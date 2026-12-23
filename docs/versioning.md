@@ -1,8 +1,10 @@
 # Versioning and releases
 
-OpenHybrid remains in pre-1.0 development; the current release is **0.35.0**
-(schema v23; migration baseline 0.33.0; production web at `openhybrid.app` and
-the signed Android public beta both run 0.35.0). `v1.0.0` is reserved for the
+OpenHybrid remains in pre-1.0 development; the current public release is
+**0.36.1** (schema v23; migration baseline 0.33.0; production web at
+`openhybrid.app` and the signed Android public beta both run 0.36.1). The
+unreleased Phase 2 candidate targets **0.37.0** / `versionCode 1654` and is not
+published until the owner approves and merges it. `v1.0.0` is reserved for the
 first complete, stable public GitHub release.
 
 ## Authoritative sources
@@ -23,7 +25,9 @@ complete backup restoration continuity), the 0.35.0 public beta was **1651**
 (Settings 4.0), and the 0.36.0 Phase 1 release was **1652** (reliability +
 interactive demo). The current public beta release is **1653** (0.36.1 patch
 hotfix correcting the production `/demo` service-worker offline reload under
-Cloudflare's `/index.html` canonical redirect). Production web is 0.36.1; the
+Cloudflare's `/index.html` canonical redirect). The unreleased Phase 2
+candidate is **1654** (0.37.0 personalisation and everyday training), built
+privately for owner review and not distributed. Production web is 0.36.1; the
 0.34.0, 0.35.0 and 0.36.0 releases and assets remain preserved for
 upgrade/rollback testing.
 
@@ -50,12 +54,14 @@ upgrade/rollback testing.
    clean verified `main` checkout using authenticated `wrangler deploy`; see
    `docs/DEPLOYMENT.md`. Preserve the production origin and record the source
    commit in the Worker version message/tag.
-4. Android public beta `0.35.0` is published as a GitHub pre-release with an
-   annotated `v0.35.0` tag on `main` (release commit
-   `317cf0fde80c5b7c106f3a7becd2124af868c41e`), the signed APK and
-   `SHA256SUMS.txt`; the signed AAB is retained privately. The previous 0.34.0
-   release and assets remain preserved. Future Android releases require explicit
-   owner approval and only an annotated tag `v<package.json version>` on `main`;
+4. Android public beta `0.36.1` is the current published GitHub pre-release
+   with an annotated `v0.36.1` tag on `main` (release commit
+   `4096fbd7998133cac29f94d203c98bf00645994f`), the signed APK and
+   `SHA256SUMS.txt`; the signed AAB is retained privately. The 0.34.0/0.35.0/
+   0.36.0 releases and assets remain preserved. The unreleased `0.37.0` / 1654
+   candidate stays private until explicit owner approval. Future Android
+   releases require explicit owner approval and only an annotated tag
+   `v<package.json version>` on `main`;
    the tag's first line is the user-facing release title and the remaining
    lines are release notes. The release workflow validates the version/tag,
    runs full verification, builds a signed Garmin-enabled release APK/AAB with

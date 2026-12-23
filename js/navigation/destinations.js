@@ -756,6 +756,8 @@ export const MUTATE_ACTIONS = Object.freeze([
   'rename-routine-folder',
   'reset-rest-override',
   'reset-rest-overrides',
+  'apply-experience-preset',
+  'set-sheet-weight',
   'pick-rest-rating',
   'pick-effort',
   'clear-effort',

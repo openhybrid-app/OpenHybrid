@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBrowserContext, pinClock, resolveChromium } from './browser-runtime.mjs';
 import { buildSyntheticAthleteState } from './lib/synthetic-athlete.mjs';
+import { settingsCategoryForPage } from '../js/settings/categories.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const runtime = await resolveChromium();
@@ -29,10 +30,16 @@ const MIME = {
   '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon',
 };
+let swOverride = null;
 const server = createServer(async (req, res) => {
   try {
     if ((req.url || '').split('?')[0] === '/favicon.ico') { res.writeHead(204); res.end(); return; }
     const pathname = decodeURIComponent((req.url || '/').split('?')[0]);
+    if (pathname === '/sw.js' && swOverride) {
+      res.writeHead(200, { 'content-type': 'text/javascript' });
+      res.end(swOverride);
+      return;
+    }
     if (pathname === '/demo' || pathname === '/demo/') {
       const body = await readFile(path.join(ROOT, 'index.html'));
       res.writeHead(200, { 'content-type': 'text/html' });
@@ -109,6 +116,38 @@ async function editDemoName(page, name) {
   await page.fill('#settingsNameInput', name);
   await page.locator('#settingsNameInput').blur();
   await page.waitForTimeout(350);
+}
+
+async function backToSettingsHome(page) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    if (await page.locator('#settingsPageHost .s-home').count()) return;
+    const back = page.locator('#settingsPageHost [data-action="back-to-settings"]:visible').first();
+    if (!(await back.count())) break;
+    await back.click();
+    await page.waitForTimeout(160);
+  }
+  await page.waitForSelector('#settingsPageHost .s-home', { timeout: 5000 });
+}
+async function openSettingsLeaf(page, id) {
+  if (!(await page.locator('#settingsOverlay.active').count())) {
+    await page.locator('#homeSettingsBtn').click();
+    await page.waitForSelector('#settingsOverlay.active', { timeout: 10000 });
+  }
+  await backToSettingsHome(page);
+  const category = settingsCategoryForPage(id);
+  if (!category) throw new Error(`No settings category for ${id}`);
+  const direct = category.leaves.length === 1 && category.leaves[0] !== 'profile';
+  if (!direct) {
+    await page.locator(`#settingsPageHost [data-action="open-settings-category"][data-context="${category.id}"]`).click();
+  }
+  await page.waitForSelector(`#settingsPageHost [data-action="open-settings-page"][data-context="${id}"]`, { timeout: 5000 });
+  await page.locator(`#settingsPageHost [data-action="open-settings-page"][data-context="${id}"]`).click();
+  await page.waitForSelector('#settingsPageHost .s-page', { timeout: 5000 });
+}
+async function closeDemoSettings(page) {
+  await backToSettingsHome(page);
+  await page.locator('#settingsOverlay [data-action="close-settings"]:visible').first().click();
+  await page.waitForFunction(() => !document.getElementById('settingsOverlay')?.classList.contains('active'), null, { timeout: 5000 });
 }
 
 try {
@@ -246,6 +285,27 @@ try {
   ok(/Riley/.test(await demoPage.locator('#homeGreeting').innerText()), 'reopening the demo preserves the demo edit');
   ok(await demoPage.locator('#demoModeChip').isVisible(), 'Demo mode indicator returns after reload');
 
+  // Personalisation preference changes stay in the demo namespace and survive
+  // refresh; the real profile remains byte-for-byte untouched.
+  await openSettingsLeaf(demoPage, 'once.modules');
+  await demoPage.locator('#settingsPageHost [data-action="apply-experience-preset"][data-preset="running"]').click();
+  await demoPage.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}').settings?.experiencePreset === 'running', null, { timeout: 5000 });
+  await openSettingsLeaf(demoPage, 'training.workout');
+  await demoPage.locator('#settingsPageHost [data-setting-segment="workoutPresentation"][data-value="focus"]').click();
+  await demoPage.waitForFunction(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}').settings?.workoutPresentation === 'focus', null, { timeout: 5000 });
+  await closeDemoSettings(demoPage);
+  const afterDemoPrefs = await snapshotReal(realPage);
+  ok(afterDemoPrefs.rawState === before.rawState && JSON.stringify(afterDemoPrefs.marker) === JSON.stringify(before.marker),
+    'demo preference changes never touch real storage or IndexedDB');
+  await openDemo(demoPage);
+  demo = await demoState(demoPage);
+  ok(demo?.settings?.experiencePreset === 'running' && demo?.settings?.workoutPresentation === 'focus'
+    && demo?.settings?.name === 'Riley Demo',
+    'demo experience preset and workout view survive refresh inside the demo namespace');
+  ok(await demoPage.evaluate(() => document.documentElement.dataset.moduleFasting === 'off'
+    && document.documentElement.dataset.workoutMode === 'focus'),
+    'demo preferences apply their module and workout presentation hooks');
+
   await demoPage.locator('#view-home [data-action="start-today-workout"]:visible').first().click();
   await demoPage.waitForSelector('#view-workout.active', { timeout: 15000 });
   await demoPage.waitForFunction(() => {
@@ -287,6 +347,9 @@ try {
   ok(/Maya/.test(await demoPage.locator('#homeGreeting').innerText()), 'Reset demo restores the original sample athlete');
   demo = await demoState(demoPage);
   ok(!demo?.weeks?.[demo.currentWeek]?.lifts?.wed?.Plank?.[0]?.c, 'Reset demo clears demo workout edits');
+  ok(demo?.settings?.experiencePreset === 'hybrid' && demo?.settings?.workoutPresentation === 'standard'
+    && demo?.settings?.name === 'Maya Chen' && demo?.settings?.modules?.fasting === false,
+    'Reset demo restores the seeded experience preset and workout view');
 
   // Escape closes the managed sheet, clears its backdrop and restores focus.
   await demoPage.locator('#demoModeChip').click();
@@ -326,6 +389,28 @@ try {
   await demoPage.waitForFunction(() => /Maya/.test(document.getElementById('homeGreeting')?.textContent || ''), null, { timeout: 20000 });
   ok(await demoPage.locator('#demoModeChip').isVisible(), 'demo boots offline from the service-worker shell');
   await context.setOffline(false);
+
+  // A service-worker update while a demo tab is open keeps the demo namespace
+  // isolated and the real profile untouched.
+  const swSource = await readFile(path.join(ROOT, 'sw.js'), 'utf8');
+  swOverride = swSource.replace(/const CACHE_NAME = '[^']+';/, "const CACHE_NAME = 'openhybrid-demo-update-check';") + '\n// demo SW update verification\n';
+  const updateReload = demoPage.waitForEvent('load', { timeout: 30000 }).catch(() => null);
+  await demoPage.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    await registration?.update?.();
+  });
+  await demoPage.waitForFunction(async () => (await caches.keys()).some((name) => name === 'openhybrid-demo-update-check'), null, { timeout: 30000 }).catch(() => {});
+  await updateReload;
+  await openDemo(demoPage);
+  ok(await demoPage.evaluate(async () => (await caches.keys()).some((name) => name === 'openhybrid-demo-update-check')),
+    'service-worker update installs the new cache for the demo shell');
+  demo = await demoState(demoPage);
+  ok(/Maya/.test(await demoPage.locator('#homeGreeting').innerText()) && demo?.settings?.experiencePreset === 'hybrid',
+    'service-worker update preserves the demo namespace and seeded preferences');
+  const afterSwUpdate = await snapshotReal(realPage);
+  ok(afterSwUpdate.rawState === before.rawState && JSON.stringify(afterSwUpdate.marker) === JSON.stringify(before.marker),
+    'service-worker update leaves real storage and IndexedDB byte-for-byte unchanged');
+  swOverride = null;
 
   // ── 6. Separate demo tab gets its own fresh namespace ────────────────────
   const demoTab2 = await context.newPage();

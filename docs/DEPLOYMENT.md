@@ -75,7 +75,7 @@
 `main` is protected. Required checks are:
 
 - `Required verification` — static verification, three real-Chromium browser
-  shards (89 checks), Android unit/lint/debug verification and the fail-closed
+  shards (90 checks), Android unit/lint/debug verification and the fail-closed
   aggregate.
 - `Analyze JavaScript` and `CodeQL` — CodeQL analysis.
 - `Semgrep security scan` — retained Semgrep Community ruleset.
@@ -180,6 +180,42 @@ drafts still require review before any store submission.
   Review applicable Play/store distribution policies before enabling external
   funding links in any store-distributed build; the GitHub-sideload public beta
   includes the link.
+
+## Android versionCode, downgrade restrictions and recovery
+
+Android and the bundled WebView treat the manifest `versionCode` as a strictly
+increasing installation gate. A device refuses an APK whose `versionCode` is
+lower than the installed build (`INSTALL_FAILED_VERSION_DOWNGRADE`), and the
+project policy never resets, reuses or lowers `package.json`
+`androidVersionCode` to work around that check. Rolling back to an earlier
+signed APK therefore requires an uninstall/reinstall, not an in-place downgrade:
+
+1. **Export first.** On the current build open Settings → Data & privacy →
+   Data & backup and create a complete JSON/`.ohb` backup (plus the separate
+   photo ZIP and any FIT files you need). Android app-private storage, the
+   app-private mirror and connected-service credentials are removed when the
+   app is uninstalled; exports are the portable copy. Check that the backup
+   file opens or previews before uninstalling.
+2. **Keep the identity.** Use only an APK signed by the project signing
+   certificate (`48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`)
+   for `app.openhybrid.android`. A differently signed or legacy-identity APK
+   cannot replace the installed app without uninstalling, and its data is not
+   interchangeable through in-place upgrade.
+3. **Uninstall and install the older APK.** This clears local app data. Install
+   the preserved older signed APK and complete the required profile/Sex setup.
+4. **Restore the backup.** Use Welcome → Restore from backup (or Settings →
+   Data & privacy → Restore & import) and preview before confirming. Backups
+   written by a newer schema may be newer than the older app supports; the
+   older build validates and refuses future schemas safely. Prefer a backup
+   exported by that older version, or restore to the newer version again if
+   the older build cannot read the newer backup.
+5. **Web/PWA rollback is separate.** Rolling back the Cloudflare Worker/static
+   deployment does not clear browser localStorage or IndexedDB on visitors'
+   devices; export/import or reset remain the user-controlled recovery path.
+
+Never publish an older `versionCode`, edit the installed app's data directly or
+simulate a downgrade by changing signing identity. Physical-device downgrade
+drills remain a maintainer/device gate.
 
 ## Backups, recovery and privacy
 
