@@ -1,9 +1,13 @@
 # Interactive public demo — architecture and dataset
 
-**Status:** shipped in 0.36.0 and deployed live in production 0.36.1 (23
+**Status:** shipped in 0.36.0 and deployed live in production **0.37.1** (23
 December 2026) at <https://openhybrid.app/demo>; verified by anonymous
-production acceptance and the demo browser check (which now mirrors
-Cloudflare's `/index.html` → `/` canonicalisation).
+production acceptance (81 assertions on 0.37.1) and the demo browser check
+(which mirrors Cloudflare's `/index.html` → `/` canonicalisation). The demo
+seeds the **Hybrid** experience and **Standard** view; visitors can switch all
+four experiences and Standard/Focus/Compact views, choose equipment-aware
+weights from the demo routine and complete a sample workout inside the isolated
+namespace.
 
 ## Entry points
 
@@ -105,5 +109,6 @@ Demo mode never reads, modifies, merges, clears or exposes a real user's data.
 - Native Android demo support is the same browser implementation inside the
   WebView; native connected-service and GPS features stay disabled.
 - Public deployment and README/organisation-profile publication were completed
-  for 0.36.1; Cloudflare Web Analytics automatic injection remains an owner
-  dashboard action (strict CSP already blocks it).
+  for 0.37.1; the owner disabled Cloudflare Web Analytics automatic injection
+  and production `/` and `/demo` responses checked on 23 December 2026 contain
+  no beacon reference (strict CSP remains `script-src 'self'`).

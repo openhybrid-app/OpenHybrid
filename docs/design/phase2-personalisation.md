@@ -1,11 +1,15 @@
-# Phase 2 — Personalisation & everyday training (0.37.0 candidate)
+# Phase 2 — Personalisation & everyday training (0.37.0 / 0.37.1)
 
-*Baseline: public `main` `cfa3f8ad16cc767c75b4a8d180099931c688b4c3` / runtime release
-`4096fbd7998133cac29f94d203c98bf00645994f` (0.36.1, schema v23, public beta).*
-*Branch: `opencode/phase2-personalisation` (draft PR
-[#19](https://github.com/openhybrid-app/OpenHybrid/pull/19)). Target: 0.37.0 / Android
-`versionCode 1654`. **Unreleased candidate:** not merged, deployed, tagged or
-published; no stable 1.0 acceptance is claimed.*
+*Baseline: public `main` `cfa3f8ad16cc767c75b4a8d180099931c688b4c3` / runtime
+`4096fbd7998133cac29f94d203c98bf00645994f` (0.36.1, schema v23).*
+*Released 0.37.0 feature commit `5a3c17b83ac2ce7e716390b79b8581d07f9b892c`
+(PR #19; annotated tag `v0.37.0`; tree parity with `bd6e822d`); released
+0.37.1 layout hotfix commit `5ee1097db638eae914f01b707a54bd48fbb79a94`
+(PR #20; annotated tag `v0.37.1`; tree parity with `ced3dd2a`). Current
+production web is 0.37.1 from Worker `4cc86a31-d65e-4b9f-9960-9e56b6dcad72`;
+public GitHub pre-releases `v0.37.0` and `v0.37.1` are published with APK +
+checksums and private AABs. Sections 1–6 preserve the candidate audit and
+verification evidence; §7 records publication and remaining gates.*
 
 ## 1. Product and UX audit
 
@@ -287,17 +291,45 @@ offline Progress, so no product code was changed on timing evidence alone.
   - `openhybrid-0.37.0-build1654.aab` (private) — `5,450,914` bytes; SHA-256
     `93519913532ba436035083d45e0d72a2cd17887b354d0a6fef42c8283fdac8aa`
 
-## 7. Release readiness and outstanding gates
-The candidate is ready for owner review. It is **not** merged, deployed, tagged
-or published; the existing 0.36.1 public beta remains production. Before any
-public 0.37.0 release:
-- owner approval of the exact branch head + green exact-head GitHub CI
-  (static verification, all browser shards, Android, CodeQL, Semgrep,
-  dependency review, fail-closed Required verification aggregate);
-- owner review of draft PR [#19](https://github.com/openhybrid-app/OpenHybrid/pull/19);
-- physical Pixel 8 Pro acceptance of the built APK: install/upgrade over
-  0.36.1 with real data, new Experience controls, Focus/Compact logging,
-  equipment weight chips, keyboard/IME, rest notification, Back/insets,
-  offline launch/update, export/restore and downgrade documentation drill;
-- live Garmin/Health Connect account checks and legal/privacy review remain
-  open human gates; no AAB publication or Play Store listing is authorised.
+## 7. Publication outcome and remaining gates
+
+0.37.0 was approved by the owner and released through the protected workflow:
+PR #19 merged on `main` as `5a3c17b83ac2ce7e716390b79b8581d07f9b892c`, production
+web deployed as Worker `ed80a36b-69c0-43a6-b21d-cea1549514f6`, annotated tag
+`v0.37.0` created and pre-release **OpenHybrid 0.37.0 — Personalisation &
+Workout Views** published with `OpenHybrid-0.37.0.apk` (`4,461,204` bytes;
+SHA-256 `5c0bba3a4dc600ce92272fd8decb09ade405b862f97cfcf20a1d447dbe338964`)
+and `SHA256SUMS.txt`.
+
+During final production capture/acceptance for 0.37.0 a genuine Standard-view
+layout defect was found for routine-started one-off sessions: a long target
+diagnostic/session key pushed the 44px superset and exercise-settings controls
+outside the card at narrow widths (at 320px the settings control was clipped).
+It was resolved through the protected release process as **0.37.1 / Android
+versionCode 1655** (PR #20, commit
+`5ee1097db638eae914f01b707a54bd48fbb79a94`, build `ba2bbe8b8eaf8`, cache
+`openhybrid-v122-merge-hf5c6c8f11e35`): header text/click-zone wrapping plus
+real-Chromium regression coverage at 320/390/412px and 200% text. Production
+deployed 0.37.1 as Worker `4cc86a31-d65e-4b9f-9960-9e56b6dcad72` and published
+pre-release **OpenHybrid 0.37.1 — Personalisation & Workout Views (0.37.0
+hotfix)** with `OpenHybrid-0.37.1.apk` (`4,461,352` bytes; SHA-256
+`7f32b3c3555a0fb7dc0fb1242dcdb7fe8a50ebed116ce884f4b31dad1b161861`) and
+`SHA256SUMS.txt`. The 0.37.0 tag, release and assets were preserved unchanged;
+the private 0.37.1 AAB (`5,451,034` bytes) is never published.
+
+Verification after publication: exact-head GitHub required checks passed for
+PR #19 and PR #20; clean `npm run verify` passed 4,432 Node tests; local full
+browser inventory 90/90 passed in 1,480.7 s; production acceptance passed
+route/header/CSP/beacon/parity checks, 134 Phase 2 feature assertions, 81 demo
+assertions, 5/5 routine-header layout checks at 320/390/412px and 200% text,
+PWA upgrades preserving existing profiles and no forced presets, and Android
+build/instrumentation plus a signed 0.37.0→0.37.1 in-place upgrade with
+preserved app data/markers and clean cold launch.
+
+Remaining human gates: physical Pixel 8 Pro acceptance (install/upgrade with
+real data, new Experience controls, Focus/Compact logging, equipment weight
+chips, keyboard/IME, rest notification, Back/insets, offline launch/update,
+export/restore and downgrade drill); live Garmin/Health Connect account checks;
+and legal/privacy review. Keep Cloudflare Web Analytics disabled (verified
+absent from `/` and `/demo`; strict CSP remains). No public AAB or Play Store
+listing is authorised.

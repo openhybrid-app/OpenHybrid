@@ -1,8 +1,9 @@
 # openHybrid README screenshot gallery
 
 Fresh public captures of the running application at 390×844 CSS px, 2× DPR.
-The Home, workout, Progress, Plans, History, Train and Demo-controls captures
-were refreshed on 2026-12-23 from the canonical `/demo` experience (pinned
+The Home, workout views, experience preset chooser, equipment weight choices,
+Progress, Plans, History, Train and Demo-controls captures were refreshed on
+2026-12-23 from the canonical production `/demo` experience (0.37.1, pinned
 deterministic clock) with the fictional synthetic athlete **Maya Chen** — no
 real training records, health readings, routes or photos. Earlier feature
 gallery captures use the same synthetic-data approach; the Android live-run
@@ -14,8 +15,14 @@ routes and blocks live GPS).
 | [home-light.png](home-light.png) | Demo Home — today first with recovery and weekly performance | light | Refreshed from `/demo` (Maya Chen). |
 | [home-dark.png](home-dark.png) | Demo Home — today first with recovery and weekly performance | dark | Refreshed from `/demo`. |
 | [train-dark.png](train-dark.png) | Demo Train landing — today’s planned workout, prescription and routines | dark | Refreshed from `/demo`. |
-| [workout-dark.png](workout-dark.png) | Demo active strength workout — sticky session band, exercise rail and Plank set logging | dark | Refreshed from `/demo`. |
-| [workout-light.png](workout-light.png) | Demo active strength workout in Light theme | light | Refreshed from `/demo`. |
+| [workout-dark.png](workout-dark.png) | Demo active strength workout — Standard view, Upper Strength B, Incline Dumbbell Press with set rows and rest dock | dark | Refreshed from `/demo` (0.37.1). |
+| [workout-light.png](workout-light.png) | Demo active strength workout — Standard view, Upper Strength B in Light theme | light | Refreshed from `/demo` (0.37.1). |
+| [workout-focus-dark.png](workout-focus-dark.png) | Demo active strength workout — Focus view showing only current exercise, previous performance, next set and rest dock | dark | Refreshed from `/demo` (0.37.1). |
+| [workout-focus-light.png](workout-focus-light.png) | Demo active strength workout — Focus view in Light theme | light | Refreshed from `/demo` (0.37.1). |
+| [workout-compact-dark.png](workout-compact-dark.png) | Demo active strength workout — Compact view with denser rows, previous values, add-set controls and rest dock | dark | Refreshed from `/demo` (0.37.1). |
+| [workout-compact-light.png](workout-compact-light.png) | Demo active strength workout — Compact view in Light theme | light | Refreshed from `/demo` (0.37.1). |
+| [presets-light.png](presets-light.png) | Demo Settings → Training → Modules — Strength, Hybrid, Running and Custom experiences with Restore previous layout and independent Health copy | light | Refreshed from `/demo` (0.37.1). |
+| [weight-choices-light.png](weight-choices-light.png) | Demo Set options — Back Squat suggested weights from the active plate kit | light | Refreshed from `/demo` (0.37.1). |
 | [demo-controls-dark.png](demo-controls-dark.png) | Demo mode controls — synthetic athlete disclosure, Reset demo, Exit demo and Get started | dark | Refreshed from `/demo`. |
 | [workout-rest-light.png](workout-rest-light.png) | Active strength workout — rest dock keeps the next set clear | light |  |
 | [run-live-dark.png](run-live-dark.png) | Native GPS run — live map, distance, time, pace, pause and finish | dark | Android-only native foreground-service GPS; synthetic park loop (not in web demo). |
@@ -45,5 +52,5 @@ routes and blocks live GPS).
 
 ## Checks
 
-- Every capture: 0 horizontal overflow, 0 uncaught browser errors.
+- Every refreshed capture: 0 horizontal overflow, 0 uncaught browser errors, 0 external network requests.
 

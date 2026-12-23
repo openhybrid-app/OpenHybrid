@@ -14,6 +14,15 @@ versioning; Android `versionCode` is explicit and monotonic in `package.json`.
 - No change to workouts, calculations, stored schema, presets, Custom layouts,
   health integrations, background schedules or backup formats. Version 0.37.1
   / Android versionCode 1655; 0.37.0 remains preserved on tag `v0.37.0`.
+- **Published:** production web deployed to <https://openhybrid.app> at 0.37.1
+  (Worker `4cc86a31-d65e-4b9f-9960-9e56b6dcad72`, build `ba2bbe8b8eaf8`, cache
+  `openhybrid-v122-merge-hf5c6c8f11e35`);
+  annotated tag `v0.37.1` on `main`; GitHub pre-release **OpenHybrid 0.37.1 —
+  Personalisation & Workout Views (0.37.0 hotfix)** with signed Garmin-enabled
+  `OpenHybrid-0.37.1.apk` (`4,461,352` bytes; SHA-256
+  `7f32b3c3555a0fb7dc0fb1242dcdb7fe8a50ebed116ce884f4b31dad1b161861`) and
+  `SHA256SUMS.txt`; AAB retained privately. Release notes:
+  [`docs/release-notes/0.37.1.md`](docs/release-notes/0.37.1.md).
 
 ## 0.37.0 — Phase 2 personalisation & everyday training
 
@@ -49,8 +58,10 @@ versioning; Android `versionCode` is explicit and monotonic in `package.json`.
   Web Analytics beacon reference on `/` or `/demo`; Cloudflare Web Analytics
   injection disabled by the owner. `/demo` retains the 0.36.1 canonical
   service-worker offline-reload fix and shows the new experiences and views.
-  Signed Garmin-enabled `OpenHybrid-0.37.0.apk` published as GitHub pre-release
-  `v0.37.0`; private AAB retained and never published. Release notes are in
+  Signed Garmin-enabled `OpenHybrid-0.37.0.apk` (`4,461,204` bytes; SHA-256
+  `5c0bba3a4dc600ce92272fd8decb09ade405b862f97cfcf20a1d447dbe338964`) published
+  as GitHub pre-release `v0.37.0` and preserved unchanged; private AAB retained
+  and never published. Release notes are in
   [`docs/release-notes/0.37.0.md`](docs/release-notes/0.37.0.md).
 
 ## 0.36.1 — Phase 1 hotfix: production `/demo` offline shell

@@ -1,6 +1,6 @@
 # Pixel 8 Pro — Phase 1 physical-device acceptance checklist
 
-**Candidate:** OpenHybrid 0.36.1 (Phase 1 hotfix) · Android versionCode 1653.
+**Current release candidate:** OpenHybrid 0.37.1 (Personalisation & Workout Views layout hotfix) · Android versionCode 1655.
 **Do not use your primary installation or real training data for destructive
 checks.** Keep a current backup. Automated/emulator evidence is recorded in the
 Phase 1 acceptance report; only checks on the physical device count here.
@@ -11,7 +11,7 @@ Record device build/Android version, APK SHA-256 and result per item.
 
 | Check | Steps | Expected outcome |
 | --- | --- | --- |
-| Upgrade installation | Install candidate APK over installed 0.35.0 (same signing key). | Installs without uninstall; existing data remains. |
+| Upgrade installation | Install candidate APK over installed 0.37.0 or 0.36.1 (same signing key). | Installs without uninstall; existing data remains; no preset is forced. |
 | Data preservation | Open app after upgrade. | Home shows existing profile/programme/history; no onboarding or Sex prompt if profile complete. |
 | Profile edit | Settings → Profile → edit Name and save. | Name updates Home and Profile; stays after restart. |
 | Height & decimal weight | Settings → Profile/Body; enter a decimal height/weight (e.g. `168.5` / `62.4`). | Numeric keyboard/direct entry accepts decimals; saves canonical values; converts correctly if units change. |
@@ -19,7 +19,7 @@ Record device build/Android version, APK SHA-256 and result per item.
 | Android Back | Navigate Home → Settings → Profile → Back; also Back from sheets/modals. | Returns one level at a time; no blank screen/orphan route; focus/scroll returns. |
 | Current programme | Open Plans and Active programme. | Active plan, week and next session match pre-upgrade; no duplicate/reset history. |
 | Next workout | Open Home/Train. | Today's planned session is correct and Start/Resume opens the cockpit. |
-| Installed version/build | Settings → App & support / About. | Shows **openHybrid v0.36.1** and the candidate internal build id. |
+| Installed version/build | Settings → App & support / About. | Shows **openHybrid v0.37.1** and the candidate internal build id. |
 
 ## 2. One normal strength session
 

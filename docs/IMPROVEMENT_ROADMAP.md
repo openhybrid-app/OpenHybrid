@@ -6,50 +6,51 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 
 ## Current delivery view
 
-The current production release is **0.36.1** (public beta), schema v23, with
-local-first training data, 90 real-Chromium product checks, 517 declared
-navigation intents and a staged production allowlist. **Phase 2 personalisation
-(0.37.0, `versionCode 1654`) is an unreleased owner-review candidate branch:**
-it is not merged, deployed, tagged or published, and no stable 1.0 acceptance
-is claimed. The public beta remains the steady state until owner approval.
+The current production release is **0.37.1** (public beta, 0.37.0 layout
+hotfix), schema v23, with local-first training data, 90 real-Chromium product
+checks, 517 declared navigation intents and a staged production allowlist. No
+stable 1.0 acceptance is claimed.
 
-**Delivered Phase 2 candidate (0.37.0, unreleased):** optional Strength / Hybrid
-/ Running / Custom experience presets over the *existing* preset-owned module
+**Delivered Phase 2 (0.37.0 + 0.37.1 hotfix):** optional Strength / Hybrid /
+Running / Custom training experiences over the *existing* preset-owned module
 switches and Home/Progress layouts, configured during onboarding focus or
-Settings → Modules and reversible through a saved Custom snapshot; presets are
-separated from health integrations and never change provider connections,
-history or native background schedules; individual module/card customisation
-refreshes the Custom snapshot and moves an active preset to Custom, with an
-idempotent active Custom selection and distinct **Restore previous layout**
-action; existing 0.36.1 profiles are never rewritten on upgrade; hidden-module
-data/history/exports are preserved and inactive Health/Garmin/Fasting
-background work is gated in JS and Android WorkManager. Workout logging adds
-presentation-only Standard / Focus / Compact views over the one live session
-(Focus keeps current exercise/next set/previous performance/rest; Compact
-denser rows; switching mid-workout preserves drafts, completion, rest pause,
-scroll and calculations across 320/390/412px and 200% text), select-on-focus
-and keyboard-style Enter advancement including independent L/R sides (side
-drafts preserved), equipment-aware weight suggestions for configured
-bars/plates, dumbbells, machine stacks, bands and independent side rows in Set
-options, and immediate live-total refresh after correcting a completed set.
-Large-history quota persistence retries without rebuildable derived caches
-only. Demo mode demonstrates presets and views with isolation verified across
-preference changes, refresh, Reset/Exit, workout completion, service-worker
-update and offline reload. Dedicated evidence:
-`scripts/phase2-experience-browser-check.mjs` (added to the 90-check inventory),
+Settings → Training → Modules and reversible through a saved Custom snapshot;
+presets are separated from connected health and never change provider
+connections, credentials, permissions, history or native background schedules;
+individual module/card customisation refreshes the Custom snapshot and moves an
+active preset to Custom, with an idempotent active Custom selection and a
+distinct **Restore previous layout** action; existing profiles are never
+rewritten or forced onto a preset on upgrade. Health-off gates JS sync and
+native Android WorkManager scheduling/workers for Garmin and Health Connect and
+resumes on explicit re-enable. Workout logging adds presentation-only Standard
+/ Focus / Compact views over one live session (Focus keeps current exercise,
+next set, previous performance and rest; Compact shows denser rows; switching
+mid-workout preserves drafts, completion, paused rest, scroll and calculations
+across 320/390/412px and 200% text), select-on-focus and Enter advancement
+including independent L/R sides (side drafts preserved), equipment-aware weight
+suggestions for configured bars/plates, dumbbells, machine stacks, bands and
+independent side rows in Set options, and immediate live-total/PR refresh after
+correcting a completed set. Backup restore preserves preset, Custom snapshot,
+workout view and health preferences. The **0.37.1 hotfix** keeps routine-session
+Standard-view header controls inside the exercise card at narrow widths and
+200% text. Demo mode demonstrates presets, views and weight choices with
+isolation verified across preference changes, refresh, Reset/Exit, workout
+completion and offline reload. Evidence:
+`scripts/phase2-experience-browser-check.mjs` (in the 90-check inventory),
 `tests/experience_presets.test.js`, `tests/workout_presentation.test.js`,
-`tests/phase2_reliability.test.js`, `scripts/phase2-workflow-metrics.mjs` and
-`docs/screenshots/phase2-personalisation/README.md`.
+`tests/phase2_reliability.test.js`, `scripts/phase2-workflow-metrics.mjs`,
+`docs/design/phase2-personalisation.md` and
+`docs/screenshots/readme/README.md`.
 
 The canonical repository and security/CI baseline are established on the public repository; production web at
-`https://openhybrid.app` runs 0.36.1 (build `b11140a643dec`, cache
-`openhybrid-v122-merge-h0c7555319490`, Worker version
-`fccdd695-2f06-4321-98fa-73cde6300649`) and is deployed manually from verified
-`main` (`4096fbd7998133cac29f94d203c98bf00645994f`, annotated tag `v0.36.1`).
-The signed Garmin-enabled **Android 0.36.1 Reliability & Interactive Demo
-(0.36.0 hotfix)** APK is published as a GitHub pre-release `v0.36.1` with
-checksums and release notes; the AAB remains private. The initial `v0.36.0`
-release and the previous 0.35.0/0.34.0 releases are preserved unchanged.
+`https://openhybrid.app` runs 0.37.1 (build `ba2bbe8b8eaf8`, cache
+`openhybrid-v122-merge-hf5c6c8f11e35`, Worker version
+`4cc86a31-d65e-4b9f-9960-9e56b6dcad72`) and is deployed manually from verified
+`main` (`5ee1097db638eae914f01b707a54bd48fbb79a94`, annotated tag `v0.37.1`).
+The signed Garmin-enabled **Android 0.37.1 — Personalisation & Workout Views
+(0.37.0 hotfix)** APK is published as a GitHub pre-release `v0.37.1` with
+checksums and release notes; the AAB remains private. The 0.37.0 (`v0.37.0`)
+and earlier 0.36.1/0.36.0/0.35.0/0.34.0 releases are preserved unchanged.
 Physical-device acceptance, live Garmin/Health Connect validation and
 store-oriented legal review remain post-release/open gates. Official
 support/contact channels (`contact@`, `support@`, `security@openhybrid.app`)
@@ -74,8 +75,8 @@ unit/lint/signed release verification, connected instrumentation (20 passed, 3
 design-skipped restart phases), final APK emulator launch, populated emulator
 upgrade from public 0.35.0, anonymous production `/demo` acceptance and
 performance comparison vs 0.35.0 with no material regression. Cloudflare Web
-Analytics auto-injection remains confirmed and blocked by CSP; its disablement
-needs owner zone-settings authorization.
+Analytics automatic injection was disabled by the owner; production `/` and
+`/demo` responses verified no beacon reference and strict CSP remains in place.
 
 **Released Settings 4.0 public beta (0.35.0):** owner-approved on 23 December
 2026 and deployed to production web at `https://openhybrid.app` plus GitHub
@@ -132,11 +133,12 @@ and [release gates](DEPLOYMENT.md) still apply. A proposed milestone does
 not authorise implementation of parked features, publication or deployment.
 
 **Version reconciliation (23 December 2026):** actual public releases continued
-the pre-1.0 public beta — `0.34.0`, `0.35.0`, `0.36.0`, `0.36.1`. The
+the pre-1.0 public beta — `0.34.0`, `0.35.0`, `0.36.0`, `0.36.1`, `0.37.0` and
+the `0.37.1` layout hotfix. The
 `1.1.0`–`1.38.0` labels in the older planning tables below were placeholders
 from the 0.33.1 baseline, not a claim that stable 1.x releases started. Phase 2
-combines the "Choose how much to see" and "Log comfortably" outcomes in the
-unreleased **0.37.0** public-beta candidate. Later rows remain pre-1.0 planning
+combined the "Choose how much to see" and "Log comfortably" outcomes in the
+released **0.37.0** public beta and its **0.37.1** hotfix. Later rows remain pre-1.0 planning
 targets to be renumbered when scheduled; `v1.0.0` stays reserved for the first
 complete stable public release after the approved readiness gates.
 
@@ -167,13 +169,12 @@ An athlete should be able to open the app, know what to do today, log it offline
 
 **Publish each accepted minor version after 1.0.** The version after 1.9.0 is 1.10.0. Reserve the last digit for fixes. A minor milestone describes a finished user outcome. Integrate related work on a branch so a single milestone can contain several reviewed changes. If production changes land separately, follow the repository version rules and update this table to the actual shipped numbers.
 
-The signed Android **0.36.1 Reliability & Interactive Demo (0.36.0 hotfix) Public
-Beta** is the current published GitHub pre-release (`v0.36.1`); the earlier
-0.34.0 and 0.35.0 releases remain preserved. Its release notes record the
-outstanding post-release device/live-testing and legal gates. The unreleased
-**0.37.0 personalisation candidate** is private for owner review until exact-head
-approval. Play Store publication remains paused, AABs stay private, and the
-roadmap itself authorises no deployment or publication.
+The signed Android **0.37.1 — Personalisation & Workout Views (0.37.0 hotfix)
+Public Beta** is the current published GitHub pre-release (`v0.37.1`); the
+earlier 0.37.0, 0.36.1, 0.36.0, 0.35.0 and 0.34.0 releases remain preserved.
+Its release notes record the outstanding post-release device/live-testing and
+legal gates. Play Store publication remains paused, AABs stay private, and the
+roadmap itself authorises no further deployment or publication.
 
 ### Rules that keep the app small
 
@@ -196,7 +197,7 @@ roadmap itself authorises no deployment or publication.
 
 | Version | User outcome and acceptance test | GitHub |
 |---|---|---|
-| 0.37.0 | **Choose how much to see and log comfortably.** Strategy and everyday-training refinement: optional Strength / Hybrid / Running / Custom presets over existing modules, cards, shortcuts and Progress sections; Standard / Focus / Compact workout presentations sharing one session; equipment-aware weight choices and fast direct entry. Existing users keep their layout, records and history; switching back restores Custom. Compare the journey counts with 0.36.1. | Pre-release (unreleased candidate) |
+| 0.37.0 / 0.37.1 | **Choose how much to see and log comfortably.** Strategy and everyday-training refinement: optional Strength / Hybrid / Running / Custom experiences over existing modules, cards, shortcuts and Progress sections; Standard / Focus / Compact workout presentations sharing one session; equipment-aware weight choices, fast direct entry and completed-set corrections. Existing users keep their layout, records and history; switching back restores Custom. The 0.37.1 hotfix keeps routine header controls inside the card at narrow widths and 200% text. | **Published 23 Dec 2026** (v0.37.0 and v0.37.1 hotfix) |
 | 0.37.1 (planned) | **Bring your history.** Improve Hevy, Strong and OpenGym fidelity, add FitNotes and JEFIT, preserve supersets and resolve ambiguous exercises. Preview, undo and re-import without duplicates. Test an upgrade with existing history. | Pre-release |
 | 0.37.2 (planned) | **Paste a workout.** Parse common shorthand, aliases, kg/lb, RIR/RPE, bodyweight and circuits locally. Preview unresolved rows. Start, backfill or save as a routine. No silent guesses. | Pre-release |
 | 0.37.3 (planned) | **Rest and finish reliably.** Add per-exercise timers, transition rests, overtime, sound and vibration controls. Keep a single timer by default. Offer to trim an unusually long idle tail. Verify screen-off, pause and resume on Android. | Pre-release |

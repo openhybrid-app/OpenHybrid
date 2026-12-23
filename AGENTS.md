@@ -7,12 +7,11 @@ public OpenHybrid repository.*
   (public, AGPL-3.0-only).
 - **Production web:** <https://openhybrid.app> (Cloudflare Worker `openhybrid`;
   `www` redirects to the apex).
-- **Current baseline:** package version **0.36.1** (published Reliability &
-  Interactive Demo public beta + Phase 1 hotfix; production web and Android
-  public beta), schema **v23**, Android `androidVersionCode` **1653**, package
-  `app.openhybrid.android`. The unreleased Phase 2 candidate on
-  `opencode/phase2-personalisation` targets 0.37.0 / 1654 for owner review; it
-  is not merged, deployed, tagged or published.
+- **Current baseline:** package version **0.37.1** (Personalisation & Workout
+  Views public beta + 0.37.0 layout hotfix; production web and Android public
+  beta), schema **v23**, Android `androidVersionCode` **1655**, package
+  `app.openhybrid.android`. The 0.37.0 release (`v0.37.0`, versionCode 1654) and
+  earlier public releases remain preserved; no unreleased candidate is pending.
 - Historical repositories are private maintainer archives; never target them
   for new development. Operational, CI and release details live in
   [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
@@ -36,7 +35,8 @@ of silently choosing a new architecture or changing product direction.
 ## Division of responsibilities
 
 Active goal: experience-first, strength-first Studio refinement and reliable
-daily training. Public release and new running/platform scope remain parked.
+daily training. New running/platform scope remains parked; public beta release
+steps follow owner approval and the protected release process.
 Do not create parallel progress, audit, or checklist trackers.
 
 | Role | Owns | Does not do unilaterally |
@@ -88,8 +88,10 @@ Do not create parallel progress, audit, or checklist trackers.
   squash merge, linear history, no admin bypass. Merge only an owner-approved
   exact green head. Web production deployment is a **manual** maintainer step
   from a clean verified `main` checkout (`docs/DEPLOYMENT.md`); merges do not
-  auto-deploy Cloudflare. Public Android release publication remains paused
-  pending physical-device and legal acceptance and explicit approval.
+  auto-deploy Cloudflare. Public Android beta releases follow explicit owner
+  approval and the established local publication procedure; store publication,
+  automation enablement and signing-secret uploads remain paused pending
+  physical-device/legal acceptance and separate explicit approval.
 
 ## Design rules
 
@@ -141,4 +143,4 @@ Visual validation means opening and inspecting real rendered screenshots using
 isolated synthetic data, not just generating files. For data changes test
 migration, reload, export/import/Undo and no writes on cancel. Real Android
 sensors/permissions/alarms, physical-device acceptance, legal/media rights and
-publication remain human maintainer gates; never simulate them as done.
+store publication remain human maintainer gates; never simulate them as done.
