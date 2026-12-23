@@ -13,23 +13,27 @@ start a redesign, new analytics family or broader feature expansion without
 reviewed maintainer scope. Running expansion is limited to maintaining the
 existing native GPS run recording, FIT import/detail and regression checks.
 
-Current release: **0.35.0** (schema v23) — production web at
-[openhybrid.app](https://openhybrid.app/) and the signed Garmin-enabled Android
-**0.35.0 Public Beta** GitHub [pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.35.0) (`versionCode 1651`). Settings 4.0
-(redesigned searchable Settings, dedicated Profile editor, direct numeric/time
-entry, improved equipment and connected services, simplified backup/restore)
-joins Onboarding 2.0, complete backup restoration continuity, Workout
-Experience 3.0, Plans 3.0, native GPS/running, recovery, exercise library and
-backup/restore. Optional Support OpenHybrid links to the verified
-https://ko-fi.com/openhybrid page only when selected. There is no Play Store
-listing and no stable `v1.0.0` release.
+Current release: **0.36.1** (schema v23, Android `versionCode 1653`, 0.36.0
+hotfix) — production web at [openhybrid.app](https://openhybrid.app/) with the
+interactive public demo at [openhybrid.app/demo](https://openhybrid.app/demo)
+and the signed Garmin-enabled Android **0.36.1 Reliability & Interactive Demo**
+GitHub [pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.36.1).
+Phase 1 adds the isolated interactive demo, production edge CSP/security
+headers and `/demo` routing, Android cold-launch inset reliability, dependency
+audit remediation (`npm audit` 0), APK-only public release packaging, and the
+production `/demo` service-worker offline-shell hotfix. Settings 4.0,
+Onboarding 2.0, Workout Experience 3.0, Plans 3.0, native GPS/running, recovery,
+exercise library, backup/restore and optional Support OpenHybrid remain. The
+initial v0.36.0 and earlier v0.35.0/v0.34.0 releases are preserved. There is no
+Play Store listing and no stable `v1.0.0` release.
 
 ## Near-term priorities
 
 1. Post-release physical Android device validation (Pixel 8 Pro) and
    accessibility improvements.
 2. Live Garmin/Health Connect validation, rollback readiness and issue triage
-   for the 0.35.0 public beta.
+   for the 0.36.1 public beta. Add owner Cloudflare Web Analytics auto-injection
+   disablement for `openhybrid.app` (CSP already blocks the beacon).
 3. Maintenance of data compatibility, offline PWA behaviour, security
    hardening and the exercise catalogue.
 4. Complete privacy/legal review before any store listing; keep Play Store

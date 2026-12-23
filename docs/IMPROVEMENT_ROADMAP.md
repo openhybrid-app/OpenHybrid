@@ -6,38 +6,44 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 
 ## Current delivery view
 
-The current release is **0.35.0**, schema v23, with local-first training data,
-89 real-Chromium product checks, 514 declared navigation intents and a staged
-production allowlist. The canonical repository and security/CI baseline are
-established on the public repository; production web at
-`https://openhybrid.app` runs 0.35.0 (build `b71e4d69ab116`, cache
-`openhybrid-v122-merge-h2f7d9bc8ffea`) and is deployed manually from verified
-`main` (see `docs/DEPLOYMENT.md`). The signed Garmin-enabled **Android 0.35.0
-Settings 4.0 Public Beta** APK is published as a GitHub pre-release `v0.35.0`
-with checksums and release notes; the AAB remains private and the previous
-0.34.0 release is preserved. Physical-device acceptance, live
-Garmin/Health Connect validation and store-oriented legal review remain
-post-release/open gates. Official support/contact channels (`contact@`,
-`support@`, `security@openhybrid.app`) and optional Support OpenHybrid
-(`https://ko-fi.com/openhybrid`) are centralised in `js/support.js` and
-`SUPPORT.md`; links open externally only when selected.
+The current production release is **0.36.1**, schema v23, with local-first
+training data, 89 real-Chromium product checks, 514 declared navigation intents
+and a staged production allowlist. The canonical repository and security/CI
+baseline are established on the public repository; production web at
+`https://openhybrid.app` runs 0.36.1 (build `b11140a643dec`, cache
+`openhybrid-v122-merge-h0c7555319490`, Worker version
+`fccdd695-2f06-4321-98fa-73cde6300649`) and is deployed manually from verified
+`main` (`4096fbd7998133cac29f94d203c98bf00645994f`, annotated tag `v0.36.1`).
+The signed Garmin-enabled **Android 0.36.1 Reliability & Interactive Demo
+(0.36.0 hotfix)** APK is published as a GitHub pre-release `v0.36.1` with
+checksums and release notes; the AAB remains private. The initial `v0.36.0`
+release and the previous 0.35.0/0.34.0 releases are preserved unchanged.
+Physical-device acceptance, live Garmin/Health Connect validation and
+store-oriented legal review remain post-release/open gates. Official
+support/contact channels (`contact@`, `support@`, `security@openhybrid.app`)
+and optional Support OpenHybrid (`https://ko-fi.com/openhybrid`) are centralised
+in `js/support.js` and `SUPPORT.md`; links open externally only when selected.
 
-**Phase 1 candidate (0.36.0, versionCode 1652, not deployed/published):**
-development branch `opencode/phase-1-production-hardening` starts from
-`main@0d4b4bdd`. It adds the isolated interactive public demo (`/demo` + Welcome
-`Try demo`), lazy-loads demo generation only on that route, upgrades dev-only
-`jsdom` to 28.1.0 (`npm audit` 0), makes GitHub Releases APK+checksums only
-(AAB verified internally, kept private), adds edge `_headers`/`_redirects`
-(CSP `frame-ancestors` over HTTP; removes meta `frame-ancestors`), guards the
-Android cold-launch inset publication, and refreshes privacy/legal drafts and
-release documentation. Local verification: `npm run verify` (4,406 Node tests),
-`scripts/demo-mode-browser-check.mjs`, onboarding-restore browser continuity,
-performance baseline, Android unit/lint/release build + signed artifact
-verification, populated emulator upgrade 0.35.0/1651 → 0.36.0/1652 preserving
-state, and `_headers`/`_redirects` verified with `wrangler dev`. Public
-deployment, tags, releases and physical-device acceptance remain owner gates.
-Cloudflare Web Analytics auto-injection is confirmed on the zone and still
-blocked by CSP; disabling it requires owner zone-settings authorization.
+**Delivered Phase 1 (0.36.0) and hotfix (0.36.1):** isolated interactive public
+demo at `/demo` and Welcome `Try Demo` (deterministic fictional 16-week athlete,
+per-tab proxy-isolated localStorage/sessionStorage and namespaced IndexedDB,
+fail-closed initialisation, blocked native bridges/services/GPS/network writes,
+Reset/Exit/Get started controls, offline shell, 320px/200% responsive strip and
+Escape/focus handling); production edge `_headers` CSP with HTTP
+`frame-ancestors 'none'` plus framing/nosniff/referrer protections and
+`_redirects` `/demo` route; Android cold-launch inset guard; dev-only
+`types.d.ts` excluded from shipped assets; dev-only `jsdom` 28.1.0 / `parse5`
+8.1.1 (`npm audit` 0); GitHub Releases publish only signed APK +
+`SHA256SUMS.txt` (AAB verified privately); 0.36.1 hotfix restores production
+`/demo` offline/reload under Cloudflare's `/index.html` -> `/` 307 redirect.
+Verified by local `npm run verify` (4,406 Node tests), full local preflight
+(89/89 real-Chromium checks), exact-head GitHub CI for PR #16/#17, Android
+unit/lint/signed release verification, connected instrumentation (20 passed, 3
+design-skipped restart phases), final APK emulator launch, populated emulator
+upgrade from public 0.35.0, anonymous production `/demo` acceptance and
+performance comparison vs 0.35.0 with no material regression. Cloudflare Web
+Analytics auto-injection remains confirmed and blocked by CSP; its disablement
+needs owner zone-settings authorization.
 
 **Released Settings 4.0 public beta (0.35.0):** owner-approved on 23 December
 2026 and deployed to production web at `https://openhybrid.app` plus GitHub

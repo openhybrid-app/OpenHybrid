@@ -13,10 +13,15 @@ publicly distributed. Security-hardening candidate: **1648** — not publicly
 distributed. Previous 0.33.2 acceptance candidate: **1649** — not publicly
 distributed. Previous public beta release: **1650** (0.34.0, Onboarding 2.0 +
 complete backup restoration continuity) — distributed as a GitHub pre-release
-APK and preserved unchanged. Current public beta release: **1651** (0.35.0,
+APK and preserved unchanged. Previous public beta release: **1651** (0.35.0,
 Settings 4.0 public beta) — distributed 23 December 2026 as a GitHub
-pre-release APK + checksums. Phase 1 acceptance candidate: **1652** (0.36.0) —
-private candidate only; not distributed publicly. The authoritative version values live in `package.json`
+pre-release APK + checksums and preserved unchanged. Previous public beta
+release: **1652** (0.36.0, Phase 1 reliability + interactive demo) — published
+23 December 2026 as a GitHub pre-release APK + checksums and preserved
+unchanged (superseded for the production web `/demo` offline shell by 0.36.1).
+Current public beta release: **1653** (0.36.1, Phase 1 hotfix) — published 23
+December 2026 as a GitHub pre-release APK + checksums; this is the current
+production web and Android public beta. The authoritative version values live in `package.json`
 (`version` and explicit integer `androidVersionCode`), never git commit count.
 
 ## Distribution ledger
@@ -29,17 +34,18 @@ private candidate only; not distributed publicly. The authoritative version valu
 | 1649 | 0.33.2 | Public identity (`app.openhybrid.android`), project signing certificate | Private pre-release acceptance candidate (optional support/contact channels and documentation accuracy); preserved for upgrade testing; never published |
 | 1650 | 0.34.0 | Public identity (`app.openhybrid.android`), project signing certificate | **Public beta pre-release published 23 Dec 2026** on GitHub Releases `v0.34.0`: `OpenHybrid-0.34.0.apk` (`4,404,663` bytes; SHA-256 `cde68d8d7c02b5cc5ef404d0321657f30f17c78798bcd29f959758211aa4dd9e`) + `SHA256SUMS.txt`; Garmin-enabled signed APK; AAB retained privately; never published as AAB |
 | 1651 | 0.35.0 | Public identity (`app.openhybrid.android`), project signing certificate | **Public beta pre-release published 23 Dec 2026** on GitHub Releases `v0.35.0` (annotated tag on `main` release commit `317cf0fde80c5b7c106f3a7becd2124af868c41e`): `OpenHybrid-0.35.0.apk` (`4,418,662` bytes; SHA-256 `2544a9876b01ef7d39a772a1f9f4c88d02d0632a7f3ec0cd475b54badbc3aee1`) + `SHA256SUMS.txt`; Garmin-enabled signed APK; AAB (`5,406,895` bytes; SHA-256 `5529cb9296fff6befe80908d986747019c1fada6fa2aac6a83d209e623d71a0e`) retained privately and never published as AAB |
-| 1652 | 0.36.0 | Public identity (`app.openhybrid.android`), project signing certificate | Phase 1 reliability + interactive public demo acceptance candidate; signed Garmin-enabled APK retained privately for owner acceptance, never published unless explicitly approved; AAB retained privately |
+| 1652 | 0.36.0 | Public identity (`app.openhybrid.android`), project signing certificate | **Public beta pre-release published 23 Dec 2026** on GitHub Releases `v0.36.0` (annotated tag on `main` release commit `e3f0ef89e86a67e72d45464f43b1fa33805df1c6`): `OpenHybrid-0.36.0.apk` (`4,443,847` bytes; SHA-256 `b0d35194e17beb7016db524601c7141bbf221ec32455e23fef57d3df84d5b957`) + `SHA256SUMS.txt`; Garmin-enabled signed APK; AAB (`5,432,435` bytes; SHA-256 `d73073c72f5102501eae6728a678c34cbf5339c5d6d3a06a768de151db3f61a4`) retained privately; preserved unchanged, superseded for web `/demo` offline shell by 0.36.1 |
+| 1653 | 0.36.1 | Public identity (`app.openhybrid.android`), project signing certificate | **Current public beta pre-release published 23 Dec 2026** on GitHub Releases `v0.36.1` (annotated tag on `main` release commit `4096fbd7998133cac29f94d203c98bf00645994f`): `OpenHybrid-0.36.1.apk` (`4,444,131` bytes; SHA-256 `c7a5d9b262d63b86d47deac14b924c4bd75dea026fe56ad6dcce3103d5c30c34`) + `SHA256SUMS.txt`; Garmin-enabled signed APK; AAB (`5,432,721` bytes; SHA-256 `2b9b189bd4c709816e5a1890ed544cdf4091d32b3f6262fcb111b640c7ec7956`) retained privately and never published as AAB |
 
 The legacy private identity and its signing material remain outside the public
 project and are not reused for public applications. The new application
 coexists with the legacy app under a distinct applicationId. Public Android
-distribution is a GitHub-only **public beta pre-release** as of 0.35.0/1651;
+distribution is a GitHub-only **public beta pre-release** as of 0.36.1/1653;
 there is no Play Store listing and no public AAB download. Post-release physical
 Pixel 8 Pro acceptance and live Garmin/Health Connect validation remain
 outstanding and are not represented as completed. Production web at
-`https://openhybrid.app` runs 0.35.0 as a PWA; public 0.34.0/1650 release assets
-remain preserved for upgrade/rollback testing.
+`https://openhybrid.app` runs 0.36.1 as a PWA; public 0.34.0/1650, 0.35.0/1651
+and 0.36.0/1652 release assets remain preserved for upgrade/rollback testing.
 
 ## Version policy
 
