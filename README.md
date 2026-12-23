@@ -305,7 +305,7 @@ Your training lives in that browser/device. Go to **Settings → Data & backup**
 
 Download the signed **OpenHybrid 0.36.0 — Reliability & Interactive Demo** release for Android 8.0+ from GitHub:
 
-- [OpenHybrid-0.36.0.apk](https://github.com/openhybrid-app/OpenHybrid/releases/download/v0.36.0/OpenHybrid-0.36.0.apk) — 4,443,847 bytes; SHA-256 `b0d35194e17beb7016db524601c7141bbf221ec32455e23fef57d3df84d5b957`
+- [OpenHybrid-0.36.0.apk](https://github.com/openhybrid-app/OpenHybrid/releases/download/v0.36.0/OpenHybrid-0.36.0.apk) — 4,444,127 bytes; SHA-256 `a11be443ce6daf8e11b45552361ce735609a059878258aae98c5b0e2391b71e6`
 - [SHA256SUMS.txt](https://github.com/openhybrid-app/OpenHybrid/releases/download/v0.36.0/SHA256SUMS.txt)
 - [Release notes, installation/upgrade guidance and known beta limitations](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.36.0)
 

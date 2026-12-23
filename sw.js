@@ -672,8 +672,24 @@ self.addEventListener('fetch', (event) => {
   if (event.request.mode === 'navigate' && url.pathname.replace(/\/+$/, '') === '/demo') {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      const shell = (await cache.match('./index.html')) || (await cache.match('./'));
-      if (shell) return shell;
+      // Prefer the canonical root entry: on Cloudflare `/index.html` 307s to
+      // `/`, so the cached index alias is a redirected Response that Chromium
+      // refuses to replay for a navigation. Returning it made /demo reloads
+      // fail with net::ERR_FAILED online and offline. The root entry is a
+      // normal 200 Response; only fall back to rebuilding the alias body.
+      const rootShell = await cache.match('./');
+      if (rootShell && !rootShell.redirected) return rootShell;
+      const aliasShell = await cache.match('./index.html');
+      if (aliasShell && !aliasShell.redirected) return aliasShell;
+      const source = rootShell || aliasShell;
+      if (source) {
+        const headers = new Headers(source.headers);
+        headers.delete('content-encoding');
+        headers.delete('content-length');
+        headers.delete('etag');
+        headers.set('content-type', headers.get('content-type') || 'text/html; charset=utf-8');
+        return new Response(await source.arrayBuffer(), { status: 200, statusText: 'OK', headers });
+      }
       return fetchWithTimeout(event.request);
     })());
     return;

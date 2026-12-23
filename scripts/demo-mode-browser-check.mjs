@@ -39,6 +39,13 @@ const server = createServer(async (req, res) => {
       res.end(body);
       return;
     }
+    // Mirror Cloudflare Workers Assets canonicalisation so the offline demo
+    // check exercises the production `/index.html` → `/` 307 cached redirect.
+    if (pathname === '/index.html') {
+      res.writeHead(307, { location: '/' });
+      res.end();
+      return;
+    }
     const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\//, '');
     const file = path.resolve(ROOT, rel);
     if (!file.startsWith(`${ROOT}${path.sep}`) && file !== path.join(ROOT, 'index.html')) throw new Error('unsafe');
