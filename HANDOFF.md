@@ -2,68 +2,89 @@
 
 *Current baseline snapshot: 23 December 2026.*
 
-## Phase 1 candidate · 0.36.0 (versionCode 1652) · 23 December 2026
+## Current baseline · 0.36.1 (versionCode 1653) · 23 December 2026
 
-**Not merged, deployed, tagged or publicly released.** Worktree branch
-`opencode/phase-1-production-hardening` from public `main@0d4b4bdd`
-(`0.35.0`/1651 baseline). Candidate version `0.36.0`, versionCode `1652`;
-`schemaVersion 23` unchanged. Internal build id `be3b0ee27a348` and
-service-worker cache `openhybrid-v122-merge-hf6008c241204` are regenerated from
-the shipped assets.
+**Merged, deployed, tagged and publicly released.** Public `main` at
+`4096fbd7998133cac29f94d203c98bf00645994f` (PR #17 squash; exact tree parity
+with approved PR head `576c17e0` and 0.36.0 feature head PR #16
+`c6d1eac1`). Public version `0.36.1`, Android `versionCode` `1653`;
+`schemaVersion 23` unchanged. Internal build `b11140a643dec`, service-worker
+cache `openhybrid-v122-merge-h0c7555319490`.
 
-- **Interactive public demo:** Welcome `Try demo` and clean `/demo` URL boot a
-  deterministic fictional athlete (16-week hybrid plan, 12 completed + current
-  week, archived activation, runs/routes, recovery/wellness, measurements,
-  photos, routines, preferences and simulated provider labels) without
-  onboarding. Isolation is installed before app modules: namespaced
-  `localStorage`/`sessionStorage` (`ohdemo:<tab>:`) and IndexedDB
-  (`demoDatabaseName`) leave real profile data and routes untouched across
-  tabs, reload, Reset demo, Exit demo and Get started. Native bridges, connected
-  services, GPS/location prompts, backups/imports/exports, data reset and
-  external network writes are blocked. Demo generation/UI are dynamic-imported
-  only for `/demo`; `sw.js` serves the cached shell offline for `/demo`.
-  `_redirects` serves `/demo` as a 200 rewrite; `_headers` delivers the CSP
-  (including `frame-ancestors 'none'`) and security headers at the edge, with
-  the ignored meta `frame-ancestors` removed. Details:
-  [`docs/demo-mode.md`](docs/demo-mode.md).
-- **Dependencies/release workflow:** dev-only `jsdom` 28.1.0 (`parse5` 8.1.1),
-  zero audit findings. GitHub Releases publish only the signed universal APK
-  and `SHA256SUMS.txt`; the AAB is still built/verified internally and kept
-  private. Workflow-gate failure-injection tests updated.
-- **Android reliability fix:** `MainActivity.applySafeAreaToDocument()` now
-  guards a null `document.documentElement` during cold launch (previously
-  logged `TypeError: Cannot read properties of null (reading 'style')` before
-  `onPageFinished` republished the insets); covered by
-  `tests/safe_area_guard.test.js`.
-- **Verification (local candidate):** `npm run verify` passed typecheck,
-  version/build-id/precache, workflow/theme guards, all 4,406 Node tests and
-  smoke; `scripts/demo-mode-browser-check.mjs` passed with a populated real
-  profile open in another tab, demo edits/logging/finish, reset/exit/start,
-  blocked services/network and offline boot; `onboarding-restore` browser check
-  passed; full `npm run preflight` passed **89/89 real-Chromium checks** in
-  950.3 s (concurrency 3, one timeout retry on `plans-archive-browser-check`
-  which then passed); performance baseline passed (online FCP 124 ms, offline 112 ms,
-  bounded DOM, 30/30 offline launches); Android `testDebugUnitTest` (99 tests),
-  `lintDebug` (107 warnings, 0 errors), `assembleRelease`/`bundleRelease`,
-  `verify-android-release.mjs --require-garmin-personal` passed certificate
-  `48f2f161…e0bc7`; emulator upgrade from public 0.35.0/1651 with populated
-  synthetic state to signed 0.36.0/1652 preserved `firstInstallTime`, all
-  state/programme/weeks and booted cleanly; staged web root and Android
-  `assets/www` matched (538/538 runtime files, `.nojekyll` platform-only).
-- **Private acceptance artifacts (outside repo):** the owner's private
-  `candidate-0.36.0-1652` archive with signed Garmin-enabled APK (`4,441,079` bytes; SHA-256
-  `8a90c5b41dec078af888aff0be76ff49128522a69d85df84035e59369e4fb171`) and
-  AAB (`5,429,677` bytes; SHA-256
-  `d32f9521e9445e1b09e4123db4bfc633d420b1994ea7deae743f214da23d0a2b`), plus
-  `SHA256SUMS.txt`. Never publish the AAB.
+- **Production web:** <https://openhybrid.app> runs 0.36.1 from Cloudflare
+  Worker version `fccdd695-2f06-4321-98fa-73cde6300649` (deployed 23 Dec 2026
+  from `main@4096fbd7`, message/tag `repo-4096fbd7`). Edge `_headers` CSP
+  (`frame-ancestors 'none'` over HTTP), `X-Frame-Options: DENY`, `nosniff`,
+  `Referrer-Policy` and `_redirects` (`/demo` 200, `/demo/` 301) were verified
+  on production. Anonymous production `/demo` acceptance passed: direct URL,
+  refresh, Welcome Try Demo, populated-profile isolation, workout logging,
+  Reset/Exit/Get started, offline shell, mobile/desktop layouts, headers,
+  build/cache identity and expected console behavior.
+- **Interactive public demo:** `/demo` and Welcome `Try Demo` boot the
+  deterministic fictional athlete without onboarding. Isolation is installed
+  before app modules: per-tab namespaced `localStorage`/`sessionStorage` via
+  window proxy views plus `Storage.prototype` shim (named-property access,
+  enumeration, writes and deletes cannot touch real keys), namespaced IndexedDB
+  with raw `open`/`deleteDatabase` mapping and hidden real DB names; deletion
+  restricted to `ohdemo:` DBs. Reset/Exit/Get started seal writes and clear
+  only the active tab namespace; stale closed-tab namespaces reclaim after 24h;
+  bfcache restore is safe; unavailable isolation fails closed without writing
+  demo state. Native bridges, connected services, GPS/location prompts,
+  backups/imports/exports, data reset and external network writes are blocked.
+  Persistent Demo mode chip reserves a top strip (`--safe-top`) with no overlap
+  at 320px/desktop/200%; sheet closes on Escape with backdrop/focus fix.
+  `docs/demo-mode.md` has details.
+- **Phase 1 reliability/SW hotfix:** `MainActivity.applySafeAreaToDocument()`
+  guards null `documentElement` on cold launch; dev-only `js/types.d.ts`
+  excluded from staged web/Android assets; dev-only `jsdom` 28.1.0 / `parse5`
+  8.1.1 (`npm audit` 0); GitHub Releases publish only signed APK +
+  `SHA256SUMS.txt` (AAB built/verified privately); service worker `/demo` shell
+  prefers the canonical non-redirected cached root so Cloudflare's
+  `/index.html` → `/` 307 does not break reload/offline (found during initial
+  production acceptance; fixed in PR #17); cockpit Start waits for sticky-band
+  geometry before scrolling.
+- **Verification:** `npm run verify` passed (4,406 Node tests, 0 fail/skip;
+  typecheck/version/build-id/precache/guards/smoke). Local `npm run preflight`
+  passed **89/89 real-Chromium checks** in 1035.2 s (concurrency 3, 2 timeout
+  retries passed); `scripts/demo-mode-browser-check.mjs` (now mirroring
+  Cloudflare `/index.html` 307) passed with populated-profile isolation,
+  named-property/IDB checks, Exit/orphan/fail-closed/Back/Forward/offline/
+  320px/Escape/cockpit checks. Exact-head GitHub required checks for PR #16 and
+  PR #17 (Web static, three browser shards, Android verification, security
+  scans, aggregate) all green. Android `testDebugUnitTest` 99 tests 0 failures,
+  `lintDebug` 107 warnings/0 errors, signed Garmin-enabled
+  `assembleRelease`/`bundleRelease` and `verify-android-release.mjs
+  --require-garmin-personal` passed (`app.openhybrid.android` 0.36.1/1653,
+  certificate `48f2f161…e0bc7`). `connectedDebugAndroidTest` on API 36 emulator:
+  20 passed, 0 failed, 3 design-skipped restart-seed phases. Final 0.36.1 APK
+  installed and launched cleanly on emulator; web/Android runtime parity
+  537/537 with 537 APK embedded assets byte-identical to staged root.
+  Performance comparison with 0.35.0 showed no material regression (offline
+  30/30 launches both; bounded DOM; FCP/start equivalent).
+- **Public release:** GitHub pre-release `v0.36.1` (annotated tag on
+  `4096fbd7`) — **OpenHybrid 0.36.1 — Reliability & Interactive Demo (0.36.0
+  hotfix)** — publishes only `OpenHybrid-0.36.1.apk` (`4,444,131` bytes;
+  SHA-256 `c7a5d9b262d63b86d47deac14b924c4bd75dea026fe56ad6dcce3103d5c30c34`)
+  and `SHA256SUMS.txt`; downloaded/public artifact independently verified
+  checksum, certificate, package/version and embedded assets. Private AAB
+  (`5,432,721` bytes; SHA-256
+  `2b9b189bd4c709816e5a1890ed544cdf4091d32b3f6262fcb111b640c7ec7956`) never
+  published. `v0.36.0` (`OpenHybrid-0.36.0.apk`, `4,443,847` bytes; SHA-256
+  `b0d35194e17beb7016db524601c7141bbf221ec32455e23fef57d3df84d5b957`) remains
+  preserved as the initial 0.36.0 publication alongside unchanged 0.35.0/0.34.0
+  releases. Tag-triggered release workflow remains fail-closed without
+  publication variable/private signing secrets (manual owner-signed publication
+  pattern as prior releases).
+- **Private artifacts (outside repo):**
+  `candidate-0.36.1-1653/` with signed Garmin-enabled APK/AAB,
+  `SHA256SUMS.txt`, closeout/defect reports and evidence; `candidate-0.36.0-1652/`
+  retained for the initial release.
 - **Open owner/device gates:** physical Pixel 8 Pro acceptance (see
-  [`docs/android-phase-1-device-checklist.md`](docs/android-phase-1-device-checklist.md)),
-  live Garmin/Health Connect, Cloudflare production deployment of 0.36.0
-  (headers/demo route), disabling Cloudflare Web Analytics auto-injection for
-  the zone (available Wrangler OAuth token lacks zone-settings write; CSP was
-  not weakened), and legal/privacy review before any store submission. The
-  current public 0.35.0 site/release remains untouched.
-
+  `docs/android-phase-1-device-checklist.md`), live Garmin/Health Connect
+  validation, legal/privacy review before any store submission, and Cloudflare
+  automatic Web Analytics injection disablement for `openhybrid.app` (strict
+  CSP blocks the beacon, no telemetry sent; available Wrangler OAuth token has
+  `zone:read` only, so owner dashboard/API-token action is required).
 
 ## Canonical source and production
 
@@ -71,39 +92,54 @@ the shipped assets.
   AGPL-3.0-only) is the sole authoritative development source.
 - **Production web app:** <https://openhybrid.app> (Cloudflare Worker
   `openhybrid` custom domain; `www` redirects to the apex). Production at this
-  snapshot: **0.35.0**, schema **v23**, build **`b71e4d69ab116`**, service-worker
-  cache **`openhybrid-v122-merge-h2f7d9bc8ffea`**, Worker version
-  `b3385568-8d41-45ee-9cd9-ebd4fde78d13` (deployment
-  `f90425e1-7f3e-4cf1-aaf8-fff041644d8a`, deployed 23 Dec 2026 from release
-  commit `317cf0fde80c5b7c106f3a7becd2124af868c41e`). The previous production
-  Worker version `96eb9f37-7e4d-4071-8acb-809d3c3b8c33` (0.34.0, build
-  `b52e61923ddb8`, cache `openhybrid-v122-merge-he311d1003e78`) is retained in
-  Cloudflare history for rollback; earlier `8da78706-d4fa-429c-90bb-676b4fb564f2`
-  (0.33.1) is also preserved.
-- **Current source baseline (`main`):** `package.json` version **0.35.0**,
-  explicit Android `androidVersionCode` **1651** (migration floor **1646**;
+  snapshot: **0.36.1**, schema **v23**, build **`b11140a643dec`**, service-worker
+  cache **`openhybrid-v122-merge-h0c7555319490`**, Worker version
+  `fccdd695-2f06-4321-98fa-73cde6300649` (deployed 23 Dec 2026 from
+  `main@4096fbd7998133cac29f94d203c98bf00645994f`, tag `repo-4096fbd7`).
+  Preserved Worker versions in Cloudflare history: `9c18b0b0-6bfc-43a3-9765-a6969a7ce5d9`
+  (initial 0.36.0), `b3385568-8d41-45ee-9cd9-ebd4fde78d13` (0.35.0, build
+  `b71e4d69ab116`, cache `openhybrid-v122-merge-h2f7d9bc8ffea`),
+  `96eb9f37-7e4d-4071-8acb-809d3c3b8c33` (0.34.0, build `b52e61923ddb8`,
+  cache `openhybrid-v122-merge-he311d1003e78`) and
+  `8da78706-d4fa-429c-90bb-676b4fb564f2` (0.33.1).
+- **Current source baseline (`main`):** `package.json` version **0.36.1**,
+  explicit Android `androidVersionCode` **1653** (migration floor **1646**;
   never decrease); release commit
-  `317cf0fde80c5b7c106f3a7becd2124af868c41e` carries annotated tag `v0.35.0`.
-  Documentation-only updates after the release commit preserve identical
-  staged runtime assets/build/cache. Schema is **v23**.
-- **Public Android beta published:** GitHub pre-release `v0.35.0`
-  (`OpenHybrid 0.35.0 — Settings 4.0 Public Beta`) ships the signed
-  Garmin-enabled `OpenHybrid-0.35.0.apk` (`4,418,662` bytes; SHA-256
+  `4096fbd7998133cac29f94d203c98bf00645994f` carries annotated tag `v0.36.1`;
+  the earlier 0.36.0 feature commit `e3f0ef89e86a67e72d45464f43b1fa33805df1c6`
+  carries tag `v0.36.0`. Schema is **v23**.
+- **Public Android beta published:** GitHub pre-release `v0.36.1` (current)
+  ships signed Garmin-enabled `OpenHybrid-0.36.1.apk` (`4,444,131` bytes;
+  SHA-256 `c7a5d9b262d63b86d47deac14b924c4bd75dea026fe56ad6dcce3103d5c30c34`)
+  and `SHA256SUMS.txt`; private AAB `5,432,721` bytes; SHA-256
+  `2b9b189bd4c709816e5a1890ed544cdf4091d32b3f6262fcb111b640c7ec7956`. Preserved
+  earlier releases: `v0.36.0` (`OpenHybrid-0.36.0.apk`, `4,443,847` bytes;
+  SHA-256 `b0d35194e17beb7016db524601c7141bbf221ec32455e23fef57d3df84d5b957`),
+  `v0.35.0` (`OpenHybrid-0.35.0.apk`, `4,418,662` bytes; SHA-256
   `2544a9876b01ef7d39a772a1f9f4c88d02d0632a7f3ec0cd475b54badbc3aee1`) and
-  `SHA256SUMS.txt`; the signed AAB (`5,406,895` bytes; SHA-256
-  `5529cb9296fff6befe80908d986747019c1fada6fa2aac6a83d209e623d71a0e`) is
-  retained privately. The previous `v0.34.0` public beta release and assets
-  remain preserved and unchanged.
+  `v0.34.0` (`OpenHybrid-0.34.0.apk`, `4,404,663` bytes; SHA-256
+  `cde68d8d7c02b5cc5ef404d0321657f30f17c78798bcd29f959758211aa4dd9e`), with
+  their assets unchanged.
 - **Android identity:** `app.openhybrid.android`, project signing certificate
   SHA-256 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
   Keystore/passwords and recovery archives are held privately outside the
   repository; never commit or upload them.
+- **Public presentation:** README and `docs/release-notes/0.36.1.md` updated
+  for 0.36.1/1653 with refreshed canonical `/demo` screenshots; organisation
+  profile repo `openhybrid-app/.github` commit
+  `419726b28d722330a29680ebe6981737dec66df5` updated with prominent Try Demo /
+  Open Web App / Download Android Beta actions and synthetic demo screenshots.
 - **Historical archive:** the pre-migration repository and recovery copies are
   preserved privately as read-only history and are not active development
   targets. Do not delete or rewrite them.
 
 ## Current product and stable surfaces
 
+- **Released 0.36.1 (public beta):** Phase 1 reliability/security release plus
+  isolated interactive `/demo`, production edge headers/routes, Android
+  cold-launch inset fix, dependency security update, keyboard/320px/200% demo
+  polish and the production `/demo` service-worker offline-shell hotfix. Schema
+  v23 unchanged; 0.36.0 and earlier releases preserved.
 - Public release surfaces: Workout Experience 3.0, Settings 4.0, Plans 3.0,
   native GPS/FIT/Health Connect, optional Android Garmin Connect Personal API
   build flag, local backup/restore and WebDAV backup.
@@ -158,16 +194,16 @@ the shipped assets.
   origin. Keep the previous Worker version for rollback. Full procedures,
   rollback and security gates are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
   and [`docs/versioning.md`](docs/versioning.md).
-- **Public Android beta published:** GitHub pre-release `v0.35.0`
-  (`OpenHybrid 0.35.0 — Settings 4.0 Public Beta`) ships the signed
-  Garmin-enabled `OpenHybrid-0.35.0.apk` (`4,418,662` bytes; SHA-256
-  `2544a9876b01ef7d39a772a1f9f4c88d02d0632a7f3ec0cd475b54badbc3aee1`) and
-  `SHA256SUMS.txt`; the signed AAB is retained privately and no Play Store
-  listing exists. Publication used the locally built and independently verified
-  signed artifact; no signing secrets are stored in Actions and the
+- **Public Android beta published:** current GitHub pre-release `v0.36.1`
+  (`OpenHybrid 0.36.1 — Reliability & Interactive Demo (0.36.0 hotfix)`) ships
+  the signed Garmin-enabled `OpenHybrid-0.36.1.apk` (`4,444,131` bytes; SHA-256
+  `c7a5d9b262d63b86d47deac14b924c4bd75dea026fe56ad6dcce3103d5c30c34`) and
+  `SHA256SUMS.txt`; private AAB retained. `v0.36.0` and earlier `v0.35.0`/`v0.34.0`
+  releases/assets remain preserved unchanged with their release notes. No Play
+  Store listing exists. Publication used locally built, independently verified
+  signed artifacts; no signing secrets are stored in Actions and the
   tag-triggered workflow remains fail-closed unless explicitly enabled with
-  signing secrets. Release notes and beta limitations are in
-  [`docs/release-notes/0.35.0.md`](docs/release-notes/0.35.0.md).
+  signing secrets. Release notes: [`docs/release-notes/0.36.1.md`](docs/release-notes/0.36.1.md).
 
 ## Data, privacy and backup boundaries
 
@@ -187,13 +223,17 @@ the shipped assets.
   completed):** cutout/keyboard/accessibility, native Back/focus,
   notification/lock-screen/OEM behaviour, pause/force-stop continuity, Live
   Updates chip/fallback, background GPS, Health Connect permission matrix,
-  export/import and automatic backup folders for the published 0.35.0 APK.
+  export/import and automatic backup folders for the published 0.36.1 APK.
 - **Post-release live Garmin/Health Connect validation** with owner-provided
   key and accounts; no Garmin endorsement or completed legal review is implied.
 - Legal/policy review of `docs/legal/` drafts before any store listing.
-- Organisation profile (`openhybrid-app/.github`) updated for the 0.35.0 public
-  beta release links and contact channels; the organisation public email
-  remains contact@openhybrid.app.
+- Organisation profile (`openhybrid-app/.github`) updated in commit
+  `419726b28d722330a29680ebe6981737dec66df5` for 0.36.1 with Try Demo / Open
+  Web App / Download Android Beta actions and synthetic demo screenshots; the
+  organisation public email remains contact@openhybrid.app.
+- Cloudflare automatic Web Analytics injection disablement for `openhybrid.app`
+  requires owner dashboard/zone-settings access (current Wrangler token reads
+  the zone only); strict CSP already blocks the beacon and no telemetry is sent.
 - Review Android/Play distribution policy for the optional external Ko-fi link
   before any Play Store or store-distributed build (the GitHub-pre-release
   public beta includes the link and is unaffected); verify the external link,

@@ -18,14 +18,14 @@ first complete, stable public GitHub release.
 clones therefore produce the same deterministic code. The migration baseline
 floor is **1646**; the first new-identity candidate was **1647** (0.33.0), the
 security-hardening candidate was **1648** (0.33.1), the 0.33.2 registration
-candidate was **1649**, the previous public beta release is **1650** (0.34.0,
-Onboarding 2.0 + complete backup restoration continuity), and the current
-public beta release is **1651** (0.35.0, Settings 4.0, published as a GitHub
-pre-release APK + checksums; AAB retained privately). The 0.36.0 Phase 1
-release was **1652**; its published APK remains preserved, while the **1653**
-(0.36.1) patch hotfix corrects the production `/demo` service-worker offline
-reload on Cloudflare. Production web is 0.36.1; the 0.34.0 and 0.35.0 releases
-remain preserved for upgrade/rollback testing.
+candidate was **1649**, the 0.34.0 public beta was **1650** (Onboarding 2.0 +
+complete backup restoration continuity), the 0.35.0 public beta was **1651**
+(Settings 4.0), and the 0.36.0 Phase 1 release was **1652** (reliability +
+interactive demo). The current public beta release is **1653** (0.36.1 patch
+hotfix correcting the production `/demo` service-worker offline reload under
+Cloudflare's `/index.html` canonical redirect). Production web is 0.36.1; the
+0.34.0, 0.35.0 and 0.36.0 releases and assets remain preserved for
+upgrade/rollback testing.
 
 ## Increment rules
 

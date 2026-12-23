@@ -1,7 +1,9 @@
 # Interactive public demo — architecture and dataset
 
-**Status:** implemented for Phase 1 (0.36.0 candidate); not deployed publicly
-until owner approval.
+**Status:** shipped in 0.36.0 and deployed live in production 0.36.1 (23
+December 2026) at <https://openhybrid.app/demo>; verified by anonymous
+production acceptance and the demo browser check (which now mirrors
+Cloudflare's `/index.html` → `/` canonicalisation).
 
 ## Entry points
 
@@ -74,8 +76,10 @@ Demo mode never reads, modifies, merges, clears or exposes a real user's data.
   GPS and device photo selection are blocked with an actionable message; core
   settings, profile preferences, logging, programmes, routines, analytics and
   history remain fully interactive.
-- The persistent `Demo mode` indicator opens a Studio sheet explaining the
-  sample data with Reset demo, Exit demo and Get started.
+- The persistent `Demo mode` indicator reserves a top strip (no overlap at
+  320px/desktop/200%) and opens a Studio sheet explaining the sample data with
+  Reset demo, Exit demo and Get started; Escape closes the sheet, clears the
+  backdrop and restores focus to the chip.
 
 ## Verification
 
@@ -97,5 +101,6 @@ Demo mode never reads, modifies, merges, clears or exposes a real user's data.
 - Demo data is per browser tab and temporary; it is never uploaded or backed up.
 - Native Android demo support is the same browser implementation inside the
   WebView; native connected-service and GPS features stay disabled.
-- Public deployment and README/organisation-profile publication remain owner
-  approval gates.
+- Public deployment and README/organisation-profile publication were completed
+  for 0.36.1; Cloudflare Web Analytics automatic injection remains an owner
+  dashboard action (strict CSP already blocks it).
