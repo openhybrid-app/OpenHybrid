@@ -1,6 +1,6 @@
 # Pixel 8 Pro — Phase 1 physical-device acceptance checklist
 
-**Candidate:** OpenHybrid 0.36.0 (Phase 1) · Android versionCode 1652.
+**Candidate:** OpenHybrid 0.36.1 (Phase 1 hotfix) · Android versionCode 1653.
 **Do not use your primary installation or real training data for destructive
 checks.** Keep a current backup. Automated/emulator evidence is recorded in the
 Phase 1 acceptance report; only checks on the physical device count here.
@@ -19,7 +19,7 @@ Record device build/Android version, APK SHA-256 and result per item.
 | Android Back | Navigate Home → Settings → Profile → Back; also Back from sheets/modals. | Returns one level at a time; no blank screen/orphan route; focus/scroll returns. |
 | Current programme | Open Plans and Active programme. | Active plan, week and next session match pre-upgrade; no duplicate/reset history. |
 | Next workout | Open Home/Train. | Today's planned session is correct and Start/Resume opens the cockpit. |
-| Installed version/build | Settings → App & support / About. | Shows **openHybrid v0.36.0** and the candidate internal build id. |
+| Installed version/build | Settings → App & support / About. | Shows **openHybrid v0.36.1** and the candidate internal build id. |
 
 ## 2. One normal strength session
 
