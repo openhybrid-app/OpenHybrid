@@ -21,6 +21,8 @@ export const WEB_ROOT_ALLOWLIST = [
   'index.html',
   'manifest.json',
   'sw.js',
+  '_headers',
+  '_redirects',
   'robots.txt',
   'icon-192.png',
   'icon-512.png',
@@ -64,6 +66,9 @@ export function stageWebRoot(destDir) {
     mkdirSync(dirname(target), { recursive: true });
     cpSync(src, target, { recursive: true });
   }
+  // TypeScript ambient declarations are development-only; the runtime is plain
+  // ES modules and should never ship the declaration file to the PWA/APK.
+  rmSync(join(dest, 'js/types.d.ts'), { force: true });
   return dest;
 }
 

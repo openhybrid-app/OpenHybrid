@@ -3,7 +3,10 @@
 **Last updated: 22 December 2026**
 
 openHybrid is a local-first strength-and-running training app. This policy
-explains what data the app handles and your choices over it.
+explains what data the app handles and your choices over it. It is maintained by
+the openHybrid project; the publisher/legal entity name and address must be
+confirmed before any store publication. Privacy contact:
+contact@openhybrid.app (security: security@openhybrid.app).
 
 ## Summary
 
@@ -24,7 +27,10 @@ profile/settings and optional avatar images stay on your device.
 
 - **Health Connect (Android, optional):** read-only access to selected fields —
   steps, sleep duration, resting heart rate and HRV — to power in-app recovery
-  and training views. Permission can be granted field by field and revoked.
+  and training views, plus the history permission you can grant to read data
+  older than 30 days. Permission can be granted field by field and revoked.
+  Readings stay in local app storage and are included in a backup when you
+  create one; they are not sent to OpenHybrid.
 - **Location (optional):** while a GPS run is active, the app records route,
   distance and pace in a foreground service with a visible notification; it
   stops when you finish. Saved routes stay with your local data.
@@ -40,13 +46,23 @@ profile/settings and optional avatar images stay on your device.
   opens the project's Ko-fi page in your browser only when you choose it. The
   app embeds no Ko-fi widget, script, pixel or payment processing; Ko-fi
   handles voluntary contributions under its own terms and privacy policy.
+- **Hosted web app:** openhybrid.app is a static site served by Cloudflare,
+  which receives ordinary HTTP request metadata (IP address, requested asset,
+  user agent and timestamp) as the hosting/CDN provider.
+- **GitHub:** documentation, issue and source-code links open GitHub only when
+  selected; GitHub processes data under its own terms and privacy policy. Public
+  issues are visible to everyone, so do not include health data, credentials or
+  precise location there.
 
 ## Storage and sharing
 
 Your data is stored locally (`localStorage`, IndexedDB and on Android an
-app-private recovery mirror). Backups are created only when you choose; encrypted
-backups use a password you set, and optional WebDAV/Nextcloud uploads go to a
-server you configure. Credentials, tokens and signing material are excluded from
+app-private recovery mirror). OpenHybrid does not keep an OpenHybrid server copy
+of your training or health data. Backups are created only when you choose;
+encrypted backups use a password you set, and optional WebDAV/Nextcloud uploads
+go to a server you configure. A backup can include locally saved health
+readings, activity summaries and, for comprehensive backups, GPS routes and
+sensor streams. Credentials, tokens and signing material are excluded from
 backups and never sent to OpenHybrid.
 
 ## Contact and email

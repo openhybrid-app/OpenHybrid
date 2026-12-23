@@ -7,7 +7,7 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 ## Current delivery view
 
 The current release is **0.35.0**, schema v23, with local-first training data,
-88 real-Chromium product checks, 514 declared navigation intents and a staged
+89 real-Chromium product checks, 514 declared navigation intents and a staged
 production allowlist. The canonical repository and security/CI baseline are
 established on the public repository; production web at
 `https://openhybrid.app` runs 0.35.0 (build `b71e4d69ab116`, cache
@@ -21,6 +21,23 @@ post-release/open gates. Official support/contact channels (`contact@`,
 `support@`, `security@openhybrid.app`) and optional Support OpenHybrid
 (`https://ko-fi.com/openhybrid`) are centralised in `js/support.js` and
 `SUPPORT.md`; links open externally only when selected.
+
+**Phase 1 candidate (0.36.0, versionCode 1652, not deployed/published):**
+development branch `opencode/phase-1-production-hardening` starts from
+`main@0d4b4bdd`. It adds the isolated interactive public demo (`/demo` + Welcome
+`Try demo`), lazy-loads demo generation only on that route, upgrades dev-only
+`jsdom` to 28.1.0 (`npm audit` 0), makes GitHub Releases APK+checksums only
+(AAB verified internally, kept private), adds edge `_headers`/`_redirects`
+(CSP `frame-ancestors` over HTTP; removes meta `frame-ancestors`), guards the
+Android cold-launch inset publication, and refreshes privacy/legal drafts and
+release documentation. Local verification: `npm run verify` (4,406 Node tests),
+`scripts/demo-mode-browser-check.mjs`, onboarding-restore browser continuity,
+performance baseline, Android unit/lint/release build + signed artifact
+verification, populated emulator upgrade 0.35.0/1651 → 0.36.0/1652 preserving
+state, and `_headers`/`_redirects` verified with `wrangler dev`. Public
+deployment, tags, releases and physical-device acceptance remain owner gates.
+Cloudflare Web Analytics auto-injection is confirmed on the zone and still
+blocked by CSP; disabling it requires owner zone-settings authorization.
 
 **Released Settings 4.0 public beta (0.35.0):** owner-approved on 23 December
 2026 and deployed to production web at `https://openhybrid.app` plus GitHub

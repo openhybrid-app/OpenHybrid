@@ -208,6 +208,7 @@ test('the Android shell publishes --app-safe-top from the real status-bar inset'
   assert.match(kt, /String\.format\(\s*Locale\.US/, 'the CSS length must be formatted with Locale.US');
   // The insets listener fires before the document exists on first load.
   assert.match(kt, /override fun onPageFinished/, 'the value must be republished on page load');
+  assert.match(kt, /var d=document\.documentElement;if\(!d\)return;/, 'native inset publication must guard about:blank/null documentElement');
 });
 
 test('the Android shell publishes the bottom inset from navigation and gesture areas', () => {

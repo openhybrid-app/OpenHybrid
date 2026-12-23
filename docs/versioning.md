@@ -21,8 +21,10 @@ security-hardening candidate was **1648** (0.33.1), the 0.33.2 registration
 candidate was **1649**, the previous public beta release is **1650** (0.34.0,
 Onboarding 2.0 + complete backup restoration continuity), and the current
 public beta release is **1651** (0.35.0, Settings 4.0, published as a GitHub
-pre-release APK + checksums; AAB retained privately). Production web runs
-0.35.0; the 0.34.0 release remains preserved for upgrade/rollback testing.
+pre-release APK + checksums; AAB retained privately). The Phase 1 candidate is
+**1652** (0.36.0, reliability + interactive demo); it is a private acceptance
+candidate until owner approval. Production web remains on 0.35.0; the 0.34.0
+release remains preserved for upgrade/rollback testing.
 
 ## Increment rules
 

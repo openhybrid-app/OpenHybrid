@@ -422,12 +422,16 @@ class MainActivity : AppCompatActivity() {
         val leftValue = String.format(Locale.US, "%.2fpx", safeLeftCssPx)
         val rightValue = String.format(Locale.US, "%.2fpx", safeRightCssPx)
         val imeValue = String.format(Locale.US, "%.2fpx", safeImeCssPx)
+        // The insets listener can fire before the document exists on first
+        // load (about:blank); the values are republished onPageFinished. Guard
+        // here so cold launch never logs a null-document TypeError.
         webView.evaluateJavascript(
-            "document.documentElement.style.setProperty('--app-safe-top', '$topValue');" +
-                "document.documentElement.style.setProperty('--app-safe-bottom', '$bottomValue');" +
-                "document.documentElement.style.setProperty('--app-safe-left', '$leftValue');" +
-                "document.documentElement.style.setProperty('--app-safe-right', '$rightValue');" +
-                "document.documentElement.style.setProperty('--app-keyboard-height', '$imeValue');",
+            "(function(){var d=document.documentElement;if(!d)return;" +
+                "d.style.setProperty('--app-safe-top', '$topValue');" +
+                "d.style.setProperty('--app-safe-bottom', '$bottomValue');" +
+                "d.style.setProperty('--app-safe-left', '$leftValue');" +
+                "d.style.setProperty('--app-safe-right', '$rightValue');" +
+                "d.style.setProperty('--app-keyboard-height', '$imeValue');})()",
             null,
         )
     }

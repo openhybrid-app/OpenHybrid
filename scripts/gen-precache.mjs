@@ -39,6 +39,7 @@ const CORE = [
   './css/analytics.css',
   './css/brand-consistency.css',
   './css/connected-services.css',
+  './css/demo.css',
   './css/hybrid-score.css',
   './css/home-train.css',
   './css/library.css',

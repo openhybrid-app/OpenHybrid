@@ -16,7 +16,7 @@
 // (a node --test), so a newly-added, offline-reachable module can never again
 // be silently omitted from the cache.
 // ==========================================
-const CACHE_NAME = 'openhybrid-v122-merge-h2f7d9bc8ffea';
+const CACHE_NAME = 'openhybrid-v122-merge-hb6daa36a7bfe';
 
 // GENERATED — do not hand-edit. Run: node scripts/gen-precache.mjs
 const REQUIRED_ASSETS = [
@@ -26,6 +26,7 @@ const REQUIRED_ASSETS = [
   "./css/analytics.css",
   "./css/brand-consistency.css",
   "./css/connected-services.css",
+  "./css/demo.css",
   "./css/home-train.css",
   "./css/hybrid-score.css",
   "./css/library.css",
@@ -208,6 +209,10 @@ const REQUIRED_ASSETS = [
   "./js/dates.js",
   "./js/db.js",
   "./js/debug.js",
+  "./js/demo/dataset.js",
+  "./js/demo/isolation.js",
+  "./js/demo/seed.js",
+  "./js/demo/ui.js",
   "./js/dragdrop.js",
   "./js/engine.js",
   "./js/equipment-profiles.js",
@@ -662,6 +667,17 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
+  // Clean shareable demo URL: serve the cached application shell at /demo,
+  // online or offline, without needing a separate document or asset path.
+  if (event.request.mode === 'navigate' && url.pathname.replace(/\/+$/, '') === '/demo') {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const shell = (await cache.match('./index.html')) || (await cache.match('./'));
+      if (shell) return shell;
+      return fetchWithTimeout(event.request);
+    })());
+    return;
+  }
   const isJSModule = url.pathname.startsWith('/js/') || url.pathname.endsWith('.js');
   const isVersionedModule = isJSModule && !url.search && precachePaths().has(url.pathname);
 

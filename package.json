@@ -1,12 +1,12 @@
 {
   "name": "openhybrid",
-  "version": "0.35.0",
-  "androidVersionCode": 1651,
+  "version": "0.36.0",
+  "androidVersionCode": 1652,
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {
-    "node": ">=20 <23"
+    "node": "^20.19.0 || ^22.12.0"
   },
   "scripts": {
     "test": "node --test",
@@ -37,7 +37,7 @@
     "esbuild": "^0.28.2",
     "fake-indexeddb": "^6.2.9",
     "fit-file-parser": "^3.1.3",
-    "jsdom": "^26.1.0",
+    "jsdom": "^28.1.0",
     "leaflet": "1.9.4",
     "playwright": "1.66.1",
     "typescript": "^6.0.3"

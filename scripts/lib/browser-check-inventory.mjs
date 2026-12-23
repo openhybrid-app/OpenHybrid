@@ -78,6 +78,7 @@ export const BROWSER_CHECK_TIMEOUT_SECONDS = Object.freeze({
   // assertion or the one timeout retry.
   'scripts/contrast-audit.mjs': 300,
   'scripts/mandatory-sex-browser-check.mjs': 300,
+  'scripts/demo-mode-browser-check.mjs': 240,
 });
 
 /**
@@ -220,6 +221,10 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   { script: 'scripts/hybrid-dashboard-browser-check.mjs', seconds: 17.0 },
   { script: 'scripts/core-ergonomics-check.mjs', seconds: 46.4 },
   { script: 'scripts/touch-target-browser-check.mjs', seconds: 30.8 },
+  // Public demo: isolated storage across real+demo tabs, editing/finishing a
+  // mission-critical sample workout, Reset/Exit/Get started, blocked services
+  // and offline shell continuity.
+  { script: 'scripts/demo-mode-browser-check.mjs', seconds: 85.0 },
   // Slowest in the suite: three full app boots, one with five years of history.
   // Last so it never delays a faster check's failure.
   { script: 'scripts/performance-baseline.mjs', seconds: 35.3 },

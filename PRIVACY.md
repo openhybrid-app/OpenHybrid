@@ -15,9 +15,13 @@ first-party analytics service exists.
 
 ## Optional features
 
-- **Health Connect (Android):** read-only access to the fields you select —
-  steps, sleep, resting heart rate and HRV. Permission is optional and
-  reversible; denial never deletes training data.
+- **Health Connect (Android):** optional, read-only access to the fields you
+  select — steps, sleep, resting heart rate and HRV — plus the history
+  permission you can grant to read data older than 30 days. Permission is
+  optional and reversible; denial never deletes training data. Health Connect
+  readings are stored locally and, if you create a backup, are included in the
+  backup file unless you choose a kind that excludes them; they are never sent
+  to OpenHybrid.
 - **Garmin Connect Personal API (optional Android integration):** each user
   creates and enters their own Garmin Connect Personal API key. The key and
   cached token are encrypted with Android Keystore on-device and never included
@@ -31,10 +35,17 @@ first-party analytics service exists.
   project's Ko-fi page in your browser only when you choose it. OpenHybrid
   embeds no Ko-fi widget, script, pixel or payment processing; Ko-fi handles
   voluntary contributions under its own terms and privacy policy.
-- **Backups:** encrypted exports are created locally with a password you choose.
+- **Hosted web app:** the static app at openhybrid.app is served by Cloudflare;
+  Cloudflare receives ordinary HTTP request metadata (such as IP address,
+  requested asset, user agent and timestamp) as the hosting/CDN provider.
+- **Backups and exports:** encrypted backups are created locally with a password
+  you choose. A backup can include your local training records, locally saved
+  health readings (including Health Connect and Garmin summaries), activity
+  summaries, and for comprehensive backups GPS routes and sensor streams. They
+  exclude credentials, tokens, encryption passwords and signing material.
   Optional WebDAV/Nextcloud uploads go only to a server you configure;
-  credentials are sealed with Android Keystore. Backups exclude credentials,
-  tokens and signing material.
+  credentials are sealed with Android Keystore. Android folder backups are
+  explicitly labelled as unencrypted.
 
 ## Permissions
 

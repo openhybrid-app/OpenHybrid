@@ -10,6 +10,11 @@ import {
 import {
   writeMirrorConfirmed, mirrorSupported, mirrorImportNotice, clearMirror, mirrorStatus,
 } from './state/mirror.js';
+import { isDemoActive } from './demo/isolation.js';
+function demoBlocked(message = 'Demo mode is temporary. This action is disabled here.') {
+  showToast(message, true);
+  return true;
+}
 import {
   putRouteRecords, putRoutes, replaceRouteRecords, replaceRoutes, clearRouteDatabase,
   saveMapToDB, getRoutePreservationSnapshot,
@@ -2466,14 +2471,17 @@ async function _performBackupExport({ kind = 'comprehensive', encrypted = false,
 }
 
 export async function exportData() {
+  if (isDemoActive()) { demoBlocked('Demo mode is temporary. Backup exports are disabled here.'); return; }
   return _performBackupExport({ kind: 'comprehensive', encrypted: false });
 }
 
 export async function exportCompactData() {
+  if (isDemoActive()) { demoBlocked('Demo mode is temporary. Backup exports are disabled here.'); return; }
   return _performBackupExport({ kind: 'compact', encrypted: false });
 }
 
 export async function exportEncryptedData() {
+  if (isDemoActive()) { demoBlocked('Demo mode is temporary. Backup exports are disabled here.'); return; }
   const choice = await askEncryptedExportOptions();
   if (!choice) return;
   return _performBackupExport({ kind: choice.kind, encrypted: true, password: choice.password });
@@ -2485,6 +2493,7 @@ export async function exportEncryptedData() {
  * or health records.
  */
 export async function exportTrainingContext() {
+  if (isDemoActive()) { demoBlocked('Demo mode is temporary. Exports are disabled here.'); return; }
   const appState = _getState();
   const context = buildTrainingContext(appState, {
     program: getProgramById(appState.activeProgramId),
@@ -2515,6 +2524,7 @@ export function openTrainingContextOptions() {
 }
 
 export async function selectAutomaticBackupFolder() {
+  if (isDemoActive()) { demoBlocked('Demo mode is temporary. Automatic backups are disabled here.'); return; }
   const selected = await chooseAutomaticBackupFolder();
   if (selected?.status === 'cancelled') {
     showToast('Folder selection cancelled. Automatic backup is unchanged.');
@@ -2534,6 +2544,7 @@ export async function selectAutomaticBackupFolder() {
 }
 
 export async function backupNow() {
+  if (isDemoActive()) { demoBlocked('Demo mode is temporary. Automatic backups are disabled here.'); return; }
   showToast('Writing complete backup archive…');
   let result = await runAutomaticBackup('manual', { force: true });
   if (result?.status === 'blocked-data-loss') {
@@ -2577,6 +2588,7 @@ export async function turnOffAutomaticBackup() {
 /* ------------------------------------------------------------------------- */
 
 export async function openRemoteBackupSetup() {
+  if (isDemoActive()) { demoBlocked('Demo mode is temporary. Remote backup is disabled here.'); return; }
   const status = await getRemoteBackupStatus();
   const platform = status.platform || (remoteBackupSupported() ? 'android' : 'browser');
   const configured = status.configured === true;
@@ -3227,6 +3239,7 @@ export async function handleImportSource(source, meta = {}) {
 
 export async function handleImportFile(file, options = {}) {
   if (!file) return false;
+  if (isDemoActive()) { demoBlocked('Demo mode is temporary. Real backup imports are disabled here.'); return false; }
   if (options.forceArchive) {
     showToast('Reading backup archive…');
     try {
@@ -3347,6 +3360,7 @@ export function triggerFitImport() {
  * @param {FileList|File[]|null} fileList
  */
 export async function handleFitFiles(fileList) {
+  if (isDemoActive()) { demoBlocked('Demo mode is temporary. File imports are disabled here.'); return false; }
   const files = [...(fileList || [])];
   if (!files.length) return;
   const result = await openFitImportFlow(files, {
@@ -3361,6 +3375,7 @@ export async function handleFitFiles(fileList) {
 
 export async function handleExternalCsvFile(file) {
   if (!file) return;
+  if (isDemoActive()) { demoBlocked('Demo mode is temporary. File imports are disabled here.'); return; }
   if (file.size > CSV_IMPORT_LIMITS.maxBytes) {
     showToast('That CSV is too large to import.', true);
     return;
@@ -4216,6 +4231,7 @@ export async function restoreImportBackup() {
 }
 
 export async function confirmResetAllData() {
+  if (isDemoActive()) { demoBlocked('Demo mode is temporary. Use Reset demo from the Demo mode panel instead.'); return; }
   const ok = await confirmModal({
     title: 'Reset all training data?',
     message: 'Every workout, run, route, measurement, setting and progress photo on this device will be cleared. The previous import recovery copy is removed too. Files you already exported are not deleted.',
