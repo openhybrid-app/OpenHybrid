@@ -19,6 +19,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBrowserContext, pinClock, resolveChromium } from './browser-runtime.mjs';
 import { enterCockpit } from './cockpit-entry.mjs';
+import { applyExperiencePreset } from '../js/experience-presets.js';
+import { buildBackupArchiveBytes } from '../js/portability/backup-archive.js';
 import {
   buildSyntheticAthleteState, SYNTHETIC_CLOCK_MS, SYNTHETIC_STORAGE_KEY, SYNTHETIC_TIMEZONE,
 } from './lib/synthetic-athlete.mjs';
@@ -107,6 +109,49 @@ async function openModulesPage(page) {
   await page.locator('#settingsPageHost [data-action="open-settings-page"][data-context="once.modules"]').click();
   await page.waitForSelector('#settingsPageHost .s-page .s-experience-panel', { timeout: 5000 });
 }
+async function openEquipmentPage(page) {
+  if (!(await page.locator('#settingsOverlay.active').count())) {
+    await goHome(page);
+    await page.locator('#homeSettingsBtn').click();
+    await page.waitForSelector('#settingsOverlay.active', { timeout: 10000 });
+  }
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    if (await page.locator('#settingsPageHost .s-home').count()) break;
+    const back = page.locator('#settingsPageHost [data-action="back-to-settings"]').first();
+    if (!(await back.count())) break;
+    await back.click();
+    await page.waitForTimeout(150);
+  }
+  await page.waitForSelector('#settingsPageHost .s-home', { timeout: 5000 });
+  await page.locator('#settingsPageHost [data-action="open-settings-category"][data-context="training"]').click();
+  await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="once.equipment"]', { timeout: 5000 });
+  await page.locator('#settingsPageHost [data-action="open-settings-page"][data-context="once.equipment"]').click();
+  await page.waitForSelector('#settingsEquipmentProfile', { timeout: 5000 });
+}
+async function openDataPage(page) {
+  if (!(await page.locator('#settingsOverlay.active').count())) {
+    await goHome(page);
+    await page.locator('#homeSettingsBtn').click();
+    await page.waitForSelector('#settingsOverlay.active', { timeout: 10000 });
+  }
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    if (await page.locator('#settingsPageHost .s-home').count()) break;
+    const back = page.locator('#settingsPageHost [data-action="back-to-settings"]').first();
+    if (!(await back.count())) break;
+    await back.click();
+    await page.waitForTimeout(150);
+  }
+  await page.waitForSelector('#settingsPageHost .s-home', { timeout: 5000 });
+  const direct = page.locator('#settingsPageHost [data-action="open-settings-page"][data-context="data.backup"]');
+  if (await direct.count()) {
+    await direct.first().click();
+  } else {
+    await page.locator('#settingsPageHost [data-action="open-settings-category"][data-context="data-storage"]').click();
+    await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="data.backup"]', { timeout: 5000 });
+    await page.locator('#settingsPageHost [data-action="open-settings-page"][data-context="data.backup"]').click();
+  }
+  await page.waitForSelector('#settingsImportFile', { state: 'attached', timeout: 5000 });
+}
 async function openTrainingWorkoutPage(page) {
   if (!(await page.locator('#settingsOverlay.active').count())) {
     await goHome(page);
@@ -184,6 +229,8 @@ try {
     };
     delete seed.settings.experiencePreset;
     delete seed.settings.workoutPresentation;
+    seed.garmin = { configured: true, connected: true, syncHealth: true, syncActivities: true, lastSync: 1700000000000 };
+    seed.healthConnect = { connected: true, lastSync: 1700000000001, hrv: [], restingHR: [], sleep: [], steps: [{ date: '2026-11-29', value: 7200, count: 7200 }], syncFields: { steps: true, restingHR: true, hrv: true, sleep: true }, fieldStatus: {} };
     const { context, page, errors } = await seededPage({ state: seed });
     const initial = await readState(page);
     const initialSettings = JSON.stringify(initial.settings);
@@ -206,19 +253,21 @@ try {
     let after = await readState(page);
     ok(after.settings.experiencePreset === 'strength', 'Strength preset persists explicitly');
     const rootData = await page.evaluate(() => ({ ...document.documentElement.dataset }));
-    ok(rootData.moduleRunning === 'off' && rootData.moduleFasting === 'off' && rootData.moduleHealth === 'off'
+    ok(rootData.moduleRunning === 'off' && rootData.moduleFasting === 'off' && rootData.moduleHealth === 'on'
       && rootData.moduleRecovery === 'on' && rootData.hybrid === 'off',
-      'Strength preset hides Running, Fasting, Health Connect and hybrid presentation while keeping Recovery');
-    ok(after.settings.modules.recovery === true && after.settings.modules.running === false, 'Strength module switches are stored');
+      'Strength preset hides Running, Fasting and hybrid presentation while keeping Recovery and connected Health on');
+    ok(after.settings.modules.recovery === true && after.settings.modules.running === false && after.settings.modules.health === true,
+      'Strength module switches are stored without changing health');
     ok(await panel.locator('[data-action="apply-experience-preset"][data-preset="strength"]').getAttribute('aria-pressed') === 'true',
       'selected preset card reports aria-pressed');
     ok(/Current · Strength/.test(await panel.locator('[data-experience-current]').innerText()), 'panel updates its current label');
     ok(JSON.stringify(Object.fromEntries(recordKeys.map((key) => [key, after[key]]))) === initialRecords,
       'Strength preset preserves every training record (weeks, runs, fasting, body, wellness)');
     ok(after.settings.experienceCustom?.modules?.running === true
-      && after.settings.experienceCustom?.ui?.home?.hidden?.includes('bodyweight')
-      || after.settings.experienceCustom?.home?.hidden?.includes('bodyweight'),
-      'the previous Custom setup is saved before applying a preset');
+      && (after.settings.experienceCustom?.ui?.home?.hidden?.includes('bodyweight')
+        || after.settings.experienceCustom?.home?.hidden?.includes('bodyweight'))
+      && !('health' in (after.settings.experienceCustom?.modules || {})),
+      'the previous Custom setup is saved without storing health');
 
     await closeSettings(page);
     await page.waitForSelector('#view-home.active');
@@ -292,20 +341,30 @@ try {
       && await page.locator('#analytics-hub [data-band="balance"]').count() === 0,
       'Running Progress hides Balance');
 
-    // Custom restores the exact pre-preset configuration and layout.
+    // Distinct Restore previous layout action returns to the saved Custom setup.
     await openModulesPage(page);
-    await choosePreset(page, 'custom');
+    const restoreAction = panel.locator('[data-action="restore-experience-layout"]');
+    ok(await restoreAction.isVisible(), 'a distinct Restore previous layout action is offered while a preset is active');
+    await restoreAction.click();
+    await waitState(page, (state) => state.settings?.experiencePreset === 'custom');
+    await page.waitForFunction(() => document.querySelector('#settingsPageHost [data-experience-current]')?.textContent?.includes('Custom'));
     after = await readState(page);
-    ok(after.settings.experiencePreset === 'custom', 'Custom is stored explicitly');
+    ok(after.settings.experiencePreset === 'custom', 'Custom is stored explicitly after restore');
     ok(JSON.stringify(after.settings.modules) === JSON.stringify(initial.settings.modules)
       && after.settings.hybridTraining === initial.settings.hybridTraining,
-      'Custom restores the original module switches and hybrid flag');
+      'Restore previous layout restores the original module switches and hybrid flag');
     ok(JSON.stringify(pageNormalize(after.settings.ui)) === JSON.stringify(normalizedUi(initial.settings.ui)),
-      'Custom restores the original Home/Progress hidden cards and order');
+      'Restore previous layout restores the original Home/Progress hidden cards and order');
     ok(JSON.stringify(Object.fromEntries(recordKeys.map((key) => [key, after[key]]))) === initialRecords,
-      'Custom restoration still preserves every record');
+      'Restore previous layout preserves every record');
+    const beforeRepeatedCustom = JSON.stringify({ ui: after.settings.ui, custom: after.settings.experienceCustom, modules: after.settings.modules });
+    await choosePreset(page, 'custom');
+    after = await readState(page);
+    ok(JSON.stringify({ ui: after.settings.ui, custom: after.settings.experienceCustom, modules: after.settings.modules }) === beforeRepeatedCustom,
+      'selecting the already-active Custom preset is idempotent');
 
-    // A manual module change while a preset is active moves to Custom.
+    // A manual module change while a preset is active moves to Custom and
+    // refreshes the snapshot; clicking Custom again must not overwrite it.
     await choosePreset(page, 'strength');
     await page.locator('label.s-switch', { has: page.locator('input[data-setting-key="modules.running"]') }).click();
     await waitState(page, (state) => state.settings?.experiencePreset === 'custom' && state.settings?.modules?.running === true);
@@ -313,8 +372,14 @@ try {
       'customising a module while a preset is active switches the label to Custom');
     ok(await panel.locator('[data-action="apply-experience-preset"][data-preset="custom"]').getAttribute('aria-pressed') === 'true',
       'Custom card becomes selected after a manual module change');
+    ok((await readState(page)).settings.experienceCustom?.modules?.running === true,
+      'manual module change refreshes the saved Custom snapshot');
+    await choosePreset(page, 'custom');
+    after = await readState(page);
+    ok(after.settings.modules.running === true && after.settings.experiencePreset === 'custom',
+      'clicking active Custom does not restore a stale snapshot over the manual change');
 
-    // Layout customisation also moves to Custom and restores the chosen card.
+    // Layout customisation also moves to Custom and refreshes the snapshot.
     await choosePreset(page, 'strength');
     await closeSettings(page);
     await page.locator('.nav-item[data-target="home"]').click();
@@ -324,9 +389,35 @@ try {
     await page.locator('#customizeSheet input[data-customize-card="recentPRs"]').evaluate((el) => el.click());
     await waitState(page, (state) => state.settings?.experiencePreset === 'custom'
       && state.settings?.ui?.home?.hidden?.includes('recentPRs'));
-    ok(true, 'manual Home card change switches to Custom and persists');
+    ok((await readState(page)).settings.experienceCustom?.home?.hidden?.includes('recentPRs') === true,
+      'manual Home card change refreshes the Custom snapshot');
     await page.locator('#customizeSheet [data-action="close-customize"]').click();
     await page.waitForFunction(() => !document.getElementById('customizeSheet')?.classList.contains('active'));
+    await openModulesPage(page);
+    await choosePreset(page, 'custom');
+    after = await readState(page);
+    ok(after.settings.ui?.home?.hidden?.includes('recentPRs') === true,
+      'repeated active Custom selection preserves recent manual layout changes');
+
+    // Health integrations stay separate from presets: explicit disablement is
+    // never re-enabled and provider credentials/history are untouched.
+    const healthSwitch = page.locator('label.s-switch', { has: page.locator('input[data-setting-key="modules.health"]') });
+    await healthSwitch.click();
+    await waitState(page, (state) => state.settings?.modules?.health === false);
+    const providersBefore = JSON.stringify({ garmin: (await readState(page)).garmin, healthConnect: (await readState(page)).healthConnect });
+    for (const preset of ['strength', 'hybrid', 'running', 'custom']) {
+      await choosePreset(page, preset);
+      const checked = await readState(page);
+      ok(checked.settings.modules.health === false
+        && JSON.stringify({ garmin: checked.garmin, healthConnect: checked.healthConnect }) === providersBefore,
+        `${preset} preserves explicit Health disablement and provider history`);
+    }
+    const healthData = await page.evaluate(() => ({ ...document.documentElement.dataset }));
+    ok(healthData.moduleHealth === 'off', 'Health stays off in the live DOM after preset switches');
+    await healthSwitch.click();
+    await waitState(page, (state) => state.settings?.modules?.health === true);
+    ok((await page.evaluate(() => document.documentElement.dataset.moduleHealth)) === 'on',
+      're-enabling Health restores the live module state normally');
 
     // 320px / 200% and Light layout of the preset chooser.
     await page.addStyleTag({ content: 'html { font-size: 32px !important; } * { transition: none !important; animation: none !important; }' });
@@ -421,6 +512,8 @@ try {
     const beforeMode = await page.evaluate(() => {
       const row = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-set-row');
       const timer = document.getElementById('cockpitTimerBar');
+      const active = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)');
+      const collapsedHeader = document.querySelector('#cockpitExercisesContainer .cockpit-exercise.collapsed .cockpit-header');
       return {
         complete: row?.classList.contains('is-complete'),
         weight: row?.querySelector('.input-weight-node')?.value || '',
@@ -430,9 +523,21 @@ try {
         rows: document.querySelectorAll('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-set-row').length,
         sets: document.getElementById('cockpitActiveSets')?.textContent || '',
         volume: document.getElementById('cockpitActiveVolume')?.textContent || '',
+        activeHeight: active ? Math.round(active.getBoundingClientRect().height) : 0,
+        collapsedHeaderHeight: collapsedHeader ? Math.round(collapsedHeader.getBoundingClientRect().height) : 0,
       };
     });
     ok(beforeMode.complete && beforeMode.timerActive, 'set completion and rest started before switching presentation');
+    // Pause state and scroll position must survive presentation-only switches.
+    await page.evaluate(() => window.scrollTo(0, 160));
+    await page.waitForFunction(() => window.scrollY > 0);
+    await page.locator('#restPauseBtn').click();
+    await page.waitForFunction(() => document.getElementById('restPauseBtn')?.getAttribute('aria-pressed') === 'true');
+    const beforeSwitch = await page.evaluate(() => ({
+      scrollY: Math.round(window.scrollY),
+      restPausePressed: document.getElementById('restPauseBtn')?.getAttribute('aria-pressed') || '',
+      timerText: document.getElementById('cockpitTimerClock')?.textContent?.trim() || '',
+    }));
 
     // Open Workout settings sheet from the active cockpit.
     await page.locator('#view-workout [data-action="open-workout-settings"]:visible').first().click();
@@ -447,17 +552,24 @@ try {
     const afterFocus = await page.evaluate(() => {
       const row = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-set-row');
       const collapsed = [...document.querySelectorAll('#cockpitExercisesContainer .cockpit-exercise.collapsed')];
+      const previous = document.querySelector('#cockpitExercisesContainer .previous-session');
+      const active = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)');
       return {
         complete: row?.classList.contains('is-complete'),
         weight: row?.querySelector('.input-weight-node')?.value || '',
         reps: row?.querySelector('.input-reps-node')?.value || '',
         timerActive: !!document.getElementById('cockpitTimerBar')?.classList.contains('active'),
         timerText: document.getElementById('cockpitTimerClock')?.textContent?.trim() || '',
+        restPausePressed: document.getElementById('restPauseBtn')?.getAttribute('aria-pressed') || '',
+        scrollY: Math.round(window.scrollY),
         rows: document.querySelectorAll('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-set-row').length,
         sets: document.getElementById('cockpitActiveSets')?.textContent || '',
         volume: document.getElementById('cockpitActiveVolume')?.textContent || '',
         collapsedVisible: collapsed.filter((node) => getComputedStyle(node).display !== 'none').length,
-        activeVisible: (() => { const el = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)'); return !!el && getComputedStyle(el).display !== 'none'; })(),
+        activeVisible: (() => !!active && getComputedStyle(active).display !== 'none')(),
+        previousDisplay: previous ? getComputedStyle(previous).display : 'missing',
+        previousText: previous?.querySelector('summary')?.textContent?.trim() || '',
+        activeHeight: active ? Math.round(active.getBoundingClientRect().height) : 0,
       };
     });
     ok(afterFocus.weight === beforeMode.weight && afterFocus.reps === beforeMode.reps && afterFocus.complete,
@@ -466,6 +578,13 @@ try {
       && afterFocus.volume === beforeMode.volume,
       'Focus mode does not reset rest, duplicate sets or change calculations');
     ok(afterFocus.collapsedVisible === 0 && afterFocus.activeVisible, 'Focus mode shows only the current exercise');
+    ok(afterFocus.previousDisplay !== 'none' && /Last performed/i.test(afterFocus.previousText),
+      'Focus mode keeps previous performance prominent');
+    ok(afterFocus.restPausePressed === 'true' && afterFocus.timerText === beforeSwitch.timerText
+      && afterFocus.timerActive,
+      'Focus mode preserves paused rest state and timer readout');
+    ok(Math.abs(afterFocus.scrollY - beforeSwitch.scrollY) <= 2,
+      `Focus mode preserves scroll position (${beforeSwitch.scrollY} → ${afterFocus.scrollY})`);
     const storedAfterFocus = await readState(page);
     ok(Object.values(storedAfterFocus.weeks).some((week) => Object.values(week?.lifts || {}).some((day) =>
       Object.values(day || {}).some((sets) => Array.isArray(sets) && sets.some((set) => set?.c === true && String(set?.w) === '82.5')))),
@@ -481,19 +600,34 @@ try {
     const compact = await page.evaluate(() => {
       const previous = document.querySelector('#cockpitExercisesContainer .previous-session');
       const row = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-set-row');
+      const active = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)');
+      const collapsedHeader = document.querySelector('#cockpitExercisesContainer .cockpit-exercise.collapsed .cockpit-header');
       return {
         previousDisplay: previous ? getComputedStyle(previous).display : 'missing',
         complete: row?.classList.contains('is-complete'),
         weight: row?.querySelector('.input-weight-node')?.value || '',
         timerActive: !!document.getElementById('cockpitTimerBar')?.classList.contains('active'),
+        restPausePressed: document.getElementById('restPauseBtn')?.getAttribute('aria-pressed') || '',
+        timerText: document.getElementById('cockpitTimerClock')?.textContent?.trim() || '',
+        scrollY: Math.round(window.scrollY),
         rows: document.querySelectorAll('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-set-row').length,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        activeHeight: active ? Math.round(active.getBoundingClientRect().height) : 0,
+        collapsedHeaderHeight: collapsedHeader ? Math.round(collapsedHeader.getBoundingClientRect().height) : 0,
       };
     });
     ok(compact.previousDisplay === 'none', 'Compact mode folds the previous-session disclosure');
     ok(compact.complete && compact.weight === beforeMode.weight && compact.timerActive
       && compact.rows === beforeMode.rows && compact.overflow <= 1,
       'Compact mode preserves entries, rest, rows and layout');
+    ok(compact.restPausePressed === 'true' && compact.timerText === beforeSwitch.timerText,
+      'Compact mode preserves paused rest state');
+    ok(Math.abs(compact.scrollY - beforeSwitch.scrollY) <= 2,
+      `Compact mode preserves scroll position (${beforeSwitch.scrollY} → ${compact.scrollY})`);
+    ok(compact.activeHeight < beforeMode.activeHeight || beforeMode.activeHeight === 0,
+      `Compact mode is denser than Standard (${beforeMode.activeHeight} → ${compact.activeHeight} px)`);
+    ok(beforeMode.collapsedHeaderHeight === 0 || compact.collapsedHeaderHeight <= beforeMode.collapsedHeaderHeight,
+      `Compact mode keeps collapsed exercise headers at least as compact (${beforeMode.collapsedHeaderHeight} → ${compact.collapsedHeaderHeight} px)`);
 
     // Back to Standard: direct keyboard entry selects existing values and moves on.
     await page.locator('#view-workout [data-action="open-workout-settings"]:visible').first().click();
@@ -502,6 +636,16 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.workoutMode === 'standard', null, { timeout: 5000 });
     await page.locator('#workoutSettingsSheet [data-action="close-workout-settings"]').click();
     await page.waitForFunction(() => !document.getElementById('workoutSettingsSheet')?.classList.contains('active'));
+    const afterStandard = await page.evaluate(() => ({
+      scrollY: Math.round(window.scrollY),
+      restPausePressed: document.getElementById('restPauseBtn')?.getAttribute('aria-pressed') || '',
+    }));
+    ok(afterStandard.restPausePressed === 'true' && Math.abs(afterStandard.scrollY - beforeSwitch.scrollY) <= 2,
+      'Standard mode preserves paused rest state and scroll position');
+    await page.locator('#restPauseBtn').click();
+    await page.waitForFunction(() => document.getElementById('restPauseBtn')?.getAttribute('aria-pressed') === 'false');
+    ok(await page.evaluate(() => !!document.getElementById('cockpitTimerBar')?.classList.contains('active')),
+      'rest timer can resume after presentation switches');
     const firstWeight = rows.nth(0).locator('.input-weight-node');
     await firstWeight.focus();
     await page.keyboard.type('90');
@@ -541,6 +685,13 @@ try {
     });
     ok(await rows.nth(1).locator('.input-weight-node').inputValue() === String(chosenWeight),
       'choosing a suggested weight fills the canonical row input');
+    // Manual entry remains available alongside suggested chips.
+    await rows.nth(1).locator('.input-weight-node').fill('77.7');
+    await rows.nth(1).locator('.input-weight-node').blur();
+    await waitState(page, (state) => Object.values(state.weeks || {}).some((week) => Object.values(week?.lifts || {})
+      .some((day) => Object.values(day || {}).some((sets) => Array.isArray(sets) && sets.some((set) => String(set?.w) === '77.7')))));
+    ok(await rows.nth(1).locator('.input-weight-node').inputValue() === '77.7',
+      'manual weight entry remains editable after using a suggested chip');
 
     // Direct correction of a completed set updates stored work and volume.
     await rows.nth(0).locator('.input-weight-node').fill('85');
@@ -592,40 +743,222 @@ try {
     await context.close();
   }
 
-  // ── 4. 320px / 200% and Light mode workout modes stay usable ───────────────
-  for (const [theme, mode] of [['dark', 'focus'], ['light', 'compact']]) {
-    const seed = buildSyntheticAthleteState({ theme });
-    seed.settings.workoutPresentation = mode;
-    const { context, page, errors } = await seededPage({ state: seed, width: 320, theme });
-    await page.addStyleTag({ content: 'html { font-size: 32px !important; } * { transition: none !important; animation: none !important; }' });
-    await enterCockpit(page, { day: 'mon' });
-    const startBtn = page.locator('#startWorkoutBtn');
-    if (await startBtn.isVisible()) await startBtn.click();
-    await page.waitForSelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)');
-    const layout = await page.evaluate(() => {
-      const active = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)');
-      const controls = [...(active?.querySelectorAll('input, button') || [])].filter((el) => {
-        const style = getComputedStyle(el);
-        const rect = el.getBoundingClientRect();
-        return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+  // ── 4. 320/390/412px at 200% text: every presentation stays usable ────────
+  for (const mode of ['standard', 'focus', 'compact']) {
+    for (const width of [320, 390, 412]) {
+      const theme = width === 390 ? 'light' : 'dark';
+      const seed = buildSyntheticAthleteState({ theme });
+      seed.settings.workoutPresentation = mode;
+      const { context, page, errors } = await seededPage({ state: seed, width, theme });
+      await page.addStyleTag({ content: 'html { font-size: 32px !important; } * { transition: none !important; animation: none !important; }' });
+      await enterCockpit(page, { day: 'mon' });
+      const startBtn = page.locator('#startWorkoutBtn');
+      if (await startBtn.isVisible()) await startBtn.click();
+      await page.waitForSelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)');
+      const layout = await page.evaluate(() => {
+        const active = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)');
+        const controls = [...(active?.querySelectorAll('input, button') || [])].filter((el) => {
+          const style = getComputedStyle(el);
+          const rect = el.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+        });
+        const previous = active?.querySelector('.previous-session');
+        return {
+          mode: document.documentElement.dataset.workoutMode || 'standard',
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          activeVisible: !!active && getComputedStyle(active).display !== 'none',
+          collapsedVisible: [...document.querySelectorAll('#cockpitExercisesContainer .cockpit-exercise.collapsed')]
+            .filter((node) => getComputedStyle(node).display !== 'none').length,
+          smallControls: controls.filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width < 43.5 || r.height < 43.5;
+          }).length,
+          previousDisplay: previous ? getComputedStyle(previous).display : 'missing',
+          previousText: previous?.querySelector('summary')?.textContent?.trim() || '',
+        };
       });
-      return {
-        mode: document.documentElement.dataset.workoutMode || 'standard',
-        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        activeVisible: !!active && getComputedStyle(active).display !== 'none',
-        collapsedVisible: [...document.querySelectorAll('#cockpitExercisesContainer .cockpit-exercise.collapsed')]
-          .filter((node) => getComputedStyle(node).display !== 'none').length,
-        smallControls: controls.filter((el) => {
-          const r = el.getBoundingClientRect();
-          return r.width < 43.5 || r.height < 43.5;
-        }).length,
-      };
+      ok(layout.mode === mode, `${theme}/${mode}/${width}px@200%: presentation attribute applies`);
+      ok(layout.activeVisible && layout.overflow <= 1 && layout.smallControls === 0,
+        `${theme}/${mode}/${width}px@200%: active workout fits without overflow or undersized controls (${JSON.stringify(layout)})`);
+      if (mode === 'focus') {
+        ok(layout.collapsedVisible === 0 && layout.previousDisplay !== 'none' && /Last performed/i.test(layout.previousText),
+          `focus at ${width}px@200% shows only the active exercise and previous performance`);
+      }
+      if (mode === 'compact') {
+        ok(layout.previousDisplay === 'none', `compact at ${width}px@200% folds secondary previous-session detail`);
+      }
+      ok(errors.length === 0, `${theme}/${mode}/${width}px@200%: no page errors (${errors.join('; ') || 'none'})`);
+      await context.close();
+    }
+  }
+
+  // ── 5. Equipment-aware weight selection: independent sides + profile switch ─
+  {
+    const seed = buildSyntheticAthleteState({ theme: 'dark' });
+    seed.settings.equipmentProfiles[0].equipment = {
+      barbell: true, rack: true, dumbbells: true, cables: true, pullupBar: true, bench: true, bands: true, machine: true,
+    };
+    seed.settings.equipmentProfiles[0].dumbbells = { kg: [10, 15, 20, 25, 30, 35], lb: [20, 25, 30, 35] };
+    seed.settings.equipmentProfiles[0].plateSetup.kg = {
+      bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], counts: { 20: 1 },
+    };
+    seed.settings.equipmentProfiles[0].plateSetup.lb = {
+      bar: 45, plates: [45, 35, 25, 10, 5], counts: {},
+    };
+    seed.settings.equipmentProfiles[0].machineStacks = { cable_triceps_pushdown: { unit: 'kg', weights: [15, 20, 25, 30, 35] } };
+    seed.settings.equipmentProfiles.push({
+      id: 'eq_phase2_home', name: 'Home gym',
+      equipment: { barbell: false, rack: false, dumbbells: true, cables: false, pullupBar: true, bench: true, bands: true, machine: false },
+      bandWeights: { L: 5, M: 12, H: 25 },
+      plateSetup: {
+        kg: { bar: 15, plates: [20, 10, 5], counts: { '20': 2, '10': 1, '5': 0 } },
+        lb: { bar: 35, plates: [25, 10, 5], counts: {} },
+      },
+      dumbbells: { kg: [12.5, 17.5, 22.5], lb: [15, 25, 35] },
+      machineStacks: {},
     });
-    ok(layout.mode === mode, `${theme}/${mode}: presentation attribute applies at 320px`);
-    ok(layout.activeVisible && layout.overflow <= 1 && layout.smallControls === 0,
-      `${theme}/${mode}: active workout fits without overflow or undersized controls (${JSON.stringify(layout)})`);
-    if (mode === 'focus') ok(layout.collapsedVisible === 0, 'focus at 320px shows only the active exercise');
-    ok(errors.length === 0, `${theme}/${mode}: no page errors (${errors.join('; ') || 'none'})`);
+    seed.customPrograms[0].days.mon.lifts = ['One-Arm Dumbbell Row', 'Walking Lunge'];
+    seed.customPrograms[0].prescriptions.mon = {
+      'One-Arm Dumbbell Row': { sets: 2, reps: 8, restSec: 90 },
+      'Walking Lunge': { sets: 2, reps: 10, restSec: 90 },
+    };
+    seed.weeks['5'].lifts.mon = {
+      'One-Arm Dumbbell Row': [{ r: '' }, { r: '' }],
+      'Walking Lunge': [{ r: '' }, { r: '' }],
+    };
+    seed.weeks['5'].liftOrder.mon = ['One-Arm Dumbbell Row', 'Walking Lunge'];
+    const { context, page, errors } = await seededPage({ state: seed });
+    await enterCockpit(page, { day: 'mon' });
+    if (await page.locator('#startWorkoutBtn').isVisible().catch(() => false)) await page.locator('#startWorkoutBtn').click();
+    await page.waitForSelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)');
+    const row = page.locator('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-set-row').first();
+    await row.locator('.set-num-lbl').click();
+    await page.waitForSelector('#setSheet.active', { timeout: 5000 });
+    await page.locator('#setSheet [data-action="set-sheet-sides"][data-sides="independent"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-set-row .input-side-weight-node').length === 2, null, { timeout: 5000 });
+    if (await page.locator('#setSheet.active').count()) {
+      await page.locator('#setSheet [data-action="close-set-sheet"]').first().click();
+      await page.waitForFunction(() => !document.getElementById('setSheet')?.classList.contains('active'), null, { timeout: 5000 });
+    }
+    const sideRow = page.locator('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-set-row').first();
+    await sideRow.locator('.set-num-lbl').click();
+    await page.waitForSelector('#setSheet.active', { timeout: 5000 });
+    const sideLabels = await page.locator('#setSheetWeightChoiceList .set-sheet-weight-group__label').allTextContents();
+    const sideChips = page.locator('#setSheetWeightChoices:not([hidden]) .set-sheet-weight-chip');
+    ok(sideLabels.length === 2 && /Left side/i.test(sideLabels[0]) && /Right side/i.test(sideLabels[1]),
+      `independent L/R set offers separate side suggestion groups (${sideLabels.join(', ')})`);
+    ok(await sideChips.count() >= 2, 'independent sides receive achievable dumbbell choices');
+    const leftChip = page.locator('#setSheetWeightChoices .set-sheet-weight-chip[data-side="left"]').first();
+    const leftValue = await leftChip.getAttribute('data-weight');
+    await leftChip.click();
+    await page.waitForFunction(() => !document.getElementById('setSheet')?.classList.contains('active'), null, { timeout: 5000 });
+    ok(await sideRow.locator('.input-side-weight-node[data-side="left"]').inputValue() === String(leftValue),
+      'choosing a Left suggestion fills the independent left side only');
+    ok(await sideRow.locator('.input-side-weight-node[data-side="right"]').inputValue() === '',
+      'independent right side remains untouched');
+    await sideRow.locator('.set-num-lbl').click();
+    await page.waitForSelector('#setSheet.active', { timeout: 5000 });
+    const rightChip = page.locator('#setSheetWeightChoices .set-sheet-weight-chip[data-side="right"]').first();
+    await rightChip.click();
+    await page.waitForFunction(() => !document.getElementById('setSheet')?.classList.contains('active'), null, { timeout: 5000 });
+    ok((await sideRow.locator('.input-side-weight-node[data-side="right"]').inputValue()).length > 0,
+      'choosing a Right suggestion fills the independent right side');
+    await waitState(page, (state) => Object.values(state.weeks || {}).some((week) => Object.values(week?.lifts || {})
+      .some((day) => Object.values(day || {}).some((sets) => Array.isArray(sets)
+        && sets.some((set) => set?.sides?.left?.w && set?.sides?.right?.w)))));
+    // Switching equipment profile changes achievable suggestions but never
+    // rewrites stored sets/history.
+    if (await page.locator('#workoutSettingsSheet.active').count()) {
+      await page.locator('#workoutSettingsSheet [data-action="close-workout-settings"]').click();
+      await page.waitForFunction(() => !document.getElementById('workoutSettingsSheet')?.classList.contains('active'), null, { timeout: 5000 });
+    }
+    await openEquipmentPage(page);
+    const beforeSwitch = await readState(page);
+    await page.selectOption('#settingsEquipmentProfile', 'eq_phase2_home');
+    await waitState(page, (state) => state.settings?.activeEquipmentProfileId === 'eq_phase2_home');
+    const afterSwitch = await readState(page);
+    const historyOf = (state) => JSON.stringify({
+      weeks: Object.fromEntries(Object.entries(state.weeks || {}).map(([key, week]) => [key, {
+        lifts: week?.lifts, runSessions: week?.runSessions, notes: week?.notes, gymStats: week?.gymStats,
+      }])),
+      bodyWeightLog: state.bodyWeightLog,
+      wellnessLog: state.wellnessLog,
+      bodyMeasurements: state.bodyMeasurements,
+      activations: state.activations,
+    });
+    ok(historyOf(afterSwitch) === historyOf(beforeSwitch),
+      'switching equipment profile leaves logged sets and history unchanged');
+    ok(afterSwitch.settings.activeEquipmentProfileId === 'eq_phase2_home'
+      && beforeSwitch.settings.activeEquipmentProfileId !== 'eq_phase2_home'
+      && JSON.stringify(afterSwitch.settings.equipmentProfiles) === JSON.stringify(beforeSwitch.settings.equipmentProfiles),
+      'equipment profile switch only changes the active profile id without rewriting history');
+    await closeSettings(page);
+    ok(errors.length === 0, `equipment weight-selection journey had no page errors (${errors.join('; ') || 'none'})`);
+    await context.close();
+  }
+
+  // ── 6. Backup restore preserves new preset & presentation preferences ─────
+  {
+    const backupSeed = buildSyntheticAthleteState({ theme: 'dark' });
+    backupSeed.settings.name = 'Restored Preset Athlete';
+    backupSeed.settings.modules = { running: true, fasting: true, health: false, recovery: true };
+    applyExperiencePreset(backupSeed, 'strength');
+    applyExperiencePreset(backupSeed, 'hybrid');
+    backupSeed.settings.workoutPresentation = 'focus';
+    const expectedCustom = JSON.parse(JSON.stringify(backupSeed.settings.experienceCustom));
+    const archive = await buildBackupArchiveBytes(backupSeed);
+    const localSeed = buildSyntheticAthleteState({ theme: 'dark' });
+    localSeed.settings.name = 'Local Before Restore';
+    const { context, page, errors } = await seededPage({ state: localSeed });
+    await openDataPage(page);
+    await page.setInputFiles('#settingsImportFile', {
+      name: 'phase2-preset-backup.ohb',
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.from(archive.bytes),
+    });
+    await page.waitForSelector('#importSheet.active', { timeout: 10000 });
+    await page.locator('#importSheet [data-imp-mode="replace"]').click();
+    await page.waitForSelector('#importConfirmInput', { timeout: 5000 });
+    await page.fill('#importConfirmInput', 'REPLACE');
+    await page.locator('#importSheetPrimary').click();
+    await page.waitForSelector('#importResultSummary', { timeout: 25000 });
+    const imported = await readState(page);
+    ok(imported.settings?.name === 'Restored Preset Athlete', 'backup restore adopts the saved profile');
+    ok(imported.settings?.experiencePreset === 'hybrid'
+      && imported.settings?.workoutPresentation === 'focus'
+      && imported.settings?.modules?.health === false
+      && imported.settings?.modules?.fasting === false,
+      'backup restore preserves the active preset, workout view and health disablement');
+    ok(JSON.stringify(imported.settings?.experienceCustom) === JSON.stringify(expectedCustom),
+      'backup restore preserves the saved Custom layout snapshot');
+    const restoredRecord = Object.values(imported.weeks || {})
+      .flatMap((week) => Object.values(week?.lifts || {}))
+      .flatMap((day) => Object.values(day || {}))
+      .flatMap((sets) => Array.isArray(sets) ? sets : [])
+      .find((set) => set?.c === true && String(set?.w) === '82.5');
+    ok(!!restoredRecord, 'backup restore keeps recorded training history');
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => null),
+      page.locator('#importReloadBtn').click(),
+    ]);
+    await page.waitForFunction(() => document.getElementById('view-home')?.classList.contains('active')
+      || document.getElementById('settingsOverlay')?.classList.contains('active'), null, { timeout: 25000 });
+    const afterReload = await readState(page);
+    ok(afterReload.settings?.experiencePreset === 'hybrid'
+      && afterReload.settings?.workoutPresentation === 'focus'
+      && afterReload.settings?.modules?.health === false,
+      'restored preset preferences persist across reload');
+    await openModulesPage(page);
+    ok(/Current · Hybrid/.test(await page.locator('#settingsPageHost [data-experience-current]').innerText()),
+      'Modules page shows the restored Hybrid preset');
+    await choosePreset(page, 'custom');
+    const restoredCustom = await readState(page);
+    ok(restoredCustom.settings?.experiencePreset === 'custom'
+      && restoredCustom.settings?.modules?.fasting === true
+      && restoredCustom.settings?.modules?.health === false,
+      'Custom restore after backup keeps the restored layout and explicit health disablement');
+    await closeSettings(page);
+    ok(errors.length === 0, `backup restore journey had no page errors (${errors.join('; ') || 'none'})`);
     await context.close();
   }
 } finally {

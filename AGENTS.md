@@ -133,7 +133,7 @@ uncertainty runs the full suite. Branch protection and security settings are
 documented in `docs/DEPLOYMENT.md`.
 
 Current ratcheted facts (change the owning inventory/registry and docs together):
-navigation has one declared intent registry (there are 516 today); exercises are
+navigation has one declared intent registry (there are 517 today); exercises are
 163 reviewed core + 5,555 imported = 5,718 entries with 185 reviewed instruction
 sets (163 core + 5,555 = 5,718; 22 imported entries promoted in place).
 

@@ -299,6 +299,22 @@ test('prescription reconciliation resizes blank rows but never removes user work
   const logged = [{ w: '20', r: '10', c: true }, { w: '', r: '', c: false }, { w: '', r: '', c: false }];
   assert.equal(reconcilePrescribedSets(logged, 2), logged);
   assert.equal(reconcilePrescribedSets(logged, 4).length, 4);
+  // An independent-side draft (values or the separate-L/R choice itself) is
+  // user work and must survive navigation/reload reconciliation.
+  const sideDraft = [{
+    w: '', r: '', c: false,
+    mode: 'reps',
+    loadModel: { sideLogging: 'independent' },
+    sideLogging: 'independent',
+    sides: { left: { w: '10', r: '' }, right: { w: '12.5', r: '' } },
+  }];
+  assert.equal(reconcilePrescribedSets(sideDraft, 4).length, 4);
+  assert.deepEqual(reconcilePrescribedSets(sideDraft, 4)[0], sideDraft[0]);
+  const sideChoiceOnly = [{ w: '', r: '', c: false, loadModel: { sideLogging: 'independent' }, sideLogging: 'independent', sides: { left: {}, right: {} } }];
+  assert.equal(reconcilePrescribedSets(sideChoiceOnly, 4).length, 4);
+  assert.deepEqual(reconcilePrescribedSets(sideChoiceOnly, 4)[0], sideChoiceOnly[0]);
+  // No padding needed when the desired count is already satisfied.
+  assert.equal(reconcilePrescribedSets(sideDraft, 1), sideDraft);
 });
 
 test('prescribeSetsForLift populates the full target with blank, ghost-ready sets', () => {

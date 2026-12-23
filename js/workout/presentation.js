@@ -11,8 +11,8 @@
 
 export const WORKOUT_PRESENTATIONS = Object.freeze([
   Object.freeze({ id: 'standard', label: 'Standard', description: 'Full cockpit: current exercise, previous context and all controls.' }),
-  Object.freeze({ id: 'focus', label: 'Focus', description: 'Current exercise only: the rail still switches exercises; extra panels are hidden.' }),
-  Object.freeze({ id: 'compact', label: 'Compact', description: 'Tighter spacing with secondary explanations folded away.' }),
+  Object.freeze({ id: 'focus', label: 'Focus', description: 'Current exercise only with the next set, previous performance and rest timer kept prominent.' }),
+  Object.freeze({ id: 'compact', label: 'Compact', description: 'Denser rows and chrome so more sets and exercises stay visible with less scrolling.' }),
 ]);
 
 const VALID = new Set(WORKOUT_PRESENTATIONS.map((entry) => entry.id));

@@ -709,20 +709,21 @@ export function initSettings(getStateFn) {
     _settingsHashBound = true;
     window.addEventListener('hashchange', applySettingsRouteFromHash);
     document.addEventListener('click', (event) => {
-      const target = event.target instanceof Element ? event.target.closest('[data-setting-segment], [data-setting-step], [data-action="open-settings-page"], [data-action="open-settings-category"], [data-action="open-settings-result"], [data-action="open-workout-settings"], [data-action="close-workout-settings"], [data-action="reset-rest-override"], [data-action="reset-settings-page"], [data-action="open-customize"], [data-action="open-licenses"], [data-action="close-licenses"], [data-copy-email], [data-action="apply-experience-preset"]') : null;
+      const target = event.target instanceof Element ? event.target.closest('[data-setting-segment], [data-setting-step], [data-action="open-settings-page"], [data-action="open-settings-category"], [data-action="open-settings-result"], [data-action="open-workout-settings"], [data-action="close-workout-settings"], [data-action="reset-rest-override"], [data-action="reset-settings-page"], [data-action="open-customize"], [data-action="open-licenses"], [data-action="close-licenses"], [data-copy-email], [data-action="apply-experience-preset"], [data-action="restore-experience-layout"]') : null;
       if (!target) return;
       const action = target.getAttribute('data-action');
-      if (action === 'apply-experience-preset') {
-        const preset = target.getAttribute('data-preset') || '';
+      if (action === 'apply-experience-preset' || action === 'restore-experience-layout') {
+        const restore = action === 'restore-experience-layout';
+        const preset = restore ? 'custom' : (target.getAttribute('data-preset') || '');
         const state = _getState?.();
-        if (!state || !applyExperiencePreset(state, /** @type {any} */ (preset))) return;
+        if (!state || (restore && !state.settings?.experienceCustom) || !applyExperiencePreset(state, /** @type {any} */ (preset))) return;
         applyModuleVisibility(state);
         void saveStateToLocalStorage(true).then((saved) => {
           const active = currentExperiencePreset(state);
-          document.dispatchEvent(new CustomEvent('app:modules-changed', { detail: { preset: active, saved } }));
+          document.dispatchEvent(new CustomEvent('app:modules-changed', { detail: { preset: active, saved, restored: restore } }));
           if (!saved) return;
-          document.dispatchEvent(new CustomEvent('app:experience-changed', { detail: { preset: active, label: experiencePresetLabel(active) } }));
-          showToast(`Experience set to ${experiencePresetLabel(active)}`);
+          document.dispatchEvent(new CustomEvent('app:experience-changed', { detail: { preset: active, label: experiencePresetLabel(active), restored: restore } }));
+          showToast(restore ? 'Previous layout restored' : `Experience set to ${experiencePresetLabel(active)}`);
           _refreshSettingsSurface();
           requestAnimationFrame(() => {
             document.querySelector(`#settingsPageHost [data-action="apply-experience-preset"][data-preset="${active}"]`)?.focus?.({ preventScroll: true });

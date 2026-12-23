@@ -91,14 +91,14 @@ test('all four presets are justified and carry honest copy', () => {
   assert.equal(experiencePresetLabel('running'), 'Running');
 });
 
-test('Strength preset configures a dedicated strength experience without touching records', () => {
+test('Strength preset configures a dedicated strength experience without touching records or health', () => {
   const state = populatedState({ modules: { running: true, fasting: true, health: true, recovery: true } });
   const beforeRecords = recordsSnapshot(state);
   assert.equal(applyExperiencePreset(state, 'strength'), true);
   assert.equal(currentExperiencePreset(state), 'strength');
   assert.equal(moduleEnabled(state, 'running'), false);
   assert.equal(moduleEnabled(state, 'fasting'), false);
-  assert.equal(moduleEnabled(state, 'health'), false);
+  assert.equal(moduleEnabled(state, 'health'), true, 'Strength supports connected health and never disables it');
   assert.equal(moduleEnabled(state, 'recovery'), true);
   assert.equal(hybridTrainingEnabled(state), false);
   const ui = normalizeUi(state.settings.ui);
@@ -108,6 +108,33 @@ test('Strength preset configures a dedicated strength experience without touchin
   assert.equal(recordsSnapshot(state), beforeRecords, 'no training record may change');
   assert.equal(state.settings.experiencePreset, 'strength');
   assert.equal(state.settings.experienceCustom.modules.running, true, 'the previous setup is saved');
+  assert.equal('health' in state.settings.experienceCustom.modules, false, 'health is never part of a training preset snapshot');
+});
+
+test('every preset leaves explicit health disablement and provider state untouched', () => {
+  const off = populatedState({
+    modules: { running: true, fasting: true, health: false, recovery: true },
+    garmin: { connected: true, configured: true, syncHealth: true, syncActivities: true, lastSync: 1234 },
+    healthConnect: { connected: true, lastSync: 5678, hrv: [{ date: '2026-11-30', rmssd: 60 }], steps: [] },
+  });
+  const providerBefore = JSON.stringify({ garmin: off.garmin, healthConnect: off.healthConnect });
+  for (const id of ['strength', 'hybrid', 'running', 'custom', 'strength', 'custom']) {
+    assert.equal(applyExperiencePreset(off, id), true);
+    assert.equal(moduleEnabled(off, 'health'), false, `${id} must not re-enable a disabled health module`);
+    assert.equal(JSON.stringify({ garmin: off.garmin, healthConnect: off.healthConnect }), providerBefore,
+      `${id} must not disconnect or rewrite health providers/history`);
+  }
+  // An explicit enabled preference also stays enabled for Strength.
+  const on = populatedState({ modules: { running: true, fasting: true, health: true, recovery: true } });
+  applyExperiencePreset(on, 'strength');
+  assert.equal(moduleEnabled(on, 'health'), true);
+  applyExperiencePreset(on, 'running');
+  assert.equal(moduleEnabled(on, 'health'), true);
+  // An unlabelled profile with no explicit health key stays unlabelled after presets.
+  const absent = populatedState({ modules: { running: true, fasting: true, recovery: true } });
+  applyExperiencePreset(absent, 'strength');
+  assert.equal(Object.hasOwn(absent.settings.modules, 'health'), false);
+  assert.equal(moduleEnabled(absent, 'health'), true);
 });
 
 test('Hybrid and Running configure modules and layout, and every preset keeps records intact', () => {
@@ -116,9 +143,10 @@ test('Hybrid and Running configure modules and layout, and every preset keeps re
   applyExperiencePreset(state, 'hybrid');
   assert.equal(currentExperiencePreset(state), 'hybrid');
   assert.deepEqual(
-    ['running', 'fasting', 'health', 'recovery'].map((id) => moduleEnabled(state, id)),
-    [true, false, true, true],
+    ['running', 'fasting', 'recovery'].map((id) => moduleEnabled(state, id)),
+    [true, false, true],
   );
+  assert.equal(moduleEnabled(state, 'health'), true);
   assert.equal(hybridTrainingEnabled(state), true);
   const hybridUi = normalizeUi(state.settings.ui);
   assert.equal(hybridUi.home.hidden.length, 0);
@@ -128,9 +156,10 @@ test('Hybrid and Running configure modules and layout, and every preset keeps re
   applyExperiencePreset(state, 'running');
   assert.equal(currentExperiencePreset(state), 'running');
   assert.deepEqual(
-    ['running', 'fasting', 'health', 'recovery'].map((id) => moduleEnabled(state, id)),
-    [true, false, true, true],
+    ['running', 'fasting', 'recovery'].map((id) => moduleEnabled(state, id)),
+    [true, false, true],
   );
+  assert.equal(moduleEnabled(state, 'health'), true);
   assert.equal(hybridTrainingEnabled(state), true);
   const runningUi = normalizeUi(state.settings.ui);
   assert.equal(runningUi.home.hidden.includes('hybridBalance'), true);
@@ -174,23 +203,126 @@ test('switching presets and back to Custom restores the exact previous Custom la
   assert.deepEqual(restored.progress.range, { id: '3m' });
 });
 
-test('manual module or layout changes move a preset to Custom and are kept next time', () => {
-  const state = populatedState();
+test('manual module or layout changes move a preset to Custom, refresh the snapshot and keep health untouched', () => {
+  const state = populatedState({ modules: { running: true, fasting: true, health: false, recovery: true } });
   applyExperiencePreset(state, 'strength');
   assert.equal(markExperienceCustom(state), true);
   assert.equal(currentExperiencePreset(state), 'custom');
-  // The athlete turns Running back on while in Custom.
+  // Manual change while Custom: turn Running back on and refresh the snapshot.
   setModuleEnabled(state, 'running', true);
   assert.equal(markExperienceCustom(state), false, 'already Custom');
+  assert.equal(moduleEnabled(state, 'health'), false, 'manual changes never touch health');
   applyExperiencePreset(state, 'hybrid');
   // The saved Custom layout reflects the latest manual setup, not the old snapshot.
   assert.equal(state.settings.experienceCustom.modules.running, true);
-  assert.equal(state.settings.experienceCustom.modules.health, false);
+  assert.equal(state.settings.modules.health, false, 'Hybrid must not re-enable disabled health');
   applyExperiencePreset(state, 'custom');
   assert.equal(moduleEnabled(state, 'running'), true);
   assert.equal(moduleEnabled(state, 'health'), false);
   assert.equal(moduleEnabled(state, 'fasting'), false);
   assert.equal(hybridTrainingEnabled(state), false);
+});
+
+test('Custom selection is idempotent and never lets a stale snapshot overwrite recent manual layout', () => {
+  const customUi = {
+    home: { hidden: ['bodyweight'], order: ['recovery', 'weekStrip', 'strengthWeek', 'insight', 'recentActivity', 'recentPRs', 'muscleMap', 'enduranceWeek', 'hybridBalance', 'volumeGuide', 'bodyweight'] },
+    progress: { hidden: ['reviews'], order: ['pulse', 'readiness', 'exercises', 'muscles', 'body', 'reviews', 'balance', 'endurance', 'fasting'] },
+  };
+  const state = populatedState({
+    modules: { running: true, fasting: true, health: true, recovery: true },
+    hybridTraining: true,
+    ui: customUi,
+  });
+  const originalUi = normalizeUi(state.settings.ui);
+  applyExperiencePreset(state, 'strength');
+  // Manual layout change made while Strength is active (what Customize saves).
+  state.settings.ui.home.hidden = [...state.settings.ui.home.hidden, 'recentPRs'];
+  state.settings.ui.home.order = ['strengthWeek', 'weekStrip', ...state.settings.ui.home.order.filter((id) => id !== 'strengthWeek' && id !== 'weekStrip')];
+  assert.equal(markExperienceCustom(state), true);
+  const manualUi = normalizeUi(state.settings.ui);
+  assert.notDeepEqual(manualUi.home.hidden, originalUi.home.hidden);
+  assert.equal(state.settings.experienceCustom.home.hidden.includes('recentPRs'), true, 'manual layout refreshes the saved Custom snapshot');
+
+  // Clicking the already-active Custom card again is a no-op.
+  const beforeRepeat = JSON.stringify(state.settings);
+  assert.equal(applyExperiencePreset(state, 'custom'), true);
+  assert.equal(JSON.stringify(state.settings), beforeRepeat, 'active Custom selection must be idempotent');
+  assert.deepEqual(normalizeUi(state.settings.ui).home.hidden, manualUi.home.hidden);
+  assert.deepEqual(normalizeUi(state.settings.ui).home.order, manualUi.home.order);
+
+  // A preset round trip returns to the manual layout, never the stale original.
+  applyExperiencePreset(state, 'hybrid');
+  applyExperiencePreset(state, 'running');
+  applyExperiencePreset(state, 'custom');
+  assert.deepEqual(normalizeUi(state.settings.ui).home.hidden, manualUi.home.hidden);
+  assert.deepEqual(normalizeUi(state.settings.ui).home.order, manualUi.home.order);
+  assert.equal(moduleEnabled(state, 'health'), true);
+});
+
+test('Custom lifecycle survives reload, backup/restore and repeated selection', () => {
+  const state = populatedState({
+    modules: { running: true, fasting: true, health: false, recovery: true },
+    hybridTraining: true,
+    ui: { home: { hidden: ['bodyweight'], order: [] }, progress: { hidden: ['reviews'], order: [] } },
+  });
+  applyExperiencePreset(state, 'hybrid');
+  applyExperiencePreset(state, 'running');
+  // Simulate restart (JSON persisted localStorage shape).
+  const restarted = JSON.parse(JSON.stringify(state));
+  assert.equal(currentExperiencePreset(restarted), 'running');
+  assert.equal(moduleEnabled(restarted, 'health'), false);
+  assert.equal(applyExperiencePreset(restarted, 'custom'), true);
+  assert.equal(currentExperiencePreset(restarted), 'custom');
+  assert.deepEqual(normalizeUi(restarted.settings.ui).home.hidden, ['bodyweight']);
+  assert.deepEqual(normalizeUi(restarted.settings.ui).progress.hidden, ['reviews']);
+  assert.equal(moduleEnabled(restarted, 'health'), false, 'Custom restore preserves disabled health');
+
+  // Backup/restore round trip keeps explicit preset + Custom snapshot.
+  const backup = JSON.parse(JSON.stringify(restarted));
+  const restored = JSON.parse(JSON.stringify(backup));
+  assert.equal(restored.settings.experiencePreset, 'custom');
+  assert.deepEqual(restored.settings.experienceCustom, backup.settings.experienceCustom);
+  // Selecting Custom repeatedly after restore is idempotent.
+  const before = JSON.stringify(restored.settings);
+  applyExperiencePreset(restored, 'custom');
+  applyExperiencePreset(restored, 'custom');
+  assert.equal(JSON.stringify(restored.settings), before);
+  // A backup taken while on a preset restores its saved Custom layout.
+  const onPreset = populatedState({ modules: { running: true, fasting: true, health: false, recovery: true } });
+  applyExperiencePreset(onPreset, 'strength');
+  const presetBackup = JSON.parse(JSON.stringify(onPreset));
+  applyExperiencePreset(presetBackup, 'custom');
+  assert.equal(currentExperiencePreset(presetBackup), 'custom');
+  assert.equal(moduleEnabled(presetBackup, 'running'), true);
+  assert.equal(moduleEnabled(presetBackup, 'health'), false);
+});
+
+test('unlabelled 0.36.1 profile becomes explicit Custom without layout rewrite', () => {
+  const state = populatedState({
+    modules: { running: true, fasting: true, health: false, recovery: true },
+    ui: { home: { hidden: ['bodyweight'], order: [] }, progress: { hidden: ['reviews'], order: [] } },
+  });
+  assert.equal(readStoredExperiencePreset(state.settings), null);
+  const layoutBefore = JSON.stringify(normalizeUi(state.settings.ui));
+  const settingsBefore = JSON.stringify(state.settings);
+  // Choosing Custom on an unlabelled profile records the explicit choice and
+  // snapshot without changing any module or layout preference.
+  assert.equal(applyExperiencePreset(state, 'custom'), true);
+  assert.equal(currentExperiencePreset(state), 'custom');
+  assert.equal(JSON.stringify(normalizeUi(state.settings.ui)), layoutBefore);
+  assert.equal(state.settings.modules.health, false);
+  assert.equal(state.settings.modules.fasting, true);
+  assert.notEqual(JSON.stringify(state.settings), settingsBefore);
+  // Repeating Custom is idempotent.
+  const settled = JSON.stringify(state.settings);
+  applyExperiencePreset(state, 'custom');
+  assert.equal(JSON.stringify(state.settings), settled);
+  // Later leaving and returning restores that preserved original layout.
+  applyExperiencePreset(state, 'strength');
+  applyExperiencePreset(state, 'custom');
+  assert.equal(JSON.stringify(normalizeUi(state.settings.ui)), layoutBefore);
+  assert.equal(state.settings.modules.fasting, true);
+  assert.equal(state.settings.modules.health, false);
 });
 
 test('existing 0.36.1 profiles without a preset are never rewritten on upgrade', () => {
@@ -223,7 +355,7 @@ test('onboarding focus maps to a preset without an extra step', () => {
   assert.equal(applyOnboardingExperience(state, ['strength'], root), 'strength');
   assert.equal(root.dataset.moduleRunning, 'off');
   assert.equal(root.dataset.moduleFasting, 'off');
-  assert.equal(root.dataset.moduleHealth, 'off');
+  assert.equal(root.dataset.moduleHealth, 'on', 'onboarding preset leaves health as configured');
   assert.equal(root.dataset.moduleRecovery, 'on');
   assert.equal(root.dataset.hybrid, 'off');
 
@@ -240,8 +372,8 @@ test('onboarding focus maps to a preset without an extra step', () => {
   assert.equal(ui.home.hidden.includes('hybridBalance'), true);
 });
 
-test('module visibility DOM hooks reflect preset modules', () => {
-  const state = populatedState();
+test('module visibility DOM hooks reflect preset modules without changing health', () => {
+  const state = populatedState({ modules: { running: true, fasting: true, health: false, recovery: true } });
   applyExperiencePreset(state, 'strength');
   const root = { dataset: {} };
   applyModuleVisibility(state, root);
@@ -251,6 +383,7 @@ test('module visibility DOM hooks reflect preset modules', () => {
   setHybridTraining(state, true);
   applyModuleVisibility(state, root);
   assert.equal(root.dataset.hybrid, 'on');
+  assert.equal(root.dataset.moduleHealth, 'off');
 });
 
 test('v23 upgrade and merge keep existing settings/layout and preserve explicit choices', () => {
@@ -265,15 +398,16 @@ test('v23 upgrade and merge keep existing settings/layout and preserve explicit 
   assert.equal(JSON.stringify(upgraded.settings), before, 'v23 migration leaves presentation settings untouched');
   assert.equal(Object.hasOwn(upgraded.settings, 'experiencePreset'), false);
 
-  const local = populatedState();
+  const local = populatedState({ modules: { running: true, fasting: true, health: true, recovery: true } });
   applyExperiencePreset(local, 'strength');
   const localPreset = JSON.parse(JSON.stringify(local.settings));
-  const imported = populatedState();
+  const imported = populatedState({ modules: { running: true, fasting: true, health: true, recovery: true } });
   applyExperiencePreset(imported, 'running');
   const { state: merged } = mergeStates(local, imported);
   assert.equal(merged.settings.experiencePreset, 'strength', 'local explicit preset wins a merge');
   assert.deepEqual(merged.settings.experienceCustom, localPreset.experienceCustom);
   assert.equal(merged.settings.modules.running, false, 'local Strength module choices survive a merge');
+  assert.equal(merged.settings.modules.health, true, 'health preference is preserved through merge');
 });
 
 test('registry entries are valid, searchable and summarised from the one state', () => {

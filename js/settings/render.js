@@ -45,7 +45,8 @@ import {
   categorySummary as liveCategorySummary, pageSummary as livePageSummary, weeklyFrequencyLabel,
 } from './summaries.js';
 import {
-  EXPERIENCE_PRESET_OPTIONS, currentExperiencePreset, experiencePresetLabel, readStoredExperiencePreset,
+  EXPERIENCE_PRESET_OPTIONS, currentExperiencePreset, experiencePresetLabel,
+  normalizeExperienceCustom, readStoredExperiencePreset,
 } from '../experience-presets.js';
 import {
   dangerRow, dateControl, durationControl, escapeHTML, mountCollapsingTitle, numberControl, segmentedControl,
@@ -473,15 +474,24 @@ function experiencePresetPanelHTML(state) {
     </button>`;
   }).join('');
   const untouched = current === 'custom' && !stored;
+  const hasSavedCustom = !!normalizeExperienceCustom(state?.settings?.experienceCustom);
+  const canRestorePrevious = !!stored && stored !== 'custom' && hasSavedCustom;
+  const restoreAction = canRestorePrevious
+    ? `<div class="s-experience-restore-row">
+        <button type="button" class="s-action s-experience-restore" data-action="restore-experience-layout">Restore previous layout</button>
+        <span>Returns to your saved Custom layout without changing health connections.</span>
+      </div>`
+    : '';
   return `<div class="s-experience-panel" role="group" aria-labelledby="sExperienceLabel" data-setting-key="experiencePreset">
     <div class="s-experience-panel__head">
       <strong id="sExperienceLabel">Experience preset</strong>
       <span class="s-experience-current" data-experience-current>Current · ${escapeHTML(experiencePresetLabel(current))}</span>
     </div>
     <div class="s-experience-grid">${cards}</div>
+    ${restoreAction}
     <p class="s-experience-panel__note">${untouched
-      ? 'Your existing setup is preserved as Custom. Choose a preset only when you want a tailored layout.'
-      : 'Presets only change what is shown. Your workouts, runs, measurements, history and exports are kept.'}</p>
+      ? 'Your existing setup is preserved as Custom. Choose a preset only when you want a tailored training layout.'
+      : 'Presets only change training layout. Your Health/Garmin connections, permissions and data stay as you configured them; workouts, runs, measurements, history and exports are kept.'}</p>
   </div>`;
 }
 
@@ -605,7 +615,7 @@ function genericGroups(pageId, state, store) {
       label: 'Experience',
       anchor: 'experience',
       rows: [experiencePresetPanelHTML(state)],
-      footnote: 'Switch presets at any time. Custom restores your own setup; every record is preserved.',
+      footnote: 'Switch presets at any time. Custom restores your own saved setup; connected health services stay exactly as configured and every record is preserved.',
     }));
     add('Presentation', ['hybridTraining']);
     add('Feature modules', ['modules.running', 'modules.fasting', 'modules.health', 'modules.recovery'], { anchor: 'modules' });

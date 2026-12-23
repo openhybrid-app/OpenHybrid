@@ -8,6 +8,8 @@
 // takes effect immediately; Home/Train/Progress filters keep newly generated
 // markup consistent too.
 // =============================================================================
+import { syncNativeHealthBackground } from './health/health-bridge.js';
+
 export const MODULES = Object.freeze([
   { id: 'running', label: 'Running & GPS', note: 'Run tracking, run history and running analytics' },
   { id: 'fasting', label: 'Fasting', note: 'Fasting timer, protocols and insights' },
@@ -50,10 +52,16 @@ export function setModuleEnabled(state, id, on) {
 
 /** Publish module state for CSS `[data-module]` hooks. */
 export function applyModuleVisibility(state, root = (typeof document !== 'undefined' ? document.documentElement : null)) {
-  if (!root?.dataset) return;
-  root.dataset.moduleRunning = moduleEnabled(state, 'running') ? 'on' : 'off';
-  root.dataset.moduleFasting = moduleEnabled(state, 'fasting') ? 'on' : 'off';
-  root.dataset.moduleHealth = moduleEnabled(state, 'health') ? 'on' : 'off';
-  root.dataset.moduleRecovery = moduleEnabled(state, 'recovery') ? 'on' : 'off';
-  root.dataset.hybrid = hybridTrainingEnabled(state) ? 'on' : 'off';
+  const healthEnabled = moduleEnabled(state, 'health');
+  if (root?.dataset) {
+    root.dataset.moduleRunning = moduleEnabled(state, 'running') ? 'on' : 'off';
+    root.dataset.moduleFasting = moduleEnabled(state, 'fasting') ? 'on' : 'off';
+    root.dataset.moduleHealth = healthEnabled ? 'on' : 'off';
+    root.dataset.moduleRecovery = moduleEnabled(state, 'recovery') ? 'on' : 'off';
+    root.dataset.hybrid = hybridTrainingEnabled(state) ? 'on' : 'off';
+  }
+  // Native background work follows the explicit Health module switch. This is
+  // reached on boot, every settings change, preset apply and onboarding, so a
+  // disabled module cancels queued WorkManager jobs and a re-enable resumes.
+  syncNativeHealthBackground(healthEnabled);
 }

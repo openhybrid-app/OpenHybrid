@@ -8,48 +8,68 @@
 published.** Branch `opencode/phase2-personalisation` is based on public `main`
 `cfa3f8ad16cc767c75b4a8d180099931c688b4c3` (runtime `4096fbd7998133cac29f94d203c98bf00645994f`,
 0.36.1 public beta, schema v23 unchanged). Target version `0.37.0`, Android
-`versionCode 1654`, internal build `b0a6c279e83c2`, service-worker cache
-`openhybrid-v122-merge-h3ae15cfa7d52`. Work is committed on branch
+`versionCode 1654`, internal build `b51ddcb2630a9`, service-worker cache
+`openhybrid-v122-merge-h1177d4ed668e`. Work is committed on branch
 `opencode/phase2-personalisation` and prepared as draft PR
 [#19](https://github.com/openhybrid-app/OpenHybrid/pull/19); no merge, tag,
 GitHub Release, deployment or publication has been performed.
 
 - **Delivered:** optional Strength / Hybrid / Running / Custom experience
-  presets (existing module switches + hybrid flag + Home/Progress hidden/order;
-  saved Custom snapshot restored when switching back; existing 0.36.1 profiles
-  unchanged; onboarding focus derives preset inside the existing five steps;
-  chooser on Settings → Training → Modules with no new tab); Standard / Focus /
-  Compact workout presentations on one live session with mid-workout switching
-  preserving drafts/completion/rest/rows/calculations; select-on-focus direct
-  numeric entry and Enter flow including independent sides; equipment-aware
-  Set options weight chips from active plate/dumbbell/machine profile; immediate
+  presets over existing preset-owned module switches, hybrid flag and
+  Home/Progress hidden/order; presets are separated from health integrations
+  (Health setting, provider connections/history and native WorkManager gate
+  are never changed by a preset); Custom snapshot refreshes on manual changes,
+  active Custom selection is idempotent, unlabelled 0.36.1 profiles stay
+  untouched, distinct **Restore previous layout** action, onboarding focus
+  derives a preset inside the existing five steps, chooser on Settings →
+  Training → Modules with no new tab; Standard / Focus / Compact workout
+  presentations over one live session (Focus keeps current exercise/next
+  set/previous summary/rest; Compact denser rows; switching preserves
+  inputs/completion/rest pause/scroll/calculations and 320/390/412px + 200%
+  text); select-on-focus direct numeric entry and Enter flow including
+  independent sides (side drafts survive reconciliation); equipment-aware Set
+  options chips for configured bars/plates, dumbbells, machine stacks, bands
+  and independent L/R sides in display units while bodyweight/assisted rows
+  keep manual/assist/band controls and manual entry remains; immediate
   volume/PR refresh after correcting a completed set; quota fallback omitting
-  only rebuildable derived caches; Health-off Garmin and Fasting inactive
-  background gates; demo Hybrid preset/Standard seed + preference/update
-  isolation checks; reconciled roadmap/versioning/downgrade docs.
+  only rebuildable derived caches; Health-off JS + Android native WorkManager
+  gate for Garmin/Health background work; Fasting inactive background gate;
+  demo Hybrid preset/Standard seed + health/preference/update isolation checks;
+  reconciled roadmap/versioning/downgrade docs.
 - **Evidence:** `npm run verify` passed typecheck/version/build-ID/precache/
-  workflow/theme guards, **4,423 Node tests (0 fail, 0 skip)** and smoke.
-  Dedicated `tests/experience_presets.test.js`, `tests/workout_presentation.test.js`,
-  `tests/phase2_reliability.test.js`; real-browser
-  `scripts/phase2-experience-browser-check.mjs` added to the 90-check inventory;
-  extended `scripts/demo-mode-browser-check.mjs`; workflow metrics in
-  `docs/design/phase2-workflow-metrics.json` and rendered before/after gallery
-  in `docs/screenshots/phase2-personalisation/README.md`. Full local preflight
-  result is recorded in `docs/design/phase2-personalisation.md` and the
-  candidate closeout below.
+  workflow/theme guards, **4,432 Node tests (0 fail, 0 skip)** and smoke.
+  Dedicated `tests/experience_presets.test.js`,
+  `tests/workout_presentation.test.js`, `tests/phase2_reliability.test.js`,
+  `tests/health_bridge.test.js`; real-browser
+  `scripts/phase2-experience-browser-check.mjs` (health-preserving presets,
+  Custom lifecycle, Independent L/R chips, 320/390/412px @200% all modes,
+  backup restore with new preset preferences) in the 90-check inventory;
+  extended `scripts/demo-mode-browser-check.mjs`; compatible full-Chromium
+  `performance-baseline.mjs` resolution; repeated metrics in
+  `docs/design/phase2-workflow-metrics.json`; rendered before/after gallery in
+  `docs/screenshots/phase2-personalisation/README.md`. Full details in
+  `docs/design/phase2-personalisation.md`.
+- **Android verification:** `connectedDebugAndroidTest` on emulator passed 21
+  tests (24 incl. 3 phase-skipped, 0 failed) including
+  `HealthBackgroundGateInstrumentedTest`; credential/staged-sync/restart/
+  in-place-upgrade script passed; populated in-place signed upgrade from public
+  0.36.1/1653 to 0.37.0/1654 verified programme/history/preferences/equipment/
+  connected-service state and native markers preserved. Production HTML/CSP
+  check confirmed the Cloudflare Web Analytics beacon is absent.
 - **Private artifact:** the private candidate directory
   `candidate-0.37.0-1654/` outside the repository contains the signed
   Garmin-enabled `openhybrid-0.37.0-build1654.apk`
-  (`4,457,320` bytes; SHA-256
-  `2d39c1426c215cdb5bcb259f36a6bdbb3978785660c767b202776c52bf724dcb`)
-  and private AAB (`5,446,206` bytes; SHA-256
-  `005b377f0d9cd412c0ad9ba93757651ec05ddd01e6c50f496a8307312d7ded32`).
+  (`4,461,204` bytes; SHA-256
+  `5c0bba3a4dc600ce92272fd8decb09ade405b862f97cfcf20a1d447dbe338964`)
+  and private AAB (`5,450,914` bytes; SHA-256
+  `93519913532ba436035083d45e0d72a2cd17887b354d0a6fef42c8283fdac8aa`).
   `scripts/verify-android-release.mjs --require-garmin-personal` passed:
   `app.openhybrid.android 0.37.0 (1654)`, certificate
   `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
   Artifacts are **not** published; AAB remains private.
-- **Outstanding:** owner review of this exact branch head and authorisation to
-  push/open a draft PR; exact-head GitHub CI; physical Pixel 8 Pro
+- **Outstanding:** owner review of this exact branch/PR head, merge approval
+  and green exact-head GitHub CI (draft PR #19 updated with this refinement);
+  physical Pixel 8 Pro
   install/upgrade/logging/keyboard/rest/notification/inset/export checks; live
   Garmin/Health Connect validation; legal/privacy review. Downgrade guidance is
   now documented in `docs/DEPLOYMENT.md` (versionCode cannot decrease; export,
@@ -134,10 +154,10 @@ cache `openhybrid-v122-merge-h0c7555319490`.
   retained for the initial release.
 - **Open owner/device gates:** physical Pixel 8 Pro acceptance (see
   `docs/android-phase-1-device-checklist.md`), live Garmin/Health Connect
-  validation, legal/privacy review before any store submission, and Cloudflare
-  automatic Web Analytics injection disablement for `openhybrid.app` (strict
-  CSP blocks the beacon, no telemetry sent; available Wrangler OAuth token has
-  `zone:read` only, so owner dashboard/API-token action is required).
+  validation, legal/privacy review before any store submission. The production
+  response checked on 23 Dec 2026 contains no Cloudflare Web Analytics beacon
+  reference; keep automatic Web Analytics disabled for `openhybrid.app` (strict
+  CSP remains `script-src 'self'`).
 
 ## Canonical source and production
 
@@ -284,9 +304,9 @@ cache `openhybrid-v122-merge-h0c7555319490`.
   `419726b28d722330a29680ebe6981737dec66df5` for 0.36.1 with Try Demo / Open
   Web App / Download Android Beta actions and synthetic demo screenshots; the
   organisation public email remains contact@openhybrid.app.
-- Cloudflare automatic Web Analytics injection disablement for `openhybrid.app`
-  requires owner dashboard/zone-settings access (current Wrangler token reads
-  the zone only); strict CSP already blocks the beacon and no telemetry is sent.
+- Keep Cloudflare automatic Web Analytics injection disabled for `openhybrid.app`;
+  production response check on 23 Dec 2026 found no beacon reference, and
+  strict CSP (`script-src 'self'`) would block external beacon scripts.
 - Review Android/Play distribution policy for the optional external Ko-fi link
   before any Play Store or store-distributed build (the GitHub-pre-release
   public beta includes the link and is unaffected); verify the external link,

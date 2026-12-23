@@ -7,28 +7,35 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 ## Current delivery view
 
 The current production release is **0.36.1** (public beta), schema v23, with
-local-first training data, 90 real-Chromium product checks, 516 declared
+local-first training data, 90 real-Chromium product checks, 517 declared
 navigation intents and a staged production allowlist. **Phase 2 personalisation
 (0.37.0, `versionCode 1654`) is an unreleased owner-review candidate branch:**
 it is not merged, deployed, tagged or published, and no stable 1.0 acceptance
 is claimed. The public beta remains the steady state until owner approval.
 
 **Delivered Phase 2 candidate (0.37.0, unreleased):** optional Strength / Hybrid
-/ Running / Custom experience presets over the *existing* module switches and
-Home/Progress layouts, configured during onboarding focus or Settings → Modules
-and reversible through a saved Custom snapshot; individual module/card
-customisation moves an active preset to Custom; existing 0.36.1 profiles are
-never rewritten on upgrade; hidden-module data/history/exports are preserved
-and inactive Health/Garmin/Fasting background work is gated. Workout logging
-adds presentation-only Standard / Focus / Compact views over the one live
-session (switching mid-workout preserves drafts, completion, rest, rows and
-calculations), select-on-focus and keyboard-style Enter advancement including
-independent L/R sides, equipment-aware weight suggestions from the active
-equipment profile in Set options, and immediate live-total refresh after
-correcting a completed set. Large-history quota persistence retries without
-rebuildable derived caches only. Demo mode demonstrates presets and views with
-isolation verified across preference changes, refresh, Reset/Exit, workout
-completion, service-worker update and offline reload. Dedicated evidence:
+/ Running / Custom experience presets over the *existing* preset-owned module
+switches and Home/Progress layouts, configured during onboarding focus or
+Settings → Modules and reversible through a saved Custom snapshot; presets are
+separated from health integrations and never change provider connections,
+history or native background schedules; individual module/card customisation
+refreshes the Custom snapshot and moves an active preset to Custom, with an
+idempotent active Custom selection and distinct **Restore previous layout**
+action; existing 0.36.1 profiles are never rewritten on upgrade; hidden-module
+data/history/exports are preserved and inactive Health/Garmin/Fasting
+background work is gated in JS and Android WorkManager. Workout logging adds
+presentation-only Standard / Focus / Compact views over the one live session
+(Focus keeps current exercise/next set/previous performance/rest; Compact
+denser rows; switching mid-workout preserves drafts, completion, rest pause,
+scroll and calculations across 320/390/412px and 200% text), select-on-focus
+and keyboard-style Enter advancement including independent L/R sides (side
+drafts preserved), equipment-aware weight suggestions for configured
+bars/plates, dumbbells, machine stacks, bands and independent side rows in Set
+options, and immediate live-total refresh after correcting a completed set.
+Large-history quota persistence retries without rebuildable derived caches
+only. Demo mode demonstrates presets and views with isolation verified across
+preference changes, refresh, Reset/Exit, workout completion, service-worker
+update and offline reload. Dedicated evidence:
 `scripts/phase2-experience-browser-check.mjs` (added to the 90-check inventory),
 `tests/experience_presets.test.js`, `tests/workout_presentation.test.js`,
 `tests/phase2_reliability.test.js`, `scripts/phase2-workflow-metrics.mjs` and

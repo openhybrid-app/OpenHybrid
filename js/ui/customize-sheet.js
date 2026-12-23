@@ -167,6 +167,8 @@ async function saveUiChange(settings, change) {
   const previous = settings.ui;
   const hadPreset = Object.hasOwn(settings, 'experiencePreset');
   const previousPreset = settings.experiencePreset;
+  const hadCustom = Object.hasOwn(settings, 'experienceCustom');
+  const previousCustom = settings.experienceCustom;
   change();
   markExperienceCustom(_getState?.());
   const candidate = settings.ui;
@@ -178,6 +180,8 @@ async function saveUiChange(settings, change) {
     else delete settings.ui;
     if (hadPreset) settings.experiencePreset = previousPreset;
     else delete settings.experiencePreset;
+    if (hadCustom) settings.experienceCustom = previousCustom;
+    else delete settings.experienceCustom;
   }
   return false;
 }

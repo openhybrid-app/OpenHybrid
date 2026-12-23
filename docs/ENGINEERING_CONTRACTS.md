@@ -2892,40 +2892,64 @@ programme; draft branches only, no merge/deploy/tag.*
   views over the existing `settings.modules` switches, `hybridTraining` and
   `settings.ui` (`home`/`progress` hidden + order). Strength/Hybrid/Running are
   immutable blueprints; `settings.experienceCustom` stores the athlete's own
-  previous layout plus module booleans so switching to Custom restores it
-  exactly. Existing profiles without `settings.experiencePreset` are never
-  rewritten on load/upgrade; they report Custom unless their untouched config
-  matches a blueprint, in which case inference is read-only. Manual module/hybrid
-  or Home/Progress layout edits while a preset is active set
-  `experiencePreset: 'custom'` and never delete records. Onboarding focus derives
-  the preset through the existing five steps (no extra step). Hidden modules
-  gate background work (Garmin auto-sync and fasting nudges/ticker) but keep
-  all records/History/exports. The preset chooser is rendered on the existing
-  Settings → Training → Modules page; it adds no permanent navigation tab.
+  previous layout plus only the preset-owned module booleans (`running`,
+  `fasting`, `recovery`). `settings.modules.health` is explicitly outside the
+  preset model: presets never enable, disable or reconnect Health Connect/Garmin,
+  and never rewrite provider credentials, permissions or history. Existing
+  profiles without `settings.experiencePreset` are never rewritten on
+  load/upgrade; they report Custom unless their untouched training config
+  matches a blueprint, in which case inference is read-only. Manual
+  module/hybrid or Home/Progress layout edits while a preset is active set
+  `experiencePreset: 'custom'` AND refresh `experienceCustom` to that actual
+  manual layout, so a stale snapshot can never overwrite recent changes.
+  Selecting the already-active Custom preset is idempotent; a distinct
+  **Restore previous layout** action is shown while a preset has a saved Custom
+  layout. Onboarding focus derives the preset through the existing five steps
+  (no extra step). Hidden modules gate background work (JS Garmin auto-sync and
+  fasting nudges/ticker); native Android mirrors the explicit Health module
+  switch through `HealthBackgroundGate`/`HybridHealthBridge.setBackgroundSyncEnabled`,
+  cancelling Health Connect and Garmin WorkManager jobs when off and resuming
+  scheduling when explicitly re-enabled. Every preset/restore keeps all
+  records/History/exports. The preset chooser is on the existing Settings →
+  Training → Modules page; it adds no permanent navigation tab.
 - **Workout presentation (`js/workout/presentation.js`, CSS
   `html[data-workout-mode]`)** — `settings.workoutPresentation` is
   `standard` (default), `focus` or `compact`. Modes are CSS/attribute-only
   presentation over the one live cockpit: no state write, re-render, row
   creation/deletion, rest reset or calculation change on switch. Focus hides
-  collapsed cards/extra panels while keeping the exercise rail; Compact folds
-  secondary disclosure and tightens spacing while preserving 44px controls.
-  The setting is available in Workout settings and Settings → Workout.
+  collapsed cards/extra chrome while keeping the current exercise, highlighted
+  next set, previous-performance summary above the rows, exercise rail and rest
+  dock. Compact hides secondary disclosure/diagnostics, tightens sticky chrome,
+  headers and rows and keeps 44px controls so more sets/exercises fit with less
+  scrolling. Switching preserves inputs, completion, paused rest state, scroll
+  position and calculations at 320/390/412px and 200% text. The setting is
+  available in Workout settings and Settings → Workout.
 - **Direct entry and corrections** — focusing a numeric set/side field selects
   its current value so typing replaces it; Enter advances weight → value → next
   set (and independent-side weight → value → side/next row). Correcting a
   completed set still revalidates through the existing set validator; a valid
-  change immediately refreshes cockpit volume/set totals/PR stamps, and an
-  invalid change unticks honestly.
+  change immediately refreshes cockpit volume/set counts/PR stamps, and an
+  invalid change unticks honestly. Independent-side drafts (including merely
+  choosing Separate L/R) count as user data in prescription reconciliation, so
+  navigation/reload cannot resize them away.
 - **Equipment-aware weight choices (`js/workout/weight-choices.js`)** read the
-  active equipment profile (exact reachable plate totals within owned pair
-  caps, dumbbell ladder, or per-exercise machine stack) in display units. Set
-  options renders up to four 44px chips only for weighted rows with a matching
-  kit; tapping one writes through the row's canonical input/change weight path
-  (one conversion/persistence owner), never directly into state.
+  active equipment profile and availability in display units: exact reachable
+  plate totals within owned pair caps for a configured bar (Olympic/other
+  barbell and EZ bar), dumbbell ladder (fixed or adjustable), per-exercise
+  machine/cable stack when that kit is enabled, or configured band weights
+  converted from canonical kilograms. Unavailable kit returns no choices;
+  bodyweight/assisted rows keep their manual/assist/band controls. Set options
+  renders up to four 44px chips per target for weighted rows, including
+  separate Left/Right suggestion groups on independent-side rows; tapping a
+  chip writes through that row input's canonical input/change weight path (one
+  conversion/persistence owner), never directly into state, and manual entry
+  remains. Switching equipment profiles changes future suggestions without
+  rewriting logged sets, history or progression.
 - **Quota fallback (`js/state.js` writeLocalNow)** — if the full non-split
   localStorage write hits `QuotaExceededError`, one retry writes the same state
   without the rebuildable `exerciseStats`/`loadMetrics` caches. Logged records,
   settings and history are never omitted; load recomputes the derived caches.
 - **Demo** seeds the Hybrid preset (optional Fasting hidden) and Standard view;
   demo preference changes stay inside the isolated namespace across refresh,
-  reset, exit, workout completion, service-worker update and offline reload.
+  reset, exit, workout completion, service-worker update and offline reload;
+  simulated Health preferences/data stay intact through preset switches.

@@ -12,10 +12,10 @@
 // canonical kilograms and persist through the normal logger owner.
 // =============================================================================
 import {
-  getActiveDumbbells, getActiveMachineStack, getActivePlateSetup,
+  getActiveDumbbells, getActiveMachineStack, getActivePlateSetup, readAvailableEquipment,
 } from '../equipment-profiles.js';
 import { resolveExercise } from '../exercises/catalog.js';
-import { normalizeWeightUnit } from '../metrics/weight-unit.js';
+import { fromCanonicalWeight, normalizeWeightUnit } from '../metrics/weight-unit.js';
 import { platePairCap, resolvePlateSetup } from './plates.js';
 
 const UNITS_PER_WEIGHT = 100;
@@ -117,7 +117,7 @@ function plateChoices(setup, target) {
  *   unit?: 'kg'|'lbs'|'kg'|'lb',
  * }} input
  * @returns {{
- *   source: 'plates'|'dumbbells'|'machine'|null,
+ *   source: 'plates'|'dumbbells'|'machine'|'bands'|null,
  *   sourceLabel: string,
  *   unit: 'kg'|'lbs',
  *   target: number|null,
@@ -131,26 +131,62 @@ export function weightChoicesForSet({ state, liftName, target = null, unit }) {
     ? Number(target) : null;
   const exercise = resolveExercise(liftName);
   const equipment = Array.isArray(exercise?.equipment) ? exercise.equipment : [];
-  /** @type {'plates'|'dumbbells'|'machine'|null} */
+  /** @type {'plates'|'dumbbells'|'machine'|'bands'|null} */
   let source = null;
   /** @type {number[]} */
   let raw = [];
   let sourceLabel = '';
   const profile = state?.settings ? state : null;
+  const available = profile ? readAvailableEquipment(profile) : null;
+  const allows = (/** @type {string} */ key) => !available || available[key] === true;
 
-  if (equipment.includes('barbell')) {
+  const plateLoaded = equipment.includes('barbell') || equipment.includes('ezBar');
+  const plateKit = equipment.includes('ezBar') && !equipment.includes('barbell')
+    ? allows('ezBar')
+    : allows('barbell');
+  const machineKit = ((equipment.includes('cables') && allows('cables'))
+    || ((equipment.includes('machine') || equipment.includes('smith'))
+      && (allows('machine') || allows('smith'))));
+
+  if (plateLoaded && plateKit) {
     const setup = profile ? getActivePlateSetup(profile, profileUnit) : null;
     raw = plateChoices(setup || { bar: profileUnit === 'lb' ? 45 : 20, plates: [], counts: {} }, numericTarget);
     source = 'plates';
     sourceLabel = 'From your plate setup';
-  } else if (equipment.includes('dumbbells')) {
+  } else if (equipment.includes('dumbbells') && allows('dumbbells')) {
     const ladder = profile ? getActiveDumbbells(profile, profileUnit) : [];
     if (ladder.length) {
       raw = nearby(ladder, numericTarget);
       source = 'dumbbells';
       sourceLabel = 'From your dumbbell ladder';
     }
-  } else {
+  } else if (equipment.includes('bands') && allows('bands')) {
+    // Band weights are stored canonically in kilograms; present them in the
+    // active display unit just like the weight field.
+    const profileState = profile ? state : null;
+    let bandWeights = { L: 10, M: 20, H: 30 };
+    if (profileState) {
+      const profiles = Array.isArray(profileState.settings?.equipmentProfiles) ? profileState.settings.equipmentProfiles : [];
+      const activeId = profileState.settings?.activeEquipmentProfileId;
+      const active = profiles.find((entry) => entry && entry.id === activeId) || profiles[0] || null;
+      if (active?.bandWeights && typeof active.bandWeights === 'object') {
+        bandWeights = {
+          L: Number(active.bandWeights.L) > 0 ? Number(active.bandWeights.L) : 10,
+          M: Number(active.bandWeights.M) > 0 ? Number(active.bandWeights.M) : 20,
+          H: Number(active.bandWeights.H) > 0 ? Number(active.bandWeights.H) : 30,
+        };
+      }
+    }
+    const displayed = ['L', 'M', 'H'].map((tier) => {
+      const value = fromCanonicalWeight(bandWeights[/** @type {'L'|'M'|'H'} */ (tier)], displayUnit);
+      return Number.isFinite(Number(value)) ? Math.round(Number(value) * 100) / 100 : 0;
+    });
+    raw = nearby(displayed, numericTarget);
+    if (raw.length) {
+      source = 'bands';
+      sourceLabel = 'From your band weights';
+    }
+  } else if (machineKit) {
     const exerciseId = exercise?.id ? String(exercise.id) : '';
     if (exerciseId && profile) {
       const stack = getActiveMachineStack(profile, exerciseId, profileUnit);

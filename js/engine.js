@@ -2161,8 +2161,13 @@ export function reconcilePrescribedSets(existing, desiredCount, roleStamps = nul
   if (!Array.isArray(existing)) return Array.from({ length: count }, (_, i) => blankAt(i));
 
   const hasUserData = existing.some((set) => set && (
-    isCompletedSet(set) || hasPerformedIndependentSide(set) || String(set.w ?? '').trim() || String(set.r ?? '').trim() ||
+    isCompletedSet(set) || hasPerformedIndependentSide(set)
+    || (set.sides && typeof set.sides === 'object' && !Array.isArray(set.sides) && Object.keys(set.sides).length > 0)
+    || set.sideLogging === 'independent'
+    || (set.loadModel && typeof set.loadModel === 'object' && set.loadModel.sideLogging === 'independent')
+    || String(set.w ?? '').trim() || String(set.r ?? '').trim() ||
     set.type || set.rpe != null || set.rir != null || set.bw || set.band || set.loadMode ||
+    (set.assistKg != null && String(set.assistKg).trim() !== '') || set.tempo ||
     set.failure === true || set.basis === 'each' || set.basis === 'total' ||
     set.restSec != null || String(set.note || '').trim() !== ''
   ));

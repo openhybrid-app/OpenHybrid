@@ -59,15 +59,14 @@
   workout, Reset/Exit/Get started, offline shell, mobile/desktop, response
   headers, build/cache identity).
 - **Production console warnings (investigated 23 Dec 2026):** the
-  `frame-ancestors` meta warning is fixed in production 0.36.1. Cloudflare
-  still auto-injects `static.cloudflareinsights.com/beacon.min.js` into
-  responses for the zone; strict CSP blocks it and OpenHybrid receives no
-  analytics. Automatic Web Analytics injection must be disabled for the
-  `openhybrid.app` site in Cloudflare (Analytics & Logs → Web Analytics →
-  Manage site → Disable automatic setup, or an authorised zone-settings API
-  token). The available Wrangler OAuth token has `zone:read` only (zone
-  settings endpoints return `9109 Unauthorized`), so this remains an owner
-  dashboard/API-token action; CSP was not weakened and no tracking was
+  `frame-ancestors` meta warning is fixed in production 0.36.1. The production
+  response checked on 23 Dec 2026 (HTML response + `js/app.js`) contains no
+  `static.cloudflareinsights.com/beacon.min.js`, `cloudflareinsights` or
+  `data-cf-beacon` reference, and strict CSP remains `script-src 'self'`.
+  Cloudflare Web Analytics automatic injection must remain disabled for the
+  `openhybrid.app` site (Analytics & Logs → Web Analytics → Manage site, or an
+  authorised zone-settings API token); CSP continues to block external beacon
+  scripts if the dashboard setting is ever re-enabled, and no tracking was
   introduced.
 
 ## Branch, review and CI requirements

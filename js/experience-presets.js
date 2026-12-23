@@ -6,22 +6,26 @@
 // and Home/Progress layout preferences. Four presets are justified because
 // each expresses a distinct, common training setup:
 //
-//   Strength — strength logging, progression and recovery; optional Running,
-//              Fasting and connected-health modules off, hybrid cards hidden.
-//   Hybrid   — strength + endurance + training load; Running, Health Connect and
-//              Recovery on, Hybrid presentation on, optional Fasting off.
+//   Strength — strength logging, progression and recovery; optional Running and
+//              Fasting hidden, hybrid cards hidden. Connected health integrations
+//              are deliberately left exactly as the athlete configured them.
+//   Hybrid   — strength + endurance + training load; Running and Recovery on,
+//              hybrid presentation on, optional Fasting off. Health stays as set.
 //   Running  — running and recovery foregrounded; strength logging stays
-//              available, hybrid balance cards hidden.
+//              available, hybrid balance cards hidden. Health stays as set.
 //   Custom   — the athlete's own combination. Choosing Custom (or changing a
 //              module/card while a preset is active) restores/keeps their own
 //              setup.
 //
-// Presets NEVER delete, rewrite or migrate training records. They only write
-// the existing module switches, `hybridTraining` and the existing `ui` layout
-// preference (`hidden` / `order`). The previous Custom setup is kept so
-// switching to a preset and back restores it exactly. Existing profiles with no
-// stored preset keep every setting untouched and report Custom until they
-// choose one.
+// Presets NEVER delete, rewrite or migrate training records, and training
+// presets are deliberately independent of health integrations. They only write
+// the preset-owned module switches (`running`, `fasting`, `recovery`),
+// `hybridTraining` and the existing `ui` layout preference (`hidden` / `order`).
+// `settings.modules.health`, Garmin/Health Connect credentials, permissions,
+// provider history and background schedules are never changed by a preset. The
+// previous Custom setup is kept so switching to a preset and back restores it
+// exactly. Existing profiles with no stored preset keep every setting untouched
+// and report Custom until they choose one.
 // =============================================================================
 import {
   applyModuleVisibility, hybridTrainingEnabled, moduleEnabled, MODULES,
@@ -29,6 +33,8 @@ import {
 import { HOME_CARDS, PROGRESS_CARDS, normalizeUi } from './ui/customize.js';
 
 const MODULE_IDS = Object.freeze(MODULES.map((module) => module.id));
+/** Modules owned by the training presets. Health integrations are separate. */
+const PRESET_MODULE_IDS = Object.freeze(MODULE_IDS.filter((id) => id !== 'health'));
 const HOME_IDS = Object.freeze(HOME_CARDS.map((card) => card.id));
 const PROGRESS_IDS = Object.freeze(PROGRESS_CARDS.map((card) => card.id));
 
@@ -47,7 +53,7 @@ const DEFAULT_PROGRESS_ORDER = completeOrder([], PROGRESS_IDS);
  * @typedef {'strength'|'hybrid'|'running'|'custom'} ExperiencePresetId
  * @typedef {{ hidden: readonly string[], order: readonly string[] }} SurfaceLayout
  * @typedef {{
- *   modules: Record<'running'|'fasting'|'health'|'recovery', boolean>,
+ *   modules: Record<'running'|'fasting'|'recovery', boolean>,
  *   hybridTraining: boolean,
  *   home: SurfaceLayout,
  *   progress: SurfaceLayout,
@@ -60,22 +66,22 @@ export const EXPERIENCE_PRESET_OPTIONS = Object.freeze([
     id: 'strength',
     label: 'Strength',
     summary: 'Lifting-first',
-    description: 'A dedicated strength experience: lifts, progression and recovery stay first; running and optional extras are hidden.',
-    points: Object.freeze(['Strength and progression first', 'Running, hybrid balance and fasting hidden', 'Recovery and strength analytics kept']),
+    description: 'A dedicated strength experience: lifts, progression and recovery stay first; running and optional extras are hidden while connected health stays exactly as you set it.',
+    points: Object.freeze(['Strength and progression first', 'Running, hybrid balance and fasting hidden', 'Recovery and connected health kept as configured']),
   }),
   Object.freeze({
     id: 'hybrid',
     label: 'Hybrid',
     summary: 'Strength + endurance',
-    description: 'The connected athlete experience: strength, running, training load and recovery together without optional extras.',
-    points: Object.freeze(['Strength and endurance together', 'Hybrid balance and running analytics shown', 'Optional fasting hidden']),
+    description: 'The connected athlete experience: strength, running, training load and recovery together without optional extras. Health connections stay as configured.',
+    points: Object.freeze(['Strength and endurance together', 'Hybrid balance and running analytics shown', 'Optional fasting hidden; health stays as set']),
   }),
   Object.freeze({
     id: 'running',
     label: 'Running',
     summary: 'Endurance-first',
-    description: 'Endurance and recovery lead Home and Progress. Strength logging remains available whenever you lift.',
-    points: Object.freeze(['Endurance and weekly overview first', 'Hybrid balance and strength summaries de-emphasised', 'Recovery and strength logging still available']),
+    description: 'Endurance and recovery lead Home and Progress. Strength logging remains available whenever you lift, and health connections stay as configured.',
+    points: Object.freeze(['Endurance and weekly overview first', 'Hybrid balance and strength summaries de-emphasised', 'Recovery, strength logging and health kept']),
   }),
   Object.freeze({
     id: 'custom',
@@ -107,12 +113,14 @@ export function experiencePresetLabel(id) {
  * Blueprints written by a non-custom preset. `fasting` is deliberately off in
  * the preset configurations so optional fasting does not clutter a fresh setup;
  * the existing default experience (all modules on) is preserved untouched for
- * existing users and can be restored through Custom or the Modules page.
+ * existing users and can be restored through Custom or the Modules page. Health
+ * integrations are deliberately absent: presets never switch `health` on or
+ * off, so explicit disablement and provider connections remain untouched.
  * @type {Readonly<Record<'strength'|'hybrid'|'running', ExperienceLayout>>}
  */
 export const EXPERIENCE_BLUEPRINTS = Object.freeze({
   strength: Object.freeze({
-    modules: Object.freeze({ running: false, fasting: false, health: false, recovery: true }),
+    modules: Object.freeze({ running: false, fasting: false, recovery: true }),
     hybridTraining: false,
     home: Object.freeze({
       hidden: Object.freeze([]),
@@ -129,7 +137,7 @@ export const EXPERIENCE_BLUEPRINTS = Object.freeze({
     }),
   }),
   hybrid: Object.freeze({
-    modules: Object.freeze({ running: true, fasting: false, health: true, recovery: true }),
+    modules: Object.freeze({ running: true, fasting: false, recovery: true }),
     hybridTraining: true,
     home: Object.freeze({
       hidden: Object.freeze([]),
@@ -141,7 +149,7 @@ export const EXPERIENCE_BLUEPRINTS = Object.freeze({
     }),
   }),
   running: Object.freeze({
-    modules: Object.freeze({ running: true, fasting: false, health: true, recovery: true }),
+    modules: Object.freeze({ running: true, fasting: false, recovery: true }),
     hybridTraining: true,
     home: Object.freeze({
       hidden: Object.freeze(['hybridBalance']),
@@ -178,7 +186,7 @@ export function matchesExperienceBlueprint(state, id) {
   const blueprint = EXPERIENCE_BLUEPRINTS[id];
   if (!blueprint) return false;
   const settings = state?.settings || {};
-  for (const moduleId of MODULE_IDS) {
+  for (const moduleId of PRESET_MODULE_IDS) {
     if (moduleEnabled(state, moduleId) !== blueprint.modules[moduleId]) return false;
   }
   if (hybridTrainingEnabled(state) !== blueprint.hybridTraining) return false;
@@ -243,7 +251,7 @@ function snapshotCustom(settings) {
   const ui = normalizeUi(settings?.ui);
   /** @type {Record<string, boolean>} */
   const modules = {};
-  for (const id of MODULE_IDS) {
+  for (const id of PRESET_MODULE_IDS) {
     modules[id] = typeof settings?.modules?.[id] === 'boolean' ? settings.modules[id] : true;
   }
   return {
@@ -261,7 +269,7 @@ export function normalizeExperienceCustom(raw) {
   if (!raw.home || !raw.progress) return null;
   /** @type {Record<string, boolean>} */
   const modules = {};
-  for (const id of MODULE_IDS) {
+  for (const id of PRESET_MODULE_IDS) {
     if (typeof raw.modules[id] !== 'boolean') return null;
     modules[id] = raw.modules[id];
   }
@@ -318,8 +326,22 @@ export function applyExperiencePreset(state, id) {
   const settings = ensureStateSettings(state);
   if (!settings) return false;
 
+  const stored = readStoredExperiencePreset(settings);
   const current = currentExperiencePreset(state);
   if (id === 'custom') {
+    // Selecting the already-active Custom preset is idempotent: recent manual
+    // changes are never replaced by an older snapshot.
+    if (stored === 'custom') return true;
+    if (stored == null) {
+      // Unlabelled/upgraded profile: keep the current layout exactly as-is,
+      // mark the explicit choice and remember it as its Custom setup.
+      settings.experiencePreset = 'custom';
+      settings.experienceCustom = snapshotCustom(settings);
+      return true;
+    }
+    // Leaving a preset written by this feature. Restore the saved Custom
+    // layout when one exists; never touch `settings.modules.health` (health
+    // integrations are independent of training presets).
     const custom = normalizeExperienceCustom(settings.experienceCustom);
     if (custom) {
       settings.modules = {
@@ -328,6 +350,9 @@ export function applyExperiencePreset(state, id) {
       };
       settings.hybridTraining = custom.hybridTraining;
       writeLayout(settings, custom);
+      settings.experienceCustom = custom;
+    } else {
+      settings.experienceCustom = snapshotCustom(settings);
     }
     settings.experiencePreset = 'custom';
     return true;
@@ -350,25 +375,30 @@ export function applyExperiencePreset(state, id) {
 
 /**
  * Record that the athlete manually changed modules or layout. If a preset was
- * active, the configuration is now Custom; the next preset application saves
- * this current setup as the new Custom snapshot.
+ * active, the configuration is now Custom; the Custom snapshot is refreshed to
+ * the athlete's actual manual setup so a later switch can never restore a
+ * stale layout over recent changes. Health preferences are never part of the
+ * snapshot because presets do not own them.
  * @param {any} state
  */
 export function markExperienceCustom(state) {
   const settings = ensureStateSettings(state);
   if (!settings) return false;
-  const current = readStoredExperiencePreset(settings);
-  if (current && current !== 'custom') {
+  const stored = readStoredExperiencePreset(settings);
+  let becameCustom = false;
+  if (stored && stored !== 'custom') {
     settings.experiencePreset = 'custom';
-    return true;
-  }
-  // An unlabelled upgraded profile that drifted from every blueprint is Custom
-  // too; marking it explicitly keeps the choice stable after later edits.
-  if (!current && inferExperiencePreset(state) === 'custom') {
+    becameCustom = true;
+  } else if (!stored && inferExperiencePreset(state) === 'custom') {
+    // An unlabelled upgraded profile that drifted from every blueprint is Custom
+    // too; marking it explicitly keeps the choice stable after later edits.
     settings.experiencePreset = 'custom';
-    return true;
+    becameCustom = true;
   }
-  return false;
+  if (settings.experiencePreset === 'custom' || inferExperiencePreset(state) === 'custom') {
+    settings.experienceCustom = snapshotCustom(settings);
+  }
+  return becameCustom;
 }
 
 /**

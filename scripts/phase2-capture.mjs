@@ -111,9 +111,12 @@ try {
     await context.close();
   }
 
-  // Settings Modules / Experience chooser.
+  // Settings Modules / Experience chooser. Strength shows the explicit
+  // Health-preserving copy and the distinct Restore previous layout action.
   for (const [theme, width, zoom] of [['dark', 390, false], ['light', 390, false], ['dark', 320, true]]) {
-    const { context, page } = await pageFor({ theme, width, zoom });
+    const state = buildSyntheticAthleteState({ theme });
+    applyExperiencePreset(state, 'strength');
+    const { context, page } = await pageFor({ theme, width, zoom, state });
     await openModules(page);
     await page.waitForTimeout(250);
     await page.screenshot({

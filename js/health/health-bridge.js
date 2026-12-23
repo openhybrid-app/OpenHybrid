@@ -41,6 +41,21 @@ export function isHealthBridgeAvailable() {
   return !!(b && typeof b.getAvailabilityStatus === 'function');
 }
 
+/**
+ * Push the Health module switch to Android so WorkManager cancels and gates
+ * background Health Connect + Garmin sync while the module is explicitly off,
+ * and resumes normal scheduling when it is turned back on. Native keeps the
+ * preference in app-private storage, so a relaunch cannot bypass it. Plain
+ * browser/PWA hosts have no bridge and this is a no-op.
+ * @param {boolean} enabled
+ */
+export function syncNativeHealthBackground(enabled) {
+  const b = bridge();
+  if (!b || typeof b.setBackgroundSyncEnabled !== 'function') return false;
+  try { return b.setBackgroundSyncEnabled(enabled !== false) === true; }
+  catch { return false; }
+}
+
 /** 'AVAILABLE' | 'NOT_INSTALLED' | 'NOT_SUPPORTED' (NOT_SUPPORTED when no bridge). */
 export function getHealthAvailability() {
   const b = bridge();

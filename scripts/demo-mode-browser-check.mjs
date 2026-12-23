@@ -300,8 +300,9 @@ try {
   await openDemo(demoPage);
   demo = await demoState(demoPage);
   ok(demo?.settings?.experiencePreset === 'running' && demo?.settings?.workoutPresentation === 'focus'
-    && demo?.settings?.name === 'Riley Demo',
-    'demo experience preset and workout view survive refresh inside the demo namespace');
+    && demo?.settings?.name === 'Riley Demo' && demo?.settings?.modules?.health === true
+    && (demo?.healthConnect?.hrv?.length || 0) > 0,
+    'demo experience preset and workout view survive refresh while health stays configured and intact');
   ok(await demoPage.evaluate(() => document.documentElement.dataset.moduleFasting === 'off'
     && document.documentElement.dataset.workoutMode === 'focus'),
     'demo preferences apply their module and workout presentation hooks');

@@ -757,6 +757,7 @@ export const MUTATE_ACTIONS = Object.freeze([
   'reset-rest-override',
   'reset-rest-overrides',
   'apply-experience-preset',
+  'restore-experience-layout',
   'set-sheet-weight',
   'pick-rest-rating',
   'pick-effort',

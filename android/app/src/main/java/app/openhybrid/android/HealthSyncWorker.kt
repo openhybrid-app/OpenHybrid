@@ -30,6 +30,7 @@ class HealthSyncWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        if (!HealthBackgroundGate.isEnabled(appContext)) return Result.success()
         if (HealthConnectClient.getSdkStatus(appContext) != HealthConnectClient.SDK_AVAILABLE) {
             return Result.success()
         }

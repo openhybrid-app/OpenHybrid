@@ -46,7 +46,7 @@ import { resolveChromium, pinClock } from './browser-runtime.mjs';
 import { stageWebRoot } from './stage-web-root.mjs';
 
 const required = process.argv.includes('--required');
-const runtime = await resolveChromium();
+const runtime = await resolveChromium({ fullChromium: true, required: true });
 if (!runtime) process.exit(required ? 1 : 0);
 const { chromium, executablePath } = runtime;
 // Exercise the actual deployed allowlist, not files the dev server can see.

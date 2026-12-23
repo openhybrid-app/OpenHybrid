@@ -13,7 +13,9 @@ import {
   syncHealthConnect,
   isHealthBridgeAvailable,
   getHealthAvailability,
+  syncNativeHealthBackground,
 } from '../js/health/health-bridge.js';
+import { applyModuleVisibility } from '../js/modules.js';
 
 function makeState() {
   return { healthConnect: { connected: false, lastSync: null, hrv: [], restingHR: [], sleep: [], steps: [] } };
@@ -172,4 +174,33 @@ test('syncHealthConnect: partial read error is surfaced per field', async () => 
 test('bridge detection is false without a native interface (PWA/Node)', () => {
   assert.equal(isHealthBridgeAvailable(), false);
   assert.equal(getHealthAvailability(), 'NOT_SUPPORTED');
+  assert.equal(syncNativeHealthBackground(false), false);
+});
+
+test('Health module visibility pushes native background gating and explicit disablement', () => {
+  const prev = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const calls = [];
+  globalThis.window = {
+    HybridHealthBridge: {
+      getAvailabilityStatus: () => 'AVAILABLE',
+      setBackgroundSyncEnabled: (enabled) => { calls.push(enabled); return true; },
+    },
+  };
+  try {
+    const root = { dataset: {} };
+    const off = { settings: { modules: { health: false } } };
+    applyModuleVisibility(off, root);
+    assert.deepEqual(calls, [false], 'a disabled health module cancels native background work');
+    assert.equal(root.dataset.moduleHealth, 'off');
+    const on = { settings: { modules: { health: true } } };
+    applyModuleVisibility(on, root);
+    assert.deepEqual(calls, [false, true], 're-enabling resumes native scheduling');
+    assert.equal(root.dataset.moduleHealth, 'on');
+    // Presets never toggle health, so the native gate receives the same state.
+    assert.equal(syncNativeHealthBackground(false), true);
+    assert.deepEqual(calls.slice(-1), [false]);
+  } finally {
+    if (prev) Object.defineProperty(globalThis, 'window', prev);
+    else delete globalThis.window;
+  }
 });

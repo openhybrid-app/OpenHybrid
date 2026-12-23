@@ -1733,6 +1733,21 @@ select.s-input.s-profile-select { width: min(100%, 280px); max-width: 100%; min-
   line-height: 1.45;
   color: var(--text-2);
 }
+.s-experience-restore-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.s-experience-restore-row > span {
+  flex: 1 1 180px;
+  min-width: 0;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.s-experience-restore { min-height: 44px; }
 
 /* Keep the taller Workout settings sheet scrollable with a reachable close
    control on short screens and at large text sizes. */

@@ -90,6 +90,16 @@ class HybridHealthBridge(
         }
     }
 
+    /**
+     * Mirror the JS Health module shutter into native WorkManager gating.
+     * `false` cancels the Health cache and Garmin sync work immediately; `true`
+     * resumes normal scheduling. Credentials, permissions and history are not
+     * touched by this switch.
+     */
+    @JavascriptInterface
+    fun setBackgroundSyncEnabled(enabled: Boolean): Boolean =
+        HealthBackgroundGate.setEnabled(context, enabled)
+
     // ── Async bridge methods — results delivered via JS callback ─────────────
 
     @JavascriptInterface
