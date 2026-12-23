@@ -21,6 +21,7 @@ import { createBrowserContext, pinClock, resolveChromium } from './browser-runti
 import { enterCockpit } from './cockpit-entry.mjs';
 import { applyExperiencePreset } from '../js/experience-presets.js';
 import { buildBackupArchiveBytes } from '../js/portability/backup-archive.js';
+import { FIXTURE_ROUTINE } from './lib/restore-continuity-fixture.mjs';
 import {
   buildSyntheticAthleteState, SYNTHETIC_CLOCK_MS, SYNTHETIC_STORAGE_KEY, SYNTHETIC_TIMEZONE,
 } from './lib/synthetic-athlete.mjs';
@@ -790,6 +791,54 @@ try {
       ok(errors.length === 0, `${theme}/${mode}/${width}px@200%: no page errors (${errors.join('; ') || 'none'})`);
       await context.close();
     }
+  }
+
+  // ── 4b. Routine one-off diagnostic keeps header controls inside the card ─
+  // A routine-started session carries a long one-off session key in its target
+  // explanation. Standard view must still fit the 44px superset/settings
+  // controls inside the card at narrow widths and large text.
+  for (const [width, zoom] of [[320, false], [390, false], [412, false], [320, true], [390, true]]) {
+    const theme = width === 390 ? 'light' : 'dark';
+    const seed = buildSyntheticAthleteState({ theme });
+    seed.routines = [FIXTURE_ROUTINE];
+    const { context, page, errors } = await seededPage({ state: seed, width, theme });
+    if (zoom) await page.addStyleTag({ content: 'html { font-size: 32px !important; } * { transition: none !important; animation: none !important; }' });
+    await page.locator('.nav-item[data-target="workout"]').click();
+    await page.waitForSelector('#trainLanding .tl-routine-quick__start[data-routine-id="rtn_fixture_push"]', { timeout: 10000 });
+    await page.locator('#trainLanding .tl-routine-quick__start[data-routine-id="rtn_fixture_push"]').click();
+    await page.waitForSelector('#view-workout.active', { timeout: 15000 });
+    await page.waitForSelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-ex-diagnostic', { timeout: 10000 });
+    await page.waitForTimeout(350);
+    const layout = await page.evaluate(() => {
+      const active = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)');
+      const card = active?.getBoundingClientRect();
+      const header = active?.querySelector('.cockpit-header');
+      const controls = [...(active?.querySelectorAll('.cockpit-header .btn-ss-link, .cockpit-header .btn-ex-config') || [])]
+        .map((el) => {
+          const rect = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          return {
+            cls: el.className,
+            visible: rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden',
+            left: rect.left, right: rect.right, top: rect.top, height: rect.height,
+          };
+        });
+      const diagnostic = active?.querySelector('.cockpit-ex-diagnostic')?.getBoundingClientRect();
+      return {
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        card: card ? { left: card.left, right: card.right } : null,
+        headerOverflow: header ? header.scrollWidth - header.clientWidth : 0,
+        controls,
+        diagnosticInside: !!diagnostic && !!card && diagnostic.left >= card.left - 1 && diagnostic.right <= card.right + 1,
+      };
+    });
+    ok(layout.overflow <= 1 && layout.headerOverflow <= 1 && !!layout.card
+      && layout.controls.length === 2 && layout.controls.every((control) => control.visible
+        && control.height >= 43.5 && control.left >= layout.card.left - 1 && control.right <= layout.card.right + 1),
+      `routine diagnostic at ${width}px${zoom ? '@200%' : ''}: header controls stay inside the card (${JSON.stringify(layout)})`);
+    ok(layout.diagnosticInside, `routine diagnostic at ${width}px${zoom ? '@200%' : ''} stays inside the card`);
+    ok(errors.length === 0, `routine diagnostic at ${width}px${zoom ? '@200%' : ''}: no page errors (${errors.join('; ') || 'none'})`);
+    await context.close();
   }
 
   // ── 5. Equipment-aware weight selection: independent sides + profile switch ─

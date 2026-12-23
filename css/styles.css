@@ -1049,9 +1049,21 @@ html.settings-route body::after { display: none; }
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 4px 8px;
   padding: 16px var(--space-4);
   cursor: pointer;
   flex-grow: 1;
+  min-width: 0;
+}
+
+/* The text block may wrap long exercise names and progression diagnostics
+   (for example a one-off routine session key) so it can shrink beside the
+   LOG column and keep the 44px link/settings buttons inside the card at
+   320/390px and 200% text. */
+.header-text-block {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
 }
 
 /* At large text the name/target block must be allowed to wrap between the
@@ -13045,6 +13057,7 @@ html[data-theme="dark"] .tl-today__primary {
   color: var(--text-muted);
   font-size: max(0.7rem, var(--text-xs));
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 /* Explicit reduced-motion preference. The OS media query stays authoritative

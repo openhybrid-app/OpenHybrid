@@ -3,6 +3,56 @@
 All notable changes to OpenHybrid are recorded here. Versions follow semantic
 versioning; Android `versionCode` is explicit and monotonic in `package.json`.
 
+## 0.37.1 — Personalisation & Workout Views hotfix
+
+- **Standard workout header containment:** long target diagnostics on a
+  routine-started one-off session (which can include a long session
+  identifier) now shrink and wrap inside the exercise card header. The 44px
+  superset and exercise-settings controls stay visible inside the card at
+  320px, 390px and 412px widths and at 200% text scaling. Added real-Chromium
+  regression coverage across those widths.
+- No change to workouts, calculations, stored schema, presets, Custom layouts,
+  health integrations, background schedules or backup formats. Version 0.37.1
+  / Android versionCode 1655; 0.37.0 remains preserved on tag `v0.37.0`.
+
+## 0.37.0 — Phase 2 personalisation & everyday training
+
+- **Strength, Hybrid, Running and Custom experiences:** four training presets
+  over preset-owned module switches, the Hybrid presentation flag and
+  Home/Progress cards and order, selectable in Settings → Training → Modules or
+  derived from onboarding focus. Presets are independent of connected Health,
+  Garmin and provider state; manual module/card changes refresh the saved
+  Custom snapshot and move to Custom; active Custom selection is idempotent;
+  existing 0.36.1 profiles receive no forced preset; added distinct **Restore
+  previous layout** action.
+- **Independent connected-health controls:** Health disablement is preserved
+  across presets, and native Android background scheduling/workers for Health
+  Connect and Garmin are gated off and resumed by the Health module switch
+  without changing credentials, permissions or history.
+- **Standard, Focus and Compact workout views:** presentation-only modes over
+  one live session; Focus keeps only the current exercise, next set,
+  previous-performance summary and rest dock; Compact tightens chrome and rows
+  while keeping inputs, completion, previous values and rest available;
+  switching mid-workout preserves entries, completion, paused rest, scroll,
+  and calculations across 320/390/412px and 200% text.
+- **Equipment-aware weight suggestions and direct logging:** Set options
+  suggests achievable weights from configured bars/plates (including EZ),
+  dumbbells, cable/machine stacks and bands in display units, with separate
+  Left/Right suggestions for independent sides; manual entry remains;
+  select-on-focus/Enter numeric entry, independent-side draft preservation,
+  completed-set corrections and immediate totals/PR refresh.
+- **Backup/restore continuity:** restored profiles preserve preset, saved
+  Custom snapshot, workout presentation and health preferences alongside
+  existing records, equipment and measurements.
+- **Production web 0.37.0 / Android beta 1654:** deployed to
+  <https://openhybrid.app> with strict CSP/security headers and no Cloudflare
+  Web Analytics beacon reference on `/` or `/demo`; Cloudflare Web Analytics
+  injection disabled by the owner. `/demo` retains the 0.36.1 canonical
+  service-worker offline-reload fix and shows the new experiences and views.
+  Signed Garmin-enabled `OpenHybrid-0.37.0.apk` published as GitHub pre-release
+  `v0.37.0`; private AAB retained and never published. Release notes are in
+  [`docs/release-notes/0.37.0.md`](docs/release-notes/0.37.0.md).
+
 ## 0.36.1 — Phase 1 hotfix: production `/demo` offline shell
 
 - **Production `/demo` service-worker fix:** Cloudflare canonicalises
