@@ -43,13 +43,30 @@
 - Production deployment must preserve the `https://openhybrid.app` origin,
   manifest identity, service-worker scope and local storage keys so installed
   PWAs update without losing user data.
+- **Edge headers and demo route (0.36.0 candidate, local `wrangler dev` verified):**
+  `_headers` is staged into `_site` and emits `Content-Security-Policy`
+  (identical to the app CSP plus HTTP-only `frame-ancestors 'none'`),
+  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and
+  `Referrer-Policy`. `_redirects` serves `/demo` as a 200 rewrite of the app
+  shell and `/demo/` as a 301 redirect to `/demo`. Frame-ancestors is removed
+  from the meta CSP because browsers ignore it there and log a console error.
+- **Production console warnings (investigated 23 Dec 2026):** the
+  `frame-ancestors` meta warning is fixed in the 0.36.0 candidate once deployed.
+  Cloudflare still auto-injects `static.cloudflareinsights.com/beacon.min.js`
+  into responses for the zone; strict CSP blocks it and OpenHybrid receives no
+  analytics. Automatic Web Analytics injection must be disabled for the
+  `openhybrid.app` site in Cloudflare (Web Analytics → Manage site → Disable,
+  or an authorised zone-settings/configuration-rule change). The available
+  Wrangler OAuth token can read the zone but is not authorised to change zone
+  settings, so this remains an owner dashboard/API-token gate; CSP was not
+  weakened and no tracking was introduced.
 
 ## Branch, review and CI requirements
 
 `main` is protected. Required checks are:
 
 - `Required verification` — static verification, three real-Chromium browser
-  shards (88 checks), Android unit/lint/debug verification and the fail-closed
+  shards (89 checks), Android unit/lint/debug verification and the fail-closed
   aggregate.
 - `Analyze JavaScript` and `CodeQL` — CodeQL analysis.
 - `Semgrep security scan` — retained Semgrep Community ruleset.
@@ -129,7 +146,7 @@ any store submission.
   are never committed or uploaded unnecessarily. Signing material must be
   backed up privately.
 - The release workflow (`.github/workflows/release-aab.yml`) validates an
-  annotated tag, version, full verification, signed APK/AAB identity,
+  annotated tag, version, full verification, signed APK identity,
   targetSdk 36, non-debuggable packaging, certificate and compiled Garmin
   markers. Its tag-triggered publication path remains fail-closed unless an
   authorised release explicitly enables the publication variable and supplies
@@ -139,7 +156,9 @@ any store submission.
 - Future public releases still require owner approval, a newer semver/versionCode,
   preserve the same signing identity and upgrade compatibility, and publish
   only the APK/checksums; retain the AAB privately and never overwrite an
-  existing tag/release.
+  existing tag/release. The workflow builds and verifies the AAB internally for
+  store-preparation safeguards but never copies it to release assets, uploads
+  it as a workflow artifact or attaches it to a GitHub Release.
 - The optional external **Support OpenHybrid** link opens Ko-fi in the system
   browser and uses no embedded widget, script, tracking or payment processing.
   Review applicable Play/store distribution policies before enabling external

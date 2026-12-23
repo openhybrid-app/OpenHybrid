@@ -18,7 +18,8 @@
 </p>
 
 <p align="center">
-  <a href="https://openhybrid.app/"><strong>Open the web app →</strong></a>
+  <a href="https://openhybrid.app/demo"><strong>Try the demo →</strong></a>
+  &nbsp;·&nbsp; <a href="https://openhybrid.app/"><strong>Open the web app →</strong></a>
   &nbsp;·&nbsp; <a href="https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.35.0"><strong>Download Android beta →</strong></a>
   &nbsp;·&nbsp; <a href="#install-and-get-started">Install</a>
   &nbsp;·&nbsp; <a href="#strength-training">Features</a>
@@ -28,6 +29,8 @@
 </p>
 
 > **Free, open source and private by design.** No account, no subscription, no advertising SDK and no OpenHybrid cloud. Your training history lives on your device in an installable offline web app, with a signed **Android public beta** APK available from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.35.0) and full source in this repository. Licensed **AGPL-3.0-only**.
+>
+> **Want to look around first?** [Try the interactive demo at openhybrid.app/demo](https://openhybrid.app/demo) — a fictional athlete with sample workouts, programmes, runs and progress, isolated from your real data. No account is needed and nothing in the demo touches an existing profile.
 
 <table>
   <tr>
@@ -292,7 +295,7 @@ Privacy is the architecture, not a setting.
 
 ### 1. Open the web app
 
-1. Visit **[openhybrid.app](https://openhybrid.app/)** on your phone or desktop.
+1. Visit **[openhybrid.app/demo](https://openhybrid.app/demo)** to explore a populated sample athlete without creating a profile, or **[openhybrid.app](https://openhybrid.app/)** to start your own.
 2. Complete onboarding — choose your units and required profile fields.
 3. Use your browser’s **Install app** or **Add to Home Screen** action for the offline PWA experience.
 
@@ -330,7 +333,7 @@ There is **no Play Store listing** and the AAB is not distributed publicly. The 
 
 **Included in the 0.35.0 web app and Android public beta APK:** Onboarding 2.0 with Studio-first welcome, quick start, restart persistence and full backup restore preview/continuity; Workout Experience 3.0 with pause/resume and canonical finish review, independent-side RIR/RPE logging, Settings 4.0 (redesigned searchable settings, dedicated Profile editor, direct numeric/time entry, improved equipment and connected services, simplified backup/restore), Plans 3.0 with independent weekly layouts, executable workout copies, configurable progression hierarchy, hybrid activity scheduling/tracking and plan analytics, offline PWA, native Android GPS running, FIT import and activity detail, 58 built-in programmes, 5,718-exercise library with 185 complete written guides, adaptive progression, recovery and hybrid load, Progress analytics, Share Studio, body metrics, Health Connect (Android), native workout notifications, encrypted and WebDAV backups, optional Ko-fi support link, and data portability. The signed Garmin-enabled Android 0.35.0 beta APK is available on GitHub Releases; no Google Play distribution exists. See the [release notes](docs/release-notes/0.35.0.md).
 
-**In progress:** post-release physical-device acceptance, live Garmin/Health Connect validation, accessibility hardening and store legal review before any future milestone. The approved sequence and evidence live in [ROADMAP.md](ROADMAP.md) and the [delivery ledger](docs/IMPROVEMENT_ROADMAP.md).
+**In progress:** the **0.36.0 Phase 1 reliability and stability candidate** (public interactive demo, dependency/workflow hardening and production acceptance evidence) is being prepared on a development branch; it is not deployed until owner approval. Post-release physical-device acceptance, live Garmin/Health Connect validation, accessibility hardening and store legal review remain open before any future milestone. The approved sequence and evidence live in [ROADMAP.md](ROADMAP.md) and the [delivery ledger](docs/IMPROVEMENT_ROADMAP.md).
 
 ## More screenshots
 
@@ -373,7 +376,7 @@ There is **no Play Store listing** and the AAB is not distributed publicly. The 
 OpenHybrid is vanilla JavaScript ES modules and plain CSS in a PWA, wrapped by a small Kotlin Android WebView shell. There is no bundler, framework, backend or account system.
 
 ```bash
-npm ci                  # Node.js 20–22
+npm ci                  # Node.js 20.19+ or 22.12+
 npm run verify          # typecheck, version/build-id/precache checks, guards, unit tests, smoke
 npm run browser:verify  # real-Chromium product checks
 npm run preflight       # verify plus the full browser suite
@@ -393,7 +396,9 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and
 - [Architecture decisions](docs/ARCHITECTURE_DECISIONS.md) — WebView and Android data-safety ADRs
 - [WebView threat model](docs/security/webview-threat-model.md) — trust boundaries and bridge hardening
 - [Exercise library notes](docs/EXERCISE_LIBRARY.md) — catalogue layers, provenance and licensing
+- [Interactive public demo](docs/demo-mode.md) — `/demo` isolation, synthetic dataset, side-effect blocks and verification
 - [Deployment and CI/CD](docs/DEPLOYMENT.md) — production web deployment, protected checks, signing and rollback
+- [Phase 1 device acceptance](docs/android-phase-1-device-checklist.md) — concise Pixel 8 Pro checklist
 - [Versioning and releases](docs/versioning.md) — semantic versioning, build identity and release gates
 
 ## Contact and support

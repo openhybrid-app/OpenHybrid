@@ -116,11 +116,11 @@ Do not create parallel progress, audit, or checklist trackers.
 | `npm run precache:gen` | Regenerate `sw.js` after shipped changes; review generated output. |
 | `npm run version:check` | Verify `package.json` version/versionCode and mirrors stay synced. |
 | `npm run verify` | Required before commit: typecheck, version/build-id/precache/workflow/theme guards, Node tests and smoke. |
-| `npm run browser:verify` | 88 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs`; bounded timeout/retry. |
+| `npm run browser:verify` | 89 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs`; bounded timeout/retry. |
 | `npm run preflight` | `verify` plus the full browser suite; required for high-risk changes (storage/schema, PWA/SW, Android/release/signing, shared UI/navigation/theme, CI). |
 | `npm run contrast:audit`, `npm run perf:baseline`, `npm run tap:map` | Extra audits for visual/performance/navigation changes. |
 
-Use locked Node 20–22 tooling and `npm ci`. Never ignore timeouts: investigate,
+Use locked Node 20.19+ or 22.12+ tooling and `npm ci`. Never ignore timeouts: investigate,
 rerun with evidence and report the cause. Public CI runs exact-head PR
 verification: static verification, three browser shards, Android verification,
 CodeQL, Semgrep security scan, dependency review and the fail-closed

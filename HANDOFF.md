@@ -2,6 +2,69 @@
 
 *Current baseline snapshot: 23 December 2026.*
 
+## Phase 1 candidate · 0.36.0 (versionCode 1652) · 23 December 2026
+
+**Not merged, deployed, tagged or publicly released.** Worktree branch
+`opencode/phase-1-production-hardening` from public `main@0d4b4bdd`
+(`0.35.0`/1651 baseline). Candidate version `0.36.0`, versionCode `1652`;
+`schemaVersion 23` unchanged. Internal build id `be3b0ee27a348` and
+service-worker cache `openhybrid-v122-merge-hf6008c241204` are regenerated from
+the shipped assets.
+
+- **Interactive public demo:** Welcome `Try demo` and clean `/demo` URL boot a
+  deterministic fictional athlete (16-week hybrid plan, 12 completed + current
+  week, archived activation, runs/routes, recovery/wellness, measurements,
+  photos, routines, preferences and simulated provider labels) without
+  onboarding. Isolation is installed before app modules: namespaced
+  `localStorage`/`sessionStorage` (`ohdemo:<tab>:`) and IndexedDB
+  (`demoDatabaseName`) leave real profile data and routes untouched across
+  tabs, reload, Reset demo, Exit demo and Get started. Native bridges, connected
+  services, GPS/location prompts, backups/imports/exports, data reset and
+  external network writes are blocked. Demo generation/UI are dynamic-imported
+  only for `/demo`; `sw.js` serves the cached shell offline for `/demo`.
+  `_redirects` serves `/demo` as a 200 rewrite; `_headers` delivers the CSP
+  (including `frame-ancestors 'none'`) and security headers at the edge, with
+  the ignored meta `frame-ancestors` removed. Details:
+  [`docs/demo-mode.md`](docs/demo-mode.md).
+- **Dependencies/release workflow:** dev-only `jsdom` 28.1.0 (`parse5` 8.1.1),
+  zero audit findings. GitHub Releases publish only the signed universal APK
+  and `SHA256SUMS.txt`; the AAB is still built/verified internally and kept
+  private. Workflow-gate failure-injection tests updated.
+- **Android reliability fix:** `MainActivity.applySafeAreaToDocument()` now
+  guards a null `document.documentElement` during cold launch (previously
+  logged `TypeError: Cannot read properties of null (reading 'style')` before
+  `onPageFinished` republished the insets); covered by
+  `tests/safe_area_guard.test.js`.
+- **Verification (local candidate):** `npm run verify` passed typecheck,
+  version/build-id/precache, workflow/theme guards, all 4,406 Node tests and
+  smoke; `scripts/demo-mode-browser-check.mjs` passed with a populated real
+  profile open in another tab, demo edits/logging/finish, reset/exit/start,
+  blocked services/network and offline boot; `onboarding-restore` browser check
+  passed; full `npm run preflight` passed **89/89 real-Chromium checks** in
+  950.3 s (concurrency 3, one timeout retry on `plans-archive-browser-check`
+  which then passed); performance baseline passed (online FCP 124 ms, offline 112 ms,
+  bounded DOM, 30/30 offline launches); Android `testDebugUnitTest` (99 tests),
+  `lintDebug` (107 warnings, 0 errors), `assembleRelease`/`bundleRelease`,
+  `verify-android-release.mjs --require-garmin-personal` passed certificate
+  `48f2f161…e0bc7`; emulator upgrade from public 0.35.0/1651 with populated
+  synthetic state to signed 0.36.0/1652 preserved `firstInstallTime`, all
+  state/programme/weeks and booted cleanly; staged web root and Android
+  `assets/www` matched (538/538 runtime files, `.nojekyll` platform-only).
+- **Private acceptance artifacts (outside repo):** the owner's private
+  `candidate-0.36.0-1652` archive with signed Garmin-enabled APK (`4,441,079` bytes; SHA-256
+  `8a90c5b41dec078af888aff0be76ff49128522a69d85df84035e59369e4fb171`) and
+  AAB (`5,429,677` bytes; SHA-256
+  `d32f9521e9445e1b09e4123db4bfc633d420b1994ea7deae743f214da23d0a2b`), plus
+  `SHA256SUMS.txt`. Never publish the AAB.
+- **Open owner/device gates:** physical Pixel 8 Pro acceptance (see
+  [`docs/android-phase-1-device-checklist.md`](docs/android-phase-1-device-checklist.md)),
+  live Garmin/Health Connect, Cloudflare production deployment of 0.36.0
+  (headers/demo route), disabling Cloudflare Web Analytics auto-injection for
+  the zone (available Wrangler OAuth token lacks zone-settings write; CSP was
+  not weakened), and legal/privacy review before any store submission. The
+  current public 0.35.0 site/release remains untouched.
+
+
 ## Canonical source and production
 
 - **Repository:** <https://github.com/openhybrid-app/OpenHybrid> (public,
@@ -72,7 +135,7 @@
   reminders, tracking, widgets, payment processing, state change or stored
   preference are added. README, release notes, `SUPPORT.md`, `.github/FUNDING.yml`
   and the organisation profile use the same official channels.
-- 88 real-Chromium product checks, 514 declared navigation intents, 58 built-in
+- 89 real-Chromium product checks, 514 declared navigation intents, 58 built-in
   programmes, 5,718 exercises (163 reviewed core + 5,555 imported, 185
   reviewed instruction sets), schema v23 migration/backup coverage.
 
@@ -86,7 +149,7 @@
   protection, private vulnerability reporting; workflow permissions are
   read-only and no signing secrets are stored in GitHub Actions.
 - Local gates: `npm run verify` (static, Node tests, smoke), `npm run
-  browser:verify` (88 checks), `npm run preflight`, Android Gradle
+  browser:verify` (89 checks), `npm run preflight`, Android Gradle
   tests/lint/assemble and emulator instrumentation.
 - **Production web deployment is manual**, from a clean checkout of a verified
   `main` commit using authenticated `wrangler deploy --name openhybrid` with a

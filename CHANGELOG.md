@@ -3,6 +3,31 @@
 All notable changes to OpenHybrid are recorded here. Versions follow semantic
 versioning; Android `versionCode` is explicit and monotonic in `package.json`.
 
+## 0.36.0 — Phase 1 reliability and interactive public demo (candidate)
+
+- **Public interactive demo (`/demo`):** Welcome `Try demo` and the clean
+  shareable `/demo` URL boot a populated fictional athlete with no onboarding.
+  All demo state is isolated in per-tab namespaced localStorage/sessionStorage
+  and IndexedDB; real profiles, routes/photos and cached state stay untouched
+  across tabs, reload, Reset demo, Exit demo and Get started. Real native
+  bridges, connected services, live GPS, backup/import/export, data reset and
+  external network writes are disabled; the persistent Demo mode indicator and
+  sheet explain the sample data and offer reset/exit. Includes deterministic
+  16-week hybrid history, archived activation, runs/routes, wellness/readiness,
+  measurements, photos, routines, preferences and simulated-provider labels.
+  Demo code is lazy-loaded only for `/demo`; the service worker serves the shell
+  offline for `/demo`.
+- **Dependencies:** dev-only `jsdom` upgraded to 28.1.0 (`parse5` 8.1.1),
+  resolving the high-severity parse5 advisories; `npm audit` reports 0.
+- **Release workflow:** signed GitHub Releases publish only the universal APK
+  and `SHA256SUMS.txt`; the AAB is verified internally but remains private.
+- **Production headers:** `_headers` delivers the CSP (including
+  `frame-ancestors 'none'`) and security headers at the edge; the redundant
+  meta `frame-ancestors` directive was removed. `_redirects` serves `/demo`.
+- **Verification:** dedicated deterministic dataset tests, real-Chromium demo
+  isolation/interaction/offline check, workflow failure-injection coverage and
+  refreshed release documentation.
+
 ## 0.35.0 — Settings 4.0 (public beta, 23 December 2026)
 
 - Rebuilt Settings around a Profile summary card at the top of the landing, a
