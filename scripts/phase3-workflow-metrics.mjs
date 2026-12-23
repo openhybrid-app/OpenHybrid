@@ -169,7 +169,8 @@ const journeys = [
       await page.click('.nav-item[data-target="home"]');
       await page.waitForSelector('#view-home.active');
       await enterCockpit(page, { day: 'mon' });
-      await page.waitForSelector('#view-workout [data-action="open-environment-sheet"]');
+      await page.waitForSelector('#cockpitExercisesContainer .cockpit-exercise', { timeout: 15000 });
+      await page.locator('#view-workout [data-action="open-environment-sheet"]:visible').first().waitFor({ timeout: 15000 });
     },
     async run(page, count) {
       await count.click(() => page.locator('#view-workout [data-action="open-environment-sheet"]:visible').first().click());
@@ -187,7 +188,8 @@ const journeys = [
       await page.click('.nav-item[data-target="home"]');
       await page.waitForSelector('#view-home.active');
       await enterCockpit(page, { day: 'mon' });
-      await page.waitForSelector('#view-workout [data-action="open-fit-time-sheet"]');
+      await page.waitForSelector('#cockpitExercisesContainer .cockpit-exercise', { timeout: 15000 });
+      await page.locator('#view-workout [data-action="open-fit-time-sheet"]:visible').first().waitFor({ timeout: 15000 });
     },
     async run(page, count) {
       await count.click(() => page.locator('#view-workout [data-action="open-fit-time-sheet"]:visible').first().click());

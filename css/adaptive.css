@@ -259,9 +259,15 @@ textarea.feat-input { min-height: 64px; resize: vertical; }
 
 /* Cockpit compact fit/gym controls */
 .cockpit-active-head__fit {
+  min-width: 44px;
   min-height: 44px; padding: 0 10px; border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong); background: var(--surface-2);
   color: var(--text); font-size: 0.72rem; font-weight: 700; cursor: pointer;
+}
+@media (min-width: 361px) {
+  /* Let the three stats share the same single row as Pause/Fit/Finish instead
+     of wrapping Finish to a second row on 390px phones. */
+  .cockpit-active-head__stats { flex: 1 1 0; }
 }
 .wch-gym-btn, .wch-fit-btn { min-height: 44px; padding: 0 10px; font-size: 0.72rem; font-weight: 650; }
 .wch-actions { flex-wrap: wrap; }
