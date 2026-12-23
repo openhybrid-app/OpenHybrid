@@ -3,7 +3,16 @@
 All notable changes to OpenHybrid are recorded here. Versions follow semantic
 versioning; Android `versionCode` is explicit and monotonic in `package.json`.
 
-## 0.36.0 — Phase 1 reliability and interactive public demo (candidate)
+## 0.36.1 — Phase 1 hotfix: production `/demo` offline shell
+
+- **Production `/demo` service-worker fix:** Cloudflare canonicalises
+  `/index.html` to `/` with a 307; the cached index alias is a redirected
+  Response that Chromium refuses to replay for navigation. The `/demo` shell
+  now prefers the non-redirected canonical root cached response (with a clean
+  fallback), so production reloads and offline launches work. Browser check
+  mirrors Cloudflare canonicalisation. Version 0.36.1 / versionCode 1653.
+
+## 0.36.0 — Phase 1 reliability and interactive public demo
 
 - **Public interactive demo (`/demo`):** Welcome `Try demo` and the clean
   shareable `/demo` URL boot a populated fictional athlete with no onboarding.
