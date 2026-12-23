@@ -604,7 +604,15 @@
       }
     };
 
-    document.getElementById('app').innerHTML = (screens[screen] || screens.home)();
+    let html;
+    switch (screen) {
+      case 'home-deload': html = screens['home-deload'](); break;
+      case 'workout': html = screens.workout(); break;
+      case 'finish': html = screens.finish(); break;
+      case 'progress': html = screens.progress(); break;
+      default: html = screens.home(); break;
+    }
+    document.getElementById('app').innerHTML = html;
   </script>
 </body>
 </html>
