@@ -28,6 +28,8 @@ import {
   activeOneOffSession, activeWorkoutDay, activeWorkoutWeekKey,
   discardActiveOneOffSession, oneOffBlueprint,
 } from './one-off-session.js';
+import { endSessionEquipmentTemporary } from '../equipment/environments.js';
+import { clearReturnPlan } from './return-to-training.js';
 import { workoutSessionKey } from './session-identity.js';
 import {
   getState as _getState,
@@ -105,6 +107,10 @@ export function executeResetActiveDayMetrics() {
       stopAndResetWorkoutTimer(workoutSessionKey(appState, wk, selectedDay));
       dismissRestTimer();
     } catch(e) { console.warn(e); }
+    try {
+      endSessionEquipmentTemporary(appState, wk, selectedDay);
+      clearReturnPlan(appState);
+    } catch(e) { console.warn(e); }
     _saveState(true);
     try { document.dispatchEvent(new CustomEvent('app:training-changed')); } catch (_) { /* no DOM */ }
     closeConfirmResetModal();
@@ -143,6 +149,11 @@ export function executeResetActiveDayMetrics() {
   } catch(e) { console.warn(e); }
 
   _saveState(true);
+  try {
+    // Discarding also returns a temporary gym switch to the athlete's default.
+    endSessionEquipmentTemporary(appState, wk, selectedDay);
+    clearReturnPlan(appState);
+  } catch(e) { console.warn(e); }
   try { document.dispatchEvent(new CustomEvent('app:training-changed')); } catch (_) { /* no DOM */ }
   rerenderWorkout();
   closeConfirmResetModal();

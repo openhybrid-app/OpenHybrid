@@ -81,6 +81,9 @@ export const BROWSER_CHECK_TIMEOUT_SECONDS = Object.freeze({
   'scripts/demo-mode-browser-check.mjs': 240,
   // Phase 2 boots several synthetic contexts plus a 320px/200% workout pass.
   'scripts/phase2-experience-browser-check.mjs': 480,
+  // Phase 3 boots main, missed-session, quick-builder, break-return, 320px/200%
+  // and demo contexts.
+  'scripts/phase3-adaptive-browser-check.mjs': 420,
 });
 
 /**
@@ -226,6 +229,11 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   // Phase 2: personalised experience presets, upgrade preservation and
   // mid-workout Standard/Focus/Compact switching on one live session.
   { script: 'scripts/phase2-experience-browser-check.mjs', seconds: 65.0 },
+  // Phase 3 adaptive planning & workout flexibility: schedule sheet preview/
+  // apply/Undo, temporary gym switch stamping, fit-to-time apply/restore,
+  // substitution prefs + alternative, finish keep-changes + Undo, quick
+  // builder purity/start, break-return choice, 320px/200% sheets and demo.
+  { script: 'scripts/phase3-adaptive-browser-check.mjs', seconds: 55.0 },
   // Public demo: isolated storage across real+demo tabs, editing/finishing a
   // mission-critical sample workout, Reset/Exit/Get started, blocked services
   // and offline shell continuity.

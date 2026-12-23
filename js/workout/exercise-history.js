@@ -93,6 +93,7 @@ function inScope(state, week, scope, activationId, programId) {
  *   afterDate?: string|Date,
  *   days?: string[],
  *   setupId?: string|null,
+ *   equipmentProfileId?: string|null,
  * }} [options]
  *   `setupId` filters to one exact comparable setup bucket: a string requires
  *   every working set in that session to carry that setup stamp; `null` matches
@@ -154,6 +155,24 @@ export function exercisePerformanceHistory(state, exerciseName, options = {}) {
       if (!workingSets.length) continue;
       const rowSetup = uniformSetupIdForSets(workingSets);
       if (hasSetupFilter && (!rowSetup.ok || rowSetup.setupId !== setupFilter)) continue;
+      const stampedEnvironments = new Set(workingSets
+        .map((set) => (typeof set?.equipmentProfileId === 'string' && set.equipmentProfileId.trim() ? set.equipmentProfileId.trim() : null))
+        .filter(Boolean));
+      const rowEnvironment = stampedEnvironments.size === 1
+        ? [...stampedEnvironments][0]
+        : stampedEnvironments.size > 1 ? 'mixed' : null;
+      if (Object.prototype.hasOwnProperty.call(options, 'equipmentProfileId')) {
+        const wantedEnvironment = options.equipmentProfileId;
+        if (wantedEnvironment == null || wantedEnvironment === '') {
+          // Legacy/unstamped bucket only.
+          if (rowEnvironment != null) continue;
+        } else {
+          // Same named environment or legacy unstamped rows remain usable;
+          // explicit stamps from a DIFFERENT gym/machine are never comparable.
+          if (rowEnvironment == null) { /* legacy rows keep legacy compatibility */ }
+          else if (rowEnvironment !== wantedEnvironment) continue;
+        }
+      }
       const best = bestSet(exerciseName, workingSets);
       rows.push({
         exerciseName,
@@ -161,6 +180,12 @@ export function exercisePerformanceHistory(state, exerciseName, options = {}) {
         storedExerciseNames: matchingEntries.map(([storedName]) => storedName),
         setupId: rowSetup.ok ? rowSetup.setupId : null,
         setupComparable: rowSetup.ok,
+        equipmentProfileId: rowEnvironment,
+        adapted: !!(week.sessionSummary?.[day]?.adapted
+          || week.sessionAdaptations?.[day]
+          || week.returnAdjustments?.[day]),
+        adaptationKind: week.sessionSummary?.[day]?.adaptationKind
+          || (week.sessionAdaptations?.[day] ? 'time' : week.returnAdjustments?.[day] ? 'return' : null),
         weekKey,
         day,
         date,
@@ -200,6 +225,7 @@ export function latestExercisePerformance(state, exerciseName, options = {}) {
  *   beforeDate?:string|Date,
  *   scope?:'all'|'activation'|'program',
  *   setupId?:string|null,
+ *   equipmentProfileId?:string|null,
  * }} [options]
  */
 export function exerciseLoggerHistory(state, exerciseName, options = {}) {
@@ -214,6 +240,8 @@ export function exerciseLoggerHistory(state, exerciseName, options = {}) {
       : { weekKey: options.weekKey, day: options.day },
     beforeDate: options.beforeDate,
     ...(Object.prototype.hasOwnProperty.call(options, 'setupId') ? { setupId: options.setupId } : {}),
+    ...(Object.prototype.hasOwnProperty.call(options, 'equipmentProfileId')
+      ? { equipmentProfileId: options.equipmentProfileId } : {}),
   });
   const latest = performances[0] || null;
   const aggregate = exerciseStatForName(state?.exerciseStats, exerciseName);

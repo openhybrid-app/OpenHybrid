@@ -93,6 +93,7 @@
   <link rel="stylesheet" href="./css/home-train.css">
   <link rel="stylesheet" href="./css/plans-studio.css">
   <link rel="stylesheet" href="./css/library.css">
+  <link rel="stylesheet" href="./css/adaptive.css">
   
   <style>
     .hidden-input { display: none; }
@@ -637,6 +638,7 @@
             </span>
           </div>
           <button type="button" class="cockpit-active-head__pause" id="workoutPauseBtn" data-action="toggle-workout-pause" aria-label="Pause workout" title="Pause workout" aria-pressed="false">⏸</button>
+          <button type="button" class="cockpit-active-head__fit" data-action="open-fit-time-sheet" aria-label="Adjust workout to available time">Fit</button>
           <button type="button" class="cockpit-active-head__finish" data-action="open-finish-modal">Finish</button>
         </div>
         </div>
@@ -681,6 +683,8 @@
           <button class="home-settings-btn" data-action="open-workout-settings" aria-label="Workout settings" title="Workout settings">
             <span data-icon="gear" aria-hidden="true"></span>
           </button>
+          <button class="train-quick-start-btn wch-gym-btn" data-action="open-environment-sheet" aria-label="Gym and equipment profile">Gym</button>
+          <button class="train-quick-start-btn wch-fit-btn" data-action="open-fit-time-sheet" aria-label="Adjust workout to available time">Fit to time</button>
           <button class="train-quick-start-btn" data-action="open-quick-start" aria-label="Start another activity">
             <span class="icon" data-icon="plus" aria-hidden="true"></span>
             <span>Quick start</span>

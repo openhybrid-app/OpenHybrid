@@ -31,6 +31,7 @@ import { muscleCreditsForExercise } from '../exercises/catalog.js';
 import { MUSCLE_LABELS } from '../analytics/calculations/volume-landmarks.js';
 import { routineSummary } from '../routines/model.js';
 import { buildRecoveryBrief } from '../analytics/recovery-overview-model.js';
+import { analyzeReturnToTraining } from '../workout/return-to-training.js';
 
 export { sessionExercisePreview };
 
@@ -200,6 +201,16 @@ export function buildTrainLanding(options) {
     workingSets: exercises.reduce((sum, exercise) => sum + (Number(exercise.sets) || 0), 0),
     recovery,
   };
+  let returnAfterBreak = { available: false, summary: '' };
+  try {
+    const analysis = analyzeReturnToTraining(state, { today: todayISO, program });
+    if (analysis.sufficient) {
+      returnAfterBreak = {
+        available: true,
+        summary: analysis.breakDays != null ? `${analysis.breakDays} days since your last logged session · optional adjustments` : 'Optional adjustments',
+      };
+    }
+  } catch { /* optional contextual row */ }
 
   return {
     today,
@@ -209,6 +220,7 @@ export function buildTrainLanding(options) {
     prep,
     resumable,
     recovery,
+    returnAfterBreak,
     quickStart,
     recent,
     hasHistory: recent.length > 0,

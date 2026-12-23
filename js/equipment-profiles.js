@@ -42,7 +42,21 @@ export const CORE_EQUIPMENT_KEYS = Object.freeze([
 export const DEFAULT_BAND_WEIGHTS = Object.freeze({ L: 10, M: 20, H: 30 });
 export const DEFAULT_PROFILE_ID = 'eqp_default';
 export const MAX_PROFILE_NAME = 32;
+export const MAX_ENVIRONMENT_NOTES = 240;
+export const MAX_MACHINE_NOTE = 120;
 export const PLATE_UNITS = Object.freeze(['kg', 'lb']);
+
+/** Distinct training environments share one additive profile shape. */
+export const ENVIRONMENT_KINDS = Object.freeze(['home', 'commercial', 'hotel', 'minimal', 'custom']);
+export const ENVIRONMENT_KIND_LABELS = Object.freeze({
+  home: 'Home gym',
+  commercial: 'Commercial gym',
+  hotel: 'Hotel gym',
+  minimal: 'Minimal equipment',
+  custom: 'Custom location',
+});
+export const MIN_PROFILE_INCREMENT_KG = 0.25;
+export const MAX_PROFILE_INCREMENT_KG = 20;
 
 /** Standard bar/plate sets, used when a profile has no override. */
 export const STANDARD_PLATE_SETUP = Object.freeze({
@@ -98,6 +112,80 @@ export function readAvailableEquipment(state) {
   // toggle exists in Settings.
   normalized.plates = normalized.plates === true || normalized.barbell === true;
   return normalized;
+}
+
+/**
+ * @param {unknown} value
+ * @returns {'home'|'commercial'|'hotel'|'minimal'|'custom'}
+ */
+export function normalizeEnvironmentKind(value) {
+  const key = String(value == null ? '' : value).trim().toLowerCase();
+  return ENVIRONMENT_KINDS.includes(key) ? /** @type {any} */ (key) : 'custom';
+}
+
+/** @param {unknown} value @param {number} max */
+function cleanText(value, max) {
+  return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+/** @param {unknown} value @returns {number|null} */
+function cleanIncrementKg(value) {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < MIN_PROFILE_INCREMENT_KG || n > MAX_PROFILE_INCREMENT_KG) return null;
+  return Math.round(n * 100) / 100;
+}
+
+/**
+ * Per-profile machine identity and setup notes keyed by exercise name. Additive
+ * and bounded so imports cannot grow an unbounded map or inject markup.
+ * @param {unknown} raw
+ * @returns {Record<string, { machineName: string, setupNotes: string, benchSetting: string, seatSetting: string, incrementKg: number|null }>}
+ */
+export function normalizeProfileExerciseSetups(raw) {
+  const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  /** @type {Record<string, any>} */
+  const out = {};
+  let count = 0;
+  for (const [rawKey, value] of Object.entries(source)) {
+    if (count >= 120) break;
+    const key = cleanText(rawKey, 80);
+    if (!key || !value || typeof value !== 'object' || Array.isArray(value)) continue;
+    const entry = /** @type {any} */ (value);
+    const clean = {
+      machineName: cleanText(entry.machineName, MAX_MACHINE_NOTE),
+      setupNotes: cleanText(entry.setupNotes, MAX_ENVIRONMENT_NOTES),
+      benchSetting: cleanText(entry.benchSetting, 60),
+      seatSetting: cleanText(entry.seatSetting, 60),
+      incrementKg: cleanIncrementKg(entry.incrementKg),
+    };
+    if (!clean.machineName && !clean.setupNotes && !clean.benchSetting && !clean.seatSetting && clean.incrementKg == null) continue;
+    out[key] = clean;
+    count += 1;
+  }
+  return out;
+}
+
+/**
+ * Preferred substitution map keyed by source exercise name. Bounded; values
+ * are sanitized exercise names.
+ * @param {unknown} raw
+ * @returns {Record<string, string>}
+ */
+export function normalizePreferredSubstitutions(raw) {
+  const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  /** @type {Record<string, string>} */
+  const out = {};
+  let count = 0;
+  for (const [rawKey, rawValue] of Object.entries(source)) {
+    if (count >= 200) break;
+    const from = cleanText(rawKey, 80);
+    const to = cleanText(rawValue, 80);
+    if (!from || !to || from.toLowerCase() === to.toLowerCase()) continue;
+    out[from] = to;
+    count += 1;
+  }
+  return out;
 }
 
 /**
@@ -249,6 +337,11 @@ function normalizeProfile(profile, fallbackId) {
   return {
     id: typeof source.id === 'string' && source.id.trim() ? source.id.trim() : fallbackId,
     name: cleanName(source.name) || 'My gym',
+    environmentKind: normalizeEnvironmentKind(source.environmentKind),
+    notes: cleanText(source.notes, MAX_ENVIRONMENT_NOTES),
+    resistanceIncrementKg: cleanIncrementKg(source.resistanceIncrementKg),
+    exerciseSetups: normalizeProfileExerciseSetups(source.exerciseSetups),
+    preferredSubstitutions: normalizePreferredSubstitutions(source.preferredSubstitutions),
     equipment: normalizeEquipment(source.equipment),
     bandWeights: normalizeBandWeights(source.bandWeights),
     plateSetup: normalizePlateSetup(source.plateSetup),
@@ -295,6 +388,11 @@ export function ensureEquipmentProfiles(state) {
     profiles.push({
       id: DEFAULT_PROFILE_ID,
       name: 'My gym',
+      environmentKind: 'custom',
+      notes: '',
+      resistanceIncrementKg: null,
+      exerciseSetups: {},
+      preferredSubstitutions: {},
       equipment: normalizeEquipment(settings.equipment),
       bandWeights: normalizeBandWeights(settings.bandWeights),
       plateSetup: normalizePlateSetup(null),
@@ -312,7 +410,7 @@ export function ensureEquipmentProfiles(state) {
 
 /**
  * @param {any} state
- * @returns {{ id: string, name: string, equipment: Record<string, boolean>, bandWeights: { L: number, M: number, H: number }, plateSetup: { kg: { bar: number, plates: number[], counts: Record<string, number> }, lb: { bar: number, plates: number[], counts: Record<string, number> } }, dumbbells: { kg: number[], lb: number[] }, machineStacks: Record<string, { unit: 'kg'|'lb', weights: number[] }> }}
+ * @returns {any}
  */
 export function getActiveEquipmentProfile(state) {
   const profiles = ensureEquipmentProfiles(state);
@@ -552,6 +650,14 @@ export function addEquipmentProfile(state, name) {
   const profile = {
     id: nextProfileId(profiles),
     name: cleanName(name) || nextProfileName(profiles),
+    // A new location starts as a copy of the active kit, but its identity
+    // notes/setup overrides start empty so another gym's machine notes never
+    // silently describe a different machine.
+    environmentKind: 'custom',
+    notes: '',
+    resistanceIncrementKg: current.resistanceIncrementKg ?? null,
+    exerciseSetups: {},
+    preferredSubstitutions: {},
     equipment: { ...current.equipment },
     bandWeights: { ...current.bandWeights },
     plateSetup: normalizePlateSetup(current.plateSetup),
@@ -601,4 +707,115 @@ export function deleteEquipmentProfile(state, id) {
     projectActiveEquipmentProfile(state);
   }
   return true;
+}
+
+// ── Training environment details (3B, additive on the same profile) ─────────
+
+/**
+ * Update the active profile's environment identity and setup notes.
+ * @param {any} state
+ * @param {{ environmentKind?: unknown, notes?: unknown, resistanceIncrementKg?: unknown }} patch
+ */
+export function setActiveEnvironmentDetails(state, patch = {}) {
+  const profile = getActiveEquipmentProfile(state);
+  if (Object.prototype.hasOwnProperty.call(patch, 'environmentKind')) {
+    profile.environmentKind = normalizeEnvironmentKind(patch.environmentKind);
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, 'notes')) {
+    profile.notes = cleanText(patch.notes, MAX_ENVIRONMENT_NOTES);
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, 'resistanceIncrementKg')) {
+    profile.resistanceIncrementKg = cleanIncrementKg(patch.resistanceIncrementKg);
+  }
+  return profile;
+}
+
+/**
+ * Machine identity, bench/seat setup and per-machine increment for one exercise
+ * in the active environment.
+ * @param {any} state
+ * @param {string} exerciseName
+ */
+export function getActiveExerciseEnvironment(state, exerciseName) {
+  const profile = getActiveEquipmentProfile(state);
+  const map = profile.exerciseSetups || {};
+  const key = cleanText(exerciseName, 80);
+  const exact = map[key];
+  if (exact) return { ...exact };
+  // Catalogue alias → canonical stored entry when names differ only by alias.
+  return { machineName: '', setupNotes: '', benchSetting: '', seatSetting: '', incrementKg: null };
+}
+
+/**
+ * Save one exercise's machine/setup details on the active environment. Clears
+ * the record when every field is blank.
+ * @param {any} state
+ * @param {string} exerciseName
+ * @param {{ machineName?: unknown, setupNotes?: unknown, benchSetting?: unknown, seatSetting?: unknown, incrementKg?: unknown }} patch
+ */
+export function setActiveExerciseEnvironment(state, exerciseName, patch = {}) {
+  const key = cleanText(exerciseName, 80);
+  if (!key) return null;
+  const current = getActiveExerciseEnvironment(state, key);
+  const profile = getActiveEquipmentProfile(state);
+  const next = {
+    machineName: cleanText(Object.prototype.hasOwnProperty.call(patch, 'machineName') ? patch.machineName : current.machineName, MAX_MACHINE_NOTE),
+    setupNotes: cleanText(Object.prototype.hasOwnProperty.call(patch, 'setupNotes') ? patch.setupNotes : current.setupNotes, MAX_ENVIRONMENT_NOTES),
+    benchSetting: cleanText(Object.prototype.hasOwnProperty.call(patch, 'benchSetting') ? patch.benchSetting : current.benchSetting, 60),
+    seatSetting: cleanText(Object.prototype.hasOwnProperty.call(patch, 'seatSetting') ? patch.seatSetting : current.seatSetting, 60),
+    incrementKg: cleanIncrementKg(Object.prototype.hasOwnProperty.call(patch, 'incrementKg') ? patch.incrementKg : current.incrementKg),
+  };
+  const isEmpty = !next.machineName && !next.setupNotes && !next.benchSetting && !next.seatSetting && next.incrementKg == null;
+  if (!profile.exerciseSetups || typeof profile.exerciseSetups !== 'object') profile.exerciseSetups = {};
+  if (isEmpty) delete profile.exerciseSetups[key];
+  else profile.exerciseSetups[key] = next;
+  return next;
+}
+
+/** Effective minimum resistance increment for the active location. */
+export function getActiveResistanceIncrementKg(state) {
+  const profile = getActiveEquipmentProfile(state);
+  if (profile.resistanceIncrementKg != null) return profile.resistanceIncrementKg;
+  const global = Number(state?.settings?.progressionIncrement);
+  return Number.isFinite(global) && global > 0 ? global : 2.5;
+}
+
+/** Effective increment for one exercise in the active environment. */
+export function getActiveExerciseIncrementKg(state, exerciseName) {
+  const perExercise = getActiveExerciseEnvironment(state, exerciseName).incrementKg;
+  if (perExercise != null) return perExercise;
+  return getActiveResistanceIncrementKg(state);
+}
+
+/**
+ * Save a preferred alternative for an exercise in the active environment.
+ * Blank clears it; choosing the source itself clears it instead of looping.
+ * @param {any} state @param {string} exerciseName @param {unknown} replacement
+ */
+export function setActivePreferredSubstitution(state, exerciseName, replacement) {
+  const profile = getActiveEquipmentProfile(state);
+  const from = cleanText(exerciseName, 80);
+  const to = cleanText(replacement, 80);
+  if (!from) return null;
+  if (!profile.preferredSubstitutions || typeof profile.preferredSubstitutions !== 'object') profile.preferredSubstitutions = {};
+  if (!to || to.toLowerCase() === from.toLowerCase()) {
+    delete profile.preferredSubstitutions[from];
+    return null;
+  }
+  profile.preferredSubstitutions[from] = to;
+  return to;
+}
+
+/** @param {any} state @param {string} exerciseName @returns {string} */
+export function getActivePreferredSubstitution(state, exerciseName) {
+  const profile = getActiveEquipmentProfile(state);
+  const key = cleanText(exerciseName, 80);
+  return key ? String(profile.preferredSubstitutions?.[key] || '') : '';
+}
+
+/** Read any profile by id without mutating. @param {any} state @param {string} id */
+export function getEquipmentProfileById(state, id) {
+  const profiles = Array.isArray(state?.settings?.equipmentProfiles) ? state.settings.equipmentProfiles : [];
+  const found = profiles.find((profile) => profile && profile.id === id);
+  return found ? normalizeProfile(found, id) : null;
 }

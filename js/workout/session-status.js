@@ -57,6 +57,10 @@ export function finishSession(week, day, completion, now = Date.now()) {
       ? Math.min(100, Math.round((completedSets / plannedSets) * 100))
       : completion.actual?.run ? 100 : null,
     modified: !!completion.modified,
+    adapted: !!completion.adapted || completion.adaptationKind != null,
+    adaptationKind: completion.adaptationKind || null,
+    originalPlannedSets: Math.max(0, Number(completion.planned?.originalSets ?? plannedSets) || 0),
+    adaptedPlannedSets: completion.adapted ? plannedSets : null,
     finishedAt: prior.finishedAt || new Date(now).toISOString(),
   };
   const stats = week.gymStats && typeof week.gymStats === 'object' ? week.gymStats[day] : null;

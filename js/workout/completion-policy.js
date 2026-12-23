@@ -187,6 +187,7 @@ function linkedPlannedActivityEvidence(state, weekData, weekKey, day) {
 /**
  * @returns {{
  *  outcome:'rest'|'empty'|'partial'|'complete', complete:boolean, partial:boolean,
+ *  adapted?:boolean, adaptationKind?:string|null,
  *  componentOutcome:null|'strength-complete'|'run-complete',
  *  anyLogged:boolean, requiredLogged:boolean, modified:boolean, finished:boolean, sessionStatus:'in_progress'|'finished', label:string,
  *  planned:{gym:boolean,run:boolean,sets:number,completedSets?:number,prescribedSets:number,components:number},
@@ -205,6 +206,7 @@ export function evaluateSessionCompletion(state, program, week, day) {
     const explicit = explicitSessionStatus(weekData, day);
     const legacyFinished = anyLogged && (complete || !!String(weekData.gymStats?.[day]?.time || '').trim());
     const finished = explicit === SESSION_STATUS.FINISHED || (!explicit && legacyFinished);
+    const adaptedAdjustment = !!(weekData?.sessionAdaptations?.[day] || weekData?.returnAdjustments?.[day]);
     return {
       outcome: complete ? 'complete' : anyLogged ? 'partial' : 'empty',
       complete,
@@ -213,12 +215,14 @@ export function evaluateSessionCompletion(state, program, week, day) {
       anyLogged,
       // A one-off has no program blueprint: any logged work is the session.
       requiredLogged: anyLogged,
-      modified: false, finished,
+      modified: adaptedAdjustment, finished,
+      adapted: adaptedAdjustment,
+      adaptationKind: weekData?.sessionAdaptations?.[day] ? 'time' : weekData?.returnAdjustments?.[day] ? 'return' : null,
       sessionStatus: finished ? SESSION_STATUS.FINISHED : SESSION_STATUS.IN_PROGRESS,
       label: 'Strength Workout',
-      planned: { gym: true, run: false, sets: working.total, completedSets: working.complete, prescribedSets: working.total, components: 1 },
+      planned: /** @type {any} */ ({ gym: true, run: false, sets: working.total, completedSets: working.complete, prescribedSets: working.total, originalSets: working.total, adaptedSets: adaptedAdjustment ? working.total : null, adapted: adaptedAdjustment, components: 1 }),
       actual: { sets: working.complete, materializedSets: working.total, extraSets: 0, warmups: progressCounts.warmupsDone, run: false, components: Number(complete) },
-      progressLabel: working.total ? `${working.complete} of ${working.total} sets logged` : 'Add an exercise to begin',
+      progressLabel: `${working.total ? `${working.complete} of ${working.total} sets logged` : 'Add an exercise to begin'}${adaptedAdjustment ? ' · adapted session' : ''}`,
     };
   }
   const blueprint = normalizedBlueprint(dayBlueprintForWeek(program, weekKey, day) || null);
@@ -271,6 +275,9 @@ export function evaluateSessionCompletion(state, program, week, day) {
     : null;
   const plannedComponents = Number(plan.hasGym) + Number(plan.hasRun);
   const actualComponents = Number(plan.hasGym && gymComplete) + Number(plan.hasRun && runComplete);
+  const adaptedAdjustment = !!(weekData?.sessionAdaptations?.[day] || weekData?.returnAdjustments?.[day]);
+  const adaptationKind = weekData?.sessionAdaptations?.[day] ? 'time'
+    : weekData?.returnAdjustments?.[day] ? 'return' : null;
   const blueprintNames = new Set(blueprintNamesFor(blueprint));
   const loggedNames = Object.entries(activeDayLifts)
     .filter(([, sets]) => Array.isArray(sets) && sets.some(isValidWorkingSet))
@@ -292,14 +299,21 @@ export function evaluateSessionCompletion(state, program, week, day) {
     ? 'Strength complete'
     : `${Math.min(plannedCompleted, expectedSets)} of ${expectedSets} planned ${plural(expectedSets, 'set')}`);
   if (plan.hasRun) bits.push(run ? 'run logged' : 'run not logged');
+  if (adaptedAdjustment) bits.push('adapted session');
   return {
     outcome, complete, partial, componentOutcome, anyLogged, requiredLogged, modified, finished, label: plan.label,
+    adapted: adaptedAdjustment,
+    adaptationKind,
     sessionStatus: finished ? SESSION_STATUS.FINISHED : SESSION_STATUS.IN_PROGRESS,
-    planned: {
+    planned: /** @type {any} */ ({
       gym: plan.hasGym, run: plan.hasRun, sets: expectedSets,
       completedSets: plannedCompleted,
-      prescribedSets, components: plannedComponents,
-    },
+      prescribedSets,
+      originalSets: prescribedSets,
+      adaptedSets: adaptedAdjustment ? expectedSets : null,
+      adapted: adaptedAdjustment,
+      components: plannedComponents,
+    }),
     actual: {
       sets: totalCompletedWorking, materializedSets: progressCounts.workingTotal,
       extraSets, warmups: warmupsDone, run, components: actualComponents,

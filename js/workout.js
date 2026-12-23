@@ -43,6 +43,12 @@ import { escapeHtml, plural } from './util.js';
 import { buildEmptyWorkoutCard, buildSetRow, buildExerciseCard } from './templates.js';
 import { buildSessionOutline, outlineSummaryLine, shortExerciseName } from './workout/session-outline.js';
 import { buildExerciseFocus, suggestionRowPolicy } from './workout/exercise-focus.js';
+import { mountFinishRetention } from './workout/finish-retention-ui.js';
+import { endSessionEquipmentTemporary, sessionEquipmentProfileId } from './equipment/environments.js';
+import {
+  applyReturnWeightReduction, clearReturnPlan, returnPlanLabel, returnWeightReductionPct,
+} from './workout/return-to-training.js';
+import { timeAdaptationLabel } from './workout/time-adaptation.js';
 import { applyWorkoutPresentation } from './workout/presentation.js';
 import { finalRestNextSetContext, formatRestNextSetContext } from './workout/rest-context.js';
 import { explainTarget, formatProgressionSource } from './workout/target-why.js';
@@ -674,14 +680,31 @@ function _buildExerciseCardEl(liftName, loggedLiftsData, weekData, wk, selectedD
     beforeDate: weekData?.dates?.[selectedDay] || dateKey(),
     scope: appState.settings?.previousValuesScope === 'program' ? 'program' : 'all',
     setupId: exerciseSetupId,
+    equipmentProfileId: sessionEquipmentProfileId(appState, wk, selectedDay),
   });
   const priorPerformance = loggerHistory.latest;
+  // Optional return-after-break adjustment (never automatic): reduces the
+  // suggested working load only for the chosen next session; progression,
+  // plan templates and completed history stay unchanged.
+  const returnReductionPct = returnWeightReductionPct(appState, wk, selectedDay);
+  const returnAdjustedProgression = diagnostic.progression && returnReductionPct > 0
+    && Number(diagnostic.progression.weight) > 0
+    ? (() => {
+      const reduced = applyReturnWeightReduction(appState, wk, selectedDay, Number(diagnostic.progression.weight));
+      return {
+        ...diagnostic.progression,
+        weight: reduced,
+        summary: diagnostic.progression.summary ? `${diagnostic.progression.summary} · return −${returnReductionPct}%` : '',
+        rationale: `${String(diagnostic.progression.rationale || '').trim()} ${returnPlanLabel(appState)}.`.trim(),
+      };
+    })()
+    : diagnostic.progression;
   // UX1: one focus block answers the load question from the models that
   // already own each answer — the engine's progression, the current plan's
   // starting load and the real previous session. It never derives a second
   // load. Historical detail stays in the single disclosure below.
   const focus = !isCompleted ? buildExerciseFocus({
-    progression: diagnostic.progression,
+    progression: returnAdjustedProgression,
     previous: priorPerformance ? {
       weight: priorPerformance.weight,
       reps: priorPerformance.reps,
@@ -1306,11 +1329,16 @@ export function renderWorkout() {
     activeTitleEl.setAttribute('title', activeWorkoutTitle);
   }
   if (cockpitDayBadge) cockpitDayBadge.textContent = oneOff ? 'One-off' : movedContext ? 'Logging today' : 'Today';
+  const adaptationLabel = timeAdaptationLabel(appState, wk, selectedDay);
   if (scheduleContext) {
-    scheduleContext.hidden = !movedContext;
-    scheduleContext.textContent = movedContext
-      ? `${movedContext.title} is scheduled ${movedContext.sourceLabel}. This workout will be logged today, ${movedContext.todayLabel}.`
-      : '';
+    const contextParts = [
+      movedContext
+        ? `${movedContext.title} is scheduled ${movedContext.sourceLabel}. This workout will be logged today, ${movedContext.todayLabel}.`
+        : '',
+      adaptationLabel ? `${adaptationLabel}. Open Fit to review or restore.` : '',
+    ].filter(Boolean);
+    scheduleContext.hidden = contextParts.length === 0;
+    scheduleContext.textContent = contextParts.join(' · ');
   }
   syncCockpitNoticeCard();
 
@@ -2243,6 +2271,7 @@ export async function usePreviousValues(liftName) {
     beforeDate: appState.weeks?.[wk]?.dates?.[selectedDay] || dateKey(),
     scope: appState.settings?.previousValuesScope === 'program' ? 'program' : 'all',
     setupId: resolveExerciseSetupContext(appState, liftName).id,
+    equipmentProfileId: sessionEquipmentProfileId(appState, wk, selectedDay),
   }).latest?.workingSets || [];
   let previousIndex = 0;
   let filled = 0;
@@ -3991,6 +4020,9 @@ export function openFinishSessionModal() {
   // model AFTER duration/effort/notes fields are prefilled, so the preview
   // reflects the same values the Finish action will save.
   try { paintFinishReviewPreview({ keepScroll: false }); } catch (error) { console.warn('Finish preview failed:', error); }
+  // Optional "keep useful changes" review inside the existing finish flow;
+  // hidden automatically when nothing durable changed.
+  try { mountFinishRetention({ weekKey: wk, day: selectedDay }); } catch (error) { console.warn('Keep-changes review failed:', error); }
   if (sumModalEl) {
     sumModalEl.classList.add('active');
     const scroll = document.getElementById('summaryReviewScroll');
@@ -4158,6 +4190,13 @@ export async function closeFinishSessionModal() {
   _setSummarySaving(false);
   _setSummarySaveStatus('');
   if (finishResult.ok) _resetPRAnnouncements();
+  // End a temporary session gym switch (restores the default profile, keeping
+  // the used profile recorded on the session) and clear a pending return plan.
+  try {
+    endSessionEquipmentTemporary(appState, wk, selectedDay);
+    clearReturnPlan(appState);
+    await _saveState(true);
+  } catch (error) { console.warn('Post-finish equipment/return cleanup failed:', error); }
 
   const sumNotesEl = document.getElementById('summaryNotes');
   if (sumNotesEl) {

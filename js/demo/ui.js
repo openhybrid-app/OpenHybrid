@@ -82,6 +82,7 @@ function markup() {
       <ul class="demo-sheet__facts">
         <li>65+ sampled sessions across a 16-week hybrid plan, plus an archived foundation block.</li>
         <li>Sample routes, runs, measurements, recovery readings and progress photos are generated.</li>
+        <li>Try Gym &amp; equipment, Fit to time, Build a workout and Schedule &amp; missed sessions inside the demo. Gyms, substitutions and shortened workouts stay isolated to this demo tab.</li>
         <li>Try Settings → Modules → Experience to switch Strength, Hybrid, Running or Custom, and Workout settings for Standard, Focus or Compact logging.</li>
         <li>Connected-service readings are marked as simulated. Live sync and GPS are off.</li>
       </ul>

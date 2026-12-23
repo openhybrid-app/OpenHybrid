@@ -7,8 +7,8 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 ## Current delivery view
 
 The current production release is **0.37.1** (public beta, 0.37.0 layout
-hotfix), schema v23, with local-first training data, 90 real-Chromium product
-checks, 517 declared navigation intents and a staged production allowlist. No
+hotfix), schema v23, with local-first training data, 91 real-Chromium product
+checks, 524 declared navigation intents and a staged production allowlist. No
 stable 1.0 acceptance is claimed.
 
 **Delivered Phase 2 (0.37.0 + 0.37.1 hotfix):** optional Strength / Hybrid /
@@ -36,7 +36,7 @@ Standard-view header controls inside the exercise card at narrow widths and
 200% text. Demo mode demonstrates presets, views and weight choices with
 isolation verified across preference changes, refresh, Reset/Exit, workout
 completion and offline reload. Evidence:
-`scripts/phase2-experience-browser-check.mjs` (in the 90-check inventory),
+`scripts/phase2-experience-browser-check.mjs` (in the 91-check inventory),
 `tests/experience_presets.test.js`, `tests/workout_presentation.test.js`,
 `tests/phase2_reliability.test.js`, `scripts/phase2-workflow-metrics.mjs`,
 `docs/design/phase2-personalisation.md` and

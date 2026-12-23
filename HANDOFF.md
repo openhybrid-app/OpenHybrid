@@ -2,6 +2,17 @@
 
 *Current baseline snapshot: 23 December 2026.*
 
+## Unreleased Phase 3 candidate · 0.38.0 (versionCode 1656)
+
+Branch `opencode/phase3-adaptive-planning` implements Phase 3 Adaptive
+Planning & Workout Flexibility on top of public `main@4f40c871` (0.37.1).
+It is **not merged, tagged, deployed or published**; production web and the
+Android public beta remain 0.37.1 (versionCode 1655). Candidate details and
+verification evidence are in
+[`docs/design/phase3-adaptive-planning.md`](docs/design/phase3-adaptive-planning.md)
+and [`docs/release-notes/0.38.0.md`](docs/release-notes/0.38.0.md); signed
+candidate APK/AAB artifacts are retained privately only.
+
 ## Current baseline · 0.37.1 (versionCode 1655) · 23 December 2026
 
 **Merged, deployed, tagged and publicly released.** Public `main` at
@@ -159,7 +170,7 @@ build **`ba2bbe8b8eaf8`**, service-worker cache
   local-first surfaces remain: Settings 4.0, Workout Experience 3.0, Plans 3.0,
   native GPS/FIT/Health Connect, optional Android Garmin Connect Personal API
   build flag, local backup/restore and optional encrypted WebDAV backup.
-- Public surfaces include 90 real-Chromium product checks, 517 declared
+- Public surfaces include 91 real-Chromium product checks, 524 declared
   navigation intents, 58 built-in programmes, 5,718 exercises (163 reviewed core
   + 5,555 imported, 185 reviewed instruction sets) and schema v23 additive
   migration/backup coverage.
@@ -176,7 +187,7 @@ build **`ba2bbe8b8eaf8`**, service-worker cache
   protection, private vulnerability reporting; workflow permissions are
   read-only and no signing secrets are stored in GitHub Actions.
 - Local gates: `npm run verify` (static, Node tests, smoke), `npm run
-  browser:verify` (90 checks), `npm run preflight`, Android Gradle
+  browser:verify` (91 checks), `npm run preflight`, Android Gradle
   tests/lint/assemble and emulator instrumentation.
 - **Production web deployment is manual**, from a clean checkout of a verified
   `main` commit using authenticated `wrangler deploy --name openhybrid` with a
