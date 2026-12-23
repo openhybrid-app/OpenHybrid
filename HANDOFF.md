@@ -10,8 +10,9 @@ published.** Branch `opencode/phase2-personalisation` is based on public `main`
 0.36.1 public beta, schema v23 unchanged). Target version `0.37.0`, Android
 `versionCode 1654`, internal build `b0a6c279e83c2`, service-worker cache
 `openhybrid-v122-merge-h3ae15cfa7d52`. Work is committed on branch
-`opencode/phase2-personalisation`; no merge, tag, GitHub Release, deployment or
-publication has been performed (draft PR/head status in the delivery report).
+`opencode/phase2-personalisation` and prepared as draft PR
+[#19](https://github.com/openhybrid-app/OpenHybrid/pull/19); no merge, tag,
+GitHub Release, deployment or publication has been performed.
 
 - **Delivered:** optional Strength / Hybrid / Running / Custom experience
   presets (existing module switches + hybrid flag + Home/Progress hidden/order;

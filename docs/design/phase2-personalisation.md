@@ -2,7 +2,8 @@
 
 *Baseline: public `main` `cfa3f8ad16cc767c75b4a8d180099931c688b4c3` / runtime release
 `4096fbd7998133cac29f94d203c98bf00645994f` (0.36.1, schema v23, public beta).*
-*Branch: `opencode/phase2-personalisation`. Target: 0.37.0 / Android
+*Branch: `opencode/phase2-personalisation` (draft PR
+[#19](https://github.com/openhybrid-app/OpenHybrid/pull/19)). Target: 0.37.0 / Android
 `versionCode 1654`. **Unreleased candidate:** not merged, deployed, tagged or
 published; no stable 1.0 acceptance is claimed.*
 
@@ -196,7 +197,7 @@ The candidate is ready for owner review. It is **not** merged, deployed, tagged
 or published; the existing 0.36.1 public beta remains production. Before any
 public 0.37.0 release:
 - owner approval of the exact branch head + green exact-head GitHub CI;
-- owner review of the draft PR branch and green exact-head GitHub CI;
+- owner review of draft PR [#19](https://github.com/openhybrid-app/OpenHybrid/pull/19) and green exact-head GitHub CI;
 - physical Pixel 8 Pro acceptance of the built APK: install/upgrade over
   0.36.1 with real data, new Experience controls, Focus/Compact logging,
   equipment weight chips, keyboard/IME, rest notification, Back/insets,
