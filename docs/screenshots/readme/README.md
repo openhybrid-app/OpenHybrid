@@ -1,32 +1,39 @@
 # openHybrid README screenshot gallery
 
-Fresh captures of the running application (2026-12-16, pinned deterministic clock) at 390×844 CSS px, 2× DPR.
-Every capture uses one coherent, entirely fictional athlete and synthetic data —
-no real training records, health readings, GPS routes or photos. The live run
-uses the Android native GPS bridge contract with a fictional park loop on the
-app’s normal OpenStreetMap tile surface.
+Fresh public captures of the running application at 390×844 CSS px, 2× DPR.
+The Home, workout, Progress, Plans, History, Train and Demo-controls captures
+were refreshed on 2026-12-23 from the canonical `/demo` experience (pinned
+deterministic clock) with the fictional synthetic athlete **Maya Chen** — no
+real training records, health readings, routes or photos. Earlier feature
+gallery captures use the same synthetic-data approach; the Android live-run
+capture is Android-only (not part of the browser demo, which shows sample
+routes and blocks live GPS).
 
 | File | Screen | Theme | Notes |
 | --- | --- | --- | --- |
-| [home-light.png](home-light.png) | Home — today first with recovery and weekly performance | light |  |
-| [home-dark.png](home-dark.png) | Home — today first with recovery and weekly performance | dark |  |
-| [workout-dark.png](workout-dark.png) | Active strength workout — suggested next set and set-by-set logging | dark |  |
+| [home-light.png](home-light.png) | Demo Home — today first with recovery and weekly performance | light | Refreshed from `/demo` (Maya Chen). |
+| [home-dark.png](home-dark.png) | Demo Home — today first with recovery and weekly performance | dark | Refreshed from `/demo`. |
+| [train-dark.png](train-dark.png) | Demo Train landing — today’s planned workout, prescription and routines | dark | Refreshed from `/demo`. |
+| [workout-dark.png](workout-dark.png) | Demo active strength workout — sticky session band, exercise rail and Plank set logging | dark | Refreshed from `/demo`. |
+| [workout-light.png](workout-light.png) | Demo active strength workout in Light theme | light | Refreshed from `/demo`. |
+| [demo-controls-dark.png](demo-controls-dark.png) | Demo mode controls — synthetic athlete disclosure, Reset demo, Exit demo and Get started | dark | Refreshed from `/demo`. |
 | [workout-rest-light.png](workout-rest-light.png) | Active strength workout — rest dock keeps the next set clear | light |  |
-| [run-live-dark.png](run-live-dark.png) | Native GPS run — live map, distance, time, pace, pause and finish | dark | Android background foreground-service GPS; synthetic park loop. |
+| [run-live-dark.png](run-live-dark.png) | Native GPS run — live map, distance, time, pace, pause and finish | dark | Android-only native foreground-service GPS; synthetic park loop (not in web demo). |
 | [run-recap-dark.png](run-recap-dark.png) | Completed GPS run — saved route map and pace chart | dark |  |
 | [run-splits-dark.png](run-splits-dark.png) | Completed GPS run — recorded splits and run detail | dark |  |
 | [running-analytics-light.png](running-analytics-light.png) | Running analytics — fitness trend, volume and best efforts | light |  |
 | [running-best-efforts-light.png](running-best-efforts-light.png) | Running analytics — best efforts and labelled race-time estimates | light |  |
-| [history-light.png](history-light.png) | Activity History — exact strength, run and imported records | light |  |
+| [history-light.png](history-light.png) | Demo History — exact strength, run and imported records | light | Refreshed from `/demo`. |
 | [activity-strength-dark.png](activity-strength-dark.png) | Strength activity detail — completed work, records and muscle focus | dark |  |
-| [progress-dark.png](progress-dark.png) | Progress — training momentum, records and muscle map | dark |  |
+| [progress-light.png](progress-light.png) | Demo Progress — 30-day momentum, volume chart and records | light | Refreshed from `/demo`. |
+| [progress-dark.png](progress-dark.png) | Demo Progress — training momentum, records and muscle map | dark | Refreshed from `/demo`. |
 | [muscle-load-dark.png](muscle-load-dark.png) | Muscle load — weekly volume by muscle group | dark |  |
 | [muscle-heatmap-dark.png](muscle-heatmap-dark.png) | Muscle load — anatomical heatmap | dark |  |
 | [recovery-dark.png](recovery-dark.png) | Recovery — readiness trend against personal baselines | dark |  |
 | [training-load-dark.png](training-load-dark.png) | Training load — separate resistance, conditioning and external-sport dimensions | dark |  |
 | [exercise-analytics-light.png](exercise-analytics-light.png) | Exercise analytics — estimated 1RM, trend and comparable setup history | light |  |
-| [plans-light.png](plans-light.png) | Plans — active programme, explained recommendations and browse | light |  |
-| [plans-dark.png](plans-dark.png) | Plans — programme studio in Studio dark | dark |  |
+| [plans-light.png](plans-light.png) | Demo Plans — active hybrid programme, adherence and weekly schedule | light | Refreshed from `/demo`. |
+| [plans-dark.png](plans-dark.png) | Demo Plans — programme studio in Studio dark | dark | Refreshed from `/demo`. |
 | [library-light.png](library-light.png) | Exercise library — 5,718 entries with reviewed guides and anatomy | light |  |
 | [library-dark.png](library-dark.png) | Exercise library — 5,718 entries with reviewed guides and anatomy | dark |  |
 | [exercise-detail-dark.png](exercise-detail-dark.png) | Exercise overview — anatomy, best/last history and technique actions | dark |  |

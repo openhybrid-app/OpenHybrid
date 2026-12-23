@@ -241,7 +241,11 @@ try {
 
   await demoPage.locator('#view-home [data-action="start-today-workout"]:visible').first().click();
   await demoPage.waitForSelector('#view-workout.active', { timeout: 15000 });
-  await demoPage.waitForTimeout(900);
+  await demoPage.waitForFunction(() => {
+    const sticky = document.querySelector('.cockpit-session-active .cockpit-active-sticky')?.getBoundingClientRect();
+    const card = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)')?.getBoundingClientRect();
+    return !!(sticky && card && card.top >= sticky.bottom - 1);
+  }, null, { timeout: 8000 }).catch(() => {});
   const cockpitClearance = await demoPage.evaluate(() => {
     const sticky = document.querySelector('.cockpit-session-active .cockpit-active-sticky')?.getBoundingClientRect();
     const card = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)')?.getBoundingClientRect();
@@ -311,7 +315,8 @@ try {
   await demoPage.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 15000 });
   await context.setOffline(true);
   await demoPage.reload({ waitUntil: 'load' });
-  await demoPage.waitForFunction(() => document.getElementById('view-home')?.classList.contains('active'), null, { timeout: 20000 });
+  await demoPage.waitForSelector('#demoModeChip', { state: 'visible', timeout: 25000 });
+  await demoPage.waitForFunction(() => /Maya/.test(document.getElementById('homeGreeting')?.textContent || ''), null, { timeout: 20000 });
   ok(await demoPage.locator('#demoModeChip').isVisible(), 'demo boots offline from the service-worker shell');
   await context.setOffline(false);
 
