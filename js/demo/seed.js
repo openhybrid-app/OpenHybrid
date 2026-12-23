@@ -7,7 +7,7 @@
 // Runs before the normal state loader. A failure leaves the demo uninitialised
 // instead of letting the real app boot against the visitor's genuine data.
 // =============================================================================
-import { isDemoActive, clearDemoData } from './isolation.js';
+import { isDemoActive, clearDemoData, cleanupOrphanDemoNamespaces } from './isolation.js';
 import {
   buildDemoState, buildDemoRouteRecords, stripDemoGeneratorMeta,
   DEMO_ATHLETE_NAME,
@@ -126,6 +126,9 @@ async function seedDemoPhotos(today) {
  */
 export async function ensureDemoData(options = {}) {
   if (!isDemoActive()) return { ok: false, seeded: false, reason: 'not-demo' };
+  // Reclaim namespaces abandoned by closed tabs before adding another sample
+  // payload, keeping real storage untouched and localStorage quota available.
+  try { await cleanupOrphanDemoNamespaces(undefined, { nowMs: Date.now() }); } catch { /* best-effort */ }
   const now = options.now instanceof Date ? options.now : new Date();
   const today = localDayKey(now) || todayKey();
   const existing = readStoredDemoState();

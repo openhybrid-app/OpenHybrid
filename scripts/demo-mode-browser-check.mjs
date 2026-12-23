@@ -179,6 +179,37 @@ try {
   ok(/Start workout/.test(await demoPage.locator('#view-home').innerText()), 'demo home presents today’s planned workout');
   ok(/Recovery/.test(await demoPage.locator('#view-home').innerText()), 'demo home includes recovery/readiness context');
   ok(await demoPage.evaluate(() => localStorage.getItem('openhybrid:real-marker')) === null, 'demo cannot read the real localStorage marker');
+  const namedIsolation = await demoPage.evaluate(() => ({
+    prop: localStorage['openhybrid:real-marker'],
+    inKeys: Object.keys(localStorage).includes('openhybrid:real-marker'),
+    hasReal: 'openhybrid:real-marker' in localStorage,
+    keys: Object.keys(localStorage),
+  }));
+  ok(namedIsolation.prop === undefined && !namedIsolation.inKeys && !namedIsolation.hasReal,
+    'named localStorage access and enumeration cannot expose real keys');
+  ok(namedIsolation.keys.includes('hybrid_engine_v2_state'),
+    'demo sees its own logical localStorage keys');
+  await demoPage.evaluate(() => { localStorage.realProbe = 'demo-only-value'; });
+  ok(await demoPage.evaluate(() => localStorage.getItem('realProbe')) === 'demo-only-value',
+    'demo structured storage property writes stay in the demo namespace');
+  ok(!('realProbe' in before.local), 'real profile has no demo property key before demo');
+  const idbNames = await demoPage.evaluate(async () => (await indexedDB.databases()).map((db) => db.name));
+  ok(idbNames.length > 0 && idbNames.every((name) => name.startsWith('ohdemo:')),
+    'demo only enumerates namespaced IndexedDB databases');
+  const rawIdbMarker = await demoPage.evaluate(() => new Promise((resolve) => {
+    const req = indexedDB.open('HybridTrainingDB', 5);
+    req.onerror = () => resolve('error');
+    req.onsuccess = () => {
+      const db = req.result;
+      try {
+        const tx = db.transaction('routes', 'readonly');
+        const get = tx.objectStore('routes').get('route:real_marker');
+        get.onsuccess = () => { const value = get.result; db.close(); resolve(value?.id || null); };
+        get.onerror = () => { db.close(); resolve(null); };
+      } catch { db.close(); resolve(null); }
+    };
+  }));
+  ok(rawIdbMarker === null, 'raw unscoped IndexedDB open in demo cannot read the real route database');
   const bridgeState = await demoPage.evaluate(() => [
     'HybridStateMirrorBridge', 'HybridGarminBridge', 'HybridHealthBridge', 'HybridGpsBridge',
     'HybridNotifyBridge', 'HybridAutoBackupBridge', 'HybridRemoteBackupBridge', 'HybridFileExportBridge',
@@ -198,6 +229,7 @@ try {
   ok(afterBoot.rawState === before.rawState, 'real localStorage state is unchanged after demo boot');
   ok(JSON.stringify(afterBoot.marker) === JSON.stringify(before.marker), 'real IndexedDB route is unchanged after demo boot');
   ok(afterBoot.local['openhybrid:real-marker'] === 'keep-real-data', 'real marker key is unchanged after demo boot');
+  ok(!('realProbe' in afterBoot.local), 'demo structured property write never appears in real storage');
 
   // ── 3. Editing preferences, logging and finishing a demo workout ─────────
   await editDemoName(demoPage, 'Riley Demo');
@@ -237,6 +269,18 @@ try {
   demo = await demoState(demoPage);
   ok(!demo?.weeks?.[demo.currentWeek]?.lifts?.wed?.Plank?.[0]?.c, 'Reset demo clears demo workout edits');
 
+  // Escape closes the managed sheet, clears its backdrop and restores focus.
+  await demoPage.locator('#demoModeChip').click();
+  await demoPage.waitForSelector('#demoModeSheet.active', { timeout: 10000 });
+  await demoPage.keyboard.press('Escape');
+  await demoPage.waitForFunction(() => !document.getElementById('demoModeSheet')?.classList.contains('active'), null, { timeout: 5000 });
+  const escaped = await demoPage.evaluate(() => ({
+    backdrop: document.getElementById('demoModeBackdrop')?.classList.contains('active'),
+    focus: document.activeElement?.id,
+  }));
+  ok(escaped.backdrop === false && escaped.focus === 'demoModeChip',
+    'Escape closes demo controls, hides the backdrop and restores focus to the chip');
+
   // ── 4. Disabled real-service / backup controls fail safely ───────────────
   let downloaded = 0;
   demoPage.on('download', () => { downloaded += 1; });
@@ -269,6 +313,8 @@ try {
   ok(/Maya/.test(await demoTab2.locator('#homeGreeting').innerText()), 'a new demo tab starts from a fresh sample dataset');
 
   // ── 7. Exit demo returns the existing user to their real profile ─────────
+  const demoNamespacesBeforeExit = await realPage.evaluate(() =>
+    [...new Set(Object.keys(localStorage).map((key) => /^ohdemo:(d_[a-z0-9]{8,32}):/.exec(key)?.[1]).filter(Boolean))]);
   await demoPage.locator('#demoModeChip').click();
   await demoPage.waitForSelector('#demoModeSheet.active', { timeout: 10000 });
   await Promise.all([
@@ -277,17 +323,121 @@ try {
   ]);
   await demoPage.waitForFunction(() => document.getElementById('view-home')?.classList.contains('active'), null, { timeout: 20000 });
   ok(/Real/.test(await demoPage.locator('#homeGreeting').innerText()), 'Exit demo returns to the existing real profile');
+  const demoNamespacesAfterExit = await realPage.evaluate(() =>
+    [...new Set(Object.keys(localStorage).map((key) => /^ohdemo:(d_[a-z0-9]{8,32}):/.exec(key)?.[1]).filter(Boolean))]);
+  ok(demoNamespacesBeforeExit.length >= 2 && demoNamespacesAfterExit.length === demoNamespacesBeforeExit.length - 1,
+    'Exit demo clears only the exited tab demo namespace (other demo tab retained)');
   const afterExit = await snapshotReal(realPage);
   ok(afterExit.rawState === before.rawState, 'real localStorage state is unchanged after demo edits, reload, reset and exit');
   ok(JSON.stringify(afterExit.marker) === JSON.stringify(before.marker), 'real IndexedDB is unchanged after demo edits, reload, reset and exit');
   ok(afterExit.local['openhybrid:real-marker'] === 'keep-real-data', 'real marker remains after Exit demo');
   await demoPage.locator('#demoModeChip').count().then((count) => ok(count === 0, 'Demo mode indicator disappears outside demo mode'));
+
+  // Browser Back/Forward: Back re-enters an isolated demo; Forward returns to
+  // the untouched real profile (also exercises bfcache restore safety).
+  await demoPage.goBack({ waitUntil: 'load' });
+  await demoPage.waitForSelector('#demoModeChip', { state: 'visible', timeout: 20000 });
+  await demoPage.waitForFunction(() => /Maya/.test(document.getElementById('homeGreeting')?.textContent || ''), null, { timeout: 20000 });
+  ok(/Maya/.test(await demoPage.locator('#homeGreeting').innerText()), 'Back re-enters a fresh isolated demo');
+  await demoPage.goForward({ waitUntil: 'load' });
+  await demoPage.waitForFunction(() => document.getElementById('view-home')?.classList.contains('active'), null, { timeout: 20000 });
+  ok(/Real/.test(await demoPage.locator('#homeGreeting').innerText()), 'Forward returns to the real profile');
+  ok(await demoPage.locator('#demoModeChip').count() === 0, 'Demo indicator does not appear after Forward to real app');
+  const afterForward = await snapshotReal(realPage);
+  ok(afterForward.rawState === before.rawState && JSON.stringify(afterForward.marker) === JSON.stringify(before.marker),
+    'real storage and IndexedDB remain byte-for-byte unchanged after Back/Forward');
+
+  // Orphan demo namespaces from closed tabs are reclaimed after 24h without
+  // touching fresh demo tabs or real data.
+  await realPage.evaluate(() => {
+    const old = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+    const fresh = new Date(Date.now() - 60 * 1000).toISOString();
+    localStorage.setItem('ohdemo:d_orphan00000001:hybrid_engine_v2_state', 'stale');
+    localStorage.setItem('ohdemo:d_orphan00000001:__last_seen', old);
+    localStorage.setItem('ohdemo:d_orphan00000002:hybrid_engine_v2_state', 'fresh');
+    localStorage.setItem('ohdemo:d_orphan00000002:__last_seen', fresh);
+  });
+  const demoTab3 = await context.newPage();
+  await openDemo(demoTab3);
+  const orphanCheck = await realPage.evaluate(() => ({
+    stale: localStorage.getItem('ohdemo:d_orphan00000001:hybrid_engine_v2_state'),
+    fresh: localStorage.getItem('ohdemo:d_orphan00000002:hybrid_engine_v2_state'),
+    real: localStorage.getItem('openhybrid:real-marker'),
+  }));
+  ok(orphanCheck.stale === null && orphanCheck.fresh === 'fresh' && orphanCheck.real === 'keep-real-data',
+    'stale orphan demo namespace is reclaimed; fresh demo and real data are preserved');
+  await realPage.evaluate(() => {
+    localStorage.removeItem('ohdemo:d_orphan00000002:hybrid_engine_v2_state');
+    localStorage.removeItem('ohdemo:d_orphan00000002:__last_seen');
+  });
+  await demoTab3.close();
   await demoTab2.close();
   await realPage.close();
   await demoPage.close();
   await context.close();
 
-  // ── 8. Fresh visitor direct URL + Get started reaches normal onboarding ──
+  // ── 8. Fail-closed demo initialisation (storage isolation unavailable) ───
+  const failContext = await createBrowserContext(browser, { viewport: { width: 390, height: 844 } });
+  await failContext.addInitScript(pinClock, CLOCK);
+  await failContext.addInitScript(() => {
+    if (location.pathname === '/demo') {
+      try { Object.defineProperty(window, 'Storage', { configurable: true, value: undefined }); } catch { /* ignore */ }
+    }
+  });
+  const failPage = await failContext.newPage();
+  await failPage.goto(`${base}/`, { waitUntil: 'load' });
+  const failSeed = buildSyntheticAthleteState({ theme: 'dark' });
+  failSeed.settings.name = 'Real Protected';
+  failSeed.settings.onboardingComplete = true;
+  failSeed.settings.sex = 'female';
+  failSeed.schemaVersion = 23;
+  await failPage.evaluate(({ key, state }) => {
+    localStorage.clear();
+    localStorage.setItem(key, JSON.stringify(state));
+    localStorage.setItem('openhybrid:fail-marker', 'protected');
+  }, { key: STORAGE_KEY, state: failSeed });
+  await failPage.goto(`${base}/demo`, { waitUntil: 'load' });
+  await failPage.waitForSelector('.demo-unavailable', { timeout: 15000 });
+  ok(/couldn't start the sample demo safely/i.test(await failPage.locator('.demo-unavailable').innerText()),
+    'unavailable isolation fails closed with an explanatory notice');
+  const failState = await failPage.evaluate(() => ({
+    marker: localStorage.getItem('openhybrid:fail-marker'),
+    real: localStorage.getItem('hybrid_engine_v2_state'),
+    demoKeys: Object.keys(localStorage).filter((key) => key.startsWith('ohdemo:')),
+  }));
+  ok(failState.marker === 'protected' && failState.real && failState.demoKeys.length === 0,
+    'failed demo initialisation leaves real storage untouched and writes no demo state');
+  await failContext.close();
+
+  // ── 8b. 320px visual contract: reserved strip, no overlap or overflow ─────
+  const narrowContext = await createBrowserContext(browser, {
+    viewport: { width: 320, height: 700 }, colorScheme: 'dark', timezoneId: 'Australia/Sydney', reducedMotion: 'reduce',
+  });
+  await narrowContext.addInitScript(pinClock, CLOCK);
+  const narrow = await narrowContext.newPage();
+  await openDemo(narrow);
+  const narrowLayout = await narrow.evaluate(() => {
+    const chip = document.getElementById('demoModeChip');
+    const cr = chip.getBoundingClientRect();
+    const overlaps = [];
+    for (const el of document.querySelectorAll('button, a, h1, h2, input, select, textarea, [data-icon]')) {
+      if (el === chip || chip.contains(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const style = getComputedStyle(el);
+      if (style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0' || el.closest('[inert]')) continue;
+      if (r.top > 130 || r.bottom < 0) continue;
+      if (cr.left < r.right - 1 && cr.right > r.left + 1 && cr.top < r.bottom - 1 && cr.bottom > r.top + 1) {
+        overlaps.push(`${el.tagName}#${el.id}.${String(el.className || '').slice(0, 30)}`);
+      }
+    }
+    return { overflow: document.documentElement.scrollWidth > innerWidth + 1, overlaps };
+  });
+  ok(!narrowLayout.overflow && narrowLayout.overlaps.length === 0,
+    '320px demo layout reserves the demo strip with no overlap or horizontal overflow');
+  await narrowContext.close();
+
+  // ── 9. Fresh visitor direct URL + Get started reaches normal onboarding ──
   const freshContext = await createBrowserContext(browser, {
     viewport: { width: 390, height: 844 }, colorScheme: 'dark', timezoneId: 'Australia/Sydney', reducedMotion: 'reduce',
   });

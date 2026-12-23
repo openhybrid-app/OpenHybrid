@@ -4,12 +4,25 @@
    primary action. No gradients, no competing palette.
    ========================================================================== */
 
+/* Reserve a real top strip for the persistent demo indicator on every screen
+   rather than painting it over headers. App surfaces already consume
+   --safe-top, so increasing it clears the fixed chip at 320px, desktop and
+   200% text without shifting real-mode layouts. */
+html.demo-mode {
+  --safe-top: calc(max(env(safe-area-inset-top, 0px), var(--app-safe-top, 0px)) + 48px);
+}
+/* A few headers consume max(env, --app-safe-top) directly (Android inset
+   convention); keep their base spacing while adding the demo strip. */
+html.demo-mode .settings-header { padding-top: calc(20px + var(--safe-top)); }
+html.demo-mode .s-page__header { padding-top: calc(10px + var(--safe-top)); }
+html.demo-mode .s-page--studio .s-page__header { padding-top: calc(8px + var(--safe-top)); }
+
 .demo-mode-chrome { position: relative; z-index: 2100; }
 
 .demo-chip {
   position: fixed;
   left: 50%;
-  top: calc(env(safe-area-inset-top, 0px) + 4px);
+  top: calc(max(env(safe-area-inset-top, 0px), var(--app-safe-top, 0px)) + 4px);
   transform: translateX(-50%);
   z-index: 2050;
   display: inline-flex;
@@ -42,12 +55,6 @@
   flex: 0 0 auto;
 }
 .demo-mode-chrome:has(.demo-sheet.active) .demo-chip { visibility: hidden; }
-/* Reserve the top strip in the sticky active-workout header so the persistent
-   demo indicator never covers volume/sets/time or the Finish control. */
-html.demo-mode #view-workout.cockpit-session-active .cockpit-active-sticky {
-  padding-top: calc(48px + var(--safe-top, 0px));
-}
-html.demo-mode #view-workout.cockpit-session-active .cockpit-active-head { margin-top: 2px; }
 
 .demo-sheet-backdrop {
   position: fixed; inset: 0; z-index: 2060;
@@ -182,8 +189,3 @@ html.demo-mode #view-workout.cockpit-session-active .cockpit-active-head { margi
 /* Fail-safe: prevent an empty shell or any stale paint before the isolated demo
    seed completes. Removed by app bootstrap once the real demo state is ready. */
 html[data-demo-boot="pending"] body { visibility: hidden; }
-
-/* Full-screen History and workout receipt headers: reserve the demo strip so
-   the persistent indicator never covers the title or actions. */
-html.demo-mode #activitiesScreen { padding-top: calc(54px + var(--safe-top, 0px)); }
-html.demo-mode #sessionRecapScreen .recap-scroll { padding-top: calc(54px + var(--safe-top, 0px)); }

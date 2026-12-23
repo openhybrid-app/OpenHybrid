@@ -27,6 +27,7 @@
 export const DEMO_NAMESPACE_MARKER = 'openhybrid_demo_namespace_v1';
 export const DEMO_KEY_PREFIX = 'ohdemo:';
 const NAMESPACE_RE = /^d_[a-z0-9]{8,32}$/;
+const DEMO_DB_NAME_RE = /^ohdemo:d_[a-z0-9]{8,32}:db:/;
 const NATIVE_BRIDGES = Object.freeze([
   'HybridAutoBackupBridge',
   'HybridFileExportBridge',
@@ -39,9 +40,10 @@ const NATIVE_BRIDGES = Object.freeze([
 ]);
 
 let active = false;
+let sealed = false;
 let namespace = '';
 let prefix = '';
-/** @type {null | { local: Storage, session: Storage, proto: any, originals: any }} */
+/** @type {null | { local: Storage, session: Storage, proto: any, originals: any, localView: any, sessionView: any, idbView: any, nativeIdb: any }} */
 let shim = null;
 
 /** True when a location pathname addresses the public demo entry. */
@@ -108,6 +110,14 @@ function listPrefixedKeys(nativeStorage, keyPrefix, originals = null) {
   return out;
 }
 
+const DEMO_LAST_SEEN_KEY = '__last_seen';
+
+function logicalDemoKeys(nativeStore, keyPrefix, originals = null) {
+  return listPrefixedKeys(nativeStore, keyPrefix, originals)
+    .map((full) => full.slice(keyPrefix.length))
+    .filter((key) => key !== DEMO_LAST_SEEN_KEY);
+}
+
 /**
  * Install isolation for the current document. Idempotent and cheap to call
  * before modules evaluate. Returns true only when demo isolation is active.
@@ -155,7 +165,6 @@ export function installDemoIsolation(win = typeof window !== 'undefined' ? windo
   const isSession = (self) => self === nativeSession;
   const logicalKeyFor = (self, key) => {
     if (typeof key !== 'string') return null;
-    if (isSession(self) && key === DEMO_NAMESPACE_MARKER) return key;
     return prefix + key;
   };
   const storageFor = (self) => (isLocal(self) ? nativeLocal : isSession(self) ? nativeSession : null);
@@ -170,6 +179,7 @@ export function installDemoIsolation(win = typeof window !== 'undefined' ? windo
     proto.setItem = function setItem(key, value) {
       const store = storageFor(this);
       if (!store) return originals.setItem.call(this, key, value);
+      if (sealed) return undefined;
       const mapped = logicalKeyFor(this, String(key));
       if (mapped == null) throw new win.TypeError('Invalid storage key');
       return originals.setItem.call(store, mapped, String(value));
@@ -177,6 +187,7 @@ export function installDemoIsolation(win = typeof window !== 'undefined' ? windo
     proto.removeItem = function removeItem(key) {
       const store = storageFor(this);
       if (!store) return originals.removeItem.call(this, key);
+      if (sealed) return undefined;
       const mapped = logicalKeyFor(this, String(key));
       if (mapped == null) return undefined;
       return originals.removeItem.call(store, mapped);
@@ -184,15 +195,13 @@ export function installDemoIsolation(win = typeof window !== 'undefined' ? windo
     proto.clear = function clear() {
       const store = storageFor(this);
       if (!store) return originals.clear.call(this);
+      if (sealed) return undefined;
       for (const full of listPrefixedKeys(store, prefix, originals)) originals.removeItem.call(store, full);
     };
     proto.key = function key(index) {
       const store = storageFor(this);
       if (!store) return originals.key.call(this, index);
-      let visible = listPrefixedKeys(store, prefix, originals).map((full) => full.slice(prefix.length));
-      if (isSession(this)) {
-        if (originals.getItem.call(store, DEMO_NAMESPACE_MARKER) != null) visible.unshift(DEMO_NAMESPACE_MARKER);
-      }
+      const visible = logicalDemoKeys(store, prefix, originals);
       return index >= 0 && index < visible.length ? visible[index] : null;
     };
     if (originals.length && originals.length.configurable) {
@@ -201,9 +210,7 @@ export function installDemoIsolation(win = typeof window !== 'undefined' ? windo
         get() {
           const store = storageFor(this);
           if (!store) return originals.length.get.call(this);
-          let count = listPrefixedKeys(store, prefix, originals).length;
-          if (isSession(this) && originals.getItem.call(store, DEMO_NAMESPACE_MARKER) != null) count += 1;
-          return count;
+          return logicalDemoKeys(store, prefix, originals).length;
         },
       });
     }
@@ -222,8 +229,171 @@ export function installDemoIsolation(win = typeof window !== 'undefined' ? windo
     return false;
   }
 
-  shim = { local: nativeLocal, session: nativeSession, proto, originals };
+  shim = { local: nativeLocal, session: nativeSession, proto, originals, localView: null, sessionView: null, idbView: null, nativeIdb: null };
   active = true;
+
+  // Replace the window storage getters with proxies too: Chromium exposes real
+  // localStorage keys through named-property access (`localStorage[key]` /
+  // `Object.keys(localStorage)`), which bypasses Storage.prototype shims.
+  // Views expose only the current demo namespace's keys, methods and length.
+  const viewFor = (nativeStore, isSessionStore) => {
+    const methods = {
+      getItem(key) {
+        return originals.getItem.call(nativeStore, prefix + String(key));
+      },
+      setItem(key, value) {
+        if (sealed) return undefined;
+        return originals.setItem.call(nativeStore, prefix + String(key), String(value));
+      },
+      removeItem(key) {
+        if (sealed) return undefined;
+        return originals.removeItem.call(nativeStore, prefix + String(key));
+      },
+      clear() {
+        if (sealed) return undefined;
+        for (const full of listPrefixedKeys(nativeStore, prefix, originals)) {
+          originals.removeItem.call(nativeStore, full);
+        }
+      },
+      key(index) {
+        const visible = logicalDemoKeys(nativeStore, prefix, originals);
+        return index >= 0 && index < visible.length ? visible[index] : null;
+      },
+    };
+    const methodNames = new Set(Object.keys(methods));
+    const protoObj = win.Storage?.prototype || proto;
+    const objProto = Object.getPrototypeOf(protoObj) || Object.prototype;
+    const storageProtoValue = (prop) => {
+      if (prop in protoObj) return protoObj[prop];
+      if (prop in objProto) return objProto[prop];
+      return undefined;
+    };
+    return new Proxy(nativeStore, {
+      get(target, prop) {
+        if (typeof prop === 'string') {
+          if (prop === 'length') return logicalDemoKeys(nativeStore, prefix, originals).length;
+          if (methodNames.has(prop)) return methods[prop];
+          const inherited = storageProtoValue(prop);
+          if (typeof inherited === 'function') {
+            return (...args) => inherited.apply(target, args);
+          }
+          if (inherited !== undefined) return inherited;
+          if (prop === DEMO_LAST_SEEN_KEY) return undefined;
+          const value = originals.getItem.call(nativeStore, prefix + prop);
+          return value === null ? undefined : value;
+        }
+        return Reflect.get(target, prop, target);
+      },
+      set(target, prop, value) {
+        if (typeof prop === 'string' && prop !== 'length' && !methodNames.has(prop)) {
+          if (!sealed) originals.setItem.call(nativeStore, prefix + prop, String(value));
+        }
+        return true;
+      },
+      has(target, prop) {
+        if (typeof prop === 'string') {
+          if (prop === 'length' || methodNames.has(prop)) return true;
+          if (prop === DEMO_LAST_SEEN_KEY) return false;
+          return originals.getItem.call(nativeStore, prefix + prop) !== null;
+        }
+        return false;
+      },
+      deleteProperty(target, prop) {
+        if (typeof prop === 'string' && prop !== DEMO_LAST_SEEN_KEY && !sealed) {
+          originals.removeItem.call(nativeStore, prefix + prop);
+        }
+        return true;
+      },
+      ownKeys() {
+        return logicalDemoKeys(nativeStore, prefix, originals);
+      },
+      getOwnPropertyDescriptor(target, prop) {
+        if (typeof prop !== 'string' || prop === DEMO_LAST_SEEN_KEY) return undefined;
+        const value = originals.getItem.call(nativeStore, prefix + prop);
+        if (value === null) return undefined;
+        return { value, writable: true, enumerable: true, configurable: true };
+      },
+    });
+  };
+
+  const winDescBefore = {
+    local: Object.getOwnPropertyDescriptor(win, 'localStorage'),
+    session: Object.getOwnPropertyDescriptor(win, 'sessionStorage'),
+    idb: Object.getOwnPropertyDescriptor(win, 'indexedDB'),
+  };
+  try {
+    const localView = viewFor(nativeLocal, false);
+    const sessionView = viewFor(nativeSession, true);
+    Object.defineProperty(win, 'localStorage', {
+      configurable: true, enumerable: true, get: () => localView,
+    });
+    Object.defineProperty(win, 'sessionStorage', {
+      configurable: true, enumerable: true, get: () => sessionView,
+    });
+    shim.localView = localView;
+    shim.sessionView = sessionView;
+  } catch {
+    try {
+      if (winDescBefore.local) Object.defineProperty(win, 'localStorage', winDescBefore.local);
+      if (winDescBefore.session) Object.defineProperty(win, 'sessionStorage', winDescBefore.session);
+    } catch { /* ignore */ }
+    try {
+      proto.getItem = originals.getItem;
+      proto.setItem = originals.setItem;
+      proto.removeItem = originals.removeItem;
+      proto.clear = originals.clear;
+      proto.key = originals.key;
+      if (originals.length) Object.defineProperty(proto, 'length', originals.length);
+    } catch { /* ignore */ }
+    namespace = '';
+    prefix = '';
+    active = false;
+    shim = null;
+    return false;
+  }
+
+  // Namespace raw IndexedDB open/delete calls and hide real database names from
+  // demo enumeration. Existing app callers already use demoDatabaseName; raw
+  // names are mapped as well so no demo code can open a real database.
+  try {
+    const nativeIdb = win.indexedDB;
+    if (nativeIdb && typeof nativeIdb.open === 'function') {
+      const nativeOpen = nativeIdb.open.bind(nativeIdb);
+      const nativeDelete = typeof nativeIdb.deleteDatabase === 'function' ? nativeIdb.deleteDatabase.bind(nativeIdb) : null;
+      const nativeDatabases = typeof nativeIdb.databases === 'function' ? nativeIdb.databases.bind(nativeIdb) : null;
+      const mapName = (name) => {
+        const text = String(name);
+        return text.startsWith(prefix) ? text : `${prefix}db:${text}`;
+      };
+      const idbView = new Proxy(nativeIdb, {
+        get(target, prop) {
+          if (prop === 'open') {
+            return (name, version) => (version === undefined ? nativeOpen(mapName(name)) : nativeOpen(mapName(name), version));
+          }
+          if (prop === 'deleteDatabase' && nativeDelete) return (name) => nativeDelete(mapName(name));
+          if (prop === 'databases' && nativeDatabases) {
+            return async () => (await nativeDatabases()).filter((db) => String(db?.name || '').startsWith(prefix));
+          }
+          const value = Reflect.get(target, prop, target);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
+      if (winDescBefore.idb && winDescBefore.idb.configurable) {
+        Object.defineProperty(win, 'indexedDB', {
+          configurable: true, enumerable: true, get: () => idbView,
+        });
+        shim.idbView = idbView;
+        shim.nativeIdb = nativeIdb;
+      }
+    }
+  } catch { /* IndexedDB wrapping is defense-in-depth; app DB names are namespaced */ }
+
+  // Record a lightweight last-seen marker so orphaned demo namespaces from
+  // closed tabs can be reclaimed later without ever touching real storage.
+  try {
+    originals.setItem.call(nativeLocal, `${prefix}${DEMO_LAST_SEEN_KEY}`, new Date().toISOString());
+  } catch { /* quota or privacy mode: demo still works in memory */ }
+
   try {
     win.document?.documentElement?.setAttribute('data-demo-boot', 'pending');
     win.document?.documentElement?.classList.add('demo-mode');
@@ -288,13 +458,27 @@ export function installDemoIsolation(win = typeof window !== 'undefined' ? windo
     }
   } catch { /* non-fatal */ }
 
+  // Back/Forward cache can restore an exited demo document after its namespace
+  // was cleared. Unseal only when its namespace still has data; otherwise
+  // reload so the demo reseeds cleanly without ever touching real storage.
+  try {
+    win.addEventListener('pageshow', (event) => {
+      if (!event?.persisted || !active) return;
+      sealed = false;
+      if (logicalDemoKeys(shim.local, prefix, shim.originals).length === 0) {
+        try { win.location.reload(); } catch { /* ignore */ }
+      }
+    });
+  } catch { /* ignore */ }
+
   return true;
 }
 
 function deleteDatabaseNamed(win, name) {
+  if (typeof name !== 'string' || !DEMO_DB_NAME_RE.test(name)) return Promise.resolve(false);
   return new Promise((resolve) => {
     try {
-      const idb = win.indexedDB;
+      const idb = shim?.idbView || win.indexedDB;
       if (!idb || typeof idb.deleteDatabase !== 'function') { resolve(false); return; }
       let settled = false;
       const done = (ok) => { if (!settled) { settled = true; resolve(ok); } };
@@ -304,6 +488,65 @@ function deleteDatabaseNamed(win, name) {
       req.onblocked = () => done(false);
     } catch { resolve(false); }
   });
+}
+
+/**
+ * Remove demo namespaces left behind by closed/crashed demo tabs. Only keys
+ * under the `ohdemo:` prefix and namespaced demo databases are considered, and
+ * a namespace is kept while its last-seen marker is newer than maxAgeMs (or is
+ * the current tab's namespace). Real application storage is never touched.
+ */
+export async function cleanupOrphanDemoNamespaces(
+  win = typeof window !== 'undefined' ? window : null,
+  { maxAgeMs = 24 * 60 * 60 * 1000, nowMs = Date.now() } = {},
+) {
+  if (!active || !shim) return { removedNamespaces: 0, removedKeys: 0, removedDatabases: 0 };
+  const currentNs = namespace;
+  const prefixRe = /^ohdemo:(d_[a-z0-9]{8,32}):/;
+  const allLocalKeys = listPrefixedKeys(shim.local, DEMO_KEY_PREFIX, shim.originals);
+  const nsKeys = new Map();
+  for (const full of allLocalKeys) {
+    const match = prefixRe.exec(full);
+    if (!match) continue;
+    const ns = match[1];
+    if (!nsKeys.has(ns)) nsKeys.set(ns, []);
+    nsKeys.get(ns).push(full);
+  }
+  const dbByNs = new Map();
+  try {
+    const idb = shim.nativeIdb || shim.idbView || win?.indexedDB;
+    if (idb && typeof idb.databases === 'function') {
+      for (const info of (await idb.databases()) || []) {
+        const name = String(info?.name || '');
+        if (!name.startsWith(DEMO_KEY_PREFIX)) continue;
+        const parts = name.slice(DEMO_KEY_PREFIX.length).split(':');
+        if (!parts[0] || !NAMESPACE_RE.test(parts[0])) continue;
+        if (!dbByNs.has(parts[0])) dbByNs.set(parts[0], []);
+        dbByNs.get(parts[0]).push(name);
+      }
+    }
+  } catch { /* database enumeration unsupported: keys still clean */ }
+
+  const namespaces = new Set([...nsKeys.keys(), ...dbByNs.keys()]);
+  let removedNamespaces = 0;
+  let removedKeys = 0;
+  let removedDatabases = 0;
+  for (const ns of namespaces) {
+    if (ns === currentNs) continue;
+    let lastSeen = 0;
+    const marker = shim.originals.getItem.call(shim.local, `ohdemo:${ns}:${DEMO_LAST_SEEN_KEY}`);
+    if (marker) lastSeen = Date.parse(marker) || 0;
+    if (lastSeen > 0 && nowMs - lastSeen < maxAgeMs) continue;
+    let touched = false;
+    for (const full of nsKeys.get(ns) || []) {
+      try { shim.originals.removeItem.call(shim.local, full); removedKeys += 1; touched = true; } catch { /* ignore */ }
+    }
+    for (const dbName of dbByNs.get(ns) || []) {
+      if (await deleteDatabaseNamed(win, dbName)) { removedDatabases += 1; touched = true; }
+    }
+    if (touched) removedNamespaces += 1;
+  }
+  return { removedNamespaces, removedKeys, removedDatabases };
 }
 
 /**
@@ -322,7 +565,7 @@ export async function clearDemoData(win = typeof window !== 'undefined' ? window
   }
   const dbNames = new Set();
   try {
-    const idb = win?.indexedDB;
+    const idb = shim.idbView || win?.indexedDB;
     if (idb && typeof idb.databases === 'function') {
       const list = await idb.databases();
       for (const info of list || []) {
@@ -343,14 +586,24 @@ export async function clearDemoData(win = typeof window !== 'undefined' ? window
 /** Clear demo data and reload into a fresh sample dataset. */
 export async function resetDemo(win = typeof window !== 'undefined' ? window : null) {
   if (!active) return false;
+  // Seal writes before clearing so an unload flush cannot recreate the old
+  // namespace state after it was removed. Reload installs a fresh namespace.
+  sealed = true;
   await clearDemoData(win);
   try { win?.location?.reload?.(); } catch { /* ignore */ }
   return true;
 }
 
 /** Exit the demo into the real application origin (real data or welcome). */
-export function exitDemo(win = typeof window !== 'undefined' ? window : null, options = {}) {
+export async function exitDemo(win = typeof window !== 'undefined' ? window : null, options = {}) {
   if (!win) return false;
+  if (active) {
+    // Seal writes and remove only this demo namespace before leaving so
+    // unload flushes cannot recreate it and closed-tab demo data does not
+    // consume real localStorage quota.
+    sealed = true;
+    try { await clearDemoData(win); } catch { /* never block exit */ }
+  }
   const target = options.welcome === true ? '/?welcome=1' : '/';
   try { win.location.assign(target); } catch { win.location.href = target; }
   return true;

@@ -99,7 +99,7 @@ function openSheet() {
   _sheet.classList.add('active');
   _backdrop?.classList.add('active');
   _backdrop?.setAttribute('aria-hidden', 'false');
-  openManagedModal(_sheet, { initialFocus: '#demoModeSheet .demo-sheet__close' });
+  openManagedModal(_sheet, { initialFocus: '#demoModeSheet .demo-sheet__close', onRequestClose: closeSheet });
 }
 
 function closeSheet() {

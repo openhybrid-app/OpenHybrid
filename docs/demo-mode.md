@@ -18,20 +18,31 @@ until owner approval.
 Demo mode never reads, modifies, merges, clears or exposes a real user's data.
 
 - `js/demo/isolation.js` installs **before** state/database modules evaluate.
-- `localStorage` and `sessionStorage` are shimmed on `Storage.prototype` and
-  namespaced as `ohdemo:<tab-namespace>:<key>`. Real keys stay invisible to the
-  demo and the shim only enumerates/clears its own prefix.
+- `localStorage` and `sessionStorage` are namespaced as
+  `ohdemo:<tab-namespace>:<key>` through both a `Storage.prototype` shim and
+  window-level storage views. The views map named property access, `Object.keys`,
+  `Object.entries`, `in`, `length`, `key()` and deletion to the demo prefix only:
+  real keys cannot be read, enumerated, overwritten or deleted from `/demo`.
 - The namespace is kept in `sessionStorage` (`openhybrid_demo_namespace_v1`),
   so reload/Back/Forward preserve one tab's demo session while a new tab gets a
   fresh isolated demo; another open tab can keep the real profile.
 - IndexedDB databases are namespaced by the same prefix through
-  `demoDatabaseName()` in `js/db.js` and `js/state/split-storage.js`. Routes,
-  photos, sensor streams and split-storage slices all live in demo-only DBs.
+  `demoDatabaseName()` in `js/db.js` and `js/state/split-storage.js`; the demo
+  `indexedDB` view also namespaces raw `open`/`deleteDatabase` calls and hides
+  real database names from `databases()`. Routes, photos, sensor streams and
+  split-storage slices all live in demo-only DBs. Database deletion is restricted
+  to namespaced `ohdemo:` databases.
 - If namespacing cannot be installed, `/demo` fails closed with a blocking
-  message and never boots the real app.
-- Reset clears only the active demo prefix keys and demo DBs, then reloads to
-  regenerate the sample athlete. Exit and Get started navigate to `/`, where
-  the real profile or normal Welcome/onboarding renders.
+  message, writes no demo state and never boots the real app.
+- Reset seals demo writes, clears only the active demo prefix keys and demo DBs,
+  then reloads to regenerate the sample athlete. Exit and Get started seal and
+  clear only the exited tab's namespace before navigating to `/`, so an unload
+  flush cannot recreate demo keys or consume real localStorage quota.
+- Namespaces abandoned by closed/crashed tabs carry a last-seen marker and are
+  reclaimed after 24 hours on the next demo boot; fresh namespaces, active demo
+  tabs and all real storage are preserved.
+- Back/Forward cache restores unseal a namespace with data or reload cleanly
+  when the exited namespace was cleared.
 
 ## Dataset
 
@@ -71,9 +82,11 @@ Demo mode never reads, modifies, merges, clears or exposes a real user's data.
 - `tests/demo_mode.test.js` — dataset determinism, date-relative history,
   catalogue resolution, validation/migration and route/GPS bounds.
 - `scripts/demo-mode-browser-check.mjs` — real Chromium isolation with a
-  populated real profile open in another tab, reload/reset/exit/Get started,
-  logging and finishing a demo workout, blocked services/network, offline
-  service-worker boot and fresh-tab namespace isolation.
+  populated real profile open in another tab: named-property/enumeration and
+  IndexedDB isolation, reload/reset/exit/Get started/Back/Forward, Escape and
+  focus return, 320px layout overlap/overflow, orphan reclamation, fail-closed
+  initialisation, logging and finishing a demo workout, blocked
+  services/network, offline service-worker boot and fresh-tab namespaces.
 - `tests/web_root_allowlist.test.js` — staged demo assets, `_headers` CSP and
   `_redirects` demo rewrite.
 - `sw.js` serves the cached shell for offline `/demo` navigations.
