@@ -1189,9 +1189,19 @@ function refreshCockpitActiveStats() {
 
 /** Bring the expanded exercise card into view after Start. */
 export function scrollCockpitToActiveExercise() {
-  const card = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)')
-    || document.querySelector('#cockpitExercisesContainer .cockpit-exercise');
-  scrollCardUnderSticky(card);
+  const run = () => {
+    const card = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)')
+      || document.querySelector('#cockpitExercisesContainer .cockpit-exercise');
+    scrollCardUnderSticky(card);
+  };
+  // Let the active-session class/rail layout and the sticky band's padded
+  // geometry settle before measuring its height; measuring in the same task
+  // saw the pre-padded band and parked the card under the sticky header.
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => requestAnimationFrame(run));
+  } else {
+    run();
+  }
 }
 
 /**

@@ -241,6 +241,14 @@ try {
 
   await demoPage.locator('#view-home [data-action="start-today-workout"]:visible').first().click();
   await demoPage.waitForSelector('#view-workout.active', { timeout: 15000 });
+  await demoPage.waitForTimeout(900);
+  const cockpitClearance = await demoPage.evaluate(() => {
+    const sticky = document.querySelector('.cockpit-session-active .cockpit-active-sticky')?.getBoundingClientRect();
+    const card = document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)')?.getBoundingClientRect();
+    return sticky && card ? { stickyBottom: sticky.bottom, cardTop: card.top } : null;
+  });
+  ok(cockpitClearance && cockpitClearance.cardTop >= cockpitClearance.stickyBottom - 1,
+    'started demo workout scrolls the first exercise clear of the sticky band');
   const firstSetInput = demoPage.locator('.input-set-value-node').first();
   await firstSetInput.fill('0:45');
   await demoPage.locator('.gym-check').first().click();
