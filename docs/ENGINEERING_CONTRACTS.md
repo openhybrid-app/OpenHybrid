@@ -1699,9 +1699,11 @@ clips at 320–430px in Light or Studio dark. Verification:
     All exercises; docs/spec matched without changing runtime defaults or
     stored preferences (`js/share/studio-prefs.js` remains the owner).
   - **Host CSP observation** (docs/design/m2-ux-fixes/HOST_CSP_OBSERVATION.md):
-    Cloudflare edge-injected beacon.min.js blocked by strict CSP is a host
-    configuration observation; never relax `script-src`, add telemetry or
-    modify the allowlist to silence it.
+    Cloudflare edge-injected beacon.min.js blocked by strict CSP was a host
+    configuration observation (the owner has since disabled automatic Web
+    Analytics injection and production `/` and `/demo` verified no beacon
+    reference); never relax `script-src`, add telemetry or modify the
+    allowlist to silence it.
 - **M3 Workout Logging and Portability contracts (`0.23.0`, additive; no schema migration beyond v21):**
   - **Loading conventions and frozen snapshots (WLC-02/09):**
     `js/workout/convention-summary.js` owns coherent convention view/labels/

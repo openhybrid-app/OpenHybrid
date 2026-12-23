@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-16",
+  "date": "2026-12-23",
   "width": 390,
   "height": 844,
   "deviceScaleFactor": 2,
@@ -7,10 +7,10 @@
   "captures": [
     {
       "id": "home-light",
-      "label": "Home — today first with recovery and weekly performance",
+      "label": "Demo Home — today first with recovery and weekly performance",
       "file": "home-light.png",
       "theme": "light",
-      "notes": "",
+      "notes": "Refreshed from production /demo (Maya Chen).",
       "width": 390,
       "height": 844,
       "deviceScaleFactor": 2,
@@ -31,10 +31,10 @@
     },
     {
       "id": "workout-dark",
-      "label": "Active strength workout — suggested next set and set-by-set logging",
+      "label": "Demo active strength workout in Standard view — sticky session band and set-by-set logging",
       "file": "workout-dark.png",
       "theme": "dark",
-      "notes": "",
+      "notes": "Refreshed from production /demo (Maya Chen), Upper Strength B planned session, one completed set; set-row tip dismissed.",
       "width": 390,
       "height": 844,
       "deviceScaleFactor": 2,
@@ -328,7 +328,92 @@
       "deviceScaleFactor": 2,
       "overflow": 0,
       "errors": []
+    },
+    {
+      "id": "presets-light",
+      "label": "Settings → Training → Modules — Strength, Hybrid, Running and Custom experiences with independent Health",
+      "file": "presets-light.png",
+      "theme": "light",
+      "notes": "Synthetic Maya Chen profile; Strength selected; Restore previous layout visible.",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "id": "workout-focus-dark",
+      "label": "Demo active strength workout in Focus view — current exercise, next set, previous performance and rest dock",
+      "file": "workout-focus-dark.png",
+      "theme": "dark",
+      "notes": "Refreshed from production /demo (Maya Chen), Lower Strength routine, one completed set so the rest dock is visible.",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "id": "workout-compact-dark",
+      "label": "Demo active strength workout in Compact view — denser rows with inputs, completion and rest dock retained",
+      "file": "workout-compact-dark.png",
+      "theme": "dark",
+      "notes": "Refreshed from production /demo (Maya Chen), Lower Strength routine, one completed set so the rest dock is visible.",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "id": "workout-light",
+      "label": "Demo active strength workout in Standard view — sticky session band and set-by-set logging",
+      "file": "workout-light.png",
+      "theme": "light",
+      "notes": "Refreshed from production /demo (Maya Chen), Upper Strength B planned session, one completed set; set-row tip dismissed.",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "id": "workout-focus-light",
+      "label": "Demo active strength workout in Focus view — current exercise, next set, previous performance and rest dock",
+      "file": "workout-focus-light.png",
+      "theme": "light",
+      "notes": "Refreshed from production /demo (Maya Chen), Lower Strength routine, one completed set so the rest dock is visible.",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "id": "workout-compact-light",
+      "label": "Demo active strength workout in Compact view — denser rows with inputs, completion and rest dock retained",
+      "file": "workout-compact-light.png",
+      "theme": "light",
+      "notes": "Refreshed from production /demo (Maya Chen), Lower Strength routine, one completed set so the rest dock is visible.",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "id": "weight-choices-light",
+      "label": "Set options — equipment-aware weight choices from the active demo equipment profile",
+      "file": "weight-choices-light.png",
+      "theme": "light",
+      "notes": "Demo Lower Strength routine; Back Squat Set options showing achievable weight chips.",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "overflow": 0,
+      "errors": []
     }
   ],
-  "issues": []
+  "issues": [],
+  "source": "https://openhybrid.app/demo (production 0.37.1, synthetic Maya Chen)"
 }

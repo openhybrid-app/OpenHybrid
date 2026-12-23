@@ -4,7 +4,7 @@ All captures are real Chromium renders of the synthetic athlete only (never a
 real athlete profile), with reduced motion enabled and the clock pinned to
 Monday 30 November 2026. `before-*` files come from the 0.36.1 baseline
 (`cfa3f8ad`); the unprefixed files are the 0.37.0 candidate. They were rendered
-by `scripts/phase2-capture.mjs` and inspected before delivery.
+by `scripts/phase2-capture.mjs` and inspected before delivery. The 0.37.0 release is preserved on tag `v0.37.0`; the 0.37.1 hotfix keeps routine-session Standard-view header controls inside the card. The current public gallery is refreshed from production `/demo` in [`../readme/README.md`](../readme/README.md).
 
 ## Inspected changes
 

@@ -36,9 +36,10 @@ test('agent entrypoint explicitly routes to every mandatory document', () => {
   }
 });
 
-test('the brief states the current active goal, not a parked release or running expansion', () => {
+test('the brief states the current active goal, release policy and no new running expansion', () => {
   assert.match(agents, /Active goal: experience-first, strength-first Studio/);
-  assert.match(agents, /Public release and new running\/platform scope remain parked/);
+  assert.match(agents, /New running\/platform scope remains parked/);
+  assert.match(agents, /public beta release\s+steps follow owner approval and the protected release process/);
   assert.doesNotMatch(agents, /Active goal:\s*Android public beta/i);
 });
 

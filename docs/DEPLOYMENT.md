@@ -17,34 +17,59 @@
 
 ## Current production baseline
 
-- Public version **0.36.1**, schema **v23**, Android `versionCode` **1653**,
+- Public version **0.37.1**, schema **v23**, Android `versionCode` **1655**,
   package `app.openhybrid.android`.
-- Repository source baseline: **0.36.1** (release commit
-  `4096fbd7998133cac29f94d203c98bf00645994f`, annotated tag `v0.36.1`; PRs #16
-  and #17). The signed Garmin-enabled `0.36.1` Android public beta APK
-  (`OpenHybrid-0.36.1.apk`, `4,444,131` bytes; SHA-256
-  `c7a5d9b262d63b86d47deac14b924c4bd75dea026fe56ad6dcce3103d5c30c34`) and
-  `SHA256SUMS.txt` are published on GitHub pre-release `v0.36.1`; the signed
-  AAB (`5,432,721` bytes; SHA-256
-  `2b9b189bd4c709816e5a1890ed544cdf4091d32b3f6262fcb111b640c7ec7956`) is
-  retained privately and never published. The initial `v0.36.0` pre-release
-  (`OpenHybrid-0.36.0.apk`, `4,443,847` bytes; SHA-256
-  `b0d35194e17beb7016db524601c7141bbf221ec32455e23fef57d3df84d5b957`) and the
-  previous `v0.35.0`/`v0.34.0` releases/assets remain preserved unchanged for
-  upgrade/rollback testing. `v0.36.1` is the 0.36.0 hotfix for production
-  `/demo` service-worker offline reloads under Cloudflare's canonical
-  `/index.html` → `/` redirect.
-- Runtime build **`b11140a643dec`**, service-worker cache
-  **`openhybrid-v122-merge-h0c7555319490`** (content-derived; regenerate after
-  shipped changes). Production web at `https://openhybrid.app` serves 0.36.1
+- Repository source baseline: **0.37.1** (hotfix release commit
+  `5ee1097db638eae914f01b707a54bd48fbb79a94`, annotated tag `v0.37.1`; PR #20).
+  The 0.37.0 Phase 2 feature release commit
+  `5a3c17b83ac2ce7e716390b79b8581d07f9b892c` carries annotated tag `v0.37.0`
+  (PR #19). 0.37.1 fixes Standard-view header containment for a routine-started
+  one-off session's long target diagnostic at narrow widths and 200% text; no
+  schema, storage, workout-calculation, preset or health-integration behaviour
+  changed from 0.37.0. 0.37.0 remains preserved unchanged on GitHub pre-release
+  `v0.37.0`.
+- **Published Android public beta (GitHub pre-releases, APK + checksums only):**
+  - Current `v0.37.1` — **OpenHybrid 0.37.1 — Personalisation & Workout Views
+    (0.37.0 hotfix)** — `OpenHybrid-0.37.1.apk` (`4,461,352` bytes; SHA-256
+    `7f32b3c3555a0fb7dc0fb1242dcdb7fe8a50ebed116ce884f4b31dad1b161861`) and
+    `SHA256SUMS.txt`; signed Garmin-enabled universal APK; private AAB
+    (`5,451,034` bytes; SHA-256
+    `1aac3eeffade537da5b80c640e88d3c61ba142ddf35c15af81baf77fedbe115c`) never
+    published.
+  - Preserved `v0.37.0` — **OpenHybrid 0.37.0 — Personalisation & Workout
+    Views** — `OpenHybrid-0.37.0.apk` (`4,461,204` bytes; SHA-256
+    `5c0bba3a4dc600ce92272fd8decb09ade405b862f97cfcf20a1d447dbe338964`) and
+    `SHA256SUMS.txt`; private AAB (`5,450,914` bytes; SHA-256
+    `93519913532ba436035083d45e0d72a2cd17887b354d0a6fef42c8283fdac8aa`) never
+    published.
+  - Preserved earlier releases: `v0.36.1` (`OpenHybrid-0.36.1.apk`,
+    `4,444,131` bytes; SHA-256
+    `c7a5d9b262d63b86d47deac14b924c4bd75dea026fe56ad6dcce3103d5c30c34`; private
+    AAB `5,432,721` bytes; SHA-256
+    `2b9b189bd4c709816e5a1890ed544cdf4091d32b3f6262fcb111b640c7ec7956`),
+    `v0.36.0` (`OpenHybrid-0.36.0.apk`, `4,443,847` bytes; SHA-256
+    `b0d35194e17beb7016db524601c7141bbf221ec32455e23fef57d3df84d5b957`),
+    `v0.35.0` (`OpenHybrid-0.35.0.apk`, `4,418,662` bytes; SHA-256
+    `2544a9876b01ef7d39a772a1f9f4c88d02d0632a7f3ec0cd475b54badbc3aee1`) and
+    `v0.34.0` (`OpenHybrid-0.34.0.apk`, `4,404,663` bytes; SHA-256
+    `cde68d8d7c02b5cc5ef404d0321657f30f17c78798bcd29f959758211aa4dd9e`), with
+    their checksums and release notes unchanged. There is no Play Store listing
+    and no public AAB download.
+- Runtime build **`ba2bbe8b8eaf8`**, service-worker cache
+  **`openhybrid-v122-merge-hf5c6c8f11e35`** (content-derived; regenerate after
+  shipped changes). Production web at `https://openhybrid.app` serves 0.37.1
   from Cloudflare Worker version
-  `fccdd695-2f06-4321-98fa-73cde6300649` (deployed 23 Dec 2026 from
-  `main@4096fbd7998133cac29f94d203c98bf00645994f`, message/tag
-  `repo-4096fbd7`). Previous production Worker versions
-  `9c18b0b0-6bfc-43a3-9765-a6969a7ce5d9` (initial 0.36.0), `b3385568-8d41-45ee-9cd9-ebd4fde78d13`
-  (0.35.0), `96eb9f37-7e4d-4071-8acb-809d3c3b8c33` (0.34.0) and
+  `4cc86a31-d65e-4b9f-9960-9e56b6dcad72` (deployed 23 Dec 2026 from
+  `main@5ee1097db638eae914f01b707a54bd48fbb79a94`, message/tag
+  `repo-5ee1097d`). Previous production Worker versions
+  `ed80a36b-69c0-43a6-b21d-cea1549514f6` (0.37.0),
+  `fccdd695-2f06-4321-98fa-73cde6300649` (0.36.1),
+  `9c18b0b0-6bfc-43a3-9765-a6969a7ce5d9` (0.36.0),
+  `b3385568-8d41-45ee-9cd9-ebd4fde78d13` (0.35.0),
+  `96eb9f37-7e4d-4071-8acb-809d3c3b8c33` (0.34.0) and
   `8da78706-d4fa-429c-90bb-676b4fb564f2` (0.33.1) are preserved in Cloudflare
-  deployment history for rollback.
+  deployment history for rollback (`npx wrangler rollback <version-id>
+  --name openhybrid`).
 - Production deployment must preserve the `https://openhybrid.app` origin,
   manifest identity, service-worker scope and local storage keys so installed
   PWAs update without losing user data. Schema remains v23.
@@ -54,20 +79,22 @@
   `X-Content-Type-Options: nosniff` and `Referrer-Policy` on `/` and `/demo`.
   `_redirects` serves `/demo` as a 200 rewrite of the app shell and `/demo/`
   as a 301 redirect to `/demo`. The ignored meta `frame-ancestors` directive
-  was removed. Production `/demo` anonymous acceptance passed (direct URL,
-  refresh, Welcome Try Demo, populated-profile isolation, interactive
-  workout, Reset/Exit/Get started, offline shell, mobile/desktop, response
-  headers, build/cache identity).
-- **Production console warnings (investigated 23 Dec 2026):** the
-  `frame-ancestors` meta warning is fixed in production 0.36.1. The production
-  response checked on 23 Dec 2026 (HTML response + `js/app.js`) contains no
+  was removed. Production `/demo` anonymous acceptance passed on 0.37.1
+  (direct `/demo`, Welcome Try demo, refresh and offline reload, all four
+  experiences, Standard/Focus/Compact switching, equipment weight suggestions,
+  workout completion, Reset/Exit/Get started, concurrent real/demo tabs,
+  populated-profile isolation, no permission prompts or external requests,
+  mobile/desktop layouts, response headers, build/cache identity and
+  zero online errors).
+- **Analytics and production response (verified 23 Dec 2026):** the
+  `frame-ancestors` meta warning was fixed in 0.36.1. The owner has disabled
+  Cloudflare Web Analytics for `openhybrid.app`; production `/` and `/demo`
+  responses checked on 23 Dec 2026 contain no
   `static.cloudflareinsights.com/beacon.min.js`, `cloudflareinsights` or
-  `data-cf-beacon` reference, and strict CSP remains `script-src 'self'`.
-  Cloudflare Web Analytics automatic injection must remain disabled for the
-  `openhybrid.app` site (Analytics & Logs → Web Analytics → Manage site, or an
-  authorised zone-settings API token); CSP continues to block external beacon
-  scripts if the dashboard setting is ever re-enabled, and no tracking was
-  introduced.
+  `data-cf-beacon` reference, and strict CSP remains `script-src 'self'`. Keep
+  automatic Web Analytics injection disabled; CSP continues to block external
+  beacon scripts if the dashboard setting is ever re-enabled, and OpenHybrid
+  adds no analytics or tracking.
 
 ## Branch, review and CI requirements
 
@@ -92,8 +119,9 @@ private paths. Signing/deployment credentials are not stored in this
 repository or its GitHub Actions secrets during normal development; the
 tag-triggered release workflow remains fail-closed unless
 `OPENHYBRID_PUBLIC_RELEASE_ENABLED` and private signing secrets are explicitly
-configured for a future release. The 0.34.0 and 0.35.0 public betas were built,
-signed, verified and published using the locally held owner signing identity.
+configured for a future release. The 0.34.0, 0.35.0, 0.36.0, 0.36.1,
+0.37.0 and 0.37.1 public betas were built, signed, verified and published
+using the locally held owner signing identity.
 
 ## Web deployment (manual, explicit release step)
 
@@ -129,28 +157,28 @@ new service-worker/domain migration as part of routine release work.
 ## Android release process (public beta published)
 
 Public Android distribution is in **public beta** on GitHub Releases. The
-current owner-authorised `OpenHybrid 0.36.1 — Reliability & Interactive Demo
-(0.36.0 hotfix)` pre-release (annotated tag `v0.36.1` on `main` at
-`4096fbd7998133cac29f94d203c98bf00645994f`) publishes only
-the signed Garmin-enabled universal APK `OpenHybrid-0.36.1.apk` (`4,444,131`
-bytes; SHA-256
-`c7a5d9b262d63b86d47deac14b924c4bd75dea026fe56ad6dcce3103d5c30c34`; signing
-certificate SHA-256
+current owner-authorised `OpenHybrid 0.37.1 — Personalisation & Workout Views
+(0.37.0 hotfix)` pre-release (annotated tag `v0.37.1` on `main` at
+`5ee1097db638eae914f01b707a54bd48fbb79a94`) publishes only the signed
+Garmin-enabled universal APK `OpenHybrid-0.37.1.apk` (`4,461,352` bytes;
+SHA-256 `7f32b3c3555a0fb7dc0fb1242dcdb7fe8a50ebed116ce884f4b31dad1b161861`;
+signing certificate SHA-256
 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`) and
-`SHA256SUMS.txt`. The signed AAB is retained privately and is never published.
-The initial `OpenHybrid 0.36.0 — Reliability & Interactive Demo` pre-release
-(tag `v0.36.0`, `OpenHybrid-0.36.0.apk`, `4,443,847` bytes; SHA-256
-`b0d35194e17beb7016db524601c7141bbf221ec32455e23fef57d3df84d5b957`), the
-`OpenHybrid 0.35.0 — Settings 4.0 Public Beta` release (tag `v0.35.0`,
-`OpenHybrid-0.35.0.apk` `4,418,662` bytes; SHA-256
-`2544a9876b01ef7d39a772a1f9f4c88d02d0632a7f3ec0cd475b54badbc3aee1`) and the
-`OpenHybrid 0.34.0 — Public Beta` release (tag `v0.34.0`, `OpenHybrid-0.34.0.apk`
-`4,404,663` bytes; SHA-256
-`cde68d8d7c02b5cc5ef404d0321657f30f17c78798bcd29f959758211aa4dd9e`) remain
-published and unchanged. There is no Play Store listing. Physical Pixel 8 Pro
-acceptance and live Garmin/Health Connect validation for 0.36.1 are deferred to
-post-release testing and are not represented as complete; legal privacy/terms
-drafts still require review before any store submission.
+`SHA256SUMS.txt`. The signed AAB (`5,451,034` bytes; SHA-256
+`1aac3eeffade537da5b80c640e88d3c61ba142ddf35c15af81baf77fedbe115c`) is
+retained privately and is never published. The 0.37.0 pre-release
+(`OpenHybrid 0.37.0 — Personalisation & Workout Views`, tag `v0.37.0` on
+`main` at `5a3c17b83ac2ce7e716390b79b8581d07f9b892c`,
+`OpenHybrid-0.37.0.apk`, `4,461,204` bytes; SHA-256
+`5c0bba3a4dc600ce92272fd8decb09ade405b862f97cfcf20a1d447dbe338964`) and
+earlier `v0.36.1`, `v0.36.0`, `v0.35.0` and `v0.34.0` releases/assets remain
+preserved and unchanged. Public release notes and known beta limitations are in
+[`docs/release-notes/0.37.1.md`](release-notes/0.37.1.md) and
+[`docs/release-notes/0.37.0.md`](release-notes/0.37.0.md). There is no Play
+Store listing. Physical Pixel 8 Pro acceptance and live Garmin/Health Connect
+validation remain deferred to post-release testing and are not represented as
+complete; legal privacy/terms drafts still require review before any store
+submission.
 
 - Public version `package.json` `version` and explicit monotonic
   `androidVersionCode` must increase for production application changes
@@ -165,9 +193,10 @@ drafts still require review before any store submission.
   targetSdk 36, non-debuggable packaging, certificate and compiled Garmin
   markers. Its tag-triggered publication path remains fail-closed unless an
   authorised release explicitly enables the publication variable and supplies
-  private signing secrets. For the 0.34.0, 0.35.0, 0.36.0 and 0.36.1 betas, owner-authorised
-  local publication used the pre-built, independently verified signed APK/AAB
-  and did not upload signing material to Actions.
+  private signing secrets. For the 0.34.0, 0.35.0, 0.36.0, 0.36.1, 0.37.0 and
+  0.37.1 betas, owner-authorised local publication used the pre-built,
+  independently verified signed APK/AAB and did not upload signing material to
+  Actions.
 - Future public releases still require owner approval, a newer semver/versionCode,
   preserve the same signing identity and upgrade compatibility, and publish
   only the APK/checksums; retain the AAB privately and never overwrite an
