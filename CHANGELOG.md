@@ -50,8 +50,8 @@ Schema remains v23 with additive settings/session metadata only.*
 - **Compatibility and surfaces.** Additive settings (`schedulePreferences`,
   `substitutions`), sanitized on import/boot; demo includes three synthetic
   environments and preferences; Studio-token sheets accessible at 320px and
-  200% text; build `be1f33ecef442`, cache
-  `openhybrid-v122-merge-h81eb73292b0e`, 91-check browser inventory and 524
+  200% text; build `bc14e7c4b9ac0`, cache
+  `openhybrid-v122-merge-h2cf91fa01dd3`, 91-check browser inventory and 524
   navigation intents. Release notes:
   [`docs/release-notes/0.38.0.md`](docs/release-notes/0.38.0.md); evidence:
   [`docs/design/phase3-adaptive-planning.md`](docs/design/phase3-adaptive-planning.md).

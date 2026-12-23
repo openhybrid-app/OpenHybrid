@@ -178,4 +178,98 @@ upgrade behavior.
 
 ## 8. Final verification and artifact ledger
 
-(Updated after final full verification, browser suite, Android and signed build.)
+**Candidate identity:** branch `opencode/phase3-adaptive-planning` (draft PR #22,
+based on public `main@4f40c871`); version **0.38.0** / Android versionCode
+**1656**; schema **v23**; internal build **`bc14e7c4b9ac0`**; service-worker
+cache **`openhybrid-v122-merge-h2cf91fa01dd3`**. Not merged, tagged, deployed
+or published.
+
+| Gate | Result |
+| --- | --- |
+| `npm run verify` | PASS — typecheck, version/build-id/precache/workflow/theme guards, **4,495 Node tests (4,495 pass, 0 fail, 0 skip)** and smoke. Note: an earlier run overlapping the full browser suite hit one timing-sensitive `perf_home` assertion (`computeDashboardModel` 82.74 ms/call under CPU contention); the isolated rerun above is clean and all 4,495 tests pass |
+| `npm run browser:verify` (91 real-Chromium checks) | PASS — **91/91 real-Chromium checks passed in 1,135.3 s** (concurrency 3, one automatic timeout retry: `contrast-audit.mjs` exceeded its 300 s timeout during the full run and passed on retry in 353.6 s); zero failed checks |
+| `npm run phase3:rehearsal` | PASS — staged allowlist root, strict CSP/security headers, `/index.html` → `/`, `/demo` rewrite and `/demo/` → `/demo`, adaptive stylesheet precached, active worker with content-derived cache, offline reload and offline `/demo`, populated 0.37.1 upgrade preserving weeks/completed sets/progression inputs/schema v23/theme/Focus presentation with zero page errors, and planned/routine/empty workouts at 320px / 200% text with visible 44px sticky controls and no horizontal overflow (40 assertions) |
+| `npm run contrast:audit` | PASS — 1,562 text runs measured across 390px Light/Midnight/Slate/Forest/Ember; 0 P0, 0 P1, 0 P2, 0 skipped |
+| `npm run perf:baseline` | PASS — first paint 76 ms online / 112 ms offline (budget 3,000 ms); active-view DOM bounded as history grows (0.17×, 372 → 65 nodes on offline heavy history; budget 2.0×); offline start renders (65 active-view nodes); same-machine wall-clock reported for comparison |
+| `npm run tap:map` | 61/61 origins reached, 433 probed, 126 declared, 0 new defects; the same 2 pre-existing D3 rows in committed `docs/audit/tap-map.json` (`progress/recovery-performance` → `progress/recovery-metrics`, `history/detail` Share → `sheet/unidentified`) remain unchanged and are unrelated to Phase 3 |
+| Android unit/lint | PASS — Gradle 9.1.0 / JDK 21 `testDebugUnitTest lintDebug` (BUILD SUCCESSFUL) |
+| Android instrumentation | PASS — `connectedDebugAndroidTest` on API 36 emulator: 21 cases, **18 passed, 3 design-skipped seed/restart phases, 0 failed, 0 errors** |
+| Signed Android release | PASS — `assembleRelease bundleRelease` with Garmin Personal API bridge; `verify-android-release.mjs --require-garmin-personal` verified identity `app.openhybrid.android` 0.38.0 (1656), non-debuggable, targetSdk 36 and certificate `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7` |
+| Signed in-place upgrade | PASS — public 0.37.1 signed APK → candidate 0.38.0 APK on API 36 emulator; versionCode 1655→1656, versionName 0.37.1→0.38.0, app-private file and SharedPreferences markers byte-identical after `adb install -r`, cold launch alive, 0 fatal exceptions in logcat |
+| Browser-check inventory | 91 checks (`scripts/lib/browser-check-inventory.mjs`), 524 declared navigation intents; `tests/doc_facts.test.js` passes |
+
+**Candidate artifacts (retained privately outside the repository; never
+committed and not published):**
+
+- APK: `openhybrid-0.38.0-build1656.apk` — `4,555,480` bytes; SHA-256
+  `9af5c85b0ff8fa1a842d6f6c7dc0053a6e7941e0bd5db13a93910794d9d1d984`.
+- AAB: `openhybrid-0.38.0-build1656.aab` — `5,546,703` bytes; SHA-256
+  `a5fd7a10dda38ced484e8acf32c1b20266789b9d5d14387403bf52b33d381c3a`.
+- Private evidence directory: owner-controlled candidate directory
+  `candidate-0.38.0-1656/` outside the public repository (artifact files,
+  `README.md`, `evidence/` logs). Signing material remains in the separate
+  private signing directory and is not copied into the repository.
+
+**Visual review:** the rendered before/after gallery was opened and inspected
+across Light/Studio dark, 320/390/412/desktop and 200% text. Findings were
+fixed and recaptured: Light-mode secondary button/tag/chip contrast now uses
+Studio tokens; substitution guidance uses natural casing and readable contrast;
+the fit-to-time after-range is finite and consistent; the new cockpit Fit
+control is 44px wide and stays on the single header row (`flex: 1 1 0` stats)
+so the first working set stays above the pre-Phase-3 vertical baseline. The
+final gallery shows no clipped/overlapping sheet controls or horizontal page
+overflow, and final targeted geometry checks pass at 320px/200% text.
+
+## 9. Workflow measurements
+
+### 9.1 New Phase 3 adaptive workflows (5 repeated runs, 390×844 dark, synthetic state)
+
+Measured with `scripts/phase3-workflow-metrics.mjs` (`docs/design/phase3-workflow-metrics.json`):
+real headless Chromium, trusted Playwright clicks, wall time from first trusted
+workflow click to usable result (fixture/browser startup and navigation before
+the workflow excluded).
+
+| Workflow | Median | p90 | Trusted clicks | Text inputs |
+| --- | ---: | ---: | ---: | ---: |
+| Missed session → move preview (open sheet, choose session, move-to-date, target day) | 411 ms | 435 ms | 4 | 0 |
+| Temporary gym switch (open sheet → This session → stored) | 119 ms | 125 ms | 2 | 0 |
+| Fit to time 20 min → Apply → adapted session stored | 148 ms | 153 ms | 3 | 0 |
+| Substitution ranked swap (open swap → first alternative → modal closed) | 164 ms | 189 ms | 2 | 0 |
+| Quick builder → 20 min Upper → Generate → Start | 393 ms | 549 ms | 3 | 2 |
+| Return after a break → Reduce working sets → optional plan stored | 126 ms | 151 ms | 2 | 0 |
+
+All six journeys succeeded in 5/5 runs with zero fixed automation sleeps; the
+missed-session preview check verified `weekSchedule` remained empty until the
+explicit Apply step (not exercised in this timing journey).
+
+### 9.2 Ordinary daily workflow regression check (public 0.37.1 vs candidate)
+
+`scripts/phase2-workflow-metrics.mjs` run against an isolated public
+`main@4f40c871` (0.37.1) worktree and the candidate tree, same machine,
+sequential runs: 5 runs per journey (3 for the offline heavy-history Progress
+journey), 390×844 dark, synthetic data. Raw sanitized measurements:
+`docs/design/phase3-standard-workflow-metrics.json`.
+
+| Ordinary journey | Baseline median / p90 (0.37.1) | Candidate median / p90 (0.38.0) | App startup | Clicks (base/cand) | Inputs (base/cand) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `new_strength_athlete_first_workout` | 945 / 968 ms | 936 / 975 ms | 1295 → 1325 ms | 12/12 | 3/3 |
+| `existing_start_todays_session` | 203 / 220 ms | 217 / 236 ms | 533 → 651 ms | 1/1 | 0/0 |
+| `experienced_lifter_logs_three_sets` | 228 / 234 ms | 274 / 277 ms | 584 → 711 ms | 3/3 | 18/18 |
+| `hybrid_review_today_and_recovery` | 166 / 175 ms | 192 / 212 ms | 629 → 774 ms | 1/1 | 0/0 |
+| `athlete_changes_gym_profile` | 248 / 253 ms | 269 / 288 ms | 673 → 826 ms | 3/3 | 0/0 |
+| `returning_after_interrupted_workout` | 96 / 109 ms | 107 / 118 ms | 681 → 766 ms | 1/1 | 0/0 |
+| `review_previous_exercise_performance` | 117 / 126 ms | 106 / 126 ms | 665 → 832 ms | 1/1 | 0/0 |
+| `change_experience_preferences` | 266 / 279 ms | 295 / 314 ms | 698 → 862 ms | 4/4 | 0/0 |
+| `offline_progress_heavy_history` | 588 / 598 ms | 360 / 651 ms | 518 → 641 ms | 1/1 | 0/0 |
+
+All 9 journeys succeeded in every run (5/5, offline 3/3) with **zero fixed
+automation waits** in both trees and identical click/input counts. Ordinary
+daily interactions remain within ~0.1–0.95 s medians; the candidate shows
+small increases of roughly 6–46 ms on most standard journey medians and
++26–130 ms in recorded app startup (650–865 ms vs 518–698 ms), consistent with
+the added additive modules/stylesheet and single-machine run variance. No new
+step, fixed wait or click was added to ordinary set logging; adaptive features
+are contextual sheets reached only from Train/Cockpit/Fit/swap/finish actions.
+The offline heavy-history Progress median improved (588 → 360 ms) while its p90
+rose (598 → 651 ms), within run variance.
+

@@ -8,7 +8,7 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 
 The current production release is **0.37.1** (public beta, 0.37.0 layout
 hotfix), schema v23, with local-first training data, 91 real-Chromium product
-checks, 517 declared navigation intents and a staged production allowlist. No
+checks, 524 declared navigation intents and a staged production allowlist. No
 stable 1.0 acceptance is claimed.
 
 **Delivered Phase 2 (0.37.0 + 0.37.1 hotfix):** optional Strength / Hybrid /

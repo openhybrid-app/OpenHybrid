@@ -1,0 +1,117 @@
+{
+  "phase": "Phase 3 adaptive planning & workout flexibility",
+  "candidateVersion": "0.38.0",
+  "measuredAt": "2026-12-23T11:46:48.431Z",
+  "methodology": "Real headless Chromium, isolated synthetic state, trusted Playwright clicks. Wall time starts at the first trusted workflow click and ends when the result is usable; fixture/browser startup and navigation are excluded. Median/p90 of repeated runs are reported with click and text-input counts.",
+  "runs": 5,
+  "results": {
+    "missed_session_move_preview": {
+      "description": "Train landing → open Schedule & missed sessions → choose missed session → Move to another day → pick target day → preview",
+      "runs": 5,
+      "successfulRuns": 5,
+      "error": null,
+      "medianMs": 411,
+      "p90Ms": 435,
+      "maxMs": 435,
+      "trustedClicksPerRun": 4,
+      "textInputsPerRun": 0,
+      "samplesMs": [
+        435,
+        410,
+        391,
+        411,
+        413
+      ]
+    },
+    "temporary_gym_switch": {
+      "description": "Active workout → open Gym & equipment → This session on Home gym → temporary environment active",
+      "runs": 5,
+      "successfulRuns": 5,
+      "error": null,
+      "medianMs": 119,
+      "p90Ms": 125,
+      "maxMs": 125,
+      "trustedClicksPerRun": 2,
+      "textInputsPerRun": 0,
+      "samplesMs": [
+        125,
+        122,
+        110,
+        119,
+        108
+      ]
+    },
+    "fit_to_time_preview_apply": {
+      "description": "Active workout → Fit to time → choose 20 min → Apply → adapted session active",
+      "runs": 5,
+      "successfulRuns": 5,
+      "error": null,
+      "medianMs": 148,
+      "p90Ms": 153,
+      "maxMs": 153,
+      "trustedClicksPerRun": 3,
+      "textInputsPerRun": 0,
+      "samplesMs": [
+        152,
+        147,
+        142,
+        153,
+        148
+      ]
+    },
+    "substitution_ranked_swap": {
+      "description": "Active workout → Swap exercise → ranked alternatives load → choose first alternative → modal closes",
+      "runs": 5,
+      "successfulRuns": 5,
+      "error": null,
+      "medianMs": 164,
+      "p90Ms": 189,
+      "maxMs": 189,
+      "trustedClicksPerRun": 2,
+      "textInputsPerRun": 0,
+      "samplesMs": [
+        124,
+        189,
+        164,
+        162,
+        179
+      ]
+    },
+    "quick_builder_preview_start": {
+      "description": "Train landing → Build a workout → set 20 min/Upper → Generate preview → Start workout → cockpit ready",
+      "runs": 5,
+      "successfulRuns": 5,
+      "error": null,
+      "medianMs": 393,
+      "p90Ms": 549,
+      "maxMs": 549,
+      "trustedClicksPerRun": 3,
+      "textInputsPerRun": 2,
+      "samplesMs": [
+        549,
+        408,
+        379,
+        382,
+        393
+      ]
+    },
+    "return_after_break_choose": {
+      "description": "Train landing → Return after a break → choose Reduce working sets → optional return plan stored",
+      "runs": 5,
+      "successfulRuns": 5,
+      "error": null,
+      "medianMs": 126,
+      "p90Ms": 151,
+      "maxMs": 151,
+      "trustedClicksPerRun": 2,
+      "textInputsPerRun": 0,
+      "samplesMs": [
+        131,
+        125,
+        151,
+        125,
+        126
+      ]
+    }
+  }
+}
