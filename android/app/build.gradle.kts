@@ -92,8 +92,9 @@ android {
     }
 }
 
-// Copy the web app into the bundled assets folder before each build.
-tasks.register<Copy>("copyWebAssets") {
+// Mirror the web app into the bundled assets folder before each build. A Sync
+// task also removes stale files (e.g. the retired dev-only js/types.d.ts).
+tasks.register<Sync>("copyWebAssets") {
     from(rootProject.projectDir.parentFile) {
         include("index.html", "sw.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png")
         // Tab icons declared by index.html. The WebView renders no browser chrome,
@@ -103,6 +104,8 @@ tasks.register<Copy>("copyWebAssets") {
         include("favicon.ico", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "robots.txt")
         include("css/**")
         include("js/**")
+        // Development-only ambient TypeScript declarations never ship in the APK.
+        exclude("js/types.d.ts")
         // The exercise stills and brand assets are precached REQUIRED_ASSETS; a
         // local assembleDebug without them rejects the whole service-worker
         // install (cache.addAll) and ships 404 demos.
