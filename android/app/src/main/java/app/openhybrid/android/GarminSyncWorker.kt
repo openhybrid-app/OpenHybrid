@@ -24,6 +24,7 @@ class GarminSyncWorker(
     override suspend fun doWork(): Result {
         if (!BuildConfig.GARMIN_PERSONAL_API) return Result.success()
         val context = applicationContext
+        if (!HealthBackgroundGate.isEnabled(context)) return Result.success()
         val store = GarminCredentialStore(context)
         if (!store.hasApiKey()) return Result.success()
 

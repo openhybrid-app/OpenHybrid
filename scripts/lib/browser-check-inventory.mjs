@@ -79,6 +79,8 @@ export const BROWSER_CHECK_TIMEOUT_SECONDS = Object.freeze({
   'scripts/contrast-audit.mjs': 300,
   'scripts/mandatory-sex-browser-check.mjs': 300,
   'scripts/demo-mode-browser-check.mjs': 240,
+  // Phase 2 boots several synthetic contexts plus a 320px/200% workout pass.
+  'scripts/phase2-experience-browser-check.mjs': 480,
 });
 
 /**
@@ -221,6 +223,9 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   { script: 'scripts/hybrid-dashboard-browser-check.mjs', seconds: 17.0 },
   { script: 'scripts/core-ergonomics-check.mjs', seconds: 46.4 },
   { script: 'scripts/touch-target-browser-check.mjs', seconds: 30.8 },
+  // Phase 2: personalised experience presets, upgrade preservation and
+  // mid-workout Standard/Focus/Compact switching on one live session.
+  { script: 'scripts/phase2-experience-browser-check.mjs', seconds: 65.0 },
   // Public demo: isolated storage across real+demo tabs, editing/finishing a
   // mission-critical sample workout, Reset/Exit/Get started, blocked services
   // and offline shell continuity.

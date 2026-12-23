@@ -25,6 +25,7 @@ import { defaultShareStudioPrefs, isCanonicalShareStudioPrefs } from '../share/s
 import { restPresetFor } from './rest-presets.js';
 import { cardsFor, hasCustomHomeOrder, homePreviewDensity, normalizeUi } from '../ui/customize.js';
 import { formatHeightInput } from './numeric.js';
+import { currentExperiencePreset, experiencePresetLabel } from '../experience-presets.js';
 
 /**
  * @typedef {'text'|'number'|'select'|'toggle'|'time'|'object'|'system'} SettingType
@@ -101,6 +102,7 @@ export const SETTINGS_REGISTRY = freeze([
 
   // ── Training ──────────────────────────────────────────────────────────────
   { key: 'effortTrackingMode', label: 'Effort tracking', type: 'select', group: 'training', section: 'training', page: 'training.workout', default: 'rir', choices: ['off', 'rir', 'rpe'], keywords: ['effort', 'rir', 'rpe', 'effort scale', 'reps in reserve', 'logging'], footer: 'Show RIR or RPE in each working set row. Switching to Off keeps stored ratings.', summary: (s) => ({ off: 'Off', rir: 'RIR', rpe: 'RPE' }[String(s?.settings?.effortTrackingMode || 'rir')] || 'RIR') },
+  { key: 'workoutPresentation', label: 'Workout view', type: 'select', group: 'training', section: 'training', page: 'training.workout', default: 'standard', choices: ['standard', 'focus', 'compact'], keywords: ['workout view', 'focus mode', 'compact mode', 'presentation', 'logging view', 'layout'], footer: 'Switch any time, including mid-workout. Your entries, sets, rest timer and history stay the same.', summary: (s) => ({ standard: 'Standard', focus: 'Focus', compact: 'Compact' }[String(s?.settings?.workoutPresentation || 'standard')] || 'Standard') },
   { key: 'rateWarmupEffort', label: 'Rate warm-up sets', type: 'toggle', group: 'training', section: 'training', page: 'training.workout', default: false, keywords: ['effort', 'warmup', 'warm-up', 'rir', 'rpe'], footer: 'Off hides the effort cell on warm-up rows and keeps any stored ratings.', summary: (s) => s?.settings?.rateWarmupEffort === true ? 'On' : 'Off' },
   // Retained for backup/store compatibility only. The legacy opt-in key is
   // never rendered in Settings 3.0; a stored value is still validated and
@@ -182,6 +184,8 @@ export const SETTINGS_REGISTRY = freeze([
     return bits.join(' · ');
   } },
   { key: 'hybridTraining', label: 'Hybrid presentation', type: 'toggle', group: 'training', section: 'once', page: 'once.modules', default: true, keywords: ['running', 'strength', 'balance', 'hybrid'], summary: (s) => hybridTrainingEnabled(s) ? 'On' : 'Off' },
+  { key: 'experiencePreset', label: 'Experience preset', type: 'select', group: 'training', section: 'once', page: 'once.modules', default: 'custom', choices: ['strength', 'hybrid', 'running', 'custom'], keywords: ['experience', 'preset', 'strength', 'hybrid', 'running', 'custom', 'personalisation', 'layout'], footer: 'Presets change only training layout. Health/Garmin connections, records and history are never changed.', summary: (s) => experiencePresetLabel(currentExperiencePreset(s)) },
+  { key: 'experienceCustom', label: 'Saved Custom setup', type: 'system', group: 'system', section: 'system', page: 'system', default: {}, keywords: ['experience', 'custom', 'saved layout'], summary: () => 'Saved custom layout' },
   { key: 'modules', label: 'Feature modules', type: 'object', group: 'training', section: 'once', page: 'once.modules', default: {}, keywords: ['running', 'fasting', 'health', 'recovery', 'modules'], summary: (s) => `${['running', 'fasting', 'health', 'recovery'].filter((id) => moduleOn(s, id)).length} of 4 on` },
   { key: 'modules.running', path: 'settings.modules.running', label: 'Running & GPS', type: 'toggle', group: 'training', section: 'once', page: 'once.modules', default: true, keywords: ['running', 'gps', 'module'], summary: (s) => moduleOn(s, 'running') ? 'On' : 'Off' },
   { key: 'modules.fasting', path: 'settings.modules.fasting', label: 'Fasting', type: 'toggle', group: 'training', section: 'once', page: 'once.modules', default: true, keywords: ['fasting', 'module'], summary: (s) => moduleOn(s, 'fasting') ? 'On' : 'Off' },

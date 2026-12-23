@@ -55,6 +55,7 @@ import { paintIcons, icon as svgIcon } from './ui/icons.js';
 import { closeManagedModal, initModalStack, openManagedModal, refreshModalStack, requestCloseTopModal, suspendManagedModal } from './ui/modal-stack.js';
 import { trackFocusVisibility, trackVisibleViewport } from './ui/visible-viewport.js';
 import { applyModuleVisibility, moduleEnabled } from './modules.js';
+import { applyWorkoutPresentation } from './workout/presentation.js';
 
 import { initEngine, paceSecondsPerKm } from './engine.js';
 import { initHome, renderHome, openFastingDetail, answerCoachOnHome, closeHomeWorkoutOptions } from './home.js';
@@ -245,9 +246,14 @@ document.addEventListener('settings:changed', (event) => {
   try {
     // Theme/palette/text-size/motion are display-only: a change made in another
     // tab must repaint this one even when the value itself came from storage.
-    applySyncedSettings(keys);
     if (keys.includes('weekStartDay')) {
       setCalendarWeekStart(appState.settings?.weekStartDay);
+      hydrateCurrentView();
+    }
+    applySyncedSettings(keys);
+    if (!keys.length || keys.includes('workoutPresentation')) applyWorkoutPresentation(appState.settings);
+    if (keys.some((key) => key === 'modules' || key.startsWith('modules.') || key === 'hybridTraining' || key === 'experiencePreset' || key === 'experienceCustom')) {
+      applyModuleVisibility(appState);
       hydrateCurrentView();
     }
     if (keys.some((key) => key === 'effortTrackingMode' || key === 'rateWarmupEffort' || key === 'completeSetOnEffort')) {

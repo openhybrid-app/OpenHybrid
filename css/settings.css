@@ -1638,3 +1638,136 @@ select.s-input.s-profile-select { width: min(100%, 280px); max-width: 100%; min-
 }
 
 #settingsStackExercise { width: min(100%, 280px); max-width: 100%; }
+
+/* ==========================================================================
+   Experience presets — explicit choice cards on the Modules page
+   ========================================================================== */
+.s-experience-panel {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  min-width: 0;
+}
+.s-experience-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.s-experience-panel__head strong {
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--text);
+}
+.s-experience-current {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--accent-text);
+}
+.s-experience-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 360px) {
+  .s-experience-grid { grid-template-columns: 1fr; }
+}
+.s-experience-card {
+  display: grid;
+  gap: 4px;
+  min-height: 44px;
+  padding: 10px 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.s-experience-card:hover { border-color: var(--border-strong); }
+.s-experience-card.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+}
+.s-experience-card:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.s-experience-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.s-experience-card__title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.s-experience-card__tag {
+  font-size: 0.68rem;
+  font-weight: 650;
+  color: var(--text-2);
+}
+.s-experience-card__check {
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-text);
+}
+.s-experience-card__desc {
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.s-experience-panel__note {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.s-experience-restore-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.s-experience-restore-row > span {
+  flex: 1 1 180px;
+  min-width: 0;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.s-experience-restore { min-height: 44px; }
+
+/* Keep the taller Workout settings sheet scrollable with a reachable close
+   control on short screens and at large text sizes. */
+.modal-content.workout-settings-sheet {
+  max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 32px);
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-top: 12px;
+}
+.modal-content.workout-settings-sheet .s-picker__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0 10px;
+  margin: -4px 0 4px;
+  background: var(--surface-1);
+}

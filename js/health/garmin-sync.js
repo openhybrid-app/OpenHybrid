@@ -22,6 +22,7 @@ import {
   defaultGarminState, sanitizeGarminState,
 } from './garmin-model.js';
 import { runSessionsForDay } from '../state/run-sessions.js';
+import { moduleEnabled } from '../modules.js';
 
 export const AUTO_SYNC_STALE_MS = 15 * 60 * 1000;
 export const FOREGROUND_MIN_GAP_MS = 2 * 60 * 1000;
@@ -373,7 +374,11 @@ export async function autoSyncGarmin(getState, saveState, {
   online = onlineNow(), onStateChange = null, scheduleTimer = null,
 } = {}) {
   const state = typeof getState === 'function' ? getState() : null;
-  if (!state || !isGarminBridgeAvailable()) return { ok: false, skipped: true, why: 'bridge-unavailable' };
+  if (!state) return { ok: false, skipped: true, why: 'bridge-unavailable' };
+  // A hidden/inactive Health module must not keep syncing, scheduling native
+  // WorkManager checks or draining staged provider data in the background.
+  if (!moduleEnabled(state, 'health')) return { ok: true, skipped: true, why: 'module-off' };
+  if (!isGarminBridgeAvailable()) return { ok: false, skipped: true, why: 'bridge-unavailable' };
   const g = garminOf(state);
   const decision = shouldAutoSync(g, { reason, now, online, forced });
   if (!decision.due) return { ok: true, skipped: true, why: decision.why };
@@ -476,13 +481,15 @@ export function initGarminAutoSync({ getState, saveState, onStateChange = null }
   const onOnline = () => { void run('online'); };
   const onVisibility = () => {
     if (visibleNow()) void run('foreground');
-    else if (isGarminBridgeAvailable() && getState?.()?.garmin?.configured === true) {
+    else if (moduleEnabled(getState?.(), 'health')
+      && isGarminBridgeAvailable() && getState?.()?.garmin?.configured === true) {
       void scheduleGarminNativeSync('background', 60_000).catch(() => {});
     }
   };
   const onFinished = (event) => {
     const state = getState?.();
     if (!state) return;
+    if (!moduleEnabled(state, 'health')) return;
     const detail = event?.detail || {};
     const recorded = recordPendingFromFinish(state, detail, { now: Date.now() });
     const work = Promise.resolve(saveState?.(true)).then(() => {

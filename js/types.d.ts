@@ -219,6 +219,7 @@ declare global {
     /** Native Health Connect bridge (Android only; undefined on web/PWA). */
     HybridHealthBridge?: {
       getAvailabilityStatus(): string;
+      setBackgroundSyncEnabled?(enabled: boolean): boolean;
       requestPermissions(fieldsJson: string, callbackId: string): void;
       readHealthData(startIso: string, endIso: string, callbackId: string): void;
       readHealthDataByDay(startIso: string, endIso: string, fieldsJson: string, callbackId: string): void;

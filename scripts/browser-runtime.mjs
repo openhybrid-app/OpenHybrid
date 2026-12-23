@@ -1,22 +1,60 @@
 import { existsSync, readdirSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 export function browserIsRequired(argv = process.argv, env = process.env) {
   return argv.includes('--required') || env.OPENHYBRID_BROWSER_REQUIRED === '1';
 }
 
-function managedChromiumCandidates() {
-  const base = '/opt/pw-browsers';
+function isHeadlessShellPath(file) {
+  return /(?:chrome-headless-shell|headless_shell|headless-shell)/i.test(file);
+}
+
+function chromiumCandidatesIn(base) {
   if (!existsSync(base)) return [];
   const candidates = [];
   for (const dir of readdirSync(base)) {
+    const root = path.join(base, dir);
     if (dir.startsWith('chromium_headless_shell')) {
-      candidates.push(path.join(base, dir, 'chrome-linux', 'headless_shell'));
-      candidates.push(path.join(base, dir, 'chrome-mac', 'headless_shell'));
-    } else if (dir.startsWith('chromium') && !dir.includes('headless')) {
-      candidates.push(path.join(base, dir, 'chrome-linux', 'chrome'));
-      candidates.push(path.join(base, dir, 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'));
+      candidates.push(
+        path.join(root, 'chrome-linux', 'headless_shell'),
+        path.join(root, 'chrome-mac', 'headless_shell'),
+        path.join(root, 'chrome-win', 'headless_shell.exe'),
+      );
+    } else if (dir === 'chromium' || dir.startsWith('chromium-')) {
+      // Playwright installs full Chrome for Testing (or Chromium) under an
+      // architecture-suffixed directory on macOS; every path is probed.
+      for (const arch of ['chrome-mac-arm64', 'chrome-mac-x64', 'chrome-mac']) {
+        candidates.push(
+          path.join(root, arch, 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'),
+          path.join(root, arch, 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
+        );
+      }
+      candidates.push(
+        path.join(root, 'chrome-linux', 'chrome'),
+        path.join(root, 'chrome-linux64', 'chrome'),
+        path.join(root, 'chrome-win', 'chrome.exe'),
+        path.join(root, 'chrome-win64', 'chrome.exe'),
+      );
     }
+  }
+  return candidates;
+}
+
+function installedChromiumCandidates() {
+  const roots = [
+    process.env.PLAYWRIGHT_BROWSERS_PATH,
+    '/opt/pw-browsers',
+    path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright'),
+    path.join(os.homedir(), '.cache', 'ms-playwright'),
+    process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'ms-playwright') : null,
+  ].filter(Boolean);
+  const seen = new Set();
+  const candidates = [];
+  for (const root of roots) {
+    if (seen.has(root)) continue;
+    seen.add(root);
+    candidates.push(...chromiumCandidatesIn(root));
   }
   return candidates;
 }
@@ -83,15 +121,19 @@ export async function resolveChromium(options = {}) {
     return null;
   }
 
+  const fullChromium = options.fullChromium === true;
   const candidates = [
     process.env.PLAYWRIGHT_CHROMIUM_PATH,
     chromium.executablePath(),
-    ...managedChromiumCandidates(),
+    ...installedChromiumCandidates(),
   ].filter(Boolean);
-  const executablePath = candidates.find(existsSync);
+  const usable = fullChromium ? candidates.filter((candidate) => !isHeadlessShellPath(candidate)) : candidates;
+  const executablePath = usable.find(existsSync);
   if (!executablePath) {
     if (required) {
-      throw new Error('Required browser check cannot run: Chromium is missing. Run `npx playwright install chromium`.');
+      throw new Error(fullChromium
+        ? 'Required full Chromium cannot run: chrome-headless-shell does not expose CDP Page.getAppId. Run `npx playwright install chromium` and point PLAYWRIGHT_CHROMIUM_PATH at full Chromium (or leave it unset).'
+        : 'Required browser check cannot run: Chromium is missing. Run `npx playwright install chromium`.');
     }
     console.log('SKIP: Chromium is not installed.');
     return null;

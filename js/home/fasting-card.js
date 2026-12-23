@@ -7,6 +7,7 @@ import {
   FASTING_PROTOCOLS, protocolForGoalHours,
 } from '../fasting.js';
 import { fastingRingSVG, ringArcOffset, ringCaption } from '../fasting/fasting-ring.js';
+import { moduleEnabled } from '../modules.js';
 import { escapeHtml, safeCssColor } from '../util.js';
 
 function _isoToDatetimeLocal(isoString) {
@@ -25,7 +26,7 @@ export function initFastingCard(getStateFn) {
 
 function _fastingTickUpdate() {
   const state = _getState ? _getState() : null;
-  if (!state?.fastingSession?.active) { _stopFastingTicker(); return; }
+  if (!state?.fastingSession?.active || !moduleEnabled(state, 'fasting')) { _stopFastingTicker(); return; }
   const ctx = getFastingContext(state);
   const sheetTimer = document.getElementById('fastingSheetTimer');
   if (sheetTimer) sheetTimer.textContent = fmtFastDuration(ctx.hours);
@@ -58,7 +59,7 @@ function _zoneNameForHours(h) {
 
 export function openFastingDetail() {
   const state = _getState ? _getState() : null;
-  if (!state) return;
+  if (!state || !moduleEnabled(state, 'fasting')) return;
   const sheet    = document.getElementById('fastingSheet');
   const backdrop = document.getElementById('fastingSheetBackdrop');
   if (!sheet) return;

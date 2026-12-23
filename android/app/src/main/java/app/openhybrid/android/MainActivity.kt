@@ -30,16 +30,11 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import java.net.URLDecoder
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
 
@@ -216,8 +211,7 @@ class MainActivity : AppCompatActivity() {
         // android:enableOnBackInvokedCallback="true" is set in the manifest, giving full
         // predictive-back gesture support without duplicate registration.
         registerBackHandler()
-        scheduleHealthSync()
-        if (BuildConfig.GARMIN_PERSONAL_API) GarminSyncScheduler.schedulePeriodic(this)
+        HealthBackgroundGate.reconcile(this)
         // Restore the persisted WorkManager schedule after app updates/reinstalls
         // where the background job may no longer be registered.
         runCatching { RemoteBackupScheduler.apply(this) }
@@ -230,9 +224,7 @@ class MainActivity : AppCompatActivity() {
         webView.resumeTimers()
         webView.requestApplyInsets()
         RestAlertScheduler.onAppResumed(this)
-        if (BuildConfig.GARMIN_PERSONAL_API) {
-            GarminSyncScheduler.schedulePeriodic(this)
-        }
+        HealthBackgroundGate.reconcile(this)
         webView.post {
             webView.evaluateJavascript(
                 "window.dispatchEvent(new Event('app:foreground'));",
@@ -472,18 +464,6 @@ class MainActivity : AppCompatActivity() {
         GpsTrackingService.createChannel(this)
         NotifyBridge.createChannel(this)
         WorkoutLiveNotification.createChannel(this)
-    }
-
-    private fun scheduleHealthSync() {
-        if (HealthConnectClient.getSdkStatus(this) != HealthConnectClient.SDK_AVAILABLE) return
-        val req = PeriodicWorkRequestBuilder<HealthSyncWorker>(8, TimeUnit.HOURS)
-            .setInitialDelay(8, TimeUnit.HOURS)
-            .build()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            HealthSyncWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
-            req,
-        )
     }
 
     private inner class AppWebViewClient(

@@ -2088,6 +2088,7 @@
        tick). Opened by tapping the set number or the PREVIOUS column. -->
   <div id="setSheetBackdrop" class="sheet-backdrop" data-action="close-set-sheet"></div>
   <div id="setSheet" class="bottom-sheet set-sheet" role="dialog" aria-labelledby="setSheetTitle" data-modal-root data-modal-close-action="close-set-sheet" data-modal-companion="#setSheetBackdrop" inert aria-hidden="true">
+    <div class="set-sheet-scroll">
     <div class="bottom-sheet-handle"></div>
     <div class="bottom-sheet-header">
       <h3 id="setSheetTitle" class="bottom-sheet-title">Set</h3>
@@ -2118,6 +2119,12 @@
         <button type="button" data-action="set-sheet-load" data-mode="assisted">Assisted</button>
         <button type="button" data-action="set-sheet-load" data-mode="banded">Band</button>
       </div>
+    </div>
+
+    <div id="setSheetWeightChoices" hidden>
+      <p class="set-sheet-lbl">Suggested weights</p>
+      <div id="setSheetWeightChoiceList" class="set-sheet-weight-choices" role="group" aria-label="Suggested weights"></div>
+      <p class="set-sheet-hint" id="setSheetWeightChoiceHint"></p>
     </div>
 
     <div id="setSheetAssistWrap" hidden>
@@ -2182,6 +2189,7 @@
       <button type="button" class="set-sheet-btn" data-action="set-sheet-insert-above">Insert above</button>
       <button type="button" class="set-sheet-btn" data-action="set-sheet-insert-below">Insert below</button>
       <button type="button" class="set-sheet-btn set-sheet-btn--wide" data-action="set-sheet-plates">Plate calculator</button>
+    </div>
     </div>
 
     <button type="button" class="set-sheet-remove" data-action="set-sheet-remove">Remove set</button>

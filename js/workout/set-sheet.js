@@ -38,6 +38,12 @@ import { closeManagedModal, openManagedModal } from '../ui/modal-stack.js';
 import { getSelectedDay, getState, rerenderWorkout } from './context.js';
 import { openPlateSheet } from './plate-sheet.js';
 import { displayWeightString, normalizeWeightUnit } from '../metrics/weight-unit.js';
+import { weightChoicesForSet } from './weight-choices.js';
+import { weightUnitLabel } from './units.js';
+
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[char]));
 
 /** The set the sheet is currently editing, so a redraw can refresh in place. */
 let _open = /** @type {{ liftName: string, setIndex: number } | null} */ (null);
@@ -246,6 +252,76 @@ function render(liftName, setIndex) {
     /** @type {HTMLButtonElement} */ (platesButton).disabled = !showPlates;
   }
 
+  // Equipment-aware weight choices for the row this sheet belongs to. The
+  // sheet stays read-only until a choice goes through the row's own weight
+  // input/change path, so conversion, validation and persistence stay in one
+  // owner. Hidden for non-weighted rows and profiles without a matching kit.
+  // Independent L/R rows get separate Left/Right suggestion groups so each
+  // side can take its own achievable load.
+  const weightChoicesWrap = document.getElementById('setSheetWeightChoices');
+  const weightChoiceList = document.getElementById('setSheetWeightChoiceList');
+  const weightChoiceHint = document.getElementById('setSheetWeightChoiceHint');
+  if (weightChoicesWrap && weightChoiceList) {
+    const card = document.querySelector(`.cockpit-exercise[data-liftname="${(window.CSS && CSS.escape) ? CSS.escape(liftName) : liftName}"]`);
+    const row = card?.querySelectorAll('.cockpit-set-row')[setIndex] || null;
+    const sideInputs = row
+      ? Array.from(row.querySelectorAll('.input-side-weight-node'), (node) => /** @type {HTMLInputElement} */ (node))
+      : [];
+    const standardInput = /** @type {HTMLInputElement|null} */ (row?.querySelector('.input-weight-node'));
+    const targets = [];
+    if (!versioned && resolvedMode === 'weighted') {
+      if (sideInputs.length) {
+        for (const input of sideInputs) {
+          targets.push({ input, side: input.getAttribute('data-side') || '' });
+        }
+      } else if (standardInput) {
+        targets.push({ input: standardInput, side: '' });
+      }
+    }
+    const groups = [];
+    for (const target of targets) {
+      const rawTarget = String(target.input?.value || '').trim() || String(target.input?.getAttribute('placeholder') || '').trim();
+      const targetNum = Number.parseFloat(rawTarget.replace(',', '.'));
+      const model = weightChoicesForSet({
+        state,
+        liftName,
+        target: Number.isFinite(targetNum) ? targetNum : null,
+        unit: weightUnitLabel(state),
+      });
+      if (model.choices.length) groups.push({ ...target, model });
+    }
+    const choiceCount = groups.reduce((sum, group) => sum + group.model.choices.length, 0);
+    weightChoicesWrap.toggleAttribute('hidden', choiceCount === 0);
+    const grouped = groups.some((group) => group.side);
+    weightChoiceList.classList.toggle('has-groups', grouped);
+    if (choiceCount) {
+      const renderChoices = (group) => group.model.choices.map((choice) => `<button type="button" class="set-sheet-weight-chip"
+        data-action="set-sheet-weight"${group.side ? ` data-side="${esc(group.side)}"` : ''} data-weight="${esc(choice.display)}"
+        aria-label="Use ${esc(choice.label)}${group.side ? ` for ${group.side === 'left' ? 'left' : 'right'} side` : ''}">${esc(choice.label)}</button>`).join('');
+      if (!grouped) {
+        weightChoiceList.innerHTML = renderChoices(groups[0]);
+      } else {
+        weightChoiceList.innerHTML = groups.map((group) => {
+          const sideLabel = group.side === 'left' ? 'Left side' : group.side === 'right' ? 'Right side' : 'Suggested';
+          return `<div class="set-sheet-weight-group">
+            <p class="set-sheet-weight-group__label">${esc(sideLabel)}</p>
+            <div class="set-sheet-weight-choices">${renderChoices(group)}</div>
+          </div>`;
+        }).join('');
+      }
+      if (weightChoiceHint) {
+        const sourceLabel = groups[0].model.sourceLabel;
+        weightChoiceHint.textContent = grouped
+          ? `${sourceLabel} · choosing fills that side's weight.`
+          : `${sourceLabel} · choosing fills this set's weight.`;
+      }
+    } else {
+      weightChoiceList.innerHTML = '';
+      weightChoiceList.classList.remove('has-groups');
+      if (weightChoiceHint) weightChoiceHint.textContent = '';
+    }
+  }
+
   const failure = root.querySelector('[data-failure-toggle]');
   if (failure) {
     failure.classList.toggle('is-active', !!set.failure);
@@ -319,6 +395,22 @@ export async function handleSetSheetAction(target, action, liftName, sIdx) {
     // The set sheet stays open underneath, so Escape on the calculator comes
     // back here; the callback closes it only after a real weight was applied.
     openPlateSheet(name, index, { onApplied: closeSetSheet });
+    return;
+  }
+  if (action === 'set-sheet-weight') {
+    const value = target.getAttribute('data-weight') || '';
+    if (!value) return;
+    const side = target.getAttribute('data-side') || '';
+    const card = document.querySelector(`.cockpit-exercise[data-liftname="${(window.CSS && CSS.escape) ? CSS.escape(name) : name}"]`);
+    const row = card?.querySelectorAll('.cockpit-set-row')[index] || null;
+    const input = side
+      ? /** @type {HTMLInputElement|null} */ (row?.querySelector(`.input-side-weight-node[data-side="${CSS.escape(side)}"]`))
+      : /** @type {HTMLInputElement|null} */ (row?.querySelector('.input-weight-node'));
+    if (!input) return;
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    closeSetSheet({ flushAssist: false });
     return;
   }
   if (action === 'set-sheet-type') {

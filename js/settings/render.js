@@ -45,6 +45,10 @@ import {
   categorySummary as liveCategorySummary, pageSummary as livePageSummary, weeklyFrequencyLabel,
 } from './summaries.js';
 import {
+  EXPERIENCE_PRESET_OPTIONS, currentExperiencePreset, experiencePresetLabel,
+  normalizeExperienceCustom, readStoredExperiencePreset,
+} from '../experience-presets.js';
+import {
   dangerRow, dateControl, durationControl, escapeHTML, mountCollapsingTitle, numberControl, segmentedControl,
   selectList, settingsGroup, settingsPage, settingsRow, textControl, timeControl, toggleControl,
 } from './components.js';
@@ -63,12 +67,14 @@ export function workoutSettingsHTML(state, store) {
     ${settingsGroup({
       label: 'During this workout',
       rows: [
+        controlRow('workoutPresentation', state, store, { icon: 'sliders', tone: 'blue' }),
         controlRow('restTimerEnabled', state, store, { icon: 'clock', tone: 'blue' }),
         controlRow('showPlateHints', state, store, { icon: 'scale', tone: 'teal' }),
         controlRow('autoWarmupRamp', state, store, { icon: 'activity', tone: 'orange' }),
         controlRow('keepAwake', state, store, { icon: 'clock', tone: 'green' }),
         controlRow('livePR', state, store, { icon: 'trophy', tone: 'pink' }),
       ],
+      footnote: 'Workout view changes presentation only — entries, sets, rest timing and calculations stay intact.',
     })}
     ${settingsGroup({
       label: 'Equipment',
@@ -343,6 +349,8 @@ function controlRow(key, state, store, meta = {}) {
       if (entry.key === 'distanceUnit') return choice === 'mi' ? 'mi' : 'km';
       if (entry.key === 'measurementUnit') return choice === 'in' ? 'in' : 'cm';
       if (entry.key === 'effortTrackingMode') return ({ off: 'Off', rir: 'RIR', rpe: 'RPE' }[String(choice)] || titleCase(String(choice)));
+      if (entry.key === 'workoutPresentation') return ({ standard: 'Standard', focus: 'Focus', compact: 'Compact' }[String(choice)] || titleCase(String(choice)));
+      if (entry.key === 'experiencePreset') return experiencePresetLabel(/** @type {any} */ (choice));
       if (entry.key === 'weeklyFrequency') return ({ low: '1–2 / wk', some: '3–4 / wk', high: '5–6 / wk', daily: 'Daily' }[String(choice)] || titleCase(String(choice)));
       if (entry.key === 'activeWorkoutLockScreen') return ({ full: 'Full', summary: 'Summary', hidden: 'Hidden' }[String(choice)] || titleCase(String(choice)));
       // Keep the four-option strategy selector on one line at 320px while the
@@ -448,6 +456,45 @@ function notificationsStatusCopy(state, permission = notificationPermissionState
   return `Reminders active — one nudge at ${display} on planned training days you haven't logged.`;
 }
 
+/** Experience preset chooser rendered at the top of the Modules page. */
+function experiencePresetPanelHTML(state) {
+  const current = currentExperiencePreset(state);
+  const stored = readStoredExperiencePreset(state?.settings);
+  const cards = EXPERIENCE_PRESET_OPTIONS.map((option) => {
+    const selected = option.id === current;
+    return `<button type="button" class="s-experience-card${selected ? ' is-selected' : ''}"
+      data-action="apply-experience-preset" data-preset="${escapeHTML(option.id)}"
+      aria-pressed="${selected ? 'true' : 'false'}">
+      <span class="s-experience-card__top">
+        <span class="s-experience-card__title">${escapeHTML(option.label)}</span>
+        <span class="s-experience-card__tag">${escapeHTML(option.summary)}</span>
+        <span class="s-experience-card__check" aria-hidden="true">${selected ? icon('check', { size: 16 }) : ''}</span>
+      </span>
+      <span class="s-experience-card__desc">${escapeHTML(option.description)}</span>
+    </button>`;
+  }).join('');
+  const untouched = current === 'custom' && !stored;
+  const hasSavedCustom = !!normalizeExperienceCustom(state?.settings?.experienceCustom);
+  const canRestorePrevious = !!stored && stored !== 'custom' && hasSavedCustom;
+  const restoreAction = canRestorePrevious
+    ? `<div class="s-experience-restore-row">
+        <button type="button" class="s-action s-experience-restore" data-action="restore-experience-layout">Restore previous layout</button>
+        <span>Returns to your saved Custom layout without changing health connections.</span>
+      </div>`
+    : '';
+  return `<div class="s-experience-panel" role="group" aria-labelledby="sExperienceLabel" data-setting-key="experiencePreset">
+    <div class="s-experience-panel__head">
+      <strong id="sExperienceLabel">Experience preset</strong>
+      <span class="s-experience-current" data-experience-current>Current · ${escapeHTML(experiencePresetLabel(current))}</span>
+    </div>
+    <div class="s-experience-grid">${cards}</div>
+    ${restoreAction}
+    <p class="s-experience-panel__note">${untouched
+      ? 'Your existing setup is preserved as Custom. Choose a preset only when you want a tailored training layout.'
+      : 'Presets only change training layout. Your Health/Garmin connections, permissions and data stay as you configured them; workouts, runs, measurements, history and exports are kept.'}</p>
+  </div>`;
+}
+
 /** @param {string} pageId @param {any} state @param {any} store */
 function genericGroups(pageId, state, store) {
   const entries = settingsForPage(pageId);
@@ -461,7 +508,7 @@ function genericGroups(pageId, state, store) {
     if (rows.length) groups.push(settingsGroup({ label, rows, footnote: options.footnote, anchor: options.anchor }));
   };
   if (pageId === 'training.workout') {
-    add('Workout logging', ['effortTrackingMode', 'rateWarmupEffort', 'previousValuesScope', 'showPlateHints', 'keepAwake', 'livePR']);
+    add('Workout logging', ['workoutPresentation', 'effortTrackingMode', 'rateWarmupEffort', 'previousValuesScope', 'showPlateHints', 'keepAwake', 'livePR']);
     add('Warm-up', ['autoWarmupRamp']);
     add('Rest timer', ['restTimerEnabled']);
     const rest = state?.settings?.restPeriods || DEFAULT_REST_TIERS;
@@ -564,6 +611,12 @@ function genericGroups(pageId, state, store) {
   } else if (pageId === 'training.timers') {
     add('Rest alerts', ['restAlertSound', 'restAlertVolume']);
   } else if (pageId === 'once.modules') {
+    groups.push(settingsGroup({
+      label: 'Experience',
+      anchor: 'experience',
+      rows: [experiencePresetPanelHTML(state)],
+      footnote: 'Switch presets at any time. Custom restores your own saved setup; connected health services stay exactly as configured and every record is preserved.',
+    }));
     add('Presentation', ['hybridTraining']);
     add('Feature modules', ['modules.running', 'modules.fasting', 'modules.health', 'modules.recovery'], { anchor: 'modules' });
     if (moduleEnabled(state, 'fasting')) add('Fasting', ['fastingDefault']);

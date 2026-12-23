@@ -50,6 +50,10 @@ import { formatCount } from './util.js';
 import { releaseWorkoutWakeLock } from './workout/keep-awake.js';
 import { parseWorkoutCsv, previewWorkoutCsvImport, applyWorkoutCsvImport, CSV_IMPORT_LIMITS, decodeCsvBytes } from './portability/import-workout-csv.js';
 import { moduleEnabled, setModuleEnabled, applyModuleVisibility, hybridTrainingEnabled, setHybridTraining } from './modules.js';
+import {
+  applyExperiencePreset, currentExperiencePreset, experiencePresetLabel, markExperienceCustom,
+} from './experience-presets.js';
+import { applyWorkoutPresentation } from './workout/presentation.js';
 import * as equipmentProfiles from './equipment-profiles.js';
 import { displayWeightString, fromCanonicalWeight, normalizeWeightUnit, toCanonicalWeight } from './metrics/weight-unit.js';
 import { latestWeighIn } from './metrics/bodyweight.js';
@@ -182,6 +186,7 @@ let _settingsRefreshBound = false;
 function _applyResetEffects(page) {
   const state = _getState?.();
   if (!state) return;
+  applyWorkoutPresentation(state.settings);
   if (page === 'once.look') {
     _applyTheme(state.settings.theme || 'dark');
     applyPalette(document.documentElement, normalizePalette(state.settings.palette));
@@ -215,6 +220,7 @@ export function applySyncedSettings(keys = []) {
   if (changed.has('activeWorkoutNotification') || changed.has('activeWorkoutSound') || changed.has('activeWorkoutLockScreen')) {
     applyLiveWorkoutNotificationConfig(state);
   }
+  if (!changed.size || changed.has('workoutPresentation')) applyWorkoutPresentation(state.settings);
 }
 
 function _showUndoToast(message, onUndo) {
@@ -703,9 +709,28 @@ export function initSettings(getStateFn) {
     _settingsHashBound = true;
     window.addEventListener('hashchange', applySettingsRouteFromHash);
     document.addEventListener('click', (event) => {
-      const target = event.target instanceof Element ? event.target.closest('[data-setting-segment], [data-setting-step], [data-action="open-settings-page"], [data-action="open-settings-category"], [data-action="open-settings-result"], [data-action="open-workout-settings"], [data-action="close-workout-settings"], [data-action="reset-rest-override"], [data-action="reset-settings-page"], [data-action="open-customize"], [data-action="open-licenses"], [data-action="close-licenses"], [data-copy-email]') : null;
+      const target = event.target instanceof Element ? event.target.closest('[data-setting-segment], [data-setting-step], [data-action="open-settings-page"], [data-action="open-settings-category"], [data-action="open-settings-result"], [data-action="open-workout-settings"], [data-action="close-workout-settings"], [data-action="reset-rest-override"], [data-action="reset-settings-page"], [data-action="open-customize"], [data-action="open-licenses"], [data-action="close-licenses"], [data-copy-email], [data-action="apply-experience-preset"], [data-action="restore-experience-layout"]') : null;
       if (!target) return;
       const action = target.getAttribute('data-action');
+      if (action === 'apply-experience-preset' || action === 'restore-experience-layout') {
+        const restore = action === 'restore-experience-layout';
+        const preset = restore ? 'custom' : (target.getAttribute('data-preset') || '');
+        const state = _getState?.();
+        if (!state || (restore && !state.settings?.experienceCustom) || !applyExperiencePreset(state, /** @type {any} */ (preset))) return;
+        applyModuleVisibility(state);
+        void saveStateToLocalStorage(true).then((saved) => {
+          const active = currentExperiencePreset(state);
+          document.dispatchEvent(new CustomEvent('app:modules-changed', { detail: { preset: active, saved, restored: restore } }));
+          if (!saved) return;
+          document.dispatchEvent(new CustomEvent('app:experience-changed', { detail: { preset: active, label: experiencePresetLabel(active), restored: restore } }));
+          showToast(restore ? 'Previous layout restored' : `Experience set to ${experiencePresetLabel(active)}`);
+          _refreshSettingsSurface();
+          requestAnimationFrame(() => {
+            document.querySelector(`#settingsPageHost [data-action="apply-experience-preset"][data-preset="${active}"]`)?.focus?.({ preventScroll: true });
+          });
+        });
+        return;
+      }
       if (target.hasAttribute('data-copy-email')) {
         event.preventDefault();
         const email = target.getAttribute('data-copy-email') || '';
@@ -2385,12 +2410,20 @@ export function resetPlateSetup() {
 export function toggleModule(id, on) {
   const appState = _getState();
   if (!setModuleEnabled(appState, id, on)) return;
+  const becameCustom = markExperienceCustom(appState);
   applyModuleVisibility(appState);
   saveStateToLocalStorage(true);
   document.dispatchEvent(new CustomEvent('app:modules-changed', { detail: { id, on: !!on } }));
   // A card hidden by the module switch must stop counting as a search result
   // immediately, while the panel is open.
   _applySettingsFilter();
+  if (becameCustom && _currentSettingsRoute() === 'modules') {
+    _refreshSettingsSurface();
+    requestAnimationFrame(() => {
+      const input = document.querySelector(`#settingsPageHost input[data-setting-key="modules.${id}"]`);
+      input?.focus?.({ preventScroll: true });
+    });
+  }
 }
 
 /**
@@ -2401,10 +2434,18 @@ export function toggleModule(id, on) {
 export function toggleHybridTraining(on) {
   const appState = _getState();
   if (!setHybridTraining(appState, on)) return;
+  const becameCustom = markExperienceCustom(appState);
   applyModuleVisibility(appState);
   saveStateToLocalStorage(true);
   document.dispatchEvent(new CustomEvent('app:modules-changed', { detail: { hybrid: !!on } }));
   _applySettingsFilter();
+  if (becameCustom && _currentSettingsRoute() === 'modules') {
+    _refreshSettingsSurface();
+    requestAnimationFrame(() => {
+      const input = document.querySelector('#settingsPageHost input[data-setting-key="hybridTraining"]');
+      input?.focus?.({ preventScroll: true });
+    });
+  }
 }
 
 // ==========================================
@@ -4750,6 +4791,7 @@ window.onHealthConnectData = function(payload) {
 // ==========================================
 export function applySettingsOnBoot(appState) {
   const s = appState.settings || {};
+  applyWorkoutPresentation(s);
   // Push rest config into the (state-free) timers module, and give it a
   // callback so a live ± adjustment persists back into settings.restOverrides.
   setRestTiers(s.restPeriods);

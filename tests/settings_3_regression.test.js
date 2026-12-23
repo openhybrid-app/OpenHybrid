@@ -97,7 +97,7 @@ test('previews are truthful across defaults, custom rest, units, layout, connect
   assert.match(settingSummary(settingsEntry('ui'), baseState({ ui: { home: { hidden: ['bodyweight'], order: [] } } })), /Customized/);
   assert.equal(settingSummary(settingsEntry('restAlertVolume'), state), '40%');
   assert.equal(pageSummary('training.timers', baseState({ restPeriods: { warmup: 45, compound: 135, accessory: 120, isolation: 90 } })), 'Custom · 2:15 compound · Sound On · Volume 40%');
-  assert.match(pageSummary('training.workout', state), /^RIR · Rest timer on · Progression \+2\.5 kg/);
+  assert.match(pageSummary('training.workout', state), /^RIR · Standard view · Rest timer on · Progression \+2\.5 kg/);
   assert.match(pageSummary('connections.integrations', state), /Garmin not connected · Health Connect not connected · FIT import/);
   assert.match(pageSummary('connections.integrations', { ...state, garmin: { connected: true }, healthConnect: { connected: true, syncFields: {} } }), /Garmin connected · Health Connect connected/);
   assert.match(pageSummary('data.backup', state), /No backup recorded yet/);

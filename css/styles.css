@@ -14306,3 +14306,193 @@ html[data-theme="light"] .manual-activity-overlay .cmodal.manual-activity-sheet,
 html[data-theme="light"] .copy-session-overlay .cmodal.copy-session-sheet { background: var(--surface-1); }
 .copy-session-sheet .cmodal__title, .manual-activity-sheet .cmodal__title { margin: 0 0 6px; font-size: 1.05rem; font-weight: 800; color: var(--text-primary); }
 .copy-session-sheet .cmodal__msg, .manual-activity-sheet .cmodal__msg { margin: 0 0 12px; color: var(--text-secondary); font-size: .8rem; line-height: 1.45; }
+
+/* ==========================================================================
+   Phase 2 — Workout presentation modes (presentation only; one live session)
+   ========================================================================== */
+/* ── Focus: one exercise, minimal chrome, next set + previous + rest clear ── */
+html[data-workout-mode="focus"] #view-workout .cockpit-exercise.collapsed,
+html[data-workout-mode="focus"] #view-workout .cockpit-hook,
+html[data-workout-mode="focus"] #view-workout #cockpitNoticeCard,
+html[data-workout-mode="focus"] #view-workout #cockpitSessionOutline,
+html[data-workout-mode="focus"] #view-workout .cockpit-routine-note,
+html[data-workout-mode="focus"] #view-workout .set-rows-hint,
+html[data-workout-mode="focus"] #view-workout .cockpit-technique-link,
+html[data-workout-mode="focus"] #view-workout .btn-append-secondary,
+html[data-workout-mode="focus"] #view-workout .cockpit-active-head__stats,
+html[data-workout-mode="focus"] #view-workout .superset-connector,
+html[data-workout-mode="focus"] #view-workout .superset-group-header,
+html[data-workout-mode="focus"] #view-workout .cockpit-ex-diagnostic,
+html[data-workout-mode="focus"] #view-workout .cockpit-convention-line,
+html[data-workout-mode="focus"] #view-workout .cockpit-focus__why,
+html[data-workout-mode="focus"] #view-workout .cockpit-ex-position {
+  display: none !important;
+}
+html[data-workout-mode="focus"] #view-workout .cockpit-exercise:not(.collapsed) .cockpit-header {
+  padding-top: 12px;
+  padding-bottom: 10px;
+}
+html[data-workout-mode="focus"] #view-workout .cockpit-exercise:not(.collapsed) .cockpit-ex-name {
+  font-size: 1.45rem;
+  line-height: 1.15;
+}
+html[data-workout-mode="focus"] #view-workout .cockpit-exercise:not(.collapsed) .cockpit-body {
+  display: flex;
+  flex-direction: column;
+  padding-top: 10px;
+}
+html[data-workout-mode="focus"] #view-workout .cockpit-focus { order: 0; }
+html[data-workout-mode="focus"] #view-workout .previous-session { order: 1; }
+html[data-workout-mode="focus"] #view-workout .set-rows { order: 2; }
+html[data-workout-mode="focus"] #view-workout .local-timer-placeholder,
+html[data-workout-mode="focus"] #view-workout .cockpit-history-line { order: 3; }
+html[data-workout-mode="focus"] #view-workout .append-set-row { order: 4; }
+html[data-workout-mode="focus"] #view-workout .cockpit-focus {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+}
+html[data-workout-mode="focus"] #view-workout .cockpit-set-row.is-next {
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+html[data-workout-mode="focus"] #view-workout .previous-session {
+  margin-top: 10px;
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-1));
+}
+html[data-workout-mode="focus"] #view-workout .previous-session summary strong {
+  color: var(--text-primary);
+  font-weight: 750;
+}
+
+/* ── Compact: tighter chrome/rows so multiple sets and exercises fit ──────── */
+html[data-workout-mode="compact"] #view-workout .cockpit-ex-diagnostic,
+html[data-workout-mode="compact"] #view-workout .cockpit-convention-line,
+html[data-workout-mode="compact"] #view-workout .previous-session,
+html[data-workout-mode="compact"] #view-workout .set-rows-hint,
+html[data-workout-mode="compact"] #view-workout .cockpit-technique-link,
+html[data-workout-mode="compact"] #view-workout .cockpit-focus__why,
+html[data-workout-mode="compact"] #view-workout #cockpitNoticeCard,
+html[data-workout-mode="compact"] #view-workout .cockpit-routine-note,
+html[data-workout-mode="compact"] #view-workout .superset-group-header,
+html[data-workout-mode="compact"] #view-workout .superset-connector,
+html[data-workout-mode="compact"] #view-workout .cockpit-ex-position,
+html[data-workout-mode="compact"] #view-workout .cockpit-ex-setup,
+html[data-workout-mode="compact"] #view-workout .set-row-detail,
+html[data-workout-mode="compact"] #view-workout .set-plate-line {
+  display: none !important;
+}
+html[data-workout-mode="compact"] #view-workout .cockpit-session-active .cockpit-active-sticky,
+html[data-workout-mode="compact"] #view-workout .cockpit-active-sticky {
+  margin-bottom: 4px;
+  padding-top: calc(2px + var(--safe-top));
+  padding-bottom: 4px;
+}
+html[data-workout-mode="compact"] #view-workout .cockpit-active-top { margin-bottom: 2px; }
+html[data-workout-mode="compact"] #view-workout .cockpit-active-head {
+  margin-bottom: 4px;
+  padding: 4px 7px;
+  border-radius: 10px;
+}
+html[data-workout-mode="compact"] #view-workout .cockpit-active-head__stats b { font-size: .78rem; }
+html[data-workout-mode="compact"] #view-workout .cockpit-active-head__stats small { font-size: .44rem; }
+html[data-workout-mode="compact"] #view-workout .cockpit-active-title-row { padding-top: 0; padding-bottom: 2px; }
+html[data-workout-mode="compact"] #view-workout .cockpit-active-rail-row { margin-bottom: 4px; }
+html[data-workout-mode="compact"] #view-workout .cockpit-exercise-rail__item {
+  width: 58px;
+  min-height: 44px;
+  padding: 2px;
+}
+html[data-workout-mode="compact"] #view-workout .cockpit-exercise-rail { gap: 4px; margin-bottom: 4px; }
+html[data-workout-mode="compact"] #view-workout .cockpit-exercise:not(.collapsed) .cockpit-header {
+  padding-top: 6px;
+  padding-bottom: 5px;
+}
+html[data-workout-mode="compact"] #view-workout .cockpit-exercise.collapsed .cockpit-header {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+html[data-workout-mode="compact"] #view-workout .cockpit-exercise:not(.collapsed) .cockpit-body {
+  padding-top: 4px;
+  padding-bottom: 6px;
+  padding-inline: 10px;
+}
+html[data-workout-mode="compact"] #view-workout .cockpit-ex-name { font-size: var(--text-lg); }
+html[data-workout-mode="compact"] #view-workout .cockpit-focus {
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  gap: 4px;
+}
+html[data-workout-mode="compact"] #view-workout .set-row-shell { margin-bottom: 2px; }
+html[data-workout-mode="compact"] #view-workout .cockpit-set-row { padding: 2px 0; }
+html[data-workout-mode="compact"] #view-workout .set-rows-head { margin-bottom: 0; }
+html[data-workout-mode="compact"] #view-workout .btn-pad-append {
+  min-height: 44px;
+}
+html[data-workout-mode="compact"] #view-workout .append-set-row { margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-workout-mode] #view-workout * { scroll-behavior: auto !important; }
+}
+
+/* Equipment-aware weight choices in the per-set options sheet */
+#setSheetWeightChoices { display: grid; gap: 6px; margin: 10px 0 4px; }
+#setSheetWeightChoices[hidden] { display: none; }
+.set-sheet-weight-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#setSheetWeightChoiceList.has-groups {
+  display: grid;
+  gap: 8px;
+}
+.set-sheet-weight-group { display: grid; gap: 4px; min-width: 0; }
+.set-sheet-weight-group__label {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.set-sheet-weight-chip {
+  min-height: 44px;
+  min-width: 64px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.set-sheet-weight-chip:active { background: var(--surface-3); }
+.set-sheet-weight-chip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Set options keeps its scrollable controls in one region and the destructive
+   Remove action as a fixed footer so it is always reachable without scrolling
+   (including when the equipment weight choices are shown). */
+.set-sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.set-sheet-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+.set-sheet-remove {
+  flex: 0 0 auto;
+  margin-top: 6px;
+}

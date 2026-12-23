@@ -24,9 +24,15 @@ object GarminSyncScheduler {
         .build()
 
     fun canRun(context: Context): Boolean =
-        BuildConfig.GARMIN_PERSONAL_API && GarminCredentialStore(context).hasApiKey()
+        BuildConfig.GARMIN_PERSONAL_API
+            && HealthBackgroundGate.isEnabled(context)
+            && GarminCredentialStore(context).hasApiKey()
 
     fun schedule(context: Context, reason: String, delayMs: Long = 0L) {
+        if (!HealthBackgroundGate.isEnabled(context)) {
+            cancelScheduled(context)
+            return
+        }
         if (!canRun(context)) return
         val safeReason = GarminSyncPlan.normalizeReason(reason)
         val delay = delayMs.coerceIn(0L, TimeUnit.DAYS.toMillis(1))
@@ -50,6 +56,14 @@ object GarminSyncScheduler {
 
     fun schedulePeriodic(context: Context) {
         if (!BuildConfig.GARMIN_PERSONAL_API) return
+        if (!HealthBackgroundGate.isEnabled(context)) {
+            try {
+                WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_PERIODIC)
+            } catch (_: Exception) {
+                // Best effort when the module is disabled.
+            }
+            return
+        }
         val request = PeriodicWorkRequestBuilder<GarminSyncWorker>(
             GarminSyncPlan.PERIODIC_HOURS,
             TimeUnit.HOURS,

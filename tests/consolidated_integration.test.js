@@ -173,12 +173,15 @@ test('encrypted comprehensive backup round-trips Garmin relationships, streams a
 test('Garmin and remote-backup native workers, credentials and disconnect paths stay isolated', () => {
   const main = read('android/app/src/main/java/app/openhybrid/android/MainActivity.kt');
   const garminScheduler = read('android/app/src/main/java/app/openhybrid/android/GarminSyncScheduler.kt');
+  const garminWorker = read('android/app/src/main/java/app/openhybrid/android/GarminSyncWorker.kt');
+  const healthGate = read('android/app/src/main/java/app/openhybrid/android/HealthBackgroundGate.kt');
   const backupWorker = read('android/app/src/main/java/app/openhybrid/android/RemoteBackupWorker.kt');
   const healthWorker = read('android/app/src/main/java/app/openhybrid/android/HealthSyncWorker.kt');
   const garminStore = read('android/app/src/main/java/app/openhybrid/android/GarminCredentialStore.kt');
   const backupStore = read('android/app/src/main/java/app/openhybrid/android/RemoteBackupStore.kt');
   const garminBridge = read('android/app/src/main/java/app/openhybrid/android/GarminPersonalBridge.kt');
   const backupBridge = read('android/app/src/main/java/app/openhybrid/android/RemoteBackupBridge.kt');
+  const healthBridge = read('android/app/src/main/java/app/openhybrid/android/HybridHealthBridge.kt');
   const gradle = read('android/app/build.gradle.kts');
 
   const workNames = [
@@ -191,7 +194,16 @@ test('Garmin and remote-backup native workers, credentials and disconnect paths 
   assert.ok(workNames.some((name) => /garmin/.test(name)));
   assert.ok(workNames.some((name) => /remote-backup/.test(name)));
 
-  assert.match(main, /if \(BuildConfig\.GARMIN_PERSONAL_API\) GarminSyncScheduler\.schedulePeriodic\(this\)/);
+  // Background scheduling is reconciled through the explicit Health module
+  // gate; disabled modules cancel WorkManager work and workers re-check it.
+  assert.match(main, /HealthBackgroundGate\.reconcile\(this\)/);
+  assert.match(healthGate, /HealthSyncScheduler\.cancel\(context\)/);
+  assert.match(healthGate, /GarminSyncScheduler\.cancel\(context\)/);
+  assert.match(healthGate, /GarminSyncScheduler\.schedulePeriodic\(context\)/);
+  assert.match(garminScheduler, /HealthBackgroundGate\.isEnabled\(context\)/);
+  assert.match(garminWorker, /HealthBackgroundGate\.isEnabled\(context\)/);
+  assert.match(healthWorker, /HealthBackgroundGate\.isEnabled\(appContext\)/);
+  assert.match(healthBridge, /setBackgroundSyncEnabled\(enabled: Boolean\)/);
   assert.match(main, /runCatching \{ RemoteBackupScheduler\.apply\(this\) \}/);
   assert.match(main, /addJavascriptInterface\(remoteBackupBridge, "HybridRemoteBackupBridge"\)/);
   assert.match(main, /if \(BuildConfig\.GARMIN_PERSONAL_API\) \{\s*addJavascriptInterface\(garminBridge, "HybridGarminBridge"\)/,

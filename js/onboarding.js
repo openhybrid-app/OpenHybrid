@@ -21,6 +21,7 @@ import { todayKey } from './dates.js';
 import { beginRecoveryGate, completeRecoveryGate } from './state/recovery-gate.js';
 import { toCanonicalWeight } from './metrics/weight-unit.js';
 import { isCanonicalSex, normalizeSex } from './profile/sex.js';
+import { applyOnboardingExperience, experiencePresetForInterests, experiencePresetLabel } from './experience-presets.js';
 import { escapeHtml } from './util.js';
 import { showToast } from './toast.js';
 
@@ -181,9 +182,11 @@ function _syncFocusSummary() {
   const summary = document.getElementById('obFocusSummary');
   if (!summary) return;
   const goal = goalFromInterests(_selectedInterests);
+  const preset = experiencePresetLabel(experiencePresetForInterests(_selectedInterests));
   summary.textContent = goal
-    ? `Your focus: ${goalLabel(goal)}.`
+    ? `Your focus: ${goalLabel(goal)} · ${preset} experience.`
     : 'Choose one or both — this maps to your training goal.';
+  summary.dataset.experiencePreset = experiencePresetForInterests(_selectedInterests);
 }
 
 function _syncAllUI() {
@@ -355,7 +358,7 @@ function _renderReadySummary() {
   const bodyGoalLabel = { cut: 'Lose fat', maintain: 'Maintain', bulk: 'Build muscle' }[_weightGoal];
   const rows = [
     ['Profile', name || 'Your profile'],
-    ['Focus', goalLabel(goal)],
+    ['Focus', `${goalLabel(goal)} · ${experiencePresetLabel(experiencePresetForInterests(_selectedInterests))} preset`],
     ['Starting plan', _programName(_selectedProgram)],
     ['Experience', levelLabel],
     ['Schedule', `${freqLabel} · ${_sessionMinutes} min`],
@@ -581,6 +584,10 @@ async function _finish() {
     equipmentTier: _equipmentTier,
     weightGoal: _weightGoal,
   }));
+  // The onboarding focus also chooses the starting presentation preset. This
+  // writes only presentation preferences (modules, hybrid flag and layout);
+  // no planned or historical training data is touched.
+  applyOnboardingExperience(appState, _selectedInterests, document.documentElement);
   applyActiveEquipment(appState, appState.settings.equipment);
   appState.settings.weeklyFrequency = _weeklyFrequency;
   appState.settings.sessionMinutes = _sessionMinutes;
