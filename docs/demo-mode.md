@@ -1,13 +1,15 @@
 # Interactive public demo — architecture and dataset
 
-**Status:** shipped in 0.36.0 and deployed live in production **0.37.1** (23
+**Status:** shipped in 0.36.0 and deployed live in production **0.38.0** (24
 December 2026) at <https://openhybrid.app/demo>; verified by anonymous
-production acceptance (81 assertions on 0.37.1) and the demo browser check
-(which mirrors Cloudflare's `/index.html` → `/` canonicalisation). The demo
-seeds the **Hybrid** experience and **Standard** view; visitors can switch all
-four experiences and Standard/Focus/Compact views, choose equipment-aware
-weights from the demo routine and complete a sample workout inside the isolated
-namespace.
+production acceptance (81 demo assertions plus 60 Phase 3 production assertions
+on 0.38.0) and the demo browser check (which mirrors Cloudflare's
+`/index.html` → `/` canonicalisation). The demo seeds the **Hybrid** experience
+and **Standard** view; visitors can switch all four experiences and
+Standard/Focus/Compact views, choose equipment-aware weights from the demo
+routine, use adaptive scheduling, three maintained gym environments, ranked
+substitutions, fit-to-time previews, quick builder and keep-useful-changes
+surfaces, and complete a sample workout inside the isolated namespace.
 
 ## Entry points
 
@@ -64,6 +66,7 @@ Demo mode never reads, modifies, merges, clears or exposes a real user's data.
   milestones derived by the existing engines.
 - 30 synthetic GPS routes and run sessions with splits/heart-rate data.
 - The seeded Settings → Modules experience preset starts on **Hybrid** (Running/Health/Recovery on, optional Fasting hidden) and workout view is **Standard**; visitors can try Strength/Running/Custom and Focus/Compact inside the same isolated demo namespace.
+- Three maintained synthetic training environments (`Demo community gym`, `Home garage`, `Hotel gym`) with equipment, setup notes, increments and preferred substitutions, plus schedule preferences and substitution preferences.
 - Two generated synthetic progress-image blobs in the demo IndexedDB.
 - No real identity, measurements, training history, GPS location or health
   data is read or copied; all dates roll forward with the local date.
@@ -109,6 +112,6 @@ Demo mode never reads, modifies, merges, clears or exposes a real user's data.
 - Native Android demo support is the same browser implementation inside the
   WebView; native connected-service and GPS features stay disabled.
 - Public deployment and README/organisation-profile publication were completed
-  for 0.37.1; the owner disabled Cloudflare Web Analytics automatic injection
-  and production `/` and `/demo` responses checked on 23 December 2026 contain
+  for 0.38.0; the owner disabled Cloudflare Web Analytics automatic injection
+  and production `/` and `/demo` responses checked on 24 December 2026 contain
   no beacon reference (strict CSP remains `script-src 'self'`).

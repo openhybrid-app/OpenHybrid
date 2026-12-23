@@ -3,57 +3,74 @@
 All notable changes to OpenHybrid are recorded here. Versions follow semantic
 versioning; Android `versionCode` is explicit and monotonic in `package.json`.
 
-## 0.38.0 — Adaptive Planning & Workout Flexibility (unreleased candidate)
+## 0.38.0 — Adaptive Planning & Workout Flexibility
 
-*Candidate on `opencode/phase3-adaptive-planning`; not merged, tagged,
-deployed or published. Public web and Android beta remain 0.37.1 / 1655.
-Schema remains v23 with additive settings/session metadata only.*
-
-- **Adaptive scheduling.** Schedule & missed sessions previews the current
-  week from the existing schedule owner for fixed, flexible/rotating, hybrid,
-  unavailable-day, fixed-commitment and optional recovery-day patterns.
-  Sessions needing attention offer complete today, move, shift, skip or keep
-  unchanged with reason previews and snapshot Undo; no silent rescheduling,
-  progression advance or completed-week rewrite.
-- **Training environments.** Equipment profiles gain environment kind, notes,
-  resistance increments, per-exercise machine/bench/seat setup notes and
-  preferred substitutions. Switch gym before/during a workout as temporary or
-  persistent; completed sets stamp `equipmentProfileId` when profiles exist so
-  performance history separates explicit environments while keeping legacy
-  unstamped rows compatible. No GPS/location tracking.
-- **Intelligent substitutions.** Ranked alternatives by pattern, muscles,
-  available equipment, goal, familiarity/history, preferences and exclusions
-  with honest differences and own-history/starting-weight guidance; never
-  auto-transfers source load. Session/remaining/restore, save preferred and
-  exclude; completed sets keep exercise identity.
+- **Adaptive scheduling and missed sessions.** Train → More ways to train →
+  Schedule & missed sessions previews the current week from the existing
+  schedule owner for fixed, flexible/rotating, hybrid, unavailable-day,
+  fixed-commitment and optional recovery-day patterns. Sessions needing
+  attention can be completed today, moved, shifted, skipped or kept unchanged
+  with reason previews, individual edits and snapshot Undo; completed weeks
+  and history are never rewritten and missed sessions never advance
+  progression.
+- **Training environments (gyms).** Equipment profiles gain environment kind,
+  notes, resistance increments, per-exercise machine/bench/seat setup notes and
+  preferred substitutions. Switch gym before or during a workout as a
+  temporary this-session or persistent choice; completed sets stamp
+  `equipmentProfileId` when profiles exist so explicit environments keep
+  separate performance context while legacy unstamped rows remain compatible.
+  No GPS or location tracking.
+- **Intelligent exercise substitutions.** Ranked alternatives by pattern,
+  muscles, available equipment, goal, familiarity/history, preferences,
+  accepted substitutions and exclusions, with honest differences and
+  own-history or conservative starting-weight guidance. Source loads are never
+  automatically transferred. Session/remaining/restore, save preferred and
+  exclude are supported; completed sets keep their exercise identity.
 - **Time-aware adaptation.** Fit to 15/20/30/45/60/custom minutes with a
-  deterministic before/after preview that protects pins/compounds/early order,
-  trims accessories/sets without increasing intensity, preserves completed
-  work and refuses impossible windows honestly. Apply/Edit/Cancel/restore and
-  Undo; shortened sessions are marked `adapted` through completion, status and
-  history.
-- **Keep useful changes.** Optional finish-review retention for planned vs
-  completed differences with today-only, this-routine, future-occurrences
-  (built-in programmes fork to a personal copy) and remaining-programme-week
-  scopes; excludes temporary/failed/recovery/one-off noise, never rewrites
-  history and supports Undo.
-- **Quick builder.** Deterministic local draft from time, focus, equipment,
-  preferred type, exclusions and intensity, accounting for recent training,
-  upcoming programme, history and preferences; regenerate without writing
-  logged data, edit/lock, start exactly one independent session or save a
-  routine.
-- **Return after a break.** Dated-app-origin evidence (not imports alone) with
-  optional resume, reduce loads/sets, lighter session, repeat current week or
-  manual adjust; reuses shared return thresholds, respects consistency and
-  deload state, never changes programme templates/history or makes medical
-  claims.
-- **Compatibility and surfaces.** Additive settings (`schedulePreferences`,
-  `substitutions`), sanitized on import/boot; demo includes three synthetic
-  environments and preferences; Studio-token sheets accessible at 320px and
-  200% text; build `bc14e7c4b9ac0`, cache
+  deterministic before/after preview that protects pins, compounds and early
+  order, trims accessory sets/exercises without increasing intensity, keeps
+  completed work and refuses impossible windows honestly. Apply/Edit/Cancel/
+  restore and Undo are included; shortened sessions are marked `adapted`
+  through completion, session status and history.
+- **Keep useful changes.** Optional finish-review retention for durable
+  planned-vs-completed differences with today-only, this-routine,
+  future-occurrences (built-in programmes fork to a personal copy) and
+  remaining-programme-week scopes; excludes temporary weights, failed reps,
+  recovery/health adjustments and one-off noise, never rewrites history and
+  supports Undo.
+- **Quick workout builder.** Deterministic local draft from time, focus,
+  equipment, preferred type, exclusions and intensity, considering recent
+  training, upcoming programme work, favourites and history. Regenerate without
+  writing logged data, adjust/lock exercises, start exactly one independent
+  session or save a routine.
+- **Return after a break.** Dated app-origin evidence (imports alone are not
+  proof of inactivity) with optional resume unchanged, reduce weights, reduce
+  sets, lighter return session, repeat current week or manual adjust; reuses
+  shared return thresholds, respects consistency and planned deloads, never
+  changes programme templates/history and makes no medical claims.
+- **Compatibility and surfaces.** Schema remains **v23** with additive
+  `settings.schedulePreferences`, `settings.substitutions`, profile fields and
+  optional session metadata, sanitized on boot/import with no migration. Demo
+  includes three synthetic gyms and preferences; Studio-token sheets work at
+  320px and 200% text; build `bc14e7c4b9ac0`, cache
   `openhybrid-v122-merge-h2cf91fa01dd3`, 91-check browser inventory and 524
-  navigation intents. Release notes:
-  [`docs/release-notes/0.38.0.md`](docs/release-notes/0.38.0.md); evidence:
+  declared navigation intents.
+- **Published:** PR #22 merged on `main` as
+  `e4b2689ababd048aa3fd688b799a137d19ff9bb8` (squash; tree parity
+  `c3717de5a8d2127e4229667096dc3a03aab3fc91` with approved head
+  `8f7b2ee41493634cb68e0bdccf2c5d8c8cac21ef`); annotated tag `v0.38.0`.
+  Production web at <https://openhybrid.app> deployed 24 December 2026 from
+  `main@e4b2689a` as Cloudflare Worker version
+  `fca03915-08a9-426c-b266-e59e94c6bcf2` (tag `repo-e4b2689a`; previous 0.37.1
+  Worker `4cc86a31-d65e-4b9f-9960-9e56b6dcad72` preserved for rollback).
+  GitHub pre-release **OpenHybrid 0.38.0 — Adaptive Planning & Workout
+  Flexibility** publishes `OpenHybrid-0.38.0.apk` (`4,555,480` bytes; SHA-256
+  `9af5c85b0ff8fa1a842d6f6c7dc0053a6e7941e0bd5db13a93910794d9d1d984`) and
+  `SHA256SUMS.txt`; the AAB (`5,546,703` bytes; SHA-256
+  `a5fd7a10dda38ced484e8acf32c1b20266789b9d5d14387403bf52b33d381c3a`) is
+  retained privately and never published. Release notes:
+  [`docs/release-notes/0.38.0.md`](docs/release-notes/0.38.0.md); design and
+  verification evidence:
   [`docs/design/phase3-adaptive-planning.md`](docs/design/phase3-adaptive-planning.md).
 
 ## 0.37.1 — Personalisation & Workout Views hotfix

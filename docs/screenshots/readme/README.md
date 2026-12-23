@@ -1,20 +1,37 @@
 # openHybrid README screenshot gallery
 
-Fresh public captures of the running application at 390×844 CSS px, 2× DPR.
-The Home, workout views, experience preset chooser, equipment weight choices,
-Progress, Plans, History, Train and Demo-controls captures were refreshed on
-2026-12-23 from the canonical production `/demo` experience (0.37.1, pinned
-deterministic clock) with the fictional synthetic athlete **Maya Chen** — no
-real training records, health readings, routes or photos. Earlier feature
-gallery captures use the same synthetic-data approach; the Android live-run
-capture is Android-only (not part of the browser demo, which shows sample
-routes and blocks live GPS).
+Fresh public captures of the running application at 390×844 CSS px, 2× DPR
+unless noted (the narrow enlarged-text capture uses 320×720 CSS px at 200%
+text). New Phase 3 captures and refreshed Home (dark/light) and Train (dark)
+captures were taken on 2026-12-24 from the canonical production `/demo`
+experience (0.38.0, pinned deterministic clock) with the fictional synthetic
+athlete **Maya Chen** — no real training records, health readings, routes or
+photos. The return-after-a-break capture uses the production app origin with an
+isolated synthetic inactive-history fixture because the live demo athlete is
+recently active. Earlier feature gallery captures were refreshed on 2026-12-23
+from production 0.37.1 using the same synthetic-data approach; the Android
+live-run capture is Android-only (not part of the browser demo, which shows
+sample routes and blocks live GPS).
 
 | File | Screen | Theme | Notes |
 | --- | --- | --- | --- |
-| [home-light.png](home-light.png) | Demo Home — today first with recovery and weekly performance | light | Refreshed from `/demo` (Maya Chen). |
-| [home-dark.png](home-dark.png) | Demo Home — today first with recovery and weekly performance | dark | Refreshed from `/demo`. |
-| [train-dark.png](train-dark.png) | Demo Train landing — today’s planned workout, prescription and routines | dark | Refreshed from `/demo`. |
+| [adaptive-schedule-light.png](adaptive-schedule-light.png) | Demo Schedule & missed sessions — reason previews, missed-session choices and schedule preferences | light | Phase 3 production capture 2026-12-24 (0.38.0). |
+| [adaptive-schedule-dark.png](adaptive-schedule-dark.png) | Demo Schedule & missed sessions — Studio dark | dark | Phase 3 production capture 2026-12-24 (0.38.0). |
+| [adaptive-schedule-320-200pct.png](adaptive-schedule-320-200pct.png) | Demo Schedule & missed sessions — 320px at 200% text | dark | Phase 3 production capture 2026-12-24; 320×720, 2× DPR, enlarged text. |
+| [environments-dark.png](environments-dark.png) | Demo Gym & equipment — three maintained training environments with temporary/persistent switches | dark | Phase 3 production capture 2026-12-24 (0.38.0). |
+| [environments-light.png](environments-light.png) | Demo Gym & equipment — Light theme | light | Phase 3 production capture 2026-12-24 (0.38.0). |
+| [fit-time-dark.png](fit-time-dark.png) | Demo Fit to time — deterministic before/after 20-minute preview | dark | Phase 3 production capture 2026-12-24 (0.38.0). |
+| [fit-time-light.png](fit-time-light.png) | Demo Fit to time preview — Light theme | light | Phase 3 production capture 2026-12-24 (0.38.0). |
+| [quick-builder-dark.png](quick-builder-dark.png) | Demo Build a workout — deterministic offline quick builder with generated preview | dark | Phase 3 production capture 2026-12-24 (0.38.0). |
+| [quick-builder-light.png](quick-builder-light.png) | Demo quick builder — Light theme | light | Phase 3 production capture 2026-12-24 (0.38.0). |
+| [swap-substitution-dark.png](swap-substitution-dark.png) | Demo Swap Exercise — ranked alternatives, honest differences and starting-load guidance | dark | Phase 3 production capture 2026-12-24 (0.38.0). |
+| [finish-keep-changes-dark.png](finish-keep-changes-dark.png) | Demo finish review — optional Keep useful changes selection and scope | dark | Phase 3 production capture 2026-12-24 (0.38.0). |
+| [return-after-break-dark.png](return-after-break-dark.png) | Return after a break — dated inactivity evidence and optional adjustments | dark | Production app origin with isolated synthetic inactive-history fixture, 2026-12-24. |
+| File | Screen | Theme | Notes |
+| --- | --- | --- | --- |
+| [home-light.png](home-light.png) | Demo Home — today first with recovery and weekly performance | light | Refreshed from production `/demo` (0.38.0) on 2026-12-24. |
+| [home-dark.png](home-dark.png) | Demo Home — today first with recovery and weekly performance | dark | Refreshed from production `/demo` (0.38.0) on 2026-12-24. |
+| [train-dark.png](train-dark.png) | Demo Train landing — today’s planned workout, prescription, More ways to train and routines | dark | Refreshed from production `/demo` (0.38.0) on 2026-12-24. |
 | [workout-dark.png](workout-dark.png) | Demo active strength workout — Standard view, Upper Strength B, Incline Dumbbell Press with set rows and rest dock | dark | Refreshed from `/demo` (0.37.1). |
 | [workout-light.png](workout-light.png) | Demo active strength workout — Standard view, Upper Strength B in Light theme | light | Refreshed from `/demo` (0.37.1). |
 | [workout-focus-dark.png](workout-focus-dark.png) | Demo active strength workout — Focus view showing only current exercise, previous performance, next set and rest dock | dark | Refreshed from `/demo` (0.37.1). |
@@ -52,5 +69,5 @@ routes and blocks live GPS).
 
 ## Checks
 
-- Every refreshed capture: 0 horizontal overflow, 0 uncaught browser errors, 0 external network requests.
+- Every refreshed and new capture: 0 horizontal overflow, 0 uncaught browser errors, 0 external network requests.
 

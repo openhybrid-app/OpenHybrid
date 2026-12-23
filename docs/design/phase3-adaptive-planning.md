@@ -1,7 +1,12 @@
 # Phase 3 — Adaptive Planning & Workout Flexibility (0.38.0 / 1656)
 
-*Unreleased candidate on `opencode/phase3-adaptive-planning`. Production web
-and the public Android beta remain on 0.37.1 / 1655 throughout development.*
+*Released 24 December 2026 as the OpenHybrid 0.38.0 public beta. Merged on
+`main` as `e4b2689ababd048aa3fd688b799a137d19ff9bb8` (PR #22 squash; tree parity
+`c3717de5a8d2127e4229667096dc3a03aab3fc91` with approved head
+`8f7b2ee41493634cb68e0bdccf2c5d8c8cac21ef`); annotated tag `v0.38.0`;
+production web Worker `fca03915-08a9-426c-b266-e59e94c6bcf2`; GitHub pre-release
+`v0.38.0`. Sections 1–9 preserve the candidate evidence; §10 records production
+acceptance and release closeout.*
 
 ## 1. Executive summary
 
@@ -174,15 +179,18 @@ upgrade behavior.
 - The return and time heuristics are deliberately conservative estimates;
   actual pace and response vary by athlete and device.
 - Release publication (merge, tag, Cloudflare deploy, GitHub pre-release)
-  requires explicit owner approval. No merge/deploy/tag has been performed.
+  required explicit owner approval; that approval was granted and the 0.38.0
+  release was completed on 24 December 2026 (§10). Future releases still
+  require explicit owner approval.
 
 ## 8. Final verification and artifact ledger
 
-**Candidate identity:** branch `opencode/phase3-adaptive-planning` (draft PR #22,
-based on public `main@4f40c871`); version **0.38.0** / Android versionCode
-**1656**; schema **v23**; internal build **`bc14e7c4b9ac0`**; service-worker
-cache **`openhybrid-v122-merge-h2cf91fa01dd3`**. Not merged, tagged, deployed
-or published.
+**Candidate identity (approved and released):** branch
+`opencode/phase3-adaptive-planning` (PR #22, based on public `main@4f40c871`);
+version **0.38.0** / Android versionCode **1656**; schema **v23**; internal build
+**`bc14e7c4b9ac0`**; service-worker cache
+**`openhybrid-v122-merge-h2cf91fa01dd3`**. Merged, tagged, deployed and
+published 24 December 2026 (§10).
 
 | Gate | Result |
 | --- | --- |
@@ -201,9 +209,12 @@ or published.
 **Candidate artifacts (retained privately outside the repository; never
 committed and not published):**
 
-- APK: `openhybrid-0.38.0-build1656.apk` — `4,555,480` bytes; SHA-256
-  `9af5c85b0ff8fa1a842d6f6c7dc0053a6e7941e0bd5db13a93910794d9d1d984`.
-- AAB: `openhybrid-0.38.0-build1656.aab` — `5,546,703` bytes; SHA-256
+- Published APK: `OpenHybrid-0.38.0.apk` (private pre-release copy
+  `openhybrid-0.38.0-build1656.apk`) — `4,555,480` bytes; SHA-256
+  `9af5c85b0ff8fa1a842d6f6c7dc0053a6e7941e0bd5db13a93910794d9d1d984`; GitHub
+  asset also publishes `SHA256SUMS.txt`.
+- Private AAB (never published): `openhybrid-0.38.0-build1656.aab` —
+  `5,546,703` bytes; SHA-256
   `a5fd7a10dda38ced484e8acf32c1b20266789b9d5d14387403bf52b33d381c3a`.
 - Private evidence directory: owner-controlled candidate directory
   `candidate-0.38.0-1656/` outside the public repository (artifact files,
@@ -273,3 +284,75 @@ are contextual sheets reached only from Train/Cockpit/Fit/swap/finish actions.
 The offline heavy-history Progress median improved (588 → 360 ms) while its p90
 rose (598 → 651 ms), within run variance.
 
+## 10. Production acceptance and release closeout (24 December 2026)
+
+- **Owner approval and merge:** Owner approved candidate head
+  `8f7b2ee41493634cb68e0bdccf2c5d8c8cac21ef` for merge, production deployment
+  and GitHub Android public beta publication. PR #22 was marked ready and
+  squash-merged through the protected workflow as
+  `e4b2689ababd048aa3fd688b799a137d19ff9bb8`; merged tree
+  `c3717de5a8d2127e4229667096dc3a03aab3fc91` equals the approved head tree.
+  Exact-head required checks were green before merge; post-merge `main` Security
+  scanning (Semgrep + Analyze JavaScript/CodeQL) completed successfully.
+- **Production web deployment:** Clean worktree `npm ci` + `npm run verify`
+  (4,495 tests) passed; Wrangler dry-run reviewed the allowlisted staged root
+  (558 files including edge config/special files); deployed 24 December 2026
+  from `main@e4b2689a` with message/tag `repo-e4b2689a` as Cloudflare Worker
+  version `fca03915-08a9-426c-b266-e59e94c6bcf2`. Previous Worker 0.37.1
+  `4cc86a31-d65e-4b9f-9960-9e56b6dcad72` is preserved for rollback.
+- **Production verification (29 assertions):** `https://openhybrid.app` and
+  `/demo` return 200 with strict CSP/security headers, no Cloudflare Web
+  Analytics beacon, no external script or APK/AAB link; canonical
+  `/index.html`/`/demo/` redirects and `www` apex redirect work; version 0.38.0,
+  build `bc14e7c4b9ac0`, cache `openhybrid-v122-merge-h2cf91fa01dd3`, manifest
+  identity preserved; 555/555 served runtime files byte-identical to the
+  staged merged root (three non-served edge config/marker files excluded);
+  service worker active, offline reload works, fresh boot emits zero page
+  errors, zero console errors and zero external requests. Initial deploy edge
+  propagation briefly returned 404 for `css/adaptive.css` immediately after
+  upload; rechecking and the full rerun passed once assets propagated (no
+  content change required).
+- **Installed PWA upgrade (12 assertions):** A persistent real-profile copy
+  holding 0.37.1 state (5 weeks of populated history, profile, settings,
+  Health-off, custom layout, marker) was snapshotted before deployment and
+  reopened after; it upgraded to 0.38.0/build `bc14e7c4b9ac0` with cache
+  `openhybrid-v122-merge-h2cf91fa01dd3`, preserved every existing week/lift/
+  set/routine/programme, body/measurement/recovery records and settings, kept
+  Health-off/layout/presentation/marker, and reloaded offline cleanly with zero
+  page errors.
+- **Production feature acceptance (60 assertions):** Against production assets
+  with isolated synthetic state: adaptive schedule missed-session detection,
+  move preview, apply and Undo; temporary gym switch, stamping and machine setup
+  notes; ranked substitutions with honest guidance, saved preferred alternative
+  and completed-set identity; fit-to-time 20-minute preview/apply/restore and
+  adapted notice; finish-review keep-changes apply and Undo; quick-builder
+  preview/regenerate purity and one-session start; return-after-break evidence/
+  choices without template rewrite; ordinary set logging and finish status
+  (`finished`) with persisted values; 320px/200% schedule geometry; and demo
+  schedule/environment/quick-builder isolation. Zero page errors.
+- **Interactive demo acceptance (81 assertions):** Production `/demo` passed
+  isolation, offline reload with the 0.38.0 cache, Reset/Exit/Get started,
+  concurrent real/demo tabs, blocked services/GPS/backups, responsive 320px and
+  1280px layouts and zero external requests/page errors. Phase 2 regression
+  acceptance (134 assertions) also passed on production.
+- **Production visual review:** 20 live production screenshots were captured
+  (dark/light, 390px, 320px narrow mobile and 200% text; home, Train landing,
+  schedule, environments, fit-to-time, quick builder, swap substitution, finish
+  keep changes and return-after-break). All reported zero horizontal overflow,
+  zero page errors and zero external requests; images were opened and
+  inspected. The return-after-break capture uses the production origin with an
+  isolated synthetic inactive-history fixture because the live demo athlete is
+  recently active.
+- **GitHub Android release:** Annotated tag `v0.38.0` points to
+  `e4b2689ababd048aa3fd688b799a137d19ff9bb8` on `main`; GitHub pre-release
+  <https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.38.0>
+  publishes `OpenHybrid-0.38.0.apk` (`4,555,480` bytes; SHA-256
+  `9af5c85b0ff8fa1a842d6f6c7dc0053a6e7941e0bd5db13a93910794d9d1d984`) and
+  `SHA256SUMS.txt` only (no AAB). Anonymous download passed `shasum -a 256 -c`
+  and `verify-android-release.mjs --require-garmin-personal` verified package
+  identity, version 0.38.0/1656, certificate
+  `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7` and
+  compiled Garmin Personal API bridge markers. Previous releases/tags preserved
+  unchanged. The tag-triggered Actions workflow failed closed at its
+  disabled-publication guard as expected; local owner-authorised publication
+  used the verified pre-built signed artifact.

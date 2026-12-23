@@ -7,16 +7,12 @@ public OpenHybrid repository.*
   (public, AGPL-3.0-only).
 - **Production web:** <https://openhybrid.app> (Cloudflare Worker `openhybrid`;
   `www` redirects to the apex).
-- **Current public baseline:** package public release **0.37.1** (Personalisation
-  & Workout Views public beta + 0.37.0 layout hotfix; production web and Android
-  public beta), schema **v23**, Android `androidVersionCode` **1655**, package
-  `app.openhybrid.android`. Production web at <https://openhybrid.app> remains
-  on **0.37.1** throughout Phase 3 development. The 0.37.0 release (`v0.37.0`,
-  versionCode 1654) and earlier public releases remain preserved.
-- **Unreleased Phase 3 candidate:** branch `opencode/phase3-adaptive-planning`
-  targets package **0.38.0**, Android `versionCode` **1656** (Adaptive Planning
-  & Workout Flexibility). It is not merged, deployed, tagged or published until
-  explicit owner approval.
+- **Current baseline:** package public release **0.38.0** (Phase 3 Adaptive
+  Planning & Workout Flexibility public beta; production web and Android public
+  beta), schema **v23**, Android `androidVersionCode` **1656**, package
+  `app.openhybrid.android`. Production web at <https://openhybrid.app> runs
+  **0.38.0**. The 0.37.1 release (`v0.37.1`, versionCode 1655), 0.37.0 release
+  (`v0.37.0`, versionCode 1654) and earlier public releases remain preserved.
 - Historical repositories are private maintainer archives; never target them
   for new development. Operational, CI and release details live in
   [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
