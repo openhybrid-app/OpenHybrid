@@ -29,8 +29,11 @@ Third-party code does not execute from a CDN:
 1. **Content-Security-Policy** (meta tag in `index.html`):
    `script-src 'self'` and `object-src 'none'` — arbitrary remote scripts,
    inline scripts, and plugins **cannot execute**.
-   `frame-ancestors 'none'` blocks clickjacking; `base-uri 'self'` blocks base
-   tag injection. Network destinations are separated by type: `connect-src` is
+   `base-uri 'self'` blocks base
+   tag injection. Clickjacking is blocked by the production HTTP
+   `Content-Security-Policy` header (`frame-ancestors 'none'`) and
+   `X-Frame-Options: DENY` delivered from `_headers`, because `frame-ancestors`
+   is ignored when delivered in a meta tag. Network destinations are separated by type: `connect-src` is
    limited to `'self'`, `img-src` allows the approved map tiles, and there are
    no third-party script, style or font origins.
 2. **Leaflet is vendored** under `js/vendor/`, pinned to an exact version, and

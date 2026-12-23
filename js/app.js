@@ -1,6 +1,8 @@
 // ==========================================
 // CLEANED CORE PROTOCOL ROUTER (app.js)
 // ==========================================
+import './demo/isolation.js';
+import { isDemoActive, isDemoLocation } from './demo/isolation.js';
 import { captureReturn, goBack, initNavigationHistory, navigationOrigin, pushNavigation, retireNavigation } from './navigation/history.js';
 import { destinationById, TAB_TARGETS } from './navigation/destinations.js';
 import { plural } from './util.js';
@@ -3693,6 +3695,28 @@ function initOfflineIndicator() {
 
 async function bootstrapApp() {
   try {
+    // Demo isolation must be proven before the real application can read state.
+    // If `/demo` is requested but namespaced storage could not be installed,
+    // fail closed instead of ever exposing the visitor's genuine data.
+    if (isDemoLocation(window.location) && !isDemoActive()) {
+      const { showDemoUnavailable } = await import('./demo/ui.js');
+      showDemoUnavailable('The isolated demo environment could not be created in this browser.');
+      return;
+    }
+    if (isDemoActive()) {
+      // Demo generation and chrome stay out of the normal app startup graph;
+      // they load only when the isolated /demo route is active.
+      const [{ ensureDemoData }, { initDemoUi, showDemoUnavailable }] = await Promise.all([
+        import('./demo/seed.js'),
+        import('./demo/ui.js'),
+      ]);
+      const demo = await ensureDemoData();
+      if (!demo.ok) {
+        showDemoUnavailable('The sample dataset could not be prepared on this device. Your real training data has not been changed.');
+        return;
+      }
+      initDemoUi();
+    }
     paintIcons(document);                     // fill [data-icon] chrome (nav + hub) with the SVG set
     initNavigationHistory();
     initModalStack(document);
@@ -3792,6 +3816,9 @@ async function bootstrapApp() {
       syncSexGate();
       setTimeout(() => { void offerRestoredWorkoutResume(); }, 450);
       void maybeAutoSyncGarmin(() => appState, saveStateToLocalStorage, { reason: 'cold-start' });
+    }
+    if (isDemoActive()) {
+      try { document.documentElement.removeAttribute('data-demo-boot'); } catch { /* ignore */ }
     }
 
   } catch (fatalLifecycleError) {

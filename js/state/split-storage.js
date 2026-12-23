@@ -22,8 +22,10 @@
 // Pure helpers + IndexedDB operations only. No DOM, no state-module import.
 // =============================================================================
 
+import { demoDatabaseName } from '../demo/isolation.js';
+
 export const STORAGE_SPLIT_VERSION = 1;
-export const SLICE_DB_NAME = 'HybridStateSlicesDB';
+export const SLICE_DB_NAME = demoDatabaseName('HybridStateSlicesDB');
 export const SLICE_DB_VERSION = 1;
 export const ARCHIVED_WEEKS_STORE = 'archivedWeeks';
 export const RECORDINGS_STORE = 'recordings';

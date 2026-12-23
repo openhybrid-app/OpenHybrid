@@ -19,10 +19,11 @@
 import {
   makeRouteRecord, legacyRecordsFromMap, slotKey, parseLegacyKey, MIGRATION_META_KEY,
 } from './state/route-identity.js';
+import { demoDatabaseName } from './demo/isolation.js';
 
 export { MIGRATION_META_KEY };
 
-const DB_NAME = 'HybridTrainingDB';
+const DB_NAME = demoDatabaseName('HybridTrainingDB');
 export const DB_VERSION = 5;
 const STORE_NAME = 'runMaps';   // legacy v1 store — retained
 const ROUTES_STORE = 'routes';  // v2 rich-record store

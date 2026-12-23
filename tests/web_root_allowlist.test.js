@@ -18,7 +18,8 @@ stageWebRoot(dest);
 after(() => { try { rmSync(dest, { recursive: true, force: true }); } catch { /* ignore */ } });
 
 test('required runtime assets are staged', () => {
-  for (const f of ['index.html', 'manifest.json', 'sw.js', 'css', 'js', 'js/app.js', 'js/vendor/leaflet/leaflet.js',
+  for (const f of ['index.html', 'manifest.json', 'sw.js', 'css', 'css/demo.css', 'js', 'js/demo/isolation.js',
+    'js/demo/dataset.js', 'js/demo/seed.js', 'js/demo/ui.js', 'js/app.js', 'js/vendor/leaflet/leaflet.js',
     // Tab/home-screen icons and the crawler files declared by index.html. A file
     // that is in the repo but not here 404s in production while a dev server
     // looks fine.
@@ -36,6 +37,7 @@ test('no internal / dev / sensitive files leak into the shipped root', () => {
   for (const f of WEB_ROOT_FORBIDDEN) {
     assert.ok(!existsSync(join(dest, f)), `forbidden file present in shipped web root: ${f}`);
   }
+  assert.equal(existsSync(join(dest, 'js/types.d.ts')), false, 'dev-only lib types must not ship');
 });
 
 test('Cloudflare uses only the staged web root for production and previews', () => {
@@ -57,4 +59,23 @@ test('no markdown or SQL files anywhere in the staged root', () => {
     }
   };
   walk(dest);
+});
+
+
+test('production response headers enforce frame-ancestors and the CSP at the edge', () => {
+  const headers = readFileSync(join(dest, '_headers'), 'utf8');
+  assert.match(headers, /Content-Security-Policy:.*frame-ancestors 'none'/);
+  assert.match(headers, /Content-Security-Policy:.*script-src 'self'/);
+  assert.match(headers, /X-Frame-Options: DENY/);
+  assert.match(headers, /X-Content-Type-Options: nosniff/);
+});
+
+test('the shareable /demo URL rewrites to the app shell and trailing slash normalises', () => {
+  const redirects = readFileSync(join(dest, '_redirects'), 'utf8');
+  assert.match(redirects, /^\/demo \/ 200$/m);
+  assert.match(redirects, /^\/demo\/ \/demo 301$/m);
+  // Frame-ancestors is now delivered by HTTP headers (a meta frame-ancestors
+  // directive is ignored by browsers and logs a console error).
+  const html = readFileSync(join(dest, 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /frame-ancestors/);
 });

@@ -15,6 +15,7 @@
 // Dispatches: CustomEvent 'gps:route-saved' { detail: { week, day, distKm } }
 // ==========================================
 import { saveMapToDB } from './db.js';
+import { isDemoActive } from './demo/isolation.js';
 import { showToast, appState, saveStateToLocalStorage, verifyWeekStorageSchema } from './state.js';
 import { ensureLeaflet } from './ui/leaflet-loader.js';
 import { confirmModal } from './ui/confirm-modal.js';
@@ -570,6 +571,10 @@ export function onWorkoutTabActivated() {
  */
 export async function startTracking(activityType = 'run', quickStart = false, ctx = {}) {
   if (_status !== 'idle') return { ok: false, reason: 'busy' };
+  if (isDemoActive()) {
+    showToast('Live GPS recording is disabled in demo mode. Explore the sample runs instead.', true);
+    return { ok: false, reason: 'demo-mode' };
+  }
 
   // 'walk' or 'run' — tags the logged activity (Quick Start from Home passes
   // this; the in-program run tracker defaults to 'run').
