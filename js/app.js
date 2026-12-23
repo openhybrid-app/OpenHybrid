@@ -103,7 +103,12 @@ import {
 } from './workout.js';
 
 import { startWorkoutTimer, dismissRestTimer, toggleRestPause, checkActiveTimerOnLoad, restoreRestTimer, isRestTimerActive, restBelongsToSession, getWorkoutTimerSessionKey, restHasKnownSession, getRestSource, initWorkoutLiveNotifications } from './timers.js';
-import { closeSwapModal, toggleExerciseFavourite } from './workout/exercise-picker.js';
+import { closeSwapModal, toggleExerciseFavourite, handleSubstitutionPreferenceAction } from './workout/exercise-picker.js';
+import { openScheduleSheet } from './schedule/adaptive-sheet.js';
+import { openEnvironmentSheet } from './equipment/environment-sheet.js';
+import { openTimeAdaptationSheet } from './workout/time-adaptation-sheet.js';
+import { openQuickBuilderSheet } from './workout/quick-builder-sheet.js';
+import { openReturnSheet } from './workout/return-sheet.js';
 import { updateFavouriteStar } from './exercises/favourites.js';
 import {
   renameCustomExercise, setCustomExerciseArchived, updateCustomExerciseProfile,
@@ -2637,6 +2642,28 @@ document.addEventListener('click', (e) => {
     handleDetailAction(action, target);
   }
   
+  // Phase 3 adaptive planning sheets
+  else if (action === 'open-schedule-sheet') {
+    openScheduleSheet({
+      onResumeDay: (day) => { void selectProgramWorkout(day); },
+    });
+  }
+  else if (action === 'open-environment-sheet') openEnvironmentSheet();
+  else if (action === 'open-fit-time-sheet') openTimeAdaptationSheet();
+  else if (action === 'open-quick-builder') {
+    openQuickBuilderSheet({
+      onStarted: (started) => {
+        if (started?.day) setSelectedDay(started.day);
+        launchActiveWorkoutCockpit();
+        try { beginActiveWorkoutSession(); } catch (error) { console.warn('Quick workout start failed:', error); }
+      },
+    });
+  }
+  else if (action === 'open-return-sheet') openReturnSheet();
+  else if (action === 'swap-save-preferred' || action === 'swap-exclude') {
+    handleSubstitutionPreferenceAction(action, target);
+  }
+
   // Settings
   else if (action === 'open-settings') openSettings(target.getAttribute('data-page') || undefined, target.getAttribute('data-anchor') || '', target);
   else if (action === 'open-settings-profile') openSettings('profile', '', target);

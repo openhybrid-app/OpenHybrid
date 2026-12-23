@@ -1,7 +1,7 @@
 {
   "name": "openhybrid",
-  "version": "0.37.1",
-  "androidVersionCode": 1655,
+  "version": "0.38.0",
+  "androidVersionCode": 1656,
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -30,7 +30,8 @@
     "verify": "npm run typecheck && npm run version:check && npm run build-id:check && npm run precache:check && npm run workflow:check && npm run theme:guard && npm test && npm run smoke",
     "preflight": "npm run verify && npm run browser:verify",
     "theme:guard": "node scripts/theme-literal-check.mjs",
-    "contrast:audit": "node scripts/contrast-audit.mjs"
+    "contrast:audit": "node scripts/contrast-audit.mjs",
+    "phase3:rehearsal": "node scripts/phase3-release-rehearsal.mjs"
   },
   "devDependencies": {
     "buffer": "^6.0.3",

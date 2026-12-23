@@ -134,6 +134,79 @@ export function sanitizeImportedStateDetailed(state) {
   }
   if (out.settings && typeof out.settings === 'object' && !Array.isArray(out.settings)) {
     const s = { ...out.settings };
+    // Phase 3 scheduling/substitution preferences: additive, bounded, and
+    // sanitized so a hostile import cannot store arbitrary structures.
+    if (Object.hasOwn(s, 'schedulePreferences')) {
+      const raw = isRecord(s.schedulePreferences) ? s.schedulePreferences : {};
+      const days = (value) => (Array.isArray(value) ? value : []).filter((day) => ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].includes(day)).slice(0, 7);
+      const commitments = (Array.isArray(raw.fixedCommitments) ? raw.fixedCommitments : [])
+        .filter((entry) => isRecord(entry) && ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].includes(entry.day) && typeof entry.label === 'string' && entry.label.trim())
+        .slice(0, 12)
+        .map((entry, index) => ({
+          id: typeof entry.id === 'string' && entry.id.trim() ? entry.id.trim().slice(0, 40) : `cm_${entry.day}_${index + 1}`,
+          label: entry.label.replace(/[<>]/g, '').trim().slice(0, 60),
+          day: entry.day,
+        }));
+      s.schedulePreferences = {
+        scheduleType: ['fixed', 'flexible', 'rotating', 'hybrid'].includes(raw.scheduleType) ? raw.scheduleType : 'fixed',
+        preferredDays: days(raw.preferredDays),
+        unavailableDays: days(raw.unavailableDays),
+        recoveryDays: days(raw.recoveryDays),
+        rotatingOffset: Number.isFinite(Number(raw.rotatingOffset)) ? ((Math.round(Number(raw.rotatingOffset)) % 7) + 7) % 7 : 0,
+        fixedCommitments: commitments,
+      };
+    }
+    if (Object.hasOwn(s, 'substitutions')) {
+      const raw = isRecord(s.substitutions) ? s.substitutions : {};
+      const cleanMap = (value, maxKeys, maxItems) => {
+        const result = Object.create(null);
+        if (!isRecord(value)) return result;
+        let keys = 0;
+        for (const [key, val] of Object.entries(value)) {
+          if (keys >= maxKeys) break;
+          const k = String(key || '').trim().slice(0, 80);
+          if (!k) continue;
+          if (maxItems === 1) {
+            if (typeof val !== 'string' || !val.trim()) continue;
+            result[k] = val.trim().slice(0, 80);
+          } else if (Array.isArray(val)) {
+            const list = val.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim().slice(0, 80)).slice(0, maxItems);
+            if (list.length) result[k] = list;
+          } else if (isRecord(val)) {
+            const counts = Object.create(null);
+            let n = 0;
+            for (const [target, count] of Object.entries(val)) {
+              if (n >= maxItems) break;
+              const name = String(target || '').trim().slice(0, 80);
+              const num = Math.min(999, Math.max(0, Math.floor(Number(count) || 0)));
+              if (!name || !num) continue;
+              counts[name] = num;
+              n += 1;
+            }
+            if (n) result[k] = counts;
+          }
+          keys += 1;
+        }
+        return result;
+      };
+      s.substitutions = {
+        preferred: cleanMap(raw.preferred, 200, 1),
+        excluded: cleanMap(raw.excluded, 200, 60),
+        history: cleanMap(raw.history, 200, 60),
+      };
+    }
+    // Profile environment metadata is additive and bounded on boot too.
+    if (Array.isArray(s.equipmentProfiles)) {
+      s.equipmentProfiles = s.equipmentProfiles.map((profile) => {
+        if (!isRecord(profile)) return profile;
+        const clean = { ...profile };
+        if (Object.hasOwn(clean, 'environmentKind')
+          && !['home', 'commercial', 'hotel', 'minimal', 'custom'].includes(clean.environmentKind)) {
+          clean.environmentKind = 'custom';
+        }
+        return clean;
+      });
+    }
     if (Object.hasOwn(s, 'shareStudio')) {
       if (!isCanonicalShareStudioPrefs(s.shareStudio)) dropped.push({ kind: 'preference', id: 'shareStudio', reason: 'invalid or unsupported share design fields repaired' });
       s.shareStudio = normalizeShareStudioPrefs(s.shareStudio);

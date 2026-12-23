@@ -7,11 +7,16 @@ public OpenHybrid repository.*
   (public, AGPL-3.0-only).
 - **Production web:** <https://openhybrid.app> (Cloudflare Worker `openhybrid`;
   `www` redirects to the apex).
-- **Current baseline:** package version **0.37.1** (Personalisation & Workout
-  Views public beta + 0.37.0 layout hotfix; production web and Android public
-  beta), schema **v23**, Android `androidVersionCode` **1655**, package
-  `app.openhybrid.android`. The 0.37.0 release (`v0.37.0`, versionCode 1654) and
-  earlier public releases remain preserved; no unreleased candidate is pending.
+- **Current public baseline:** package public release **0.37.1** (Personalisation
+  & Workout Views public beta + 0.37.0 layout hotfix; production web and Android
+  public beta), schema **v23**, Android `androidVersionCode` **1655**, package
+  `app.openhybrid.android`. Production web at <https://openhybrid.app> remains
+  on **0.37.1** throughout Phase 3 development. The 0.37.0 release (`v0.37.0`,
+  versionCode 1654) and earlier public releases remain preserved.
+- **Unreleased Phase 3 candidate:** branch `opencode/phase3-adaptive-planning`
+  targets package **0.38.0**, Android `versionCode` **1656** (Adaptive Planning
+  & Workout Flexibility). It is not merged, deployed, tagged or published until
+  explicit owner approval.
 - Historical repositories are private maintainer archives; never target them
   for new development. Operational, CI and release details live in
   [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
@@ -121,7 +126,7 @@ Do not create parallel progress, audit, or checklist trackers.
 | `npm run precache:gen` | Regenerate `sw.js` after shipped changes; review generated output. |
 | `npm run version:check` | Verify `package.json` version/versionCode and mirrors stay synced. |
 | `npm run verify` | Required before commit: typecheck, version/build-id/precache/workflow/theme guards, Node tests and smoke. |
-| `npm run browser:verify` | 90 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs`; bounded timeout/retry. |
+| `npm run browser:verify` | 91 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs`; bounded timeout/retry. |
 | `npm run preflight` | `verify` plus the full browser suite; required for high-risk changes (storage/schema, PWA/SW, Android/release/signing, shared UI/navigation/theme, CI). |
 | `npm run contrast:audit`, `npm run perf:baseline`, `npm run tap:map` | Extra audits for visual/performance/navigation changes. |
 
@@ -135,7 +140,7 @@ uncertainty runs the full suite. Branch protection and security settings are
 documented in `docs/DEPLOYMENT.md`.
 
 Current ratcheted facts (change the owning inventory/registry and docs together):
-navigation has one declared intent registry (there are 517 today); exercises are
+navigation has one declared intent registry (there are 524 today); exercises are
 163 reviewed core + 5,555 imported = 5,718 entries with 185 reviewed instruction
 sets (163 core + 5,555 = 5,718; 22 imported entries promoted in place).
 

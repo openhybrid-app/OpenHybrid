@@ -31,6 +31,7 @@ import { bestE1rmLabel } from '../exercises/pr-label.js';
 import { activeWorkoutDay, activeWorkoutWeekKey, oneOffBlueprint } from './one-off-session.js';
 import { applyExerciseAlternative, applyExerciseSwap, validateExerciseSubstitution } from '../workout-order.js';
 import { getAlternativeSuggestions } from './substitutions.js';
+import { buildSubstitutionRecommendations, preferredSubstitutionFor, savePreferredSubstitution, excludeSubstitution, recordAcceptedSubstitution } from './substitution-engine.js';
 import { readAvailableEquipment } from '../equipment-profiles.js';
 import {
   getState as _getState,
@@ -418,9 +419,12 @@ function _refuseSwap(res, newName) {
  * Persist a swap/alternative, or restore the exact day snapshot when the local
  * write fails. The athlete never sees a change that did not reach storage.
  */
-async function _commitDayChange({ appState, weekKey, selectedDay, snapshot, customSnapshot, newName, message }) {
+async function _commitDayChange({ appState, weekKey, selectedDay, snapshot, customSnapshot, newName, message, sourceName = null }) {
+  const substitutionsSnapshot = JSON.parse(JSON.stringify(appState.settings?.substitutions || {}));
+  if (sourceName && newName) recordAcceptedSubstitution(appState, sourceName, newName);
   const saved = await _saveState(true);
   if (!saved) {
+    if (appState.settings) appState.settings.substitutions = substitutionsSnapshot;
     _restoreDay(appState.weeks?.[weekKey], selectedDay, snapshot);
     _restoreCustomExercises(appState, customSnapshot);
     rerenderWorkout();
@@ -448,6 +452,7 @@ async function _addAlternative({ context, newName, appState, blueprint, snapshot
   }
   return _commitDayChange({
     appState, weekKey: context.weekKey, selectedDay: context.day, snapshot, customSnapshot, newName,
+    sourceName: context.sourceLift,
     message: `Added alternative: ${newName}`,
   });
 }
@@ -488,11 +493,20 @@ function _renderSwapList(liftName) {
   const appState = _getState();
   const equipment = readAvailableEquipment(appState);
   const favourites = Object.keys(appState?.settings?.favouriteExercises || {});
-  const subs = getAlternativeSuggestions(liftName, {
+  const context = _swapContext;
+  const program = context ? getProgramById(appState.activeProgramId) : null;
+  const todayLifts = context ? Object.keys(appState?.weeks?.[context.weekKey]?.lifts?.[context.day] || {}) : [];
+  const subs = buildSubstitutionRecommendations({
+    state: appState,
+    sourceName: liftName,
     available: equipment,
     favourites,
+    program,
+    todayLifts,
+    exclude: context ? { weekKey: context.weekKey, day: context.day, beforeDate: appState?.weeks?.[context.weekKey]?.dates?.[context.day] } : null,
     limit: 8,
   });
+  const preferred = preferredSubstitutionFor(appState, liftName);
 
   // The browse control is appended in BOTH branches: a direct match is the
   // fast path, but the athlete can always search the whole library, including
@@ -508,15 +522,56 @@ function _renderSwapList(liftName) {
     list.innerHTML = `<div class="el-empty">No similar exercise for this movement. Browse the full library, or type a name below.</div>${browse}`;
     return;
   }
-  list.innerHTML = subs.map(s => `
-    <button class="el-chip tactile-scale el-swap-option" data-action="swap-pick" data-exname="${escapeHtml(s.name)}">
-      <span class="el-chip-copy">
-        <strong>${escapeHtml(s.name)}</strong>
-        <small>${escapeHtml((s.reasons || []).slice(0, 2).join(' · '))}</small>
-      </span>
-      <span class="el-pr">${s.tier === 'close' ? 'Close match' : 'Broader'}</span>
-    </button>
+  list.innerHTML = subs.map((s) => `
+    <div class="el-swap-card${s.preferred ? ' is-preferred' : ''}">
+      <button class="el-chip tactile-scale el-swap-option" data-action="swap-pick" data-exname="${escapeHtml(s.name)}">
+        <span class="el-chip-copy">
+          <strong>${escapeHtml(s.name)}</strong>
+          <small>${escapeHtml((s.reasons || []).slice(0, 3).join(' · '))}</small>
+          <small class="el-swap-guidance">${escapeHtml(s.loadGuidance?.message || '')}</small>
+        </span>
+        <span class="el-pr">${s.preferred ? 'Preferred' : s.tier === 'close' ? 'Close match' : 'Broader'}</span>
+      </button>
+      <div class="el-swap-card__actions">
+        ${s.preferred ? '' : `<button type="button" class="el-swap-pref" data-action="swap-save-preferred" data-liftname="${escapeHtml(liftName)}" data-exname="${escapeHtml(s.name)}" aria-label="Save ${escapeHtml(s.name)} as preferred alternative for ${escapeHtml(liftName)}">Save preferred</button>`}
+        <button type="button" class="el-swap-exclude" data-action="swap-exclude" data-liftname="${escapeHtml(liftName)}" data-exname="${escapeHtml(s.name)}" aria-label="Hide ${escapeHtml(s.name)} from suggestions for ${escapeHtml(liftName)}">Exclude</button>
+      </div>
+      <p class="el-swap-diff">${escapeHtml((s.differences || []).slice(0, 2).join(' · '))}</p>
+    </div>
   `).join('') + browse;
+  if (preferred) {
+    const note = document.createElement('p');
+    note.className = 'el-swap-preferred-note';
+    note.textContent = `Saved preferred alternative: ${preferred.name}`;
+    list.prepend(note);
+  }
+}
+
+/**
+ * Save/remove preferred alternatives and exclusions from the swap sheet.
+ * Returns true when handled so app.js can route without a second owner.
+ */
+export function handleSubstitutionPreferenceAction(action, target) {
+  const appState = _getState();
+  if (!appState || !target) return false;
+  const source = target.getAttribute('data-liftname') || _swapContext?.sourceLift || '';
+  const candidate = target.getAttribute('data-exname') || '';
+  if (!source) return false;
+  if (action === 'swap-save-preferred') {
+    if (!savePreferredSubstitution(appState, source, candidate, 'saved')) return false;
+    _saveState(true);
+    showToast(`Saved ${candidate} as preferred for ${source}`);
+    _renderSwapList(source);
+    return true;
+  }
+  if (action === 'swap-exclude') {
+    if (!excludeSubstitution(appState, source, candidate)) return false;
+    _saveState(true);
+    showToast(`${candidate} hidden from suggestions for ${source}`);
+    _renderSwapList(source);
+    return true;
+  }
+  return false;
 }
 
 
@@ -571,6 +626,7 @@ export async function executeSwapExercise(newName, options = {}) {
   }
   return _commitDayChange({
     appState, weekKey: context.weekKey, selectedDay: context.day, snapshot, customSnapshot, newName,
+    sourceName: context.sourceLift,
     message: `Swapped to ${newName}`,
   });
 }

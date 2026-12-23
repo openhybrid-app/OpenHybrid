@@ -36,6 +36,7 @@ const CORE = [
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
+  './css/adaptive.css',
   './css/analytics.css',
   './css/brand-consistency.css',
   './css/connected-services.css',

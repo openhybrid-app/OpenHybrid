@@ -542,12 +542,19 @@ function genericGroups(pageId, state, store) {
       label: 'Exercise options',
       rows: [
         settingsRow({ settingKey: 'exercisePrefs', label: 'Exercise options', icon: 'dumbbell', tone: 'blue', summary: `${Object.keys(state?.settings?.exercisePrefs || {}).length} custom`, footnote: 'Shape, load, progression and notes are managed from an exercise card.', nav: true, action: 'open-exercise-library' }),
+        settingsRow({ settingKey: 'substitutions', label: 'Substitution preferences', icon: 'shuffle', tone: 'purple', summary: `${Object.keys(state?.settings?.substitutions?.preferred || {}).length} preferred · ${Object.keys(state?.settings?.substitutions?.excluded || {}).length} with exclusions`, footnote: 'Saved from the swap sheet; preferred alternatives and exclusions stay on this device.' }),
         settingsRow({ settingKey: 'favouriteExercises', label: 'Favourite exercises', icon: 'bookmark', tone: 'pink', summary: `${Object.keys(state?.settings?.favouriteExercises || {}).length} ${Object.keys(state?.settings?.favouriteExercises || {}).length === 1 ? 'exercise' : 'exercises'}`, footnote: 'Star exercises in the Exercise Library.', nav: true, action: 'open-exercise-library' }),
       ],
     }));
   } else if (pageId === 'training.schedule') {
     add('Week', ['autoAdvanceWeek', 'weekStartDay']);
     add('Plan shape', ['weeklyFrequency', 'sessionMinutes']);
+    const scheduleType = String(state?.settings?.schedulePreferences?.scheduleType || 'fixed');
+    const scheduleLabel = ({ fixed: 'Fixed weekly', flexible: 'Flexible', rotating: 'Rotating', hybrid: 'Hybrid' }[scheduleType] || 'Fixed weekly');
+    groups.push(settingsGroup({
+      label: 'Adaptive schedule',
+      rows: [settingsRow({ settingKey: 'schedulePreferences', label: 'Schedule preferences', icon: 'calendar', tone: 'blue', summary: `${scheduleLabel} · availability and fixed commitments`, footnote: 'Manage preferred/unavailable days, fixed commitments and missed sessions in the schedule sheet.', nav: true, action: 'open-schedule-sheet' })],
+    }));
     const priorities = Object.keys(state?.settings?.musclePriorities || {}).length;
     groups.push(settingsGroup({
       label: 'Focus',

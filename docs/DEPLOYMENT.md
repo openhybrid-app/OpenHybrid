@@ -101,7 +101,7 @@
 `main` is protected. Required checks are:
 
 - `Required verification` — static verification, three real-Chromium browser
-  shards (90 checks), Android unit/lint/debug verification and the fail-closed
+  shards (91 checks), Android unit/lint/debug verification and the fail-closed
   aggregate.
 - `Analyze JavaScript` and `CodeQL` — CodeQL analysis.
 - `Semgrep security scan` — retained Semgrep Community ruleset.

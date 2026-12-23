@@ -14,6 +14,7 @@ import { getExerciseNote } from './exercise-config.js';
 import { latestExercisePerformance } from './exercise-history.js';
 import { fromCanonicalWeight } from '../metrics/weight-unit.js';
 import { formatEffortTarget } from './adaptive-progression.js';
+import { returnWeightReductionPct, applyReturnWeightReduction } from './return-to-training.js';
 
 /**
  * @typedef {{
@@ -59,12 +60,16 @@ export function sessionExercisePreview(state, program, day) {
     try {
       const diagnostic = computeDiagnosticForLift(week, day, String(name), repGoalFromTarget(target?.reps) || 0, { program, target });
       const prog = diagnostic?.progression;
+      const returnPct = returnWeightReductionPct(state, week, day);
       if (prog && Number.isFinite(Number(prog.weight)) && Number(prog.weight) > 0) {
+        const suggestionWeight = returnPct > 0
+          ? applyReturnWeightReduction(state, week, day, Number(prog.weight))
+          : Number(prog.weight);
         suggestion = {
           action: String(prog.action || ''),
-          weight: Number(prog.weight),
+          weight: suggestionWeight,
           reps: Number(prog.reps) || 0,
-          rationale: String(prog.rationale || ''),
+          rationale: returnPct > 0 ? `${String(prog.rationale || '').trim()} Return adjustment −${returnPct}%.`.trim() : String(prog.rationale || ''),
         };
       } else if (prog && prog.action === 'rep-up' && Number.isFinite(Number(prog.reps))) {
         suggestion = {

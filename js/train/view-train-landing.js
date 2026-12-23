@@ -148,6 +148,26 @@ function moreWaysHTML(model) {
       <span class="tl-way-row__copy"><strong>Start empty workout</strong><small>Log a spontaneous session, exercise by exercise</small></span>
       <span class="tl-way-row__arrow" aria-hidden="true">${icon('chevron-right', { size: 16 })}</span>
     </button>
+    <button type="button" class="tl-way-row" data-action="open-quick-builder">
+      <span class="tl-way-row__icon" aria-hidden="true">${icon('sparkle', { size: 18 })}</span>
+      <span class="tl-way-row__copy"><strong>Build a workout</strong><small>Time, focus and equipment — local and offline</small></span>
+      <span class="tl-way-row__arrow" aria-hidden="true">${icon('chevron-right', { size: 16 })}</span>
+    </button>
+    <button type="button" class="tl-way-row" data-action="open-schedule-sheet">
+      <span class="tl-way-row__icon" aria-hidden="true">${icon('calendar', { size: 18 })}</span>
+      <span class="tl-way-row__copy"><strong>Schedule &amp; missed sessions</strong><small>Availability, fixed activities and undecided sessions</small></span>
+      <span class="tl-way-row__arrow" aria-hidden="true">${icon('chevron-right', { size: 16 })}</span>
+    </button>
+    <button type="button" class="tl-way-row" data-action="open-environment-sheet">
+      <span class="tl-way-row__icon" aria-hidden="true">${icon('dumbbell', { size: 18 })}</span>
+      <span class="tl-way-row__copy"><strong>Gym &amp; equipment</strong><small>Switch environments, machine setup notes and increments</small></span>
+      <span class="tl-way-row__arrow" aria-hidden="true">${icon('chevron-right', { size: 16 })}</span>
+    </button>
+    ${model?.returnAfterBreak?.available ? `<button type="button" class="tl-way-row" data-action="open-return-sheet">
+      <span class="tl-way-row__icon" aria-hidden="true">${icon('activity', { size: 18 })}</span>
+      <span class="tl-way-row__copy"><strong>Returning after a break?</strong><small>${esc(model.returnAfterBreak.summary)}</small></span>
+      <span class="tl-way-row__arrow" aria-hidden="true">${icon('chevron-right', { size: 16 })}</span>
+    </button>` : ''}
     <div class="tl-routines-inline" aria-label="Saved routines">
       <p class="tl-prep-section__label">Saved routines</p>
       ${routineRows || '<p class="tl-workspace-note">No saved routines yet. Save a day from Plans or a finished workout to reuse it here.</p>'}

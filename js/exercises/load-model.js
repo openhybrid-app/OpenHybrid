@@ -633,7 +633,20 @@ export function stampSetCalculation(set, exerciseName, state) {
  */
 export function stampCompletedSet(set, exerciseName, state) {
   if (!set || (set.c !== true && !hasPerformedIndependentSide(set)) || hasSetCalculation(set)) return set;
-  return { ...set, calcVersion: SET_CALC_VERSION, calc: calculationSnapshotFor(set, exerciseName, state) };
+  const stamped = { ...set, calcVersion: SET_CALC_VERSION, calc: calculationSnapshotFor(set, exerciseName, state) };
+  // Additive equipment-environment identity (Phase 3B). Only stamped when the
+  // athlete actually has named equipment profiles; legacy/penless fixtures
+  // remain byte-identical. Existing stamps are never rewritten.
+  if (!stamped.equipmentProfileId) {
+    const settings = state?.settings;
+    const profiles = Array.isArray(settings?.equipmentProfiles) ? settings.equipmentProfiles : [];
+    if (profiles.length) {
+      const activeId = settings?.activeEquipmentProfileId;
+      const active = profiles.find((profile) => profile && profile.id === activeId) || profiles[0];
+      if (active && typeof active.id === 'string' && active.id.trim()) stamped.equipmentProfileId = active.id.trim();
+    }
+  }
+  return stamped;
 }
 
 /** Show prospective arithmetic without touching the stored row. */
