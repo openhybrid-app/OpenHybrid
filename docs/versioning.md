@@ -1,9 +1,9 @@
 # Versioning and releases
 
 OpenHybrid remains in pre-1.0 development; the current public release is
-**0.37.1** (schema v23; migration baseline 0.33.0; production web at
-`openhybrid.app` and the signed Android public beta both run 0.37.1, a layout
-hotfix for the 0.37.0 Personalisation & Workout Views release). `v1.0.0` is
+**0.38.0** (schema v23; migration baseline 0.33.0; production web at
+`openhybrid.app` and the signed Android public beta both run 0.38.0, the
+Phase 3 Adaptive Planning & Workout Flexibility release). `v1.0.0` is
 reserved for the first complete, stable public GitHub release.
 
 ## Authoritative sources
@@ -25,10 +25,11 @@ complete backup restoration continuity), the 0.35.0 public beta was **1651**
 interactive demo), and the 0.36.1 hotfix was **1653** (production `/demo`
 service-worker offline reload under Cloudflare's `/index.html` canonical
 redirect). The 0.37.0 Phase 2 release was **1654** (Personalisation & Workout
-Views); the current public beta release and layout hotfix is **1655** (0.37.1,
-routine Standard-view header containment at narrow widths and 200% text). The
-0.34.0 through 0.37.0 releases and assets remain preserved for upgrade/rollback
-testing.
+Views); the 0.37.1 layout hotfix was **1655** (routine Standard-view header
+containment at narrow widths and 200% text); and the current public beta
+release is **1656** (0.38.0, Phase 3 Adaptive Planning & Workout Flexibility).
+The 0.34.0 through 0.37.1 releases and assets remain preserved for
+upgrade/rollback testing.
 
 ## Increment rules
 
@@ -53,10 +54,11 @@ testing.
    clean verified `main` checkout using authenticated `wrangler deploy`; see
    `docs/DEPLOYMENT.md`. Preserve the production origin and record the source
    commit in the Worker version message/tag.
-4. Android public beta `0.37.1` is the current published GitHub pre-release
-   with an annotated `v0.37.1` tag on `main` (hotfix release commit
-   `5ee1097db638eae914f01b707a54bd48fbb79a94`), the signed APK and
-   `SHA256SUMS.txt`; the signed AAB is retained privately. `v0.37.0` (release
+4. Android public beta `0.38.0` is the current published GitHub pre-release
+   with an annotated `v0.38.0` tag on `main` (release commit
+   `e4b2689ababd048aa3fd688b799a137d19ff9bb8`), the signed APK and
+   `SHA256SUMS.txt`; the signed AAB is retained privately. `v0.37.1` (hotfix
+   commit `5ee1097db638eae914f01b707a54bd48fbb79a94`), `v0.37.0` (release
    commit `5a3c17b83ac2ce7e716390b79b8581d07f9b892c`) and the
    0.34.0/0.35.0/0.36.0/0.36.1 releases and assets remain preserved. Future
    Android releases require explicit owner approval and only an annotated tag

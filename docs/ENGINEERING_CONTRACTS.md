@@ -2955,3 +2955,63 @@ programme; draft branches only, no merge/deploy/tag.*
   demo preference changes stay inside the isolated namespace across refresh,
   reset, exit, workout completion, service-worker update and offline reload;
   simulated Health preferences/data stay intact through preset switches.
+
+## Phase 3 — adaptive planning and workout flexibility contracts (0.38.0)
+
+- **Adaptive scheduling (`js/schedule/adaptive.js`)** is a pure read/plan layer
+  over existing week dates, prescriptions and `weekSchedule`; it supports fixed,
+  flexible/rotating and hybrid schedules, preferred/unavailable days, fixed
+  commitments and optional recovery days. Preview options (complete today, move
+  to date, shift remaining, skip occurrence, keep unchanged) expose availability
+  and reasons. Mutations write only the existing `weekSchedule` owner on
+  explicit Apply, never rewrite completed weeks/history or advance progression
+  for a skipped/missed session, and snapshot before/after for Undo. Cancel/
+  preview writes nothing.
+- **Training environments (`js/equipment/environments.js`,
+  `js/equipment-profiles.js`)** keep additive profile metadata
+  (`environmentKind`, `notes`, `resistanceIncrementKg`, `exerciseSetups`,
+  `preferredSubstitutions`) and temporary/persistent session selection
+  (`week.equipmentByDay`, `week.equipmentTemporary`). Completed sets stamp
+  `equipmentProfileId` only when profiles exist; history/load lookups separate
+  stamps from a different explicit profile while treating legacy unstamped rows
+  as compatible. No GPS, location permission or automatic profile rewrite.
+- **Substitution engine (`js/workout/substitution-engine.js`)** ranks candidates
+  deterministically from movement pattern, primary/secondary muscles, available
+  equipment, training goal, familiarity/history, preferences, accepted
+  substitutions and exclusions. Cards state honest match/difference reasons and
+  own-history or conservative starting-weight guidance; source load is never
+  copied automatically. Preferences live in `settings.substitutions`; swaps
+  preserve completed set identity and support session/remaining/restore.
+- **Time adaptation (`js/workout/time-adaptation.js`)** estimates prescribed
+  sets, rest, warm-up/setup/transition, exercise type and completed work; the
+  preview protects user pins, compounds and earlier session order, trims
+  accessories/sets before dropping priority work, never increases intensity and
+  refuses impossible windows with a minimum estimate. Apply records
+  `week.sessionAdaptations[day]` plus set-plan changes for remaining work;
+  completion marks `adapted`/`adaptationKind`/original and adapted set metadata
+  through `completion-policy.js`, `session-status.js` and `exercise-history.js`.
+  Restore and Undo preserve completed sets; non-matching adapted prescriptions
+  are uncomparable/hold rather than a false progression result.
+- **Change retention (`js/workout/change-retention.js`)** compares planned vs
+  completed work, excludes temporary loads/failures/recovery/one-off changes,
+  and applies explicit selected changes only to today-only, this-routine,
+  future-occurrences (forking built-in programmes to a personal copy) or
+  remaining-programme-weeks scopes with Undo snapshots. Completed weeks/history
+  are never rewritten.
+- **Quick builder (`js/workout/quick-builder.js`)** generates a deterministic
+  in-memory draft from time, focus, equipment, preferred type, exclusions and
+  intensity considering recent load, upcoming programme, favourites and history.
+  Regenerate is pure and writes nothing; Start creates exactly one independent
+  `session:*` week; Save creates a routine. No network/AI dependency.
+- **Return after a break (`js/workout/return-to-training.js`)** uses shared
+  `PROGRESSION_RETURN` thresholds and dated app-origin history (imports alone
+  are not proof of inactivity), distinguishes new exercises/changed equipment,
+  offers optional resume/reduce weight/reduce sets/lighter session/repeat week/
+  manual adjust, respects consistency and planned deloads, stores an optional
+  `returnPlan`/`week.returnAdjustments` and never rewrites programme templates
+  or history; no medical claims.
+- **Storage/demo:** Schema remains v23. New preferences/session metadata are
+  additive, normalized on boot/import validation and round-trip preserved; demo
+  seeds three synthetic environments plus schedule/substitution preferences
+  inside the existing isolated demo namespace. No new backend, account,
+  analytics, external AI or location dependency.
