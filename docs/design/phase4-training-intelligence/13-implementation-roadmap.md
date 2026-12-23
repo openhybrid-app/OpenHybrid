@@ -5,8 +5,9 @@ and merged as a docs-only draft PR.** No production code is changed in 4A.
 The sequence below is revised slightly from the provisional brief: a shared
 effective-day/verdict core and the new-athlete baseline fix come first (4B),
 environment comparability and the single deload truth are folded into 4C/4D
-where their owners live, and the lazy-load performance win is explicitly in 4G
-so it is not forgotten.
+where their owners live, and static-import growth from Phase 3 is treated as a
+plausible (not proven) startup contributor requiring controlled A/B measurement
+in 4G; no speculative lazy loading is included in 4B.
 
 Each milestone is documentation/architecture compatible with the current
 schema v23 unless stated. Every milestone must keep existing tests green and
@@ -261,9 +262,11 @@ add regression coverage from
   1. Implement Home/Workout/Finish/Progress refinements from
      [`10-ux-proposal.md`](10-ux-proposal.md) using existing tokens/components;
      no new nav/cards.
-  2. Lazy-load Phase 3 sheets/engines from `app.js`/`workout.js`; regenerate
-     build-id and precache; measure startup against 0.37.1/0.38.0 on same
-     machine.
+  2. Test lazy-loading Phase 3 sheets/engines using the controlled same-machine
+     A/B plan from [`12-performance-and-data-integrity.md`](12-performance-and-data-integrity.md)
+     (import growth is a plausible contributor, not established causation);
+     reap only measured improvements. Regenerate build-id and precache; measure
+     startup against 0.37.1/0.38.0 on the same machine.
   3. Remove duplicate computations in one render (shared derived context/index
      where cheap); keep memoization; no persisted derived verdict.
   4. Full visual/accessibility review 320/390/412 + 200% + dark/light + reduced

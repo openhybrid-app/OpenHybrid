@@ -1,116 +1,117 @@
-# 08 — Recommendation precedence matrix
+# 08 — Recommendation precedence and overlap resolution
 
-This is the proposed deterministic precedence for `DayDisposition` (4B),
-preserving the useful ordering in the existing `dayVerdict` while making every
-case explicit. Evaluate **top → bottom; primary mode is the first matching
-row**. Constraints (progression policy, confidence, safety) are computed
-independently and merged; a later constraint never overrides an earlier
-higher-precedence mode.
+## 8.1 Five-stage evaluation (no single flat first-match list)
 
-## 8.1 Primary mode precedence
+A hybrid day may contain several sessions/activities. Resolve in order:
 
-| Rank | Condition | Primary mode | Required copy / behaviour | Progression policy |
-|---:|---|---|---|---|
-| 1 | Explicit recommendation dismissal for this date + exact disposition signature | prior mode retained but `suppressed: true` | Hide the daily coaching voice; safety card/evidence remain reachable; new signature or new date resurfaces. | unchanged |
-| 2 | Session completed today (or one-off completed) | `done` | Acknowledge work; recovery framing; no "push"/extra session; `canProjectGain=false`; deload/return notes may append. | normal for next session |
-| 3 | Active/unfinished session today (programme or one-off) | `in-progress` / `one-off` | Resume/continue; do not start a new plan; one-off is labelled separate from programme. | hold until finished |
-| 4 | Active one-off session with no programme session | `one-off` | Show one-off identity; no programme-day advice; progression for programme unaffected. | programme unchanged |
-| 5 | Planned rest day (effective day is rest) | `rest` | Recovery framing; check-in primary on Home; `canProjectGain=false`; mention next planned session if any. | normal |
-| 6 | Session moved away from today | `rest` (moved-away) | Say where it moved; rest guidance; never quote the moved session's training advice; `canProjectGain=false`. | normal |
-| 7 | Session skipped for this occurrence | `skipped` | "Skipped for this week — not a missed session"; no training mission; no missed penalty/progression advance; optional restore via schedule. | unchanged |
-| 8 | Planned deload or `deloadApplied` for the week | `deload` | "Deload week — keep it light"; lighter prescription; no push; no stall list; progression hold. | `hold-planned-deload` / `hold-applied-deload` |
-| 9 | Session adapted to time (shortened) | `train` (adapted) | Show adapted notice; complete adapted work; no expectation to catch up; no failure. | `hold-adapted` |
-| 10 | Active return plan / ease-back (`returnAdjustments` or return stage at destination) | `ease-back` | Ease-back framing; reduced suggestion/volume; no illness inference; deload wins at rank 8 (no double reduction). | `hold-return` (or `ask-starting-load` for restart) |
-| 11 | High fatigue / risk reached via independent signals (see cap rule) | `recover` | Suggest reducing/shortening/rest as an **optional preview**; never auto-rewrite; if deload/rest already, stay in that mode with fatigue advice appended. | `hold-recovery` |
-| 12 | High-confidence readiness `<40` (with independent support) | `recover` | Keep easy/Zone 2 if run, lighter/reduced volume suggestion as optional; no PR push. | `hold-recovery` |
-| 13 | Active week override changes today to rest/lifts (resolved in EffectiveDay) | handled by 5/6/7/10/11 as applicable | Never read base template; effective blueprint owns title/kind/lifts. | follows effective session |
-| 14 | Baseline/history insufficient for load interpretation | `train` with `insufficient-evidence` context | "Building your baseline — train as planned; keep logging"; never detraining/ramp-up/strained; no load-based advice. | normal / `hold-missing-evidence` for progression |
-| 15 | Normal training day with stable/low-risk signals | `train` | "Follow your plan today"; concise reason; optional adjustments. | normal |
-| 16 | Normal training day, high-confidence strong readiness ≥85 | `train` (strong) | At most "You're recovered — follow the plan; push only if it feels right" — never a mandatory push, never overrides deload/rest/return/adaptation; never creates extra work. | normal (exercise-level evidence still decides load) |
-| — | No programme / no session scheduled | `rest`/`no-plan` | Honest no-plan state; choose plan or start empty/quick workout. | n/a |
+1. **Calendar-day resolution** (`EffectiveDay`): which sessions/activities
+   exist on the date, their identity/origin, effective week override, rotation,
+   persisted schedule moves/skips, one-offs, completion, adaptations/returns.
+2. **Individual session state** for each item: planned, in-progress,
+   unfinished/carryover, completed, skipped, moved-away.
+3. **Programme context**: activation, programme week/boundary, phase/deload
+   (`resolveProgramPhase`), return restriction/adjustment, rotation, fixed
+   anchors, equipment.
+4. **Coaching constraints**: baseline gate, readiness evidence/confidence,
+   risk grouped signals, recovery progression signal, unknowns; advisory only.
+5. **Coaching decision + presentation**: choose `focusSessionId`/`nextAction`,
+   derive `coachingMode`/`adviceClass`, reasons and `progressionPolicy`; then
+   presentation applies copy/display suppression (dismissal) **after**
+   calculation.
 
-Notes:
+Session identity, programme context and progression constraints are computed
+separately; `coachingMode` never mutates them.
 
-- "Strong readiness" is **not** a mode that beats rank 8/10; it only adjusts
-  copy within rank 15/16. This directly fixes B1/B2.
-- Completion / one-off / rest / skipped always beat readiness; a skipped
-  session is not a missed session.
-- Deload beats return adjustment; copy notes "deload already covers this week"
-  (no double reduction), matching the existing return analysis.
-- In-progress/unfinished sessions do not get a second training recommendation.
-- "Today's session" is always the `EffectiveDay` session; base programme day
-  text is never used when a week override, move, skip or one-off exists.
+## 8.2 Session focus and day-mode resolution
 
-## 8.2 Constraint layers (always merged, never mode-changing)
+### Step A — pick focus / next action
 
-| Layer | Condition | Effect |
-|---|---|---|
-| Load baseline | `baseline.sufficient === false` | Suppress all ACWR/TSB/detraining advice; confidence on load reasons = none; show building-baseline copy. |
-| Missing / stale health data | No reading ≤ max age (sleep/HRV/RHR 2 days; wellness today) | Exclude that signal; no inference; display "unknown"/"limited" not a zero or poor score. |
-| Provider conflict | Garmin vs HC disagreement beyond tolerance | Use configured priority but flag conflict; confidence lowered; recovery UI names it. |
-| Recovery-aware progression setting off | `settings.recoveryAwareProgression === false` | Do not apply `hold-recovery` to progression from the recovery bridge; readiness and risk warnings still appear. |
-| Planned deload | `phase.isDeload` | Progression hold; suppress stall list/insight push; readiness does not cancel. |
-| Compression of load signals | ACWR + TSB both from load group | Count once; cap at watch without non-load corroboration. |
-| Single short sleep night | Only one night below threshold | Never a plan rewrite; at most a gentle nudge / context note; require sustained debt for risk signal. |
-| Return plan + deload | Both active | No double weight/set reduction; deload mode; progression hold; return choice remains optional. |
-| Temporary environment | Session uses another gym profile | History comparison shows legacy/unstamped compatible only or asks starting load; no cross-gym suggestion. |
-| Adapted session | `sessionAdaptations`/`returnAdjustments` reduces sets | No failure/missed label; progression hold with explicit adapted rationale. |
-| Exercise substitution | `origin`/`replaces` | No auto load transfer; own history/ask starting load; programme progression unaffected until comparable session. |
-| Dismissal | Exact signature dismissed today | Suppress daily voice only; safety/escalation card and underlying data stay; new signature resurfaces. |
+Deterministic order over resolved `items` (never a single day boolean):
 
-## 8.3 Interaction resolution examples
+| Priority | Condition | Focus / next action |
+|---:|---|---|
+| 1 | Historical date (`date < today`) | No current recommendation. `coachingMode:'historical'`; only record/adherence/history presentation. |
+| 2 | Explicit active session record exists and is `in_progress` (including a one-off active context) | Focus that session; `nextAction:'resume'`; other items remain visible, none marked done by this. |
+| 3 | Unfinished carryover/unfinished programmed session (any active session, including crossing midnight) | Focus it (`nextAction:'resume'` or `'continue'`); original date identity preserved; today's remaining planned items still listed. |
+| 4 | Remaining planned session(s) today (including moved-in/replacement or planned run after a completed strength session) | Focus earliest/only remaining planned item; `nextAction:'start'` or `'continue'`; if an earlier session completed today, acknowledge it separately. |
+| 5 | No active/unfinished/planned work on a training day (all relevant items completed or no plan) | If any work completed: `nextAction:'review-completed'`, day all-complete; else rest/no-plan. |
+| 6 | Planner/preview date (`date > today`) | `nextAction:'preview-only'`; schedule/resolved sessions only, no current readiness advice. |
 
-| Situation | Primary mode | Progression policy | What the athlete sees |
+A date is `allRelevantSessionsComplete` only when every relevant planned item
+is done or skipped/moved-away and no active/unfinished/planned item remains.
+
+### Step B — derive coaching mode / advice class
+
+| Context | `coachingMode` | `adviceClass` | Progression policy |
 |---|---|---|---|
-| Deload week, high readiness (92), gym day | `deload` | `hold-planned-deload` | "Deload week — keep it light." No push anywhere (briefing, coach-qa, card). |
-| Deload week, rest day | `rest` (isDeload true) | `hold-planned-deload` | Rest guidance; deload note. |
-| Deload week, 5-day missed session | `deload` or `rest` | hold | No missed-session coaching; deload explanation; missed action neutral. |
-| Applied deload on a build week label | `deload` | `hold-applied-deload` | Deload copy; progression guard suppresses next-slot suggestions until week ends. |
-| Moved-away Thursday, today Thursday | `rest` moved-away | normal | "Upper Strength moved to Friday. Today is rest." No training advice. |
-| Moved-in Friday session logged today | session done | normal | Acknowledge moved session; log under correct day identity; no duplicate. |
-| Skipped Thursday | `skipped` | unchanged | "Skipped for this week — not a missed session." Card rest/skipped; no completion demand. |
-| Week override turns today to rest | `rest` | normal | Rest card; no base-template workout; weekly review agrees. |
-| Week override changes today's title/lifts | `train`/`rest` per override | normal | Effective title/lifts everywhere including briefing/today card. |
-| Insufficient baseline + 2 RPEs | `train` insufficient-evidence | normal / hold missing | "Building your baseline — train as planned and keep logging." Never Detraining/ramp-up. |
-| Poor sleep one night, otherwise normal | `train` | normal | "Follow the plan. Last night's sleep was short — reassess during warm-up." No programme rewrite. |
-| Three short nights (Garmin) + low readiness | `recover` only if independent/high-confidence | `hold-recovery` | Recovery suggestion; sleep-debt signal reads merged source. |
-| Load spike + TSB debt, no sleep/RPE issues | `train` (watch) with load caution? | `hold` only if risk watch? see 8.4 | "Recent load is well above your usual range — keep today at plan." Optional reduce preview. Never "Overtraining risk". |
-| High RPE streak only | `train` | **normal** (recovery-context ignores) | Evidence note on Home risk card only; progression not held. |
-| Return after 22 days, high readiness | `ease-back` | `hold-return` | "Ease back in — reduced loads this session." No push. |
-| Return after 60 days | `ease-back` / restart | `ask-starting-load` | Choose starting load; no false PR. |
-| Time-adapted 20-min session, all sets complete | done / train adapted | `hold-adapted` | "Adapted session — progression held by design." No failed target. |
-| Substitution performed | done | `hold-uncomparable` for swapped lift | Own history/starting load only; no source load transfer. |
-| Temporary gym with different machine | train | `ask-starting-load` / hold uncomparable | No cross-gym load suggestion; logger previous values may be empty. |
-| New profile no history | train | `ask-starting-load`/baseline | "First time — today sets your baseline"; no push. |
-| Overtraining risk acknowledged | mode retained | unchanged | Same signature hidden; new/worse signal set resurfaces. |
-| User dismissed recommendation today | suppressed | unchanged | No daily voice; safety card remains; new signature resurfaces. |
-| Event in 2 days (taper, 4E) | `deload`/taper if programmed; otherwise `train` with event context | normal | Optional "Event in 2 days — keep this session easy" preview; never automatic rewrite; no invented interference. |
+| Historical date | `historical` | `historical` | n/a (no current advice; progression evaluated only at its own date if implemented) |
+| In-progress session (active/carryover/one-off) | `in-progress` / `one-off` | `resume` (plus fatigue caution if constraints say so) | hold until session finishes; no auto-change |
+| All relevant items done / completed work with nothing remaining | `done` | `completed` | normal for next session |
+| Rest day (no planned items; includes moved-away + ordinary rest) | `rest` | `rest` (moved-away note if present) | normal |
+| Skipped occurrence(s), no remaining plan | `rest` (skipped flag) | `rest` (skipped-not-missed copy) | unchanged |
+| Programme context deload (planned flag/label/custom/applied) | `deload` | `keep-light` (even if readiness high) | `hold-planned-deload` / `hold-applied-deload` primary |
+| Return adjustment/ease-back active (and no deload) | `ease-back` | `ease-back` | `hold-return` (or `ask-starting-load` for restart) |
+| High fatigue/risk or high-confidence low readiness (independent/group-capped; no higher context above) | `recover` | `recover-optional` | `hold-recovery` |
+| Baseline/load unknown, no higher context | `insufficient-evidence` | `baseline-building` | normal or `hold-missing-evidence` for progression |
+| Normal training day | `train` | `follow-plan` | normal |
+| Normal training day + high-confidence strong readiness | `train` | `follow-plan` (may note strong recovery; never mandatory push) | normal |
 
-## 8.4 Risk / penalty precedence (proposed cap)
+No rule produces push/high-intensity/PR copy for `done`, `rest`, `skipped`,
+`deload`, `ease-back`, `recover`, `in-progress`, `one-off`, `historical`, or
+baseline-building.
+
+## 8.3 Required overlapping-condition resolutions
+
+| # | Overlapping condition | Resolution |
+|---:|---|---|
+| 1 | **Completed morning run + active afternoon strength** | Items: completed run + `in_progress` strength. Focus = active strength (`resume`); day not done; acknowledge morning run; no duplicate recommendation to start. |
+| 2 | **Completed strength session + planned evening run** | Items: completed strength + planned run. Focus = planned run (`continue`/`start`); strength completion acknowledged; day not done; no "session complete" copy that hides the run. |
+| 3 | **Completed one-off alongside unfinished programmed session** | Both items retained. Unfinished programmed session stays `unfinished`/`planned` and is focus if no other active session; completed one-off is history only. An active unfinished one-off owns active focus when `activeStrengthSessionKey` is that one-off; programmed session is not marked done. One-off never changes programme progression. |
+| 4 | **Multiple completed activities on one date** | All items completed; dedupe canonical identities (import+native same activity = one; distinct sessions = each). If no remaining planned/active work → `done`; if remaining → focus remaining planned/active. No double load/count. |
+| 5 | **Active session crossing midnight** | Resolved as `carryover` item with original `originDateISO`/week/day identity; focus = resume/continue; not today's completed session; today's own planned items remain separately visible (blocked until carryover resolved/discarded as existing UX defines); no duplicate session created. |
+| 6 | **Moved-away session and ordinary rest** | Both have no training item: `rest`; moved-away note identifies destination date/title; no training mission or advice. |
+| 7 | **Skipped session and ordinary rest** | No training item: `rest` with `skipped` flag/copy "Skipped for this week — not a missed session"; no missed penalty/progression advance; weekly-review denominator excludes it; ordinary rest has no skip note. |
+| 8 | **Moved-in session replacing a moved-away session** | Resolve all slots targeting date and source moved-away slots from item list, not weekday boolean. A moved-in session is a real planned/training item; day is not rest merely because the weekday's original slot moved away. Moved-away note only applies to the moved slot; stale stamps ignored. |
+| 9 | **Deload + return adjustments + time adaptation** | All programme/session facts retained: deload applies its prescribed load/volume once; return adjustment does not double-reduce when deload already covers (existing return analysis); time adaptation trims only through its preview/apply and records adapted. `coachingMode:'deload'`; notes mention return/adapted context; progression policy priority: deload > return > adapted > recovery; no stacked automatic reductions. |
+| 10 | **High fatigue during an active session** | Focus remains active (`resume`); fatigue caution is appended as advisory ("keep remaining sets comfortable; finish early if needed"); no automatic stop, cancel, shorten or reduce; safety/fatigue card remains; future progression hold may apply; session identity/completion untouched. |
+| 11 | **Historical dates vs today's current recommendation** | `date < today` → `historical` resolution using activation/programme/phase effective at that date; no readiness/load/risk-based recommendation, projection, dismissal or "today" action. Future dates → `preview-only`; no current readiness advice. |
+| 12 | **Programme rotation and week boundaries** | Resolve programme week from activation anchor/stamp (`programWeekStartISO`, weekStartedAt), not display `currentWeek`/calendar week rollover. Rotation computed per programme week; explicit stamped move/skip overrides rotation; stale-activation schedule entries ignored; week N rotation never leaks into N+1; calendar `weekStartDay` is presentation-only. |
+| 13 | **Explicit user choices and existing overrides** | Resolution order: effective activation/programme for date → one-off/active explicit session → valid stamped schedule move/postpone/skip → week override blueprint (`dayBlueprintForWeek`) → rotation/flexible assignment → base template, plus deload/return/adaptation metadata. Persisted user choices are facts; coach advice never rewrites/moves/cancels them. |
+| 14 | **Dismissal / display suppression (proposed policy)** | Applied in Layer 5 **after** the underlying recommendation/decision is computed. It only suppresses presentation of the daily coaching voice for its exact date/signature; it never changes recommendation calculation, progression policy, programme/schedule state, workout availability or stored data. Safety/fatigue warnings are not hidden. Not persisted in 4B. |
+
+## 8.4 Signal-group cap (proposed 4D policy)
 
 ```
-loadSignals = [acwrSpike, acwrElevated, deepFatigue, readinessLoadComponent]
-  -> one GROUP vote: none | watch | (high only if non-load corroboration)
-readinessSignals = [lowReadiness, readinessDip, sustainedSleepDebt, HRVsuppressed]
-  -> high only with high confidence + (sustained or 2 signals)
-effortSignals = [highRpeStreak] -> watch only; never progression hold
-context = deload/return/adaptation -> progression hold reason only
+load group     = [acwrSpike, acwrElevated, deepFatigue, readiness load component]
+                 -> one group vote, max watch/caution alone
+readiness group= [lowReadiness, readinessDip, sustained sleep debt, HRV suppressed]
+                 -> high only with high confidence + meaningful/sustained evidence or independent group
+effort group   = [highRpeStreak] -> watch only; never progression hold
+context        = deload / return / adaptation -> progression hold facts, not fatigue points
+performance    = repeated misses/e1RM -> progression decision, not risk
+data-quality   = baseline/stale/missing/conflict -> suppress interpretation; not "bad"
 ```
 
-Thresholds remain visible/tunable in `risk.js`; the cap changes only the
-**maximum** claim a single group can make, not the detailed list shown in
-Evidence. Existing tests that expect ACWR+TSB = high will be updated with
-explicit owner approval because the current test encodes the defect (D-06).
+See [`06-evidence-ledger.md`](06-evidence-ledger.md) and
+[`05-confirmed-defect-register.md`](05-confirmed-defect-register.md) D-06. This
+is a **proposed product policy**, requiring owner approval in 4D; it is not
+implemented in 4A/4B except where existing behaviour already aligns.
 
-## 8.5 Precedence acceptance rules (testable)
+## 8.5 Precedence acceptance rules
 
-1. For every combination of context flags, exactly one primary mode is returned.
-2. No rule produces "push" when mode ∈ {`done`, `rest`, `skipped`, `deload`,
-   `ease-back`, `recover`, `in-progress`, `one-off`}.
-3. `baseline.sufficient === false` always produces no load-based action/copy,
-   regardless of `recentRpes`.
-4. Deload always yields `progressionPolicy` starting with `hold-`.
-5. Skipped/moved-away days never produce a training mission or progression
-   change, and never increment missed-session penalties.
-6. Same input → same disposition, reasons and copy (golden fixtures).
-7. Disposition never mutates state; only explicit user actions do.
+1. `EffectiveDay` is a pure function of state/programme/date; it returns an
+   ordered list of items, never a single weekday-derived boolean.
+2. Multiple sessions on a date are each resolved; no surface silently drops a
+   planned/active item because another was completed.
+3. Only `EffectiveDay` determines session identity/title/kind/date; only
+   `completion-policy` determines session completion; only
+   `resolveProgramPhase` determines deload.
+4. `DayDisposition` chooses focus/next action deterministically from items +
+   constraints; same input → same output (golden fixtures).
+5. No "push/high-intensity/PR" copy in prohibited modes.
+6. Insufficient baseline always suppresses load-based conclusions regardless of
+   RPE count.
+7. Read-only evaluation never writes state/history/progression/schedule/
+   prescriptions/preferences.
+8. Dismissal is a Layer-5 presentation filter after computation (when later
+   implemented); it cannot change the recommendation object or product state.

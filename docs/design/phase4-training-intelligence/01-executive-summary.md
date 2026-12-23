@@ -61,6 +61,7 @@ and file/line references are in
 | **E2** | High | A skipped occurrence: Home's rest card logic only handles moved-away, not skipped; `scheduledDayForDate` returns null, Home falls back to the weekday, and the card renders `state: ready` with the skipped workout title. Briefing still says "Complete today's gym session". | Skipping is not understood by coaching; the skipped workout remains due on Today. |
 | **E4** | Medium | Environment stamps work in the logger (`exerciseLoggerHistory` with `equipmentProfileId`) but not in progression (`evaluateProgressionDecision`/`evaluateAdaptiveLift`), recap next-session receipt or coaching. A Gym B 100 kg bench session produces a Gym A suggestion of 102.5 kg while the logger shows no Gym A history. | Violates "never transfer loads between materially different equipment" and produces contradictory history/advice. |
 | **E5/E5b** | Medium | Deload recognition is fragmented: `resolveProgramPhase` honours `deload:true` + `deloadApplied`; `schema.isDeloadModifier` matches any "deload" label; `engine.isPlannedDeloadLabel` only matches a leading "Deload"; `strength-insight` / `stall-list` use their own label regex. An applied deload (`deloadApplied`) is a deload to the phase owner but `resolveNextProgressionSlot` still returns the next progression slot. | During an intentionally easier week, progression/coaching can still project increases or progress checks. |
+| **E7** | Medium | Weekly-review adherence counts a day whose effective week override is Rest (2/4 = 50% instead of 2/3 = 67%). | Retained week changes are also wrong in the review/adherence denominator. |
 | **E6** | High | Retained per-week changes (`program.weekOverrides`) are honoured by engine/studio/schedule blueprint lookup, but Home recommendation, morning briefing and the Today card read the base `program.days[day]`. A retained override turning today into Rest still renders "ready · Upper Strength" and recommends a Gym Session. | Phase 3 "keep changes for remaining weeks" is not reflected on the primary decision surface. |
 
 Preserved behaviours that must **not** be "fixed":
@@ -154,7 +155,7 @@ replacement progression engine.
 | **4D — Recovery & intelligent deloading** | Unified health source, one risk/penalty policy (no double counting), recovery-aware deload suggestions that never rewrite without preview; preserve circular exclusions. | **P1** | Safety and trust; depends on 4B verdict wiring. |
 | **4E — Hybrid interference** | Optional event dates + modality-aware conflict rules + move/shorten previews using Phase 3. | **P1/P2** | High differentiation, optional; must not block core fixes. |
 | **4F — Goals & weekly review** | One goal model (strength/rep/distance/time/consistency/event), honest progress/no false ETA, one weekly coaching focus derived from the same recommendations. | **P2** | Adds meaning over time without dashboard clutter. |
-| **4G — UX, performance & release** | Adopt the proposed Home/Workout/Finish/Progress presentation, lazy-load Phase 3 sheets to recover startup cost, verify 320/200%/dark/light, release. | **P1** (perf work can start in 4B) | Startup regression from Phase 3 should be addressed before adding more UI. |
+| **4G — UX, performance & release** | Adopt the proposed Home/Workout/Finish/Progress presentation, run controlled A/B measurement of lazy-loading Phase 3 sheets (import growth is a plausible contributor, not proven cause), verify 320/200%/dark/light, release. | **P1** (measurement plan in 4G; no speculative lazy-loading in 4B) | Startup regression from Phase 3 should be measured before further UI work. |
 
 Phase 4A stays documentation-only; no 4B code is started here.
 
@@ -172,8 +173,10 @@ Phase 4A stays documentation-only; no 4B code is started here.
    progression, recap and coaching (E4).
 6. **Read health signals from the one merged source** in risk and coach
    evidence (D2), and require an independent signal for high escalation (D3).
-7. **Lazy-load Phase 3 UI sheets** to recover the measured 0.38 startup
-   increase (see `12-performance-and-data-integrity.md`).
+7. **Measure lazy loading against the Phase 3 startup regression before
+   claiming a fix** — static import growth is a plausible contributor, not
+   causation; use the controlled A/B in `12-performance-and-data-integrity.md`
+   and avoid speculative lazy loading in 4B.
 
 ## 8. Decisions requiring owner input
 
@@ -193,4 +196,5 @@ the full list. The short version:
 5. Approve **hybrid interference scope** for 4E: which imported activities
    count, whether cycling/swimming are first-class, and whether recommendations
    stay preview-only.
-6. Confirm **performance budget**: lazy-load Phase 3 sheets before new UI work.
+6. Confirm **performance approach**: no speculative lazy loading in 4B; run a
+   controlled same-machine A/B measurement before claiming startup recovery.

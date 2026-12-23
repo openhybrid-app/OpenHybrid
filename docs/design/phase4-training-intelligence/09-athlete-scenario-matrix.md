@@ -1,9 +1,17 @@
 # 09 — Athlete scenario matrix
 
-34 deterministic synthetic scenarios. "Current" is the 0.38.0 behaviour
-inspected/reproduced (fixtures are synthetic; no real athlete data). "Expected"
-is the target behaviour for Phase 4B–4F. "Regression" names the proposed test
-file(s) under `tests/` to add in the relevant implementation milestone.
+**Evidence status: these 34 scenarios are deterministic synthetic design
+specifications and proposed regression fixtures. They were NOT all executed in
+Phase 4A.** Only the behaviours cross-referenced to executable repro IDs
+(`A1`, `B1`, `B2`, `C1`, `D1`, `D2`, `D3`, `E1`–`E7`) in
+[`05-confirmed-defect-register.md`](05-confirmed-defect-register.md) were
+executed in 4A. "Current" for other scenarios is a static source-code reading
+labelled accordingly; it must become an executable regression test during the
+relevant implementation milestone before being claimed as verified.
+
+"Expected" is the target behaviour for Phase 4B–4F. "Regression" names the
+proposed test file(s) under `tests/` to add in the relevant implementation
+milestone.
 
 ## S01 — Beginner with no history
 
@@ -12,7 +20,7 @@ file(s) under `tests/` to add in the relevant implementation milestone.
 - **Current:** baseline `no-history`; readiness baseline-building; load excluded;
   recommendation returns "Building your baseline" only when `recentRpes < 2`;
   with two logged RPEs in week 1 it returns "Load is low — ramp it up" /
-  Detraining (A1, D-01).
+  Detraining (A1, D-01; **executed reproduction**).
 - **Expected:** "Building your baseline — train as planned and keep logging";
   no ACWR/detraining language until 28 observed days and 8 loaded days; no
   readiness score shown; first-session copy explains baseline.
@@ -150,7 +158,8 @@ file(s) under `tests/` to add in the relevant implementation milestone.
 - **Current:** recommendation says Deload/keep light; **briefing mission says
   "you're primed, a good day to push"** (B1); coach-qa says push (B2);
   `dayVerdict` mode deload but unused; progression may still project next slot
-  if deloadApplied/flag (E5b).
+  and prescribe an actual load increase if deloadApplied/flag (E5/E5b;
+  **executed reproductions**).
 - **Expected:** deload mode wins over readiness; no push copy in any surface;
   progression hold; friendly explanation that strong recovery supports the
   deload.
@@ -619,7 +628,8 @@ file(s) under `tests/` to add in the relevant implementation milestone.
 - **Current:** engine/scheduler use `dayBlueprintForWeek`, but Home
   recommendation/briefing/today card read `program.days` base (E6 reproduced:
   override Rest still card ready/Upper Strength). Weekly review
-  `plannedProgress` passes base `plan.days`.
+  `plannedProgress` passes base `plan.days` and includes an overridden Rest day
+  in adherence (E7 reproduced: 2/4=50% instead of 2/3=67%).
 - **Expected:** override is the effective blueprint everywhere: if rest →
   rest/skip no session; if changed title/lifts → briefing/card/preview show it;
   progression uses override; adherence/preview align; base template unchanged
@@ -641,8 +651,9 @@ file(s) under `tests/` to add in the relevant implementation milestone.
 - **Current:** `resolveProgramPhase` isDeload true; recommendation phase
   deload returns keep-light; Hybrid Score config isDeload true; but
   `resolveNextProgressionSlot`/TI1/adaptive label checks miss `deloadApplied`/
-  flag → still project next slot (E5b reproduced); `stall-list`/strength-insight
-  label regex also misses.
+  flag → still project next slot **and prescribe a 62.5 kg load increase** from
+  a 60 kg prior session (E5/E5b reproduced); `stall-list`/strength-insight
+  label regex also miss.
 - **Expected:** one deload truth across recommendation, briefing, card, risk
   copy, Hybrid Score, progression/holds, stall list; no push; lighter
   prescription obeyed; after week ends progression resumes from last comparable
@@ -667,5 +678,11 @@ file(s) under `tests/` to add in the relevant implementation milestone.
 | Imported duplicate / Garmin strength+native / toggle off / restored legacy | S27–S30 |
 | Phase 3 moved / skipped / retained override / applied deload | S31–S34 |
 
-All 34 are deterministic synthetic fixtures; none requires real athlete data,
-network, credentials or a physical device.
+All 34 are deterministic synthetic specifications; none requires real athlete
+data, network, credentials or a physical device. In 4A the executed subset is
+the repro fixture suite only: baseline bypass (A1), deload push (B1/B2), unused
+verdict (C1), recovery-context exclusions (D1), Garmin sleep gap (D2), load-only
+escalation (D3), moved/skipped/adapted (E1/E2/E3), cross-gym progression (E4),
+deload flagged/applied progression outcomes (E5/E5b), week override on
+Home/briefing/card (E6), and weekly-review override adherence (E7). All other
+scenario rows remain unexecuted specifications until converted to tests.

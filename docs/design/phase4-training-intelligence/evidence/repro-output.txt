@@ -54,19 +54,24 @@
   expected: "Progression compares only compatible environment history (or explicitly asks the athlete when environments differ)"
   verdict: DEFECT_CONFIRMED
 
-[E5] A week flagged deload:true with a non-"Deload" label is a deload to the phase owner but not to progression guards
-  observed: {"phaseIsDeload":true,"phaseLabel":"Recovery week","modifierDeloadFlag":true,"schemaIsDeloadModifier":true,"phaseResolverSaysDeload":true}
-  expected: "One deload truth shared by phase presentation, recommendation, day verdict and progression"
+[E5] deload:true with a non-leading label is a deload to the phase owner but progression prescribes a load increase
+  observed: {"phaseIsDeload":true,"phaseLabel":"Recovery week","modifierDeloadFlag":true,"schemaIsDeloadModifier":true,"progressionAction":"load-up","progressionWeight":62.5,"progressionReason":"You reached 8 reps on all 3 sets at 60 kg on 5 Jan."}
+  expected: "Progression should hold during a flagged deload exactly as the phase owner says it is a deload"
   verdict: DEFECT_CONFIRMED
 
-[E5b] Applied deload (deloadApplied) is recognized by the phase owner but progression still projects the next slot
-  observed: {"appliedPhaseIsDeload":true,"phaseLabel":"Applied deload · Build","nextProgressionSlotReturned":true,"nextSlotWeek":"2"}
-  expected: "Progression should suppress automatic progression across an applied deload exactly as the phase owner says it is a deload"
+[E5b] Applied deload (deloadApplied) is recognized by the phase owner but progression still slots and prescribes a load increase
+  observed: {"appliedPhaseIsDeload":true,"phaseLabel":"Applied deload · Build","nextProgressionSlotReturned":true,"nextSlotWeek":"3","progressionAction":"load-up","progressionWeight":62.5,"progressionReason":"You reached 8 reps on all 3 sets at 60 kg on 5 Jan."}
+  expected: "Progression should suppress automatic load increases across an applied deload, not merely alter slot eligibility"
   verdict: DEFECT_CONFIRMED
 
 [E6] A retained week override turning today into rest is ignored by Home recommendation, briefing and Today card
   observed: {"effectiveBlueprintTitle":"Rest","effectiveBlueprintIsRest":true,"recSessionLabel":"Gym Session","briefingSessionLabel":"Gym Session","cardState":"ready","cardTitle":"Upper Strength"}
   expected: "Today card, briefing and recommendation read the same effective week blueprint (rest here, not a lift)"
+  verdict: DEFECT_CONFIRMED
+
+[E7] Weekly-review adherence counts a day whose effective week override is Rest
+  observed: {"effectiveWednesdayIsRest":true,"consistencyDone":2,"consistencyTotal":4,"consistencyPct":50}
+  expected: {"effectiveWednesdayIsRest":true,"consistencyDone":2,"consistencyTotal":3,"consistencyPct":67}
   verdict: DEFECT_CONFIRMED
 
 === SUMMARY ===
@@ -81,6 +86,7 @@ E1: DEFECT_CONFIRMED — A workout moved away to Friday: Home renders rest but c
 E2: DEFECT_CONFIRMED — A skipped session is still presented as today’s planned workout on Home
 E3: PRESERVED_BEHAVIOUR — A time-adapted session with fewer sets is treated as uncomparable (honest hold, preserved)
 E4: DEFECT_CONFIRMED — Gym A progression uses Gym B’s 100 kg history even though the logger hides it
-E5: DEFECT_CONFIRMED — A week flagged deload:true with a non-"Deload" label is a deload to the phase owner but not to progression guards
-E5b: DEFECT_CONFIRMED — Applied deload (deloadApplied) is recognized by the phase owner but progression still projects the next slot
+E5: DEFECT_CONFIRMED — deload:true with a non-leading label is a deload to the phase owner but progression prescribes a load increase
+E5b: DEFECT_CONFIRMED — Applied deload (deloadApplied) is recognized by the phase owner but progression still slots and prescribes a load increase
 E6: DEFECT_CONFIRMED — A retained week override turning today into rest is ignored by Home recommendation, briefing and Today card
+E7: DEFECT_CONFIRMED — Weekly-review adherence counts a day whose effective week override is Rest

@@ -99,6 +99,8 @@ prediction, or a replacement progression engine.
 
 - Remove the unguarded "push" voice from briefing mission, coach-qa and
   readiness score text; only the disposition recommends today's action.
+  Any future recommendation dismissal is presentation-only, applied after the
+  recommendation is computed.
 - Treat unknown load as **unknown**, never 0 (A1); baseline gate everywhere.
 - Consolidate deload predicates into `programs/phase.js`; remove label regexes
   in engine/insight/stall/hybrid config; wire or delete dead `plannedDeload`.
@@ -143,8 +145,9 @@ prediction, or a replacement progression engine.
    core strength promise ("never transfer loads across gyms").
 5. **Read one merged health source + cap load-only risk** — fixes D-05/D-06
    and makes fatigue guidance trustworthy and non-alarmist.
-6. **Lazy-load Phase 3 sheets** — recovers measured startup tax without any
-   data change.
+6. **Measure lazy loading against the Phase 3 startup regression before
+   claiming a fix** — import growth is plausible, not proof; use the controlled
+   A/B plan rather than speculative loading changes in 4B.
 7. **Ship the proposed UI only after the logic is coherent** — calm, fewer
    contradictions, no new dashboards.
 
@@ -156,9 +159,9 @@ prediction, or a replacement progression engine.
 | 2 | **Readiness semantics**: keep readiness as physiology-only score, move all "what to do" action copy into disposition/verdict | Approve physiology-only readiness; remove "push/PR" text from `readinessRecommendation` | Prevents high readiness from ever overriding deload/rest/return; cleaner ownership |
 | 3 | **Risk escalation & language**: load-only signals capped at watch/caution; high requires independent non-load signal; replace "Overtraining risk"/injury-risk wording with descriptive fatigue copy | Approve cap + descriptive labels (keep "not a diagnosis") | Aligns with ACWR critiques; avoids medical overclaim; changes risk tests that encode old behaviour |
 | 4 | **Deload semantics**: single phase resolver (`resolveProgramPhase`) is authoritative including `deload:true` flag and `deloadApplied`; progression always holds; conditional "Deload if…" never triggers | Approve | Fixes E5/E5b; keeps deload evidence conservative |
-| 5 | **Daily recommendation dismissal/override** scope: additive local dismissal keyed by date+signature; safety card remains; new/worse signal resurfaces | Approve additive dismissal as specified (opt-in UI in 4B/4G); no dismissal of high-risk safety card | Satisfies dismissible guidance without hiding safety or mutating data |
+| 5 | **Daily recommendation dismissal/override** scope: presentation-only filter applied **after** computing the underlying recommendation; keyed by date+signature; never changes progression, programme/schedule state, recommendation calculations or workout availability; safety card remains; new/worse signal resurfaces. Not added in 4B corrective milestone (design approved for later). | Approve as specified; implement later when needed | Satisfies dismissible presentation without hiding safety or mutating data; keeps 4B corrective scope tight |
 | 6 | **4E hybrid interference scope**: optional local event dates; which imported modalities count; hints preview-only, low-confidence, disableable; max one hint/day | Approve optional/local/dismissible; start with strength-vs-running/cycling/imported endurance + event taper; cycling/swim first-class later if evidence/UX agrees | Differentiation without becoming a second coach or making unproven injury claims |
 | 7 | **Goals model (4F)**: additive local goals (strength/rep/running/consistency/event/hybrid); keep existing `prGoals`/targetWeight/threshold data; no cloud/social | Approve additive local model; keep `prGoals` compatibility | Needed for long-term coaching; schema additive only with validation/backup tests |
-| 8 | **Performance priority**: lazy-load Phase 3 sheets before adding new UI | Approve as part of 4B/4G (P1) | Recovers measured 0.38 startup increase; no data change |
+| 8 | **Performance priority**: do not introduce speculative lazy loading in 4B; measure controlled A/B in 4G before claiming startup recovery | Approve as specified | Import growth is a plausible contributor, not proven causation; avoids unverified optimisation |
 | 9 | **Release approach**: 4A docs PR first; next production release only after owner-approved exact-head verification and protected process | Approve docs-only draft PR; separate explicit approval before any 4B merge/release | Keeps release discipline and audit trail |
 | 10 | **Evidence/UX thresholds**: approve that fixed thresholds (ACWR bands, HRV ratio, sleep hours, readiness weights, return 15/41 days) remain labelled conservative heuristics and are not presented as scientific facts | Approve documentation/copy rule | Prevents future copy from re-introducing false certainty |

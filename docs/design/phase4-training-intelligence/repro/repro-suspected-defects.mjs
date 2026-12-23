@@ -15,6 +15,7 @@ import { dirname, resolve } from 'node:path';
 
 import { generateRecommendation } from '../../../../js/brain/recommendations.js';
 import { buildMorningBriefing, briefingToText } from '../../../../js/brain/morning-briefing.js';
+import { buildWeeklyReview } from '../../../../js/brain/weekly-review.js';
 import { answerCoachQuestion } from '../../../../js/brain/coach-qa.js';
 import { dayBlueprintForWeek } from '../../../../js/programs/week-overrides.js';
 import { computeDashboardModel } from '../../../../js/home/dashboard-model.js';
@@ -26,7 +27,7 @@ import { recoverySignalForState, RECOVERY_PROGRESSION_IGNORED_SIGNALS } from '..
 import { latestHealthReading } from '../../../../js/health/health-sources.js';
 import { scheduledDayForDate, isMovedAway, isDaySkipped } from '../../../../js/schedule/week.js';
 import { todayProgramDay } from '../../../../js/dates.js';
-import { resolveNextProgressionSlot, evaluateProgressionDecision } from '../../../../js/engine.js';
+import { computeDiagnosticForLift, initEngine, resolveNextProgressionSlot, evaluateProgressionDecision } from '../../../../js/engine.js';
 import { classifyPlannedSession } from '../../../../js/workout/planned-session.js';
 import { evaluateAdaptiveProgression } from '../../../../js/workout/adaptive-progression.js';
 import { exercisePerformanceHistory } from '../../../../js/workout/exercise-history.js';
@@ -430,53 +431,100 @@ function withEstablishedHistory(state) {
 // E5. Planned-deload rules disagree between phase resolver and progression
 // ---------------------------------------------------------------------------
 {
-  const program = {
-    id: 'p', name: 'Audit Plan', totalWeeks: 8,
-    days: { thu: { title: 'Upper', lifts: ['Bench Press'], runs: 'Rest' } },
-    weeklyVolModifiers: { '4': { sets: 2, reps: 5, intensityLabel: 'Recovery week', deload: true } },
-  };
-  const state = baseState({ currentWeek: '4', deloadApplied: null });
-  const phase = resolveProgramPhase(program, '4', state);
-  const modifier = program.weeklyVolModifiers['4'];
-  void isDeloadModifier(modifier);
-  report('E5', 'A week flagged deload:true with a non-"Deload" label is a deload to the phase owner but not to progression guards',
-    {
-      phaseIsDeload: phase.isDeload,
-      phaseLabel: phase.label,
-      modifierDeloadFlag: modifier.deload,
-      schemaIsDeloadModifier: isDeloadModifier(modifier),
-      phaseResolverSaysDeload: phase.isDeload === true,
-    },
-    'One deload truth shared by phase presentation, recommendation, day verdict and progression', DEFECT);
-  assert.equal(phase.isDeload, true);
-
-  // Applied deload (state.deloadApplied) on a normal labelled week: the phase
-  // owner says deload, but progression's own deload guard only reads the label.
-  const appliedProgram = {
-    id: 'p', name: 'Audit Plan', totalWeeks: 8,
+  const makeProgram = (week2Modifier) => ({
+    id: 'p', name: 'Audit Deload Plan', totalWeeks: 8, progressionStyle: 'double',
     days: {
-      mon: { title: 'Upper', desc: 'Bench Press 3×5', lifts: ['Bench Press'], runs: 'Rest' },
-      thu: { title: 'Upper', desc: 'Bench Press 3×5', lifts: ['Bench Press'], runs: 'Rest' },
+      mon: { title: 'Upper', desc: 'Bench Press (3x5–8).', lifts: ['Bench Press'], runs: 'Rest' },
     },
-    prescriptions: { mon: { 'Bench Press': { sets: 3, reps: '5-8' } }, thu: { 'Bench Press': { sets: 3, reps: '5-8' } } },
-    weeklyVolModifiers: Object.fromEntries([1, 2, 3].map((w) => [String(w), { sets: 3, reps: '5-8', intensityLabel: 'Build' }])),
+    weeklyVolModifiers: Object.fromEntries(Array.from({ length: 8 }, (_, i) => {
+      const week = String(i + 1);
+      return [week, week === '2' ? week2Modifier : { sets: 3, reps: '5–8', intensityLabel: 'Build' }];
+    })),
+  });
+  const makeState = (program, extra = {}) => ({
+    ...baseState({
+      currentWeek: '2', activeProgramId: 'p', activeActivationId: 'a',
+      settings: {
+        ...baseState().settings,
+        exercisePrefs: {},
+        equipmentProfiles: [{
+          id: 'eqp_default', name: 'Gym', equipment: { barbell: true, rack: true, dumbbells: true, bench: true },
+          plateSetup: { kg: { bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], counts: {} } },
+          dumbbells: { kg: [10, 15, 20, 22.5, 25], lb: [] },
+        }],
+        activeEquipmentProfileId: 'eqp_default',
+      },
+      weeks: {
+        '1': {
+          activationId: 'a', programId: 'p', dates: { mon: '2026-01-05' },
+          sessionStatus: { mon: 'finished' },
+          lifts: { mon: { 'Bench Press': [
+            { c: true, w: '60', r: '8', tr: '8' },
+            { c: true, w: '60', r: '8', tr: '8' },
+            { c: true, w: '60', r: '8', tr: '8' },
+          ] } },
+          liftMeta: { mon: {} }, runs: {}, runSessions: {},
+        },
+        '2': {
+          activationId: 'a', programId: 'p', dates: { mon: '2026-01-12' },
+          lifts: { mon: { 'Bench Press': [] } }, liftMeta: { mon: {} }, runs: {}, runSessions: {},
+        },
+      },
+    }),
+    ...extra,
+  });
+  const diagnose = (state, program) => {
+    initEngine(() => state, () => DAYS);
+    return computeDiagnosticForLift('2', 'mon', 'Bench Press', 8, {
+      program, target: { sets: 3, reps: '5–8' }, date: '2026-01-12', progressionStyle: 'double',
+    });
   };
-  const appliedState = baseState({ currentWeek: '1', deloadApplied: '1' });
-  const appliedPhase = resolveProgramPhase(appliedProgram, '1', appliedState);
+
+  // E5 — deload:true with a non-leading label ("Recovery week") is a deload
+  // to the phase owner, but the actual TI1 progression path still prescribes
+  // a load increase from the prior completed session.
+  const flaggedProgram = makeProgram({ sets: 3, reps: '5–8', intensityLabel: 'Recovery week', deload: true });
+  const flaggedState = makeState(flaggedProgram);
+  const flaggedPhase = resolveProgramPhase(flaggedProgram, '2', flaggedState);
+  const flaggedDiagnostic = diagnose(flaggedState, flaggedProgram);
+  report('E5', 'deload:true with a non-leading label is a deload to the phase owner but progression prescribes a load increase',
+    {
+      phaseIsDeload: flaggedPhase.isDeload,
+      phaseLabel: flaggedPhase.label,
+      modifierDeloadFlag: flaggedProgram.weeklyVolModifiers['2'].deload,
+      schemaIsDeloadModifier: isDeloadModifier(flaggedProgram.weeklyVolModifiers['2']),
+      progressionAction: flaggedDiagnostic.progression?.action || null,
+      progressionWeight: flaggedDiagnostic.progression?.weight || null,
+      progressionReason: flaggedDiagnostic.progression?.rationale || flaggedDiagnostic.focusNote || '',
+    },
+    'Progression should hold during a flagged deload exactly as the phase owner says it is a deload', DEFECT);
+  assert.equal(flaggedPhase.isDeload, true);
+  assert.equal(flaggedDiagnostic.progression?.action, 'load-up', 'reproduced actual load increase during flagged deload');
+
+  // E5b — applied deload (state.deloadApplied) on a "Build" week: distinguish
+  // slot eligibility from the downstream prescription outcome.
+  const appliedProgram = makeProgram({ sets: 3, reps: '5–8', intensityLabel: 'Build' });
+  const appliedState = makeState(appliedProgram, { deloadApplied: '2' });
+  const appliedPhase = resolveProgramPhase(appliedProgram, '2', appliedState);
   const nextSlot = resolveNextProgressionSlot(appliedState, {
-    weekKey: '1', day: 'mon', exerciseName: 'Bench Press', date: '2026-12-21',
+    weekKey: '2', day: 'mon', exerciseName: 'Bench Press', date: '2026-01-12',
     program: appliedProgram, programId: 'p', activationId: 'a', unit: 'kg',
   });
-  report('E5b', 'Applied deload (deloadApplied) is recognized by the phase owner but progression still projects the next slot',
+  const appliedDiagnostic = diagnose(appliedState, appliedProgram);
+  report('E5b', 'Applied deload (deloadApplied) is recognized by the phase owner but progression still slots and prescribes a load increase',
     {
       appliedPhaseIsDeload: appliedPhase.isDeload,
       phaseLabel: appliedPhase.label,
       nextProgressionSlotReturned: !!nextSlot,
       nextSlotWeek: nextSlot?.weekKey || null,
+      progressionAction: appliedDiagnostic.progression?.action || null,
+      progressionWeight: appliedDiagnostic.progression?.weight || null,
+      progressionReason: appliedDiagnostic.progression?.rationale || appliedDiagnostic.focusNote || '',
     },
-    'Progression should suppress automatic progression across an applied deload exactly as the phase owner says it is a deload', DEFECT);
+    'Progression should suppress automatic load increases across an applied deload, not merely alter slot eligibility', DEFECT);
   assert.equal(appliedPhase.isDeload, true);
-  assert.ok(nextSlot, 'reproduced progression slot during an applied deload');
+  assert.ok(nextSlot, 'reproduced progression slot eligibility during applied deload');
+  assert.equal(appliedDiagnostic.progression?.action, 'load-up', 'reproduced actual load increase during applied deload');
 }
 
 // ---------------------------------------------------------------------------
@@ -532,6 +580,64 @@ function withEstablishedHistory(state) {
     'Today card, briefing and recommendation read the same effective week blueprint (rest here, not a lift)', DEFECT);
   assert.equal(overrideKind.isRest, true);
   assert.equal(model.rec.sessionLabel, 'Gym Session');
+}
+
+// ---------------------------------------------------------------------------
+// E7. Weekly-review adherence ignores a retained week override turning a
+//     planned day into rest (executable evidence, not only code trace)
+// ---------------------------------------------------------------------------
+{
+  const set = { c: true, w: '60', r: '8', tr: '8' };
+  const program = {
+    id: 'p', name: 'Audit Weekly Plan', totalWeeks: 4,
+    days: {
+      mon: { title: 'Upper A', desc: 'Targets: Bench Press (3×8).', lifts: ['Bench Press'], runs: 'Rest' },
+      tue: { title: 'Upper B', desc: 'Targets: Bench Press (3×8).', lifts: ['Bench Press'], runs: 'Rest' },
+      wed: { title: 'Upper C', desc: 'Targets: Bench Press (3×8).', lifts: ['Bench Press'], runs: 'Rest' },
+      thu: { title: 'Upper D', desc: 'Targets: Bench Press (3×8).', lifts: ['Bench Press'], runs: 'Rest' },
+      fri: { title: 'Rest', desc: '', lifts: [], runs: 'Rest' },
+      sat: { title: 'Rest', desc: '', lifts: [], runs: 'Rest' },
+      sun: { title: 'Rest', desc: '', lifts: [], runs: 'Rest' },
+    },
+    weeklyVolModifiers: Object.fromEntries([1, 2, 3, 4].map((w) => [String(w), { sets: 3, reps: '8', intensityLabel: 'Build' }])),
+    weekOverrides: {
+      '1': {
+        days: {
+          wed: { title: 'Rest', badge: 'Rest', color: 'var(--text-muted)', desc: '', runs: 'Rest', lifts: [] },
+        },
+      },
+    },
+  };
+  const state = baseState({
+    currentWeek: '1',
+    weeks: {
+      '1': {
+        activationId: 'a', programId: 'p',
+        dates: { mon: '2026-12-21', tue: '2026-12-22', wed: '2026-12-23', thu: '2026-12-24' },
+        lifts: {
+          mon: { 'Bench Press': [set, set, set] },
+          tue: { 'Bench Press': [set, set, set] },
+          wed: {}, thu: {},
+        },
+        liftMeta: { mon: {}, tue: {}, wed: {}, thu: {} },
+        sessionStatus: { mon: 'finished', tue: 'finished' },
+        runs: {}, runSessions: {}, gymRpe: {}, gymStats: {},
+      },
+    },
+  });
+  const effectiveWed = classifyPlannedSession(dayBlueprintForWeek(program, '1', 'wed'));
+  const review = buildWeeklyReview(state, DAYS, program, { today: '2026-12-24', weekStart: '2026-12-21' });
+  report('E7', 'Weekly-review adherence counts a day whose effective week override is Rest',
+    {
+      effectiveWednesdayIsRest: effectiveWed.isRest,
+      consistencyDone: review.consistency.done,
+      consistencyTotal: review.consistency.total,
+      consistencyPct: review.consistency.pct,
+    },
+    { effectiveWednesdayIsRest: true, consistencyDone: 2, consistencyTotal: 3, consistencyPct: 67 }, DEFECT);
+  assert.equal(effectiveWed.isRest, true);
+  assert.equal(review.consistency.total, 4, 'reproduced inclusion of overridden rest day in adherence denominator');
+  assert.equal(review.consistency.pct, 50);
 }
 
 console.log('\n=== SUMMARY ===');

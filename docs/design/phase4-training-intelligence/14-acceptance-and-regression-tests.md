@@ -33,6 +33,21 @@ data.
 
 **File: `tests/effective_day.test.js` / `tests/effective_day_phase3.test.js`**
 
+- Multi-session day cases: completed morning run + in-progress afternoon
+  strength; completed strength + planned evening run; completed one-off +
+  unfinished programmed session; multiple completed activities same date;
+  active session crossing midnight (carryover identity/date); no duplicate
+  items or false `done`.
+- Overlap resolution cases: moved-away + rest; skipped + rest; moved-in replacing
+  moved-away; deload + return adjustment + time adaptation (one reduction, no
+  double count); high fatigue during active session (resume + caution only, no
+  auto stop/reduce); historical date (no current recommendation); future date
+  (preview only); rotation + week boundary; explicit user choices precedence.
+- Dismissal (later, not 4B storage): pure presentation filter applied after
+  computation; underlying decision/progression/availability unchanged.
+- E7: weekly-review override adherence test (leave as regression in
+  `weekly_review`/effective-day suite).
+
 - EffectiveDay resolves base day, week override (rest/title/lifts), explicit
   moved-away, moved-in, skipped, one-off, adapted, return-adjusted,
   applied deload, planned rest; returns explicit `flags` and source.
@@ -247,7 +262,7 @@ audit, tap map; owner approval exact commit before merge/release.
 | D-08 / S32 | skipped effective day |
 | D-09 / S16 | environment comparability across all readers |
 | D-10 / S34 | deload parity phase↔progression↔stall/insight |
-| D-11/D-13 / S33 | week override on Home/briefing/weekly review |
+| D-11/D-13 / S33 | week override on Home/briefing/weekly review (E7 executable) |
 | D-12 / S14/S15/S29 | one-off/adaptation/return/opt-out context |
 | D-15 / S17/S18 | return threshold boundaries |
 | D-16 / S02/S03 | Hybrid Score dated-series consistency |

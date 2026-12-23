@@ -2,12 +2,11 @@
 
 ## 12.1 Startup and Phase 3 cost
 
-**Observed:** Phase 3's own workflow evidence reports app startup medians
-rising from the 0.37.1 baseline (518–698 ms range) to 0.38.0 (650–865 ms), with
-isolated journey deltas of +26 to +130 ms while click/input counts stayed
-identical (`docs/design/phase3-adaptive-planning.md` §9.2).
-
-**Cause found:** static startup import closure
+**Plausible contributor (not proven causation):** Phase 3's own workflow evidence
+reports app startup medians rising from the 0.37.1 baseline (518–698 ms range)
+to 0.38.0 (650–865 ms), with isolated journey deltas of +26 to +130 ms while
+click/input counts stayed identical (`docs/design/phase3-adaptive-planning.md`
+§9.2). The static startup import closure grew over the same release
 ([`evidence/import-closure-0.37.1-vs-0.38.0.txt`](evidence/import-closure-0.37.1-vs-0.38.0.txt)):
 
 - `js/app.js` closure: **487 → 501 modules (+14), 10,029 → 10,351 KB (+322 KB)**.
@@ -18,20 +17,46 @@ identical (`docs/design/phase3-adaptive-planning.md` §9.2).
   `index.html` adds render-blocking `css/adaptive.css` (19 KB). Precache grew
   531→546 entries.
 
-The sheets are contextual and only needed on a user action. Because the app
-has no bundler, these are separate module fetches/parses (precached, but still
-evaluated); this is the expected source of the measured startup tax.
+Static import growth is **consistent with** the measured startup increase and
+establishes a plausible mechanism (more modules fetched/parsed/evaluated, plus
+render-blocking CSS), but it **does not by itself establish causation**. The
+Phase 3 measurements were single-machine, sequential, unchanged-workflow
+comparisons; machine noise, code-size changes in existing modules, CPU
+contention and cache/update conditions are alternative contributors. Because
+the app has no bundler, these are separate module fetches/parses (precached, but
+still evaluated); that remains a reasonable hypothesis to test, not a proven
+cause.
 
-**Recommendation (4G, can start in 4B without behaviour change):**
+**Controlled measurement required before claiming an effect (4G):**
+
+1. Use the same machine, same browser/Chromium build, same synthetic fixture
+   and pinned clock for both A (0.38.0) and B (0.38.0 + lazy-load change only).
+2. Make B differ only in loading strategy: no data, copy, CSS or feature change;
+   regenerate `sw.js`/build-id for both staged trees.
+3. Run alternating A/B or randomised order, ≥7 repetitions per side, report
+   median and p90 plus raw runs; discard cold browser cache appropriately or
+   control it explicitly for first-load vs warm-precache scenarios.
+4. Measure separate phases: first contentful paint, app boot ready (expected:
+   bootstrap complete), Home first render, workout open, heavy-history Home and
+   offline reload. Record the exact instrumentation points.
+5. Keep the existing `npm run perf:baseline` assertions (FCP budget, DOM
+   boundedness, offline) green; treat wall-clock deltas as reported evidence
+   unless the improvement exceeds run-to-run noise.
+6. Only claim lazy loading recovered startup if B improves beyond A's measured
+   variance while all functional/offline checks pass. If the effect is not
+   measurable, keep the change only if it is neutral and simpler than the
+   alternative, or revert it.
+
+**Recommendation (4G; no speculative lazy-loading in 4B):**
 
 1. Replace top-level static sheet imports in `app.js` with dynamic `import()`
    inside the action handler (or one small lazy sheet loader). The pure models
    still load when a sheet opens; no new permissions/network.
 2. Keep `workout.js` imports lean: move `finish-retention-ui` and heavy
    time-adaptation/return helpers behind lazy loads or import only on Finish.
-3. Verify with `npm run perf:baseline` before/after and the existing startup
-   workflow measurement; target: recover the Phase 3 startup increase on the
-   same machine, no regression in offline precache/update.
+3. Verify with the controlled A/B above and the existing startup workflow
+   measurement; target: recover the Phase 3 startup increase on the same
+   machine, no regression in offline precache/update.
 4. Do not add any new always-loaded UI dependency in 4B–4F; reuse existing
    tokens/styles and lazy-load optional panels.
 

@@ -47,7 +47,7 @@ consolidated architecture, UX and implementation roadmap for Phases 4B–4G.
 |---|---|
 | [`repro/repro-suspected-defects.mjs`](repro/repro-suspected-defects.mjs) | Read-only deterministic reproductions A1–E6 against 0.38.0 modules |
 | [`evidence/repro-output.txt`](evidence/repro-output.txt) | Captured output of the reproduction run |
-| [`evidence/import-closure-0.37.1-vs-0.38.0.txt`](evidence/import-closure-0.37.1-vs-0.38.0.txt) | Static startup import-closure comparison (Phase 3 startup cost) |
+| [`evidence/import-closure-0.37.1-vs-0.38.0.txt`](evidence/import-closure-0.37.1-vs-0.38.0.txt) | Static startup import-closure comparison (plausible contributor; not causation) |
 | [`mockups/mockup.html`](mockups/mockup.html) | Self-contained mobile-first Studio mockups (dark, Light, 320px, 200% text) |
 | [`mockups/render-mockups.mjs`](mockups/render-mockups.mjs) | Real-Chromium renderer that produced the screenshots and geometry audit |
 | [`screenshots/`](screenshots/) + [`screenshots/manifest.json`](screenshots/manifest.json) | 14 rendered screenshots and their measured layout/overflow audit |

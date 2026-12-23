@@ -2,260 +2,304 @@
 
 ## 7.1 Design goals and constraints
 
-- **One effective day, one disposition, one explanation.** Every coaching
-  surface reads the same derived objects; renderers only format.
+- **One effective day, one coherent coaching decision, many truthful
+  presentations.** Surfaces may phrase differently for their context, but must
+  communicate compatible decisions about the same resolved sessions.
+- **Separate concerns explicitly:** calendar-day resolution, individual session
+  state, programme context, coaching constraints, presentation/dismissal.
+  A single flat precedence list cannot correctly express multi-session days.
 - **Preserve local-first, deterministic, offline operation.** Pure functions of
   `(appState, programme, date, context)`; no network, AI service, permission,
-  clock dependency inside models (pass `todayISO`/`now`), no randomness.
-- **Reuse existing owners.** `completion-policy`, `schedule/week`,
-  `programs/week-overrides`, `programs/phase`, `readiness`,
-  `training-load`, `risk`, `recovery-context`, `engine`,
+  clock dependency inside models (pass `todayISO`/`now`), no random ordering.
+- **Reuse existing owners.** `schedule/week`, `schedule/adaptive`,
+  `programs/week-overrides`, `programs/phase`, `completion-policy`,
+  `session-status`, `one-off-session`, `time-adaptation`, `return-to-training`,
+  `readiness`, `risk`, `training-load`, `recovery-context`, `engine`,
   `adaptive-progression`, `weekly-aggregate`, `hybrid-score`.
-- **Additive schema only.** Derived recommendation/verdict objects are never
-  persisted (recomputed deterministically). Any new persisted input (goals,
-  event dates, dismissal) is additive and requires validation, backup/restore,
-  export/import, migration and demo-isolation coverage before shipping.
-- **No mandatory interaction.** New guidance is informational/optional, with
-  existing preview/apply/Undo for any mutation.
+- **Additive schema only.** Derived objects are never persisted. Recommendation
+  dismissal is a presentation decision for later implementation; it does not
+  modify state of programmes/progression/availability. Any future persisted
+  fields require validation, backup/restore, export/import, migration and demo
+  tests.
+- **Advisory coaching.** Recommendations never automatically rewrite, move,
+  shorten, cancel or advance a workout. Existing Preview/Apply/Undo remains
+  the only mutation path, initiated by the athlete.
 
-## 7.2 Core derived models
+## 7.2 Layered derived models
 
-### A. `EffectiveDay` (new pure resolver; proposed location
-`js/coaching/effective-day.js` or inside `js/schedule` + `js/programs` helpers)
+```
+Layer 1  EffectiveDay / EffectiveSession[]   — calendar-date resolution (pure, read-only)
+Layer 2  ProgrammeContext                    — activation, week, phase, rotation, deload, return
+Layer 3  CoachingConstraints                 — evidence-gated recovery/load/risk/adaptation limits
+Layer 4  DayDisposition / CoachingDecision   — focus session, next action, advice
+Layer 5  Presentation                        — copy, cards, notifications, dismissal suppression
+```
 
-Resolves what today actually is, reading existing owners in a fixed order:
+### Layer 1 — `EffectiveDay` and `EffectiveSession[]` (new pure resolver)
+
+A calendar date can hold **zero, one or multiple sessions/activities**. Do not
+reduce a day to a single boolean before resolving it.
 
 ```js
-resolveEffectiveDay({ state, program, dateISO, days })
+resolveEffectiveDay({ state, program, dateISO, days, todayISO })
 // ->
 {
-  dateISO, weekday, weekKey, weekNumber, programId, activationId,
-  source: 'one-off' | 'week-override' | 'moved' | 'rotated' | 'skipped'
-        | 'base' | 'rest' | 'none',
-  schedule: { day, scheduledDate, originalDate, fixed, fixedReason, moved,
-              movedAway, skipped, postponed } | null,
-  blueprint,                      // dayBlueprintForWeek(...)
-  kind: { hasGym, hasRun, isRest, label }, // classifyPlannedSession(blueprint)
-  session: {                      // from effective blueprint + week data
-    title, liftNames, setsPlanned, adaptivePrescription,
-    adapted, adaptationKind, returnAdjusted, equipmentProfileId,
-    oneOff, estimatedMinutes
-  } | null,
-  completion: evaluateSessionCompletion(...),
-  phase: resolveProgramPhase(program, weekNumber, state),
-  flags: {
-    isRest, isSkipped, isMovedAway, isMovedIn, isOneOff,
-    isAdapted, isReturnAdjusted, isDeload, isBaselineBuilding
+  dateISO, weekday, weekStartISO,
+  programmeContext: { activationId, programId, weekNumber, weekStartISO,
+                      phase, isDeload, returnContext, rotationAssignment },
+  items: EffectiveSession[],          // ordered deterministically
+  restInfo: {
+    isRest: boolean,                  // no active/planned training item remains
+    movedAway: [{ slot, toDate, title }],
+    skipped: [{ slot, title }],
+    notes: [...]
   },
-  unknown: ['...']                // explicitly unknown inputs
+  historical: boolean,                // dateISO < todayISO
+  unknown: [...]
 }
 ```
 
-Rules:
-
-1. **One-off wins for the session** when `activeOneOffSession` exists (today
-   or unfinished) — programme day is not this session.
-2. **Schedule resolution** uses `buildAdaptiveWeekPlan`/`weekMoves`/skips plus
-   week-override blueprint (`dayBlueprintForWeek`), never the raw base
-   `program.days` when an override exists. A skipped slot resolves to
-   `source: 'skipped'`, not to the base weekday session.
-3. **Moved-away** resolves to rest with `flags.isMovedAway` and a pointer to
-   the destination date — never to the original weekday's workout.
-4. **A moved-in session** owns the date with its source slot/day and title.
-5. **Week overrides** are authoritative for title, lifts, run/rest, activity
-   and prescriptions; `hasPlan` gates must consult the effective blueprint
-   (today `schedule/adaptive.js` still gates on base `program.days`).
-6. **Completion/adaptation** come from `evaluateSessionCompletion` +
-   `sessionAdaptations`/`returnAdjustments`/`sessionStatus`.
-7. **No duplicate data:** it derives, never writes.
-
-### B. `DayDisposition` (extend `js/brain/day-verdict.js`; keep existing
-`dayVerdict` signature as a compatibility wrapper)
+`EffectiveSession` represents one real session/activity on that date:
 
 ```js
-resolveDayDisposition({
-  effectiveDay, state, model, program, now, todayISO,
-  readiness, risk, baseline, projectionInputs
-})
-// ->
+{
+  id, sessionKey, weekKey, day, source:
+    'programme' | 'week-override' | 'moved-in' | 'moved-away' | 'skipped'
+    | 'one-off' | 'carryover' | 'activity-only',
+  identity: { activationId, programId, programSessionId, oneOffKey, slotDay },
+  dateISO, originDateISO, carryover: boolean,
+  blueprint, kind,                    // classifyPlannedSession on effective blueprint
+  title, lifts, runInfo,
+  state: 'planned' | 'in_progress' | 'unfinished_carryover' | 'completed'
+       | 'skipped' | 'moved_away' | 'rest',
+  completion,                         // evaluateSessionCompletion authoritative
+  fields: { adapted, adaptationKind, returnAdjusted, equipmentProfileId,
+            subtle metadata from existing owners },
+  schedule: { moved, movedFrom, movedTo, fixed, fixedReason }
+}
+```
+
+Resolution rules (read-only, deterministic):
+
+1. **Programme context first:** determine the programme/activation that owns the
+   date using existing activation timeline/anchors (`programWeekStartISO`,
+   `weekStartedAt`, activation records, stamped slots). Never use today's
+   `currentWeek` to interpret a historical date. Historical dates resolve the
+   activation/programme that actually owned that slot/date.
+2. **Week context:** the programme week is derived from the activation anchor
+   and stamp, not `display weekStartDay`/calendar week alone. Week boundaries
+   follow programme weeks (`programWeekStartISO` / stamped dates), so calendar
+   week rollover and programme week rollover are separate. Rotation
+   (`rotatedSlotDates`/schedule prefs) is evaluated **per programme week**.
+3. **Explicit persisted schedule choices win over defaults:** valid stamped
+   moves/postpones/skips for that programme week are applied; stale stamps from
+   another activation/programme are ignored (existing
+   `scheduleStampMatches`). A skipped slot resolves to skipped metadata, not
+   the base weekday session. A move targeting this date resolves as moved-in;
+   a move away resolves as moved-away/rest for the source. Neither is
+   inferred from weekday alone.
+4. **Effective blueprint:** `dayBlueprintForWeek(program, weekNumber, day)`
+   overrides the base template for title, lifts, run/activity/rest and
+   prescriptions. `hasPlan`/session classification must test the effective
+   blueprint, not the raw base day.
+5. **One-off sessions:** active/persisted one-off week records keyed by their
+   local date/day are appended as their own `EffectiveSession` items
+   (`source:'one-off'`). A one-off is not a programme day and never alters
+   programme progression/history. An unfinished one-off remains its own item;
+   it does not erase an unfinished programme session.
+6. **Carryover:** a session whose stored date/origin is earlier than `dateISO`
+   and is not finished is a `carryover` item on the current calendar day when
+   relevant, retaining its original `originDateISO`/week/day identity. It is
+   never relabelled as today's completed planned session. Today's own planned
+   items remain separately resolved.
+7. **Completed history/activity records:** logged strength slots and
+   non-walk runs/imported/manual activities on the date are factual items
+   (`completed` or attached recording context). Deduplicate by canonical
+   activity/session identity (`weekly-aggregate`, activities model); two
+   genuinely distinct activities remain two items. Imported strength paired
+   with a native session is one session with source context, not two loads.
+8. **Adapted/return metadata:** `sessionAdaptations`, `returnAdjustments`,
+   `plannedSets`, `sessionStatus`, `sessionSummary` are read through existing
+   completion/session owners and carried in `fields`; never re-inferred from
+   set counts alone.
+9. **Deload/return context:** read from programme/week context and
+   `resolveProgramPhase` (canonical). These are day/programme constraints, not
+   per-session states; planned deload and applied deload are both represented.
+10. **No writes.** The resolver never mutates weeks, schedules, programme,
+    plans or history.
+
+### Layer 2 — `ProgrammeContext`
+
+- Activation/programme identity effective for the date.
+- Programme week number, week start, phase/deload from
+  **`resolveProgramPhase`** (single deload truth: standard label, explicit
+  `deload: true`, custom label via classifier, `state.deloadApplied`,
+  week-specific modifier). Conditional labels like "Deload if…" never trigger.
+- Rotation/flexible schedule assignment for that programme week and fixed run
+  anchors.
+- Return-to-training effective stage/plan/return adjustments (from existing
+  `return-to-training.js`, `PROGRESSION_RETURN`).
+- Equipment environment per session (stamp/profile), overrides and applied
+  changes; these feed progression comparability separately (4C).
+
+### Layer 3 — `CoachingConstraints`
+
+Constraints are independent computed facts, not a competing precedence list:
+
+```js
+{
+  baseline: { sufficient, status, ... },
+  readiness: { hasData, score, confidence, inputs, excluded, stale, ... },
+  risk: { level, signals, groups, ... },        // grouped to prevent double count
+  recoveryProgressionSignal,                     // watch/high/null after exclusions
+  progressionPolicy: [reasons ordered],          // deload > return > adapted > recovery > comparability > evidence
+  fatigueCaution: boolean,
+  unknown: [...]
+}
+```
+
+- Missing/baseline-building load: `loadAvailable=false` — ACWR/TSB/detraining
+  advice is not computed or shown as a conclusion. Recent RPEs may remain
+  visible as RPE context, never converted into a load conclusion.
+- Signal-group caps (as proposed in 4D): load signals count as one group and
+  cannot alone escalate to high; a single short night is never a programme
+  rewrite; `highRpeStreak`/`scoreSlide` stay excluded from progression.
+- **No automatic mutation:** constraints only inform advice/rationales and
+  immediate future progression guards; they never modify today's workout
+  availability.
+
+### Layer 4 — `DayDisposition` / `CoachingDecision`
+
+Computed from Layers 1–3. It selects the **focus session / next action** and
+explains the day; it does not create/modify sessions.
+
+```js
 {
   schema: 1,
   dateISO,
-  mode: 'done' | 'in-progress' | 'one-off' | 'rest' | 'skipped'
-      | 'deload' | 'recover' | 'ease-back' | 'train' | 'insufficient-evidence',
-  headline, body, actionLabel,           // short, consequence-first copy
-  tone: 'positive'|'neutral'|'caution'|'warning'|'recovery',
-  reasons: [{ code, label, value, sourceOwner, confidence, ageDays }],
-  confidence: 'high'|'moderate'|'low'|'none',
-  session,                               // embedded EffectiveDay summary
-  progressionPolicy: 'normal' | 'hold-planned-deload' | 'hold-applied-deload'
-                   | 'hold-return' | 'hold-recovery' | 'hold-adapted'
-                   | 'hold-uncomparable' | 'ask-starting-load',
-  progressionReason: '...',              // when policy !== normal
-  canProjectGain,
+  historical: boolean,                     // true => no today's recommendation
+  focusSessionId: string|null,             // active/next item chosen deterministically
+  nextAction: 'resume' | 'start' | 'continue' | 'finish-earlier' | 'rest'
+            | 'review-completed' | 'resolve-carryover' | 'preview-only' | 'none',
+  daySummary: {
+    completedCount, activeCount, plannedRemainingCount, skippedCount,
+    movedAwayCount, hasCompletedWork, allRelevantSessionsComplete
+  },
+  coachingMode: 'train' | 'deload' | 'recover' | 'ease-back' | 'done'
+              | 'rest' | 'in-progress' | 'one-off' | 'historical'
+              | 'insufficient-evidence',
+  adviceClass: 'follow-plan' | 'keep-light' | 'ease-back' | 'rest'
+             | 'recover-optional' | 'completed' | 'resume'
+             | 'baseline-building' | 'historical' | 'none',
+  reasons: [{ code, label, value, sourceOwner, confidence, ageDays, group }],
+  confidence: 'high' | 'moderate' | 'low' | 'none',
+  presentationSuppression: { dismissed: false, signature: null }, // applied in Layer 5 only
   allowedAdjustments: ['fit-time','move-date','swap-exercise','shorten','reduce-load','rest'],
-  suppressed: boolean,                   // user dismissal
-  evidenceBoundary: 'medical-not-diagnosis' | null
+  progressionPolicy, progressionReason
 }
 ```
 
-The **score owners stay unchanged in responsibility**: readiness still reports
-recovery physiology; Hybrid Score still reports composite trends; risk still
-reports fatigue signals. The disposition is the **only** module that turns
-them plus context into "what to do today". Advice copy lives here (and in a
-small copy table), not inside `readiness-scoring.js` or `coach-qa.js`.
+The disposition owns actionable daily advice; it must not own or alter session
+identity, completion state, prescription or next workout availability.
 
-### C. `ProgressionContext` (shared comparability object)
+### Layer 5 — Presentation and dismissal
 
-Build once per lift/occurrence and pass to logger, engine, adaptive evaluator,
-recap and stall/insight:
+- Consumers format the same disposition into Home, Today card, briefing,
+  notification, coach answer, cockpit status, weekly review and insights.
+  Wording may differ by surface context but decisions must be compatible
+  (same focus/action, same deload/rest/ease-back/historical status, no
+  surface contradicts another).
+- **Recommendation dismissal is presentation-only and applied after computing
+  the underlying recommendation.** A dismissal filters/annotates display of the
+  daily recommendation voice for that date/signature. It never changes the
+  recommendation calculation, progression policy, programme/week state,
+  workout availability, session state or stored training data. It must not hide
+  safety/fatigue warnings or data. It is not persisted in Phase 4B; its design
+  is approved for later implementation.
+- Readiness, Hybrid Score and risk owners remain calculation owners and may
+  show their own evidence/metrics; they do not issue independent daily action
+  commands ("push", "PR attempt") outside the disposition.
 
-```js
-{
-  exerciseId, storedNames,
-  activationId, programId, weekKey, weekNumber, dayKey,
-  prescription: { sets, low, high, effortTarget, style },
-  setupId,
-  equipmentProfile: { activeId, sessionId, comparable: boolean,
-                      legacyUnstampedAccepted: true },
-  adaptedSession: boolean, returnAdjusted: boolean,
-  plannedSets, sourceSlot, effectiveDate
-}
-```
+## 7.3 Separating the six required dimensions
 
-`exercisePerformanceHistory` already supports `setupId` and
-`equipmentProfileId`; the fix is to pass the full context everywhere and add
-one shared helper (`isComparableOccurrence(context, row)`) rather than
-re-implementing filters. If the context is incomparable (different stamped gym,
-different setup, different prescription, adapted sets), return a typed reason
-(`environment-mismatch`, `setup-mismatch`, `prescription-mismatch`,
-`adapted-session`, `return-adjustment`) with `action: hold`/`ask-starting-load`,
-never a silent guess or a miss.
-
-### D. `Recommendation` / `EvidenceEnvelope` (extend existing shapes)
-
-```js
-{
-  severity, badge, headline, advice, sessionLabel, acwr, status, // existing
-  dispositionMode, progressionPolicy,                          // new
-  evidence: {
-    reasons: [...],        // same reason objects as disposition
-    confidence, unknowns,  // explicit unknown/stale/partial fields
-    clears: '...'          // what would change this
-  }
-}
-```
-
-`generateRecommendation`, `buildMorningBriefing`, `answerCoachQuestion`,
-`buildTodayCardModel`, `projectScore`, `updateCockpitCoaching`,
-`composeMorningReminder` all accept/derive the same disposition instead of
-recomputing. Existing return fields remain for compatibility; new optional
-fields are additive.
-
-## 7.3 Signal independence and non-compounding design
-
-Every reason has a `signalGroup`:
-
-| Group | Members | Max contribution to escalation |
+| Dimension | What it owns | What it must not decide |
 |---|---|---|
-| `load` | ACWR spike/elevated, TSB debt, readiness load component | **watch** max alone; never high without an independent non-load signal; ACWR and TSB count as one group vote |
-| `readiness` | HRV/sleep/RHR/wellness composite, low readiness, readiness trend | high only with high confidence and either sustained/meaningful recovery evidence or another non-load group; single night/single signal is at most a nudge |
-| `effort` | recent max RPEs / failures | watch; excluded from progression caution (circular feedback) |
-| `performance` | repeated misses, e1RM trend | never risk escalation; progression policy only |
-| `context` | deload, return, adaptation, schedule | never fatigue points; sets mode/progression hold precedence |
-| `data-quality` | baseline building, stale, missing, conflicted | suppresses interpretation; never counted as bad/good |
+| **Calendar-day resolution** | Which sessions/activities exist on a date, their origin/date/week, moved/skipped/rest facts | Training advice or readiness-based changes |
+| **Individual session state** | Per-session lifecycle/completion/adaptation for each item (multiple per day) | Programme phase or global readiness |
+| **Programme context** | Activation, week, rotation, phase/deload, return restrictions, week overrides | Whether the athlete feels recovered or which single session to focus |
+| **Coaching constraints** | Evidence-gated readiness, load/baseline, risk, recovery signal, confidence/unknowns | Session existence, programme edits, automatic reductions |
+| **Coaching decision** | Focus/next action, compatible advice class, reasons, progression policy | Session identity/completion; persisted programme/schedule |
+| **Presentation/dismissal** | Surface copy, progressive disclosure, display suppression | Underlying calculation, progression, availability, data |
 
-**Penalty cap rule:** within a group take the highest-severity reason only; sum
-across at most one `load` + one `readiness` + one `effort` for risk. A single
-`load` spike contributes at most watch; high requires a corroborating group or
-a high-confidence multi-signal readiness suppression. This preserves the
-existing tested `recovery-context` exclusions (`highRpeStreak`, `scoreSlide`)
-and prevents D-06 from escalating load alone.
+## 7.4 Overlapping-condition resolution summary
 
-**One hold rule for progression:** all hold reasons may apply, but the
-displayed/primary reason follows fixed priority (deload → return → adapted →
-recovery → environment/setup/prescription → missing evidence) and there is
-never stacked automatic reduction. The existing evaluator already returns one
-decision; the shared policy just decides which single reason is primary and
-ensures no caller adds a second reduction (return plan, deload, recovery
-signal) without explicit preview.
+Detailed cases are in [`08-recommendation-precedence-matrix.md`](08-recommendation-precedence-matrix.md)
+§8.3. Key semantics:
 
-## 7.4 Confidence and missing-data contract
+- **Multi-session days are first-class.** Each item is resolved independently;
+  `focusSessionId` is chosen deterministically:
+  1. in-progress/unfinished carryover session (existing active context first);
+  2. active one-off over a planned programme session? No — both remain items;
+     user's explicit active session (`activeStrengthSessionKey`) owns the
+     active focus when it is `in_progress`; an unfinished programmed session is
+     still visible as unfinished and is not marked done;
+  3. next unfinished planned item for today ordered by its scheduled
+     session order/time;
+  4. otherwise completed review or rest.
+- A completed morning run does not hide an active afternoon strength session;
+  a completed strength session does not mark a planned evening run done.
+- A completed one-off is history; an unfinished programmed session stays due
+  and is not suppressed by the one-off (and vice versa: an active one-off owns
+  focus without marking the programme session done).
+- Multiple completed activities on a date are all recorded/deduplicated; the
+  day is `done` only when no relevant planned/active work remains.
+- A session crossing midnight is `carryover` with its original date identity;
+  it never counts as today's completed planned session and does not create a
+  duplicate today.
+- Moved-away/skipped plus ordinary rest both mean no training item; copy
+  distinguishes moved destination vs skipped-not-missed; no missed penalty.
+- Moved-in session on a date whose original weekday slot moved away is resolved
+  from the item list, not a weekday moved-away boolean, so it is trained.
+- Deload + return adjustment + time adaptation keeps all flags; deload
+  prescription applies once, return reduction is not duplicated, time
+  adaptation only trims via its existing preview/apply; progression hold
+  reason priority is deload → return → adapted → recovery; day mode `deload`
+  with combined context notes.
+- High fatigue during an active session: focus remains `in-progress`; fatigue
+  caution is appended as advice (keep remainder comfortable/finish early if
+  needed); no automatic stop/cancel/reduce; safety card remains; future
+  progression hold applies.
+- Historical dates: `historical:true`; resolve what happened/effective blueprint
+  at that time; no today's recommendation, readiness/load action, projection or
+  dismissal. Future dates: schedule preview only; no current readiness advice.
+- Rotation/week boundaries: resolve per programme week from activation anchor;
+  explicit stamped move/skip wins over rotation; stale/prior activation
+  overrides ignored; calendar week-start display preference never changes
+  programme week.
+- Explicit user choices/overrides: persisted in their existing owners; they
+  define facts (moved, skipped, applied deload, returned, adapted,
+  environment) and coaching respects them. Coach advice never undoes them.
 
-- `unknown` is a first-class value: no baseline → load is excluded, not zero;
-  no sleep reading ≤2 days → sleep unrated; missing RIR → effort unrated;
-  missing RPE/duration → unrated minutes, not load.
-- `confidence` is derived from the *weakest required input* of the primary
-  reason (e.g., baseline building = low/none; one readiness signal = low;
-  load-only = low for recovery conclusions; repeated comparable evidence =
-  moderate/high).
-- The UI renders confidence with words ("limited signal", "building your
-  baseline", "3 signals · high confidence"), never a bare precise score that
-  looks more precise than the evidence.
-- A recommendation's `reasons` names inputs, freshness and what would change
-  it; internal ACWR/TSB numbers remain one tap deeper.
+## 7.5 Confidence, missing data and evidence envelope
 
-## 7.5 User preferences, overrides, dismissal, undo
+- Unknown is first-class: no baseline → load excluded; no recent sleep/HRV/RHR
+  → excluded/unrated; missing RIR → unknown; missing RPE/duration → unrated
+  minutes, not zero.
+- Confidence derives from the weakest required input of the primary reason;
+  no high confidence from one signal or baseline-building data.
+- Recommendation evidence includes `reasons[]` (code, label, value, source
+  owner, confidence, ageDays, signal group), `unknowns[]`, and `clears`.
+- Internal numbers (ACWR/TSB) live in detailed evidence, not primary copy.
 
-Existing explicit user intent must win over generic coaching:
+## 7.6 Determinism, performance and migration
 
-| Intent | Storage | Behaviour |
-|---|---|---|
-| Chosen schedule move/skip/shift | `weekSchedule`, `weekScheduleMeta` | EffectiveDay reflects it; no training mission on skipped/moved-away day; no missed penalty for skipped. |
-| Retained programme change | `program.weekOverrides` / template | EffectiveDay/blueprint/prescription all read it. |
-| Temporary/persistent environment | `week.equipmentByDay`, profile id | Progression/history comparability respects it. |
-| Time adaptation | `week.sessionAdaptations` + set plan | Session shown as adapted; progression hold; no failure. |
-| Return choice | `returnPlan` / `returnAdjustments` | Ease-back framing; deload not doubled; no illness inference. |
-| Deload applied | `state.deloadApplied` / phase | Deload mode; progression hold. |
-| Recovery-aware progression toggle | `settings.recoveryAwareProgression` | Off disables only progression caution bridge; readiness/risk still shown. |
-| Overtraining acknowledgement | `overtrainingAck {sig,date}` | Suppresses the exact same risk signature; new/worse signature resurfaces. |
-| **Recommendation dismissal (new, additive, opt-in)** | `recommendationDismissal {date, signature, reasonCode}` (derive signature from disposition reasons) | Hides the daily coaching voice for that exact disposition on that date; does **not** hide safety risk card, does not alter data; a new reason/signal or date shows again; Undo/clear available. This is a user choice, not a data change. |
-
-No silent mutation: every programme/schedule/adaptation action keeps the Phase
-3 preview → apply → snapshot/Undo contract. Undo is a first-class acceptance
-criterion for every new mutation (4F goals, dismissal, 4E move/shorten).
-
-## 7.6 Explainability and copy boundaries
-
-- Copy is consequence-first and short; no mechanism jargon by default.
-- Evidence objects power progressive disclosure ("Why today?", "What changed?",
-  "What would change this?").
-- Copy states **what** and **what to do**, not diagnoses. No "overtraining",
-  "injury risk" or "detraining" as medical facts; say "load has dropped below
-  your usual range" / "recent load is high relative to your baseline" / "your
-  usual training load is unknown so we're building a baseline".
-- Never infer illness from a break; return copy is choice-led.
-- Deload/return/adapted sessions explain intent explicitly so the athlete
-  understands why advice may be conservative.
-
-## 7.7 Determinism, performance and offline
-
-- One disposition per render: Home computes `EffectiveDay` + `DayDisposition`
-  once and passes it to card, insight, evidence and (when composed) briefing;
-  cockpit recomputes only when its own inputs change (or accepts the shared
-  model); analytics/notifications call the same pure functions.
-- Memoize heavy derived values by an input signature where useful
-  (`state.loadMetrics` already memoised); never persist derived verdicts.
-- All date logic uses explicit `todayISO`; no `Date.now()` inside pure models;
-  deterministic sorting; stable reason codes; golden JSON snapshots for
-  regression.
-- No network; lazy-load large Phase 3 sheets (see performance doc) so daily
-  startup does not pay for unused UI.
-
-## 7.8 Migration and compatibility plan
-
-1. Add `EffectiveDay` + `DayDisposition` pure modules with unit tests; keep
-   `dayVerdict` and existing signatures working.
-2. Switch consumers one at a time behind the same derived object:
-   recommendation → briefing → today card → coach-qa → projectScore →
-   notifications → workout cockpit.
-3. Add an additive `evidence.reasons` shape while keeping existing fields.
-4. Replace duplicate deload helpers with `resolveProgramPhase` / shared
-   `isDeload` helper; update tests.
-5. Pass `ProgressionContext` to engine/adaptive/recap/insight; keep old call
-   signatures compatible via defaults (utils).
-6. Add 4F goal model and 4E event model only with import validation,
-   backup/restore, export, collection tests and demo fixtures.
-7. No schema version bump for derived-only changes (4B–4D); any persisted
-   addition (goals/events/dismissal) gets its own additive schema note and
-   validation.
+- One disposition per render; share derived `EffectiveDay`/readiness/model
+  within Home/cockpit/notification paths; pure functions accept injected
+  `todayISO`.
+- No derived-state store; no writes on read/evaluation.
+- Existing public exports (`dayVerdict`, `generateRecommendation`,
+  `buildMorningBriefing`, `answerCoachQuestion`, `buildTodayCardModel`) keep
+  compatible shapes while adding/consuming disposition fields; migrate
+  consumers one at a time.
+- Consolidate deload detection on `resolveProgramPhase`; remove duplicate label
+  regexes only after tests cover all variants.
