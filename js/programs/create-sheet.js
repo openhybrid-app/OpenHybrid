@@ -15,6 +15,7 @@
 // library, the plan page and the editor see exactly the records they already
 // understand.
 // =============================================================================
+import { icon } from '../ui/icons.js';
 import { appState, createCustomProgram, duplicateCustomProgram, getProgramById, saveStateToLocalStorage } from '../state.js';
 import { applyRoutineToProgramDay } from './editor-model.js';
 import { getRecommendations } from './recommendations.js';
@@ -41,7 +42,7 @@ function ensureSheet() {
     <div class="modal-content plans-start-panel">
       <div class="plans-start-head">
         <h2 id="plansStartTitle">New plan</h2>
-        <button type="button" data-action="close-plan-start" aria-label="Close">×</button>
+        <button type="button" data-action="close-plan-start" aria-label="Close">${icon('close', { size: 18 })}</button>
       </div>
       <p class="plans-start-hint">Where should this plan start? You can rename it and set its length in the editor.</p>
 

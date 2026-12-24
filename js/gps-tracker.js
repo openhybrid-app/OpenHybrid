@@ -14,6 +14,7 @@
 //
 // Dispatches: CustomEvent 'gps:route-saved' { detail: { week, day, distKm } }
 // ==========================================
+import { icon } from './ui/icons.js';
 import { saveMapToDB } from './db.js';
 import { isDemoActive } from './demo/isolation.js';
 import { showToast, appState, saveStateToLocalStorage, verifyWeekStorageSchema } from './state.js';
@@ -439,7 +440,7 @@ function showRecoveredPausedState(nativeStatus) {
     btn.textContent = 'Recovered — finish below';
     btn.setAttribute('data-action', 'gps-stop');
   } else {
-    btn.textContent = '▶ Resume';
+    btn.innerHTML = `${icon('play', { size: 16 })} Resume`;
     btn.setAttribute('data-action', 'gps-resume');
   }
 }
@@ -691,7 +692,7 @@ export function pauseTracking() {
   clearInterval(_tickTimer);
 
   const btn = document.getElementById(ui().pauseBtn);
-  if (btn) { btn.style.display = ''; btn.textContent = '▶ Resume'; btn.setAttribute('data-action', 'gps-resume'); }
+  if (btn) { btn.style.display = ''; btn.innerHTML = `${icon('play', { size: 16 })} Resume`; btn.setAttribute('data-action', 'gps-resume'); }
   // The stats tick is stopped while paused, so the signal chip has to be told
   // once — otherwise it sits on the last live grade and then ages into
   // "No signal" for a run that is merely paused.
@@ -710,7 +711,7 @@ export function resumeTracking() {
   _tickTimer = setInterval(tickStats, TICK_MS);
 
   const btn = document.getElementById(ui().pauseBtn);
-  if (btn) { btn.style.display = ''; btn.textContent = '⏸ Pause'; btn.setAttribute('data-action', 'gps-pause'); }
+  if (btn) { btn.style.display = ''; btn.innerHTML = `${icon('pause', { size: 16 })} Pause`; btn.setAttribute('data-action', 'gps-pause'); }
   tickSignal();
 }
 

@@ -386,7 +386,7 @@ export function buildExerciseCard({ displaySafeName, safeLiftName, isCompleted, 
       </div>
     </div>
     <button class="${ssBtnClass}" ${ssBtnStyle} data-action="show-ss-panel" data-liftname="${safeLiftName}" aria-label="${ssBtnAria}" title="${ssBtnAria}">${ssBtnLabel}</button>
-    <button type="button" class="btn-ex-config tactile-scale" data-action="open-exercise-options" data-liftname="${safeLiftName}" aria-label="Settings for ${displaySafeName}" title="Exercise settings">⚙</button>
+    <button type="button" class="btn-ex-config tactile-scale" data-action="open-exercise-options" data-liftname="${safeLiftName}" aria-label="Settings for ${displaySafeName}" title="Exercise settings">${icon('gear', { size: 17 })}</button>
   </div>
   <div class="cockpit-body">
     ${exerciseFocusHTML({ focus: resolvedFocus, safeLiftName })}

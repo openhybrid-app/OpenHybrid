@@ -94,6 +94,7 @@
   <link rel="stylesheet" href="./css/plans-studio.css">
   <link rel="stylesheet" href="./css/library.css">
   <link rel="stylesheet" href="./css/adaptive.css">
+  <link rel="stylesheet" href="./css/studio-2.css">
   
   <style>
     .hidden-input { display: none; }
@@ -531,7 +532,7 @@
         <article id="homeOvertrainingCard" class="card-dark home-alert-card home-alert-card--danger" style="display:none;" role="alert">
           <details id="homeOvertrainingDetails">
             <summary class="home-alert-summary">
-              <span class="home-alert-summary__icon" aria-hidden="true">🚨</span>
+              <span class="home-alert-summary__icon" data-icon="alert" aria-hidden="true"></span>
               <span class="home-alert-summary__copy">
                 <span class="home-alert-summary__title" id="homeOvertrainingTitle">Overtraining risk — back off</span>
                 <span class="home-alert-summary__sub">Tap for the signals and what to do</span>
@@ -552,7 +553,7 @@
       <!-- A live fast is status, not a menu: never hide an in-progress timer. -->
       <div class="qa-row qa-row--fasting mb-4" id="dashboardQuickActions" data-module="fasting" aria-label="Active fast" style="grid-template-columns:1fr;margin-top:10px;display:none;">
         <button class="qa-btn" id="qaFasting" data-action="open-fasting-detail" aria-label="View your active fast">
-          <span class="qa-icon">⏱️</span>
+          <span class="qa-icon" data-icon="timer" aria-hidden="true"></span>
           <span class="qa-text"><span class="qa-label">Fasting</span><span class="qa-sub">Intermittent fasting</span></span>
         </button>
       </div>
@@ -598,7 +599,7 @@
         <p class="home-backup-nudge__text" id="homeBackupNudgeText"></p>
         <div class="home-backup-nudge__actions">
           <button type="button" class="home-backup-nudge__export" data-action="export-data">Export</button>
-          <button type="button" class="home-backup-nudge__dismiss" data-action="dismiss-backup-nudge" aria-label="Dismiss backup reminder">×</button>
+          <button type="button" class="home-backup-nudge__dismiss" data-action="dismiss-backup-nudge" aria-label="Dismiss backup reminder"><span data-icon="close" aria-hidden="true"></span></button>
         </div>
       </div>
 
@@ -637,7 +638,7 @@
               <b id="workoutDurationClock">00:00</b><small>Time</small>
             </span>
           </div>
-          <button type="button" class="cockpit-active-head__pause" id="workoutPauseBtn" data-action="toggle-workout-pause" aria-label="Pause workout" title="Pause workout" aria-pressed="false">⏸</button>
+          <button type="button" class="cockpit-active-head__pause" id="workoutPauseBtn" data-action="toggle-workout-pause" aria-label="Pause workout" title="Pause workout" aria-pressed="false"><span data-icon="pause" aria-hidden="true"></span></button>
           <button type="button" class="cockpit-active-head__fit" data-action="open-fit-time-sheet" aria-label="Adjust workout to available time">Fit</button>
           <button type="button" class="cockpit-active-head__finish" data-action="open-finish-modal">Finish</button>
         </div>
@@ -715,7 +716,7 @@
       <div class="global-timer-bar rest-pill" id="cockpitTimerBar" aria-label="Rest timer">
         <button type="button" class="rest-pill__pause" id="restPauseBtn"
                 data-action="rest-pause" aria-pressed="false"
-                aria-label="Pause rest timer" title="Pause rest timer">⏸</button>
+                aria-label="Pause rest timer" title="Pause rest timer"><span data-icon="pause" aria-hidden="true"></span></button>
         <span class="rest-pill__readout">
           <span class="rest-pill__status" id="restTimerStatus" aria-live="polite" aria-atomic="true">Rest</span>
           <span class="rest-pill__clock" id="cockpitTimerClock" role="timer">1:30</span>
@@ -779,7 +780,7 @@
 
         <!-- GPS: Idle — invite to track -->
         <div id="gpsStartPanel" class="gps-start-panel">
-          <span class="gps-start-icon">📍</span>
+          <span class="gps-start-icon" data-icon="map-pin" aria-hidden="true"></span>
           <div class="gps-start-body">
             <div class="gps-start-title">Track This Run</div>
             <div class="gps-start-sub">Live map · Auto-fills distance &amp; time</div>
@@ -817,8 +818,8 @@
             </div>
           </div>
           <div class="gps-action-row">
-            <button class="gps-btn-secondary" id="gpsPauseBtn" data-action="gps-pause">⏸ Pause</button>
-            <button class="gps-btn-stop" data-action="gps-stop">■ Stop &amp; Save</button>
+            <button class="gps-btn-secondary" id="gpsPauseBtn" data-action="gps-pause"><span data-icon="pause" aria-hidden="true"></span><span>Pause</span></button>
+            <button class="gps-btn-stop" data-action="gps-stop"><span data-icon="stop" aria-hidden="true"></span><span>Stop &amp; Save</span></button>
           </div>
         </div>
 
@@ -862,7 +863,7 @@
         </div>
 
         <label class="fit-import-tile fit-import-tile--run cursor-pointer mt-3">
-          <div class="fit-import-tile__icon">⌚</div>
+          <div class="fit-import-tile__icon" data-icon="download" aria-hidden="true"></div>
           <div class="fit-import-tile__text">
             <div class="fit-import-tile__title">Import Run from Watch</div>
             <div class="fit-import-tile__sub">Garmin · Apple Watch · .FIT file</div>
@@ -923,7 +924,7 @@
         <textarea id="sessionNotesInput" placeholder="How did today feel? Sleep? Energy?" aria-label="Session Notes"></textarea>
 
         <label class="fit-import-tile fit-import-tile--gym cursor-pointer mt-3">
-          <div class="fit-import-tile__icon">⌚</div>
+          <div class="fit-import-tile__icon" data-icon="download" aria-hidden="true"></div>
           <div class="fit-import-tile__text">
             <div class="fit-import-tile__title">Import Gym Session from Watch</div>
             <div class="fit-import-tile__sub">Garmin · Apple Watch · .FIT file</div>
@@ -1103,7 +1104,7 @@
         </article>
 
         <details class="watch-analytics-group mt-4">
-          <summary class="watch-analytics-summary">⌚ From your watch — HR zones &amp; cadence <span class="watch-analytics-hint">(needs a .FIT import)</span></summary>
+          <summary class="watch-analytics-summary"><span data-icon="watch" aria-hidden="true"></span> From your watch — HR zones &amp; cadence <span class="watch-analytics-hint">(needs a .FIT import)</span></summary>
 
           <h2 class="section-header mt-3">Heart Rate Zones (Time in Zone)</h2>
           <article class="card-dark p-3 mb-4">
@@ -1226,7 +1227,7 @@
             </div>
             <div class="plans-home__actions">
               <button type="button" class="plans-home__gear" data-action="open-settings" data-page="once.equipment"
-                      aria-label="Open equipment settings" title="Equipment settings">⚙</button>
+                      aria-label="Open equipment settings" title="Equipment settings"><span data-icon="gear" aria-hidden="true"></span></button>
               <button type="button" class="plans-home__add studio-create-btn" data-action="open-plans-create-menu"
                       aria-label="Create, import or paste a plan" aria-haspopup="menu" aria-expanded="false">+ Create</button>
             </div>
@@ -1281,7 +1282,7 @@
     <div class="modal-sheet rl-sheet">
       <div class="rl-header">
         <span class="rl-title">Log Run</span>
-        <button class="settings-close-btn" data-action="close-run-logger" aria-label="Close">✕</button>
+        <button class="settings-close-btn" data-action="close-run-logger" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
       </div>
 
       <div class="rl-fields">
@@ -1585,6 +1586,7 @@
 
   <!-- Settings Panel -->
   <div class="settings-overlay" id="settingsOverlay" aria-hidden="true" inert>
+    <nav class="s-desktop-rail nav-desktop-only" id="settingsDesktopRail" aria-label="Settings categories"></nav>
     <div class="settings-panel" id="settingsPanel" aria-label="Settings">
 
       <div class="settings-header" id="settingsRootHeader">
@@ -1618,7 +1620,7 @@
     <div class="modal-content workout-settings-sheet">
       <div class="s-picker__head">
         <h2 class="s-picker__title" id="workoutSettingsTitle">Workout settings</h2>
-        <button type="button" class="s-picker__close" data-action="close-workout-settings" aria-label="Close">✕</button>
+        <button type="button" class="s-picker__close" data-action="close-workout-settings" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
       </div>
       <div id="workoutSettingsContent"></div>
     </div>
@@ -1643,6 +1645,10 @@
       <h1 id="activitiesTitle">History</h1>
       <div id="activitiesHeaderActions"></div>
     </header>
+    <!-- Desktop master-detail list; hidden by CSS on mobile/tablet until a
+         record is open and the viewport can show both panes. Same rows, same
+         navigation and state as the list view; no second app tree. -->
+    <div id="activitiesMaster" class="activities-master" aria-label="Activity list"></div>
     <main id="activitiesContent"></main>
   </section>
 
@@ -1652,7 +1658,7 @@
     <div class="bottom-sheet-handle"></div>
     <div class="bottom-sheet-header">
       <h3 id="historyDayTitle" class="bottom-sheet-title">Day</h3>
-      <button class="sheet-close-btn" data-action="close-history-day" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-history-day" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <div id="historyDayBody" class="history-day-body"></div>
     <div class="edit-saved-actions">
@@ -1710,8 +1716,8 @@
         </div>
       </div>
       <div class="activity-actions">
-        <button class="gps-btn-secondary" id="qsPauseBtn" data-action="gps-pause">⏸ Pause</button>
-        <button class="gps-btn-stop" data-action="gps-stop">■ Finish</button>
+        <button class="gps-btn-secondary" id="qsPauseBtn" data-action="gps-pause"><span data-icon="pause" aria-hidden="true"></span><span>Pause</span></button>
+        <button class="gps-btn-stop" data-action="gps-stop"><span data-icon="stop" aria-hidden="true"></span><span>Finish</span></button>
       </div>
     </div>
 
@@ -1722,10 +1728,24 @@
   </section>
 
   <nav class="bottom-nav" aria-label="Main Navigation">
-    <button class="nav-item active" data-target="home" data-action="switch-tab" aria-current="page"><span class="icon" data-icon="home" aria-hidden="true"></span><span>Home</span></button>
-    <button class="nav-item" data-target="workout" data-action="switch-tab"><span class="icon" data-icon="dumbbell" aria-hidden="true"></span><span>Train</span></button>
-    <button class="nav-item" data-target="analytics" data-action="switch-tab"><span class="icon" data-icon="chart" aria-hidden="true"></span><span>Progress</span></button>
-    <button class="nav-item" data-target="program" data-action="switch-tab"><span class="icon" data-icon="clipboard" aria-hidden="true"></span><span>Plans</span></button>
+    <div class="nav-brand nav-desktop-only" aria-hidden="true">
+      <span class="nav-brand__wordmark">open<span>Hybrid</span></span>
+      <span class="nav-brand__tag">Studio 2.0</span>
+    </div>
+    <p class="nav-section-label nav-desktop-only">Training</p>
+    <button class="nav-item active" type="button" data-target="home" data-action="switch-tab" aria-current="page" aria-label="Home"><span class="icon" data-icon="home" aria-hidden="true"></span><span>Home</span></button>
+    <button class="nav-item" type="button" data-target="workout" data-action="switch-tab" aria-label="Train"><span class="icon" data-icon="dumbbell" aria-hidden="true"></span><span>Train</span></button>
+    <button class="nav-item" type="button" data-target="analytics" data-action="switch-tab" aria-label="Progress"><span class="icon" data-icon="chart" aria-hidden="true"></span><span>Progress</span></button>
+    <button class="nav-item" type="button" data-target="program" data-action="switch-tab" aria-label="Plans"><span class="icon" data-icon="clipboard" aria-hidden="true"></span><span>Plans</span></button>
+    <div class="nav-secondary nav-desktop-only">
+      <p class="nav-section-label">App</p>
+      <button class="nav-secondary__item" type="button" data-action="open-settings" aria-label="Settings"><span class="icon" data-icon="gear" aria-hidden="true"></span><span>Settings</span></button>
+      <button class="nav-secondary__item" type="button" data-action="open-settings" data-page="about" aria-label="Help and support"><span class="icon" data-icon="info" aria-hidden="true"></span><span>Help &amp; support</span></button>
+    </div>
+    <button class="nav-collapse nav-desktop-only" type="button" id="studioNavToggle" aria-label="Collapse navigation" aria-expanded="true" title="Collapse navigation">
+      <span class="nav-collapse__icon" data-icon="chevron-left" aria-hidden="true"></span>
+      <span class="nav-collapse__label">Collapse</span>
+    </button>
   </nav>
 
   <!-- Program Rating Modal -->
@@ -1757,7 +1777,7 @@
           <span class="finish-review__eyebrow" id="summaryModalCopy">Review your completed work before finishing.</span>
           <h2 id="summaryModalTitle">Finish workout?</h2>
         </div>
-        <button type="button" class="finish-review__icon-btn" data-action="cancel-finish-modal" aria-label="Close review">✕</button>
+        <button type="button" class="finish-review__icon-btn" data-action="cancel-finish-modal" aria-label="Close review"><span data-icon="close" aria-hidden="true"></span></button>
       </header>
       <div class="finish-review__scroll" id="summaryReviewScroll">
         <div class="summary-workout-row">
@@ -1811,7 +1831,7 @@
     <div class="modal-sheet el-sheet">
       <div class="el-header">
         <span class="el-title">Add Exercise</span>
-        <button class="settings-close-btn" data-action="close-add-exercise" aria-label="Close">&#x2715;</button>
+        <button class="settings-close-btn" data-action="close-add-exercise" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
       </div>
       <div class="el-search-wrap">
         <input type="search" id="elSearchInput" class="el-search" aria-label="Search exercises" placeholder="Search exercises&#x2026;" autocomplete="off">
@@ -1870,7 +1890,7 @@
 
   <div class="modal-overlay exercise-detail-overlay" id="exerciseDetailModal" role="dialog" aria-labelledby="exerciseDetailTitle" data-modal-root data-modal-close-action="close-exercise-detail" inert aria-hidden="true">
     <article class="modal-content exercise-detail-card">
-      <button class="settings-close-btn exercise-detail__close" data-action="close-exercise-detail" aria-label="Close exercise details">&#x2715;</button>
+      <button class="settings-close-btn exercise-detail__close" data-action="close-exercise-detail" aria-label="Close exercise details"><span data-icon="close" aria-hidden="true"></span></button>
       <div id="exerciseDetailBody"></div>
     </article>
   </div>
@@ -1879,7 +1899,7 @@
     <div class="modal-sheet el-sheet">
       <div class="el-header">
         <span class="el-title">Compare Programs</span>
-        <button class="settings-close-btn" data-action="close-compare" aria-label="Close">&#x2715;</button>
+        <button class="settings-close-btn" data-action="close-compare" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
       </div>
       <div class="el-search-wrap" id="compareSearchWrap">
         <input type="search" id="compareSearchInput" class="el-search" placeholder="Pick a program to compare against&#x2026;" autocomplete="off">
@@ -1892,7 +1912,7 @@
     <div class="modal-sheet el-sheet">
       <div class="el-header">
         <span class="el-title">Swap Exercise</span>
-        <button class="settings-close-btn" data-action="close-swap-exercise" aria-label="Close">&#x2715;</button>
+        <button class="settings-close-btn" data-action="close-swap-exercise" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
       </div>
       <p class="text-xs text-muted" id="swapSubtitle" style="padding:0 16px 8px;">Substitute an unstarted exercise, or add an alternative after logging.</p>
       <div class="el-list" id="swapList"></div>
@@ -1935,7 +1955,7 @@
         <h3 id="programWorkoutPickerTitle" class="bottom-sheet-title">Choose a workout</h3>
         <p class="program-workout-picker__sub">Program sessions stay tied to their plan. One-off workouts stay separate.</p>
       </div>
-      <button class="sheet-close-btn" data-action="close-program-workout-picker" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-program-workout-picker" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <div id="programWorkoutPickerList" class="program-workout-picker__list"></div>
   </div>
@@ -1949,7 +1969,7 @@
         <h3 id="routineFolderTitle" class="bottom-sheet-title">Move to folder</h3>
         <p class="routine-folder-sheet__sub">Folders only organise routines. Your program and logged training stay untouched.</p>
       </div>
-      <button class="sheet-close-btn" data-action="close-routine-folder-sheet" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-routine-folder-sheet" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <div id="routineFolderList" class="routine-folder-sheet__list"></div>
   </div>
@@ -1963,7 +1983,7 @@
         <h3 id="routineCategoryTitle" class="bottom-sheet-title">Routine category</h3>
         <p class="routine-folder-sheet__sub">A category helps you find a session again. It never changes the exercises, folder or logged training.</p>
       </div>
-      <button class="sheet-close-btn" data-action="close-routine-category-sheet" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-routine-category-sheet" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <div id="routineCategoryList" class="routine-folder-sheet__list"></div>
   </div>
@@ -1974,7 +1994,7 @@
     <div class="bottom-sheet-handle"></div>
     <div class="bottom-sheet-header">
       <h3 id="lighterWeekTitle" class="bottom-sheet-title">Review a lighter week</h3>
-      <button class="sheet-close-btn" data-action="close-lighter-week" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-lighter-week" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <div id="lighterWeekBody" class="bw-sheet-body"></div>
     <div class="bottom-sheet-actions">
@@ -1989,7 +2009,7 @@
     <div class="bottom-sheet-handle"></div>
     <div class="bottom-sheet-header">
       <h3 id="bwSheetTitle" class="bottom-sheet-title">Log body weight</h3>
-      <button class="sheet-close-btn" data-action="close-bw-sheet" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-bw-sheet" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <div class="bw-sheet-context">
       <div class="bw-sheet-context__row">
@@ -2032,7 +2052,7 @@
     <div class="bottom-sheet-header">
       <h3 id="measurementsSheetTitle" class="bottom-sheet-title">Log measurements</h3>
       <span id="msSheetUnit" class="ms-sheet-unit">cm</span>
-      <button class="sheet-close-btn" data-action="close-measurements-sheet" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-measurements-sheet" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <div class="ms-sheet-photo" id="msSheetPhoto">
       <div class="ms-sheet-photo__preview" id="msSheetPhotoPreview" aria-live="polite">
@@ -2096,7 +2116,7 @@
     <div class="bottom-sheet-handle"></div>
     <div class="bottom-sheet-header">
       <h3 id="setSheetTitle" class="bottom-sheet-title">Set</h3>
-      <button class="sheet-close-btn" data-action="close-set-sheet" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-set-sheet" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <p id="setSheetSub" class="set-sheet-sub"></p>
 
@@ -2206,7 +2226,7 @@
     <div class="bottom-sheet-handle"></div>
     <div class="bottom-sheet-header">
       <h3 id="effortPickerTitle" class="bottom-sheet-title">Reps left in set</h3>
-      <button class="sheet-close-btn" data-action="close-effort-picker" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-effort-picker" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <p id="effortPickerSub" class="set-sheet-sub"></p>
     <div id="effortPickerScale" class="effort-picker-scale" role="group" aria-label="Reps in reserve"></div>
@@ -2229,7 +2249,7 @@
     <div class="bottom-sheet-handle"></div>
     <div class="bottom-sheet-header">
       <h3 id="plateSheetTitle" class="bottom-sheet-title">Plate calculator</h3>
-      <button class="sheet-close-btn" data-action="close-plate-sheet" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-plate-sheet" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <p id="plateSheetSub" class="set-sheet-sub"></p>
 
@@ -2270,7 +2290,7 @@
     <div class="bottom-sheet-handle"></div>
     <div class="bottom-sheet-header">
       <h3 id="qsTitle" class="bottom-sheet-title">Quick start</h3>
-      <button class="sheet-close-btn" data-action="close-quick-start" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-quick-start" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <div class="qs-grid">
       <button class="qs-item qs-item--primary" data-action="qs-workout" aria-label="Start today's workout"><span class="qs-item__icon" data-icon="dumbbell" aria-hidden="true"></span><span class="qs-item__label">Workout</span></button>
@@ -2287,7 +2307,7 @@
     <div class="bottom-sheet-handle"></div>
     <div class="bottom-sheet-header">
       <h3 id="customizeTitle" class="bottom-sheet-title">Customize Home</h3>
-      <button class="sheet-close-btn" data-action="close-customize" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-customize" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <p class="customize-sub" id="customizeSub">Hide cards you do not use. Safety flags, Today and navigation stay visible.</p>
     <div id="customizeList" class="customize-list"></div>
@@ -2301,7 +2321,7 @@
     <div class="bottom-sheet-handle"></div>
     <div class="bottom-sheet-header">
       <h3 id="licensesTitle" class="bottom-sheet-title">Licences</h3>
-      <button class="sheet-close-btn" data-action="close-licenses" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-licenses" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <p class="bottom-sheet-hint">openHybrid is AGPL-3.0-only. The third-party notices and the Apache licence text shipped with this build are below.</p>
     <div id="licensesBody" class="licenses-sheet__body"></div>
@@ -2314,7 +2334,7 @@
     <div class="bottom-sheet-handle"></div>
     <div class="bottom-sheet-header">
       <h3 id="editSavedTitle" class="bottom-sheet-title">Edit workout</h3>
-      <button class="sheet-close-btn" data-action="close-edit-saved" aria-label="Close">✕</button>
+      <button class="sheet-close-btn" data-action="close-edit-saved" aria-label="Close"><span data-icon="close" aria-hidden="true"></span></button>
     </div>
     <div id="editSavedBody" class="edit-saved-body"></div>
     <div class="edit-saved-actions">

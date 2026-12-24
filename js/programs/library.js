@@ -1065,10 +1065,10 @@ function renderBrowseResults() {
     const query = String(filters.query || '').trim();
     const parts = chips.map((chip) => `<button type="button" class="browse-chip" data-action="browse-facet"
         data-facet="${escapeHtml(chip.facet)}" data-value="${escapeHtml(chip.value)}"
-        aria-label="Remove ${escapeHtml(chip.label)} filter">${escapeHtml(chip.label)} <span aria-hidden="true">×</span></button>`);
+        aria-label="Remove ${escapeHtml(chip.label)} filter">${escapeHtml(chip.label)} ${icon('close', { size: 12 })}</button>`);
     if (query) {
       parts.push(`<button type="button" class="browse-chip browse-chip--query" data-action="clear-browse-query"
-        aria-label="Clear search ${escapeHtml(query)}">“${escapeHtml(query)}” <span aria-hidden="true">×</span></button>`);
+        aria-label="Clear search ${escapeHtml(query)}">“${escapeHtml(query)}” ${icon('close', { size: 12 })}</button>`);
     }
     if (chips.length || query) {
       parts.push('<button type="button" class="browse-chip browse-chip--clear" data-action="clear-browse-filters">Clear all</button>');
@@ -1130,7 +1130,7 @@ function ensureFiltersSheet() {
     <div class="modal-content plans-filter-panel">
       <div class="plans-filter-head">
         <h2 id="plansFilterSheetTitle">Filters</h2>
-        <button type="button" data-action="close-plan-filters" aria-label="Close filters">×</button>
+        <button type="button" data-action="close-plan-filters" aria-label="Close filters">${icon('close', { size: 18 })}</button>
       </div>
       <div id="plansFilterBody" class="plans-filter-body"></div>
       <div class="plans-filter-foot">

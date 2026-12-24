@@ -4,6 +4,7 @@
 // cockpit watch uploads. Shows classification, duplicates and possible matches
 // before anything is written; never auto-attaches; sensor streams stay local.
 // =============================================================================
+import { icon } from '../ui/icons.js';
 import { closeManagedModal, openManagedModal } from '../ui/modal-stack.js';
 import { parseFitFiles, previewFitItems, buildFitImportPlan, commitFitImportActions, summarizeFitImportResult } from '../portability/import-fit.js';
 import { activityTypeLabel, activityTypeDefinition } from './classification.js';
@@ -298,7 +299,7 @@ export async function openFitImportFlow(fileList, options = {}) {
             <h2 class="fit-imp-title" id="fitImportTitle">Review ${readyCount} activit${readyCount === 1 ? 'y' : 'ies'}</h2>
             <p class="fit-imp-sub" id="fitImportSub">Nothing is saved until you import.${errorCount ? ` ${errorCount} file${errorCount === 1 ? '' : 's'} could not be read.` : ''}</p>
           </div>
-          <button type="button" class="fit-imp-close" data-import-close aria-label="Cancel FIT import">✕</button>
+          <button type="button" class="fit-imp-close" data-import-close aria-label="Cancel FIT import">${icon('close', { size: 18 })}</button>
         </div>
         <div class="fit-imp-body" data-import-body>${items.map(itemHTML).join('')}</div>
         <div class="fit-imp-foot">

@@ -13,6 +13,7 @@
 // live regions — replacing the whole screen on every keystroke destroyed the
 // input's focus and caret.
 // =============================================================================
+import { icon } from '../ui/icons.js';
 import { escapeHtml } from '../util.js';
 import {
   equipmentLabel, filterExercises, MUSCLE_GROUPS,
@@ -149,7 +150,7 @@ function activeFiltersHTML(model) {
   return `<div class="lib-active-filters" id="exLibActiveFilters">
     <div class="lib-active-filters__chips">${chips.map((chip) =>
       `<button type="button" class="lib-filter-chip" data-action="ex-lib-remove-filter" data-filter="${escapeHtml(chip.key)}"
-        aria-label="Remove filter: ${escapeHtml(chip.label)}">${escapeHtml(chip.label)} <span aria-hidden="true">×</span></button>`).join('')}</div>
+        aria-label="Remove filter: ${escapeHtml(chip.label)}">${escapeHtml(chip.label)} ${icon('close', { size: 12 })}</button>`).join('')}</div>
     <button type="button" class="lib-clear-filters" data-action="ex-lib-clear-filters">Clear</button>
   </div>`;
 }
@@ -208,7 +209,7 @@ function anatomyHTML(state, filters, model) {
       <div class="lib-anatomy__head">
         <p class="lib-anatomy__hint">Tap the body or choose a region. Counts update with your other filters.</p>
         ${selected
-          ? `<button type="button" class="lib-anatomy__clear" data-action="ex-lib-muscle-clear" aria-label="Clear selected muscle region">${escapeHtml(anatomyLabel(selected))} ×</button>`
+          ? `<button type="button" class="lib-anatomy__clear" data-action="ex-lib-muscle-clear" aria-label="Clear selected muscle region">${escapeHtml(anatomyLabel(selected))} ${icon('close', { size: 12 })}</button>`
           : ''}
       </div>
       <div class="lib-anatomy__views">
@@ -286,7 +287,7 @@ function ensureLibraryFilterSheet() {
         <h2 id="libraryFilterSheetTitle">Filters</h2>
         <p id="libraryFilterSheetSummary" class="lib-filter-sheet__summary"></p>
       </div>
-      <button type="button" class="settings-close-btn" data-action="ex-lib-close-filters" aria-label="Close filters">✕</button>
+      <button type="button" class="settings-close-btn" data-action="ex-lib-close-filters" aria-label="Close filters">${icon('close', { size: 18 })}</button>
     </div>
     <div id="libraryFilterBody" class="lib-filter-sheet__body"></div>
     <div class="lib-filter-sheet__foot">

@@ -28,6 +28,7 @@ function makeNode(id) {
   return {
     id,
     textContent: '',
+    innerHTML: '',
     style: {},
     classList: {
       add: (...c) => c.forEach((x) => classes.add(x)),
@@ -89,16 +90,17 @@ test('pause holds the countdown, and pressing again resumes it', () => {
   dismissRestTimer();
 });
 
-test('the label says which state it is in, and exposes it to assistive tech', () => {
+test('the icon and label state which mode it is in, and expose it to assistive tech', () => {
   triggerRestTimerEngine('Back Squat', null, '');
-  // The pill has room for one glyph; the aria-label and the visible status
-  // carry the meaning.
-  assert.equal(pauseBtn().textContent, '⏸');
+  // Studio 2.0 uses one SVG icon family; the aria-label and visible status
+  // carry the meaning while the glyph flips between pause and play.
+  const glyph = () => pauseBtn().innerHTML || '';
+  assert.match(glyph(), /M8 5v14M16 5v14/);
   assert.equal(pauseBtn().getAttribute('aria-pressed'), 'false');
   assert.equal(nodes.restTimerStatus.textContent, 'Rest');
 
   toggleRestPause();
-  assert.equal(pauseBtn().textContent, '▶');
+  assert.match(glyph(), /M8 5l11 7-11 7z/);
   assert.equal(pauseBtn().getAttribute('aria-pressed'), 'true');
   assert.match(pauseBtn().getAttribute('aria-label'), /resume/i);
   assert.equal(nodes.restTimerStatus.textContent, 'Paused');
@@ -106,7 +108,7 @@ test('the label says which state it is in, and exposes it to assistive tech', ()
   assert.equal(bar().classList.contains('rest-paused'), true);
 
   toggleRestPause();
-  assert.equal(pauseBtn().textContent, '⏸');
+  assert.match(glyph(), /M8 5v14M16 5v14/);
   assert.equal(bar().classList.contains('rest-paused'), false);
   assert.equal(nodes.restTimerStatus.textContent, 'Rest');
   dismissRestTimer();
@@ -124,7 +126,7 @@ test('a pause never carries into the next set', () => {
 
   triggerRestTimerEngine('Back Squat', null, '');
   assert.equal(isRestPaused(), false, 'a new set always starts running');
-  assert.equal(pauseBtn().textContent, '⏸');
+  assert.match(pauseBtn().innerHTML || '', /M8 5v14M16 5v14/);
   dismissRestTimer();
 });
 

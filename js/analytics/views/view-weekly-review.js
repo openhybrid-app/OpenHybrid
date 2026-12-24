@@ -7,6 +7,7 @@
 // the pure builder (js/brain/weekly-review.js); this file only renders and wires
 // the Share button.
 // =============================================================================
+import { icon } from '../../ui/icons.js';
 import { showToast, getProgramById } from '../../state.js';
 import { weightUnitOf, formatVolume } from '../utils.js';
 import { fromCanonicalWeight } from '../../metrics/weight-unit.js';
@@ -271,7 +272,7 @@ export function renderWeeklyReview(review, state) {
     ${consHTML}
     ${prsHTML}
     ${coaching}
-    <button id="wrevShareBtn" class="btn-action-block btn-ghost" aria-label="Share week review as a card">📤 Share week</button>
+    <button id="wrevShareBtn" class="btn-action-block btn-ghost" aria-label="Share week review as a card">${icon('share', { size: 18 })} Share week</button>
   `;
 
   wireWeekShare(el, '#wrevShareBtn', review, state);

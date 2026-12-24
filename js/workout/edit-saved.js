@@ -11,6 +11,7 @@
 // the session identity, date, activation and route, and keeps the finished
 // summary honest about the new working-set count.
 // =============================================================================
+import { icon } from '../ui/icons.js';
 import { markArchivedWeekDirty } from '../state/split-storage.js';
 import {
   SET_MODE, formatDistance, formatDuration, isCompletedSet, isWarmupSet,
@@ -442,7 +443,7 @@ function strengthBody(draft, unit) {
           ${independent ? sideMarkup : `<label class="edit-saved-weight"><span>Weight (${esc(unit)})</span><input type="number" inputmode="decimal" step="0.5" min="0" data-edit-lift="${esc(lift)}" data-edit-index="${index}" data-edit-field="w" data-display-value="${esc(shownWeight)}" value="${esc(shownWeight)}"></label>
           <label class="edit-saved-value"><span>${valueLabel}</span><input type="${mode === SET_MODE.TIME ? 'text' : 'number'}" ${mode === SET_MODE.TIME ? 'inputmode="text" autocapitalize="off" spellcheck="false"' : 'inputmode="decimal" step="0.01" min="0"'} data-edit-lift="${esc(lift)}" data-edit-index="${index}" data-edit-field="${valueField}" value="${esc(value)}"></label>`}
           <label class="edit-saved-rir"><span>RIR</span><input type="number" inputmode="decimal" min="0" max="4" step="0.5" placeholder="—" data-edit-lift="${esc(lift)}" data-edit-index="${index}" data-edit-field="rir" value="${esc(String(rirValue ?? ''))}"></label>
-          <button type="button" class="edit-saved-remove-set" data-edit-remove-set data-edit-lift="${esc(lift)}" data-edit-index="${index}" aria-label="Remove set ${index + 1} of ${esc(lift)}">✕</button>
+          <button type="button" class="edit-saved-remove-set" data-edit-remove-set data-edit-lift="${esc(lift)}" data-edit-index="${index}" aria-label="Remove set ${index + 1} of ${esc(lift)}">${icon('close', { size: 16 })}</button>
         </div>`;
       }).join('')}
       <button type="button" class="edit-saved-add-set" data-edit-add-set="${esc(lift)}">+ Add set</button>

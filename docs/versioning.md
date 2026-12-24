@@ -8,7 +8,10 @@ reserved for the first complete, stable public GitHub release. The Phase 4B
 corrective release candidate is **0.38.2** with explicit Android versionCode
 **1658** (prepared on `opencode/phase4b-daily-coaching-correctness` above the
 merged privacy remediation `0.38.1`/1657; not merged, deployed, tagged or
-published — production remains 0.38.0/1656).
+published — production remains 0.38.0/1656). The Studio 2.0 visual refinement
+candidate is stacked on it at **0.39.0** with explicit Android versionCode
+**1659** (prepared on `opencode/studio-2.0`; also draft, not merged, deployed,
+tagged or published).
 
 ## Authoritative sources
 
@@ -33,7 +36,9 @@ Views); the 0.37.1 layout hotfix was **1655** (routine Standard-view header
 containment at narrow widths and 200% text); and the current public beta
 release is **1656** (0.38.0, Phase 3 Adaptive Planning & Workout Flexibility).
 The prepared Phase 4B corrective candidate is **1658** (0.38.2, daily coaching
-consistency; not distributed; the merged privacy remediation is 0.38.1/1657). The 0.34.0 through 0.37.1 releases and assets
+consistency; not distributed; the merged privacy remediation is 0.38.1/1657).
+The stacked Studio 2.0 visual refinement candidate is **1659** (0.39.0; not
+distributed). The 0.34.0 through 0.37.1 releases and assets
 remain preserved for upgrade/rollback testing.
 
 ## Increment rules

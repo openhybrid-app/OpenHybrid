@@ -970,8 +970,8 @@ export function renderSessionRecapHTML(r, insights = [], thresholdSec = null, ta
     </div>
     ${actions}
     ${showShareRow ? `<div class="recap-share-row">
-      ${hasShareablePR ? '<button class="recap-share-btn tactile-scale" data-action="share-pr-card">🏆 Share your PR</button>' : ''}
-      <button class="recap-share-btn tactile-scale" data-action="share-workout-card">📤 Share workout</button>
+      ${hasShareablePR ? `<button class="recap-share-btn tactile-scale" data-action="share-pr-card">${icon('trophy', { size: 18 })} Share your PR</button>` : ''}
+      <button class="recap-share-btn tactile-scale" data-action="share-workout-card">${icon('share', { size: 18 })} Share workout</button>
     </div>` : ''}`;
   const tabBar = `
     <div class="an-tabbar recap-tabbar">

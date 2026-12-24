@@ -155,6 +155,7 @@ import {
 } from './state/import-validate.js';
 import { SETTINGS_TABS, settingsGroupForLabel, sectionMatchesQuery, firstMatchingRow } from './settings/nav.js';
 import { formatGroupedInteger, formatHeightInput, formatNumberInput, formatRestDuration, parseClockTime, parseGroupedInteger, parseHeightInput, parseNumericInput, parseRestInput } from './settings/numeric.js';
+import { icon as settingsIcon } from './ui/icons.js';
 import { formatPaceValue, normalizePaceUnit } from './analytics/utils.js';
 import { SETTINGS_HASH, settingsHashForPage, settingsRouteFromHash } from './settings/route.js';
 import { configureSettingsStore, settingsStore } from './settings/store.js';
@@ -163,7 +164,7 @@ import { openManagedModal, closeManagedModal, modalStackDepth, suspendManagedMod
 import { destinationById, SETTINGS_PAGE_DESTINATIONS, SETTINGS_SUBPAGE_DESTINATIONS } from './navigation/destinations.js';
 import { captureReturn, goBack, navigationIsTraversing, navigationOrigin, pushNavigation, retireNavigation } from './navigation/history.js';
 import { settingAnchor, settingsEntry, settingsEntryByAnchor, settingsPageById, settingsPageForRoute } from './settings/registry.js';
-import { settingsCategoryById, settingsCategoryForRoute } from './settings/categories.js';
+import { SETTINGS_CATEGORIES, settingsCategoryById, settingsCategoryForPage, settingsCategoryForRoute } from './settings/categories.js';
 import { REST_PRESETS, restPresetFor } from './settings/rest-presets.js';
 import { DEFAULT_REST_TIERS } from './workout/rest-duration.js';
 
@@ -685,6 +686,7 @@ export function initSettings(getStateFn) {
   // scripts/build-id.mjs --check keep them synced with package.json, Android and
   // the shipped runtime bytes.
   _setupSettingsNavigation();
+  _initDesktopSettingsRail();
   if (typeof document !== 'undefined' && !_garminSettingsBound) {
     _garminSettingsBound = true;
     document.addEventListener('app:garmin-synced', () => {
@@ -1081,6 +1083,45 @@ function _scrollToSettingAnchor(root, page, anchor) {
   }, 60);
 }
 
+/** Studio 2.0 desktop Settings category rail (same routes/owner as mobile). */
+function _initDesktopSettingsRail() {
+  const rail = typeof document !== 'undefined' ? document.getElementById('settingsDesktopRail') : null;
+  if (!rail) return;
+  if (rail.dataset.studioRail !== '1') {
+    rail.dataset.studioRail = '1';
+    const item = (iconName, label, attrs = '', extraClass = '') => `<button type="button" class="s-rail__item${extraClass}" aria-label="${String(label ?? '')}" ${attrs}><span class="s-rail__icon" aria-hidden="true">${settingsIcon(iconName, { size: 18 })}</span><span class="s-rail__label">${String(label ?? '')}</span></button>`;
+    rail.innerHTML = `
+      <div class="s-rail__brand" aria-hidden="true"><span class="s-rail__brand-word">open<span>Hybrid</span></span><span class="s-rail__brand-tag">Studio 2.0</span></div>
+      <p class="s-rail__section">Settings</p>
+      <button type="button" class="s-rail__item" data-settings-rail="home" aria-label="All settings"><span class="s-rail__icon" aria-hidden="true">${settingsIcon('sliders', { size: 18 })}</span><span class="s-rail__label">All settings</span></button>
+      ${SETTINGS_CATEGORIES.map((category) => item(category.icon, category.label, `data-settings-rail="${String(category.route)}"`)).join('')}
+      <div class="s-rail__foot">
+        <button type="button" class="s-rail__item s-rail__item--quiet" data-settings-rail="app" aria-label="Back to app"><span class="s-rail__icon" aria-hidden="true">${settingsIcon('home', { size: 18 })}</span><span class="s-rail__label">Back to app</span></button>
+      </div>`;
+    rail.addEventListener('click', (event) => {
+      const target = /** @type {HTMLElement|null} */ (event.target instanceof Element ? event.target.closest('[data-settings-rail]') : null);
+      if (!target) return;
+      const route = target.getAttribute('data-settings-rail') || '';
+      if (route === 'app') { closeSettings(); return; }
+      if (route === 'home') { openSettings(''); return; }
+      openSettings(route);
+    });
+  }
+}
+
+function _syncDesktopSettingsRail(page = '') {
+  const rail = typeof document !== 'undefined' ? document.getElementById('settingsDesktopRail') : null;
+  if (!rail) return;
+  const direct = settingsCategoryForRoute(page);
+  const byPage = !direct && page ? settingsCategoryForPage(page) : null;
+  const activeRoute = direct?.route || byPage?.route || 'home';
+  rail.querySelectorAll('[data-settings-rail]').forEach((item) => {
+    const selected = item.getAttribute('data-settings-rail') === activeRoute;
+    item.classList.toggle('is-active', selected);
+    if (selected) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
+  });
+}
+
 function _showSettings(page, anchor = '', options = {}) {
   const overlay = document.getElementById('settingsOverlay');
   const panel = document.getElementById('settingsPanel');
@@ -1150,6 +1191,7 @@ function _showSettings(page, anchor = '', options = {}) {
       host.dataset.remoteConfigured = String(cachedRemoteBackupStatus()?.configured === true);
     }
     paintSettingsBackLabel(page ? host : panel, page ? 'Settings' : 'Home');
+    _syncDesktopSettingsRail(page || '');
     if (host) host.scrollTop = preservePosition ? previousScroll : 0;
     _syncSettingsUI();
     _setupSettingsNavigation();

@@ -1715,8 +1715,8 @@ try {
         `${width}px: Today and the week overview share the left editorial lane`);
       ok(layout.session.w >= 320 && layout.modules.w >= 260,
         `${width}px: both editorial lanes keep a readable measure (${layout.session.w}/${layout.modules.w})`);
-      ok(!!layout.rail && layout.rail.x < layout.session.x && layout.rail.w === 144,
-        `${width}px: the 144px desktop rail stays left of the content`);
+      ok(!!layout.rail && layout.rail.x < layout.session.x && layout.rail.w >= 88,
+        `${width}px: the responsive Studio 2.0 rail stays left of the content (${Math.round(layout.rail?.w || 0)}px)`);
       ok(layout.titleSize >= 36 && layout.primaryWidth <= 322,
         `${width}px: display title and capped primary action suit the desktop lane (${layout.titleSize}px/${layout.primaryWidth}px)`);
       ok(layout.metrics && layout.metrics.x >= layout.modules.x - 1 && layout.metrics.y <= layout.modules.y + 2,

@@ -86,6 +86,7 @@ const readTimer = (page) => page.evaluate(() => {
     clock: document.getElementById('cockpitTimerClock')?.textContent?.trim() || '',
     status: document.getElementById('restTimerStatus')?.textContent?.trim() || '',
     label: btn?.textContent?.trim() || '',
+    pauseIcon: btn?.querySelector('svg.ic')?.innerHTML || '',
     action: btn?.getAttribute('data-action') || '',
     ariaLabel: btn?.getAttribute('aria-label') || '',
     pressed: btn?.getAttribute('aria-pressed') || '',
@@ -268,7 +269,7 @@ try {
     // the athlete is waiting for the next set.
     if (t.insideCard) fail(`${tag}: the rest pill is still nested inside an exercise card`);
     if (!t.inWorkoutView) fail(`${tag}: the rest pill left the workout view`);
-    if (t.label !== '⏸') fail(`${tag}: unexpected rest glyph "${t.label}"`);
+    if (!/M8 5v14M16 5v14/.test(t.pauseIcon)) fail(`${tag}: unexpected rest pause icon "${t.pauseIcon}"`);
     if (!/pause/i.test(t.ariaLabel)) fail(`${tag}: the rest control does not name its action ("${t.ariaLabel}")`);
     if (t.btnHeight < 44) fail(`${tag}: the pause control is ${t.btnHeight}px, below the 44px target`);
     if (t.status !== 'Rest') fail(`${tag}: running status is "${t.status}", expected Rest`);
