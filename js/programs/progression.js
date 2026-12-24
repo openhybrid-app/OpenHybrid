@@ -20,6 +20,7 @@
 // =============================================================================
 
 import { plural } from '../util.js';
+import { isDeloadLabel } from './phase.js';
 const MIN_SETS = 1;
 const MAX_SETS = 12;
 
@@ -77,15 +78,15 @@ export function setWeekField(program, wk, field, value) {
     if (s) m.reps = /^\d+$/.test(s) ? Number(s) : s;
   } else if (field === 'intensityLabel') {
     m.intensityLabel = String(value);
-    if (/deload/i.test(m.intensityLabel)) m.deload = true;
+    if (isDeloadLabel(m.intensityLabel)) m.deload = true;
     else delete m.deload;
   }
   return m;
 }
 
-/** True when a week's label reads as a deload. */
+/** True when a week's modifier is a deload (canonical phase classifier or flag). */
 export function isDeloadWeek(mod) {
-  return !!(mod && (mod.deload === true || /deload/i.test(String(mod.intensityLabel || ''))));
+  return !!(mod && (mod.deload === true || isDeloadLabel(mod.intensityLabel)));
 }
 
 /**

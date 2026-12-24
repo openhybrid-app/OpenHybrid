@@ -31,7 +31,7 @@ import { classifyEstimateChange, estimatedE1rmForSet } from '../strength/e1rm.js
 import { isWarmupSet, isValidWorkingSet } from '../set-utils.js';
 import { resolvedLoadMode } from '../workout/load-mode.js';
 import { normalizeBasis } from '../workout/load-basis.js';
-import { isDeloadWeek } from '../programs/progression.js';
+import { resolveProgramPhase, isDeloadLabel } from '../programs/phase.js';
 import { liftTarget, progressionEffortReading } from '../engine.js';
 import { plural } from '../util.js';
 
@@ -54,11 +54,9 @@ function strictInteger(value) {
   return Number.isInteger(number) ? number : null;
 }
 
-/** A planned deload is the week's intent; a conditional rule is not. */
+/** Canonical phase classifier: flag/label/custom/applied deloads, never conditional rules. */
 function isKnownDeload(modifier) {
-  const label = String(modifier?.intensityLabel || '').trim();
-  if (/^deload\s+if\b/i.test(label)) return false;
-  return /^deload\b/i.test(label);
+  return !!(modifier && (modifier.deload === true || isDeloadLabel(modifier.intensityLabel)));
 }
 
 /** The largest integer in a fixed or range rep prescription. */
@@ -638,7 +636,7 @@ export function buildBlockReview(state, { todayISO, weeks = BLOCK_WEEKS, program
   const candidateWeek = currentProgramWeek > 0 ? currentProgramWeek + 1 : null;
   const nextWeek = candidateWeek && (!totalWeeks || candidateWeek <= totalWeeks) ? candidateWeek : null;
   const nextModifier = nextWeek ? program?.weeklyVolModifiers?.[String(nextWeek)] : null;
-  const nextWeekIsDeload = !!nextModifier && isDeloadWeek(nextModifier);
+  const nextWeekIsDeload = !!nextWeek && resolveProgramPhase(program, nextWeek, state).isDeload;
 
   return {
     weeks: span,

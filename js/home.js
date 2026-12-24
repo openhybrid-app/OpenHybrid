@@ -7,6 +7,7 @@ import { computeHybridScore } from './brain/hybrid-score/hybrid-score.js';
 import { recordDailyScore } from './brain/hybrid-score/history.js';
 import { buildMorningBriefing } from './brain/morning-briefing.js';
 import { buildTodayCardModel, readinessRowHTML, todayProgramDay } from './home/today-card.js';
+import { resolveEffectiveDay } from './coaching/effective-day.js';
 import { celebrateMilestone, celebrate } from './ui/celebration.js';
 import { assessOvertrainingRisk, riskSignature } from './brain/risk.js';
 import { answerCoachQuestion } from './brain/coach-qa.js';
@@ -100,15 +101,28 @@ export function answerCoachOnHome(intent) {
     const appState = _getState();
     const days = _getDays();
     const activeProgram = getProgramById(appState.activeProgramId);
-    const selectedDay = scheduledDayForDate(appState, activeProgram, todayKey())?.day || todayProgramDay();
-    const model = computeDashboardModel(appState, days, activeProgram, selectedDay);
+    const todayISO = todayKey();
+    const effectiveDay = resolveEffectiveDay({
+      state: appState, program: activeProgram, dateISO: todayISO, todayISO, days,
+    });
+    const selectedDay = effectiveDay.items?.find((item) => item.state !== 'completed' && item.state !== 'skipped' && item.state !== 'moved_away')?.day
+      || scheduledDayForDate(appState, activeProgram, todayISO)?.day || todayProgramDay();
+    const model = computeDashboardModel(appState, days, activeProgram, selectedDay, { today: todayISO, todayISO, effectiveDay });
     const score = computeHybridScore(model, appState, days, activeProgram);
-    let risk = null;
-    try { risk = assessOvertrainingRisk(model, appState, days); }
-    catch (e) { reportHandledError('home:coach-qa:risk', e); }
+    let risk = model.risk || null;
+    if (!risk) {
+      try { risk = assessOvertrainingRisk(model, appState, days, { todayISO, program: activeProgram }); }
+      catch (e) { reportHandledError('home:coach-qa:risk', e); }
+    }
     const rec = model?.rec || {};
-    const session = { isRest: rec.sessionLabel === 'Rest Day', done: rec.badge === 'Session Done', label: rec.sessionLabel };
-    const { answer } = answerCoachQuestion(intent, { model, score, risk, session });
+    const session = {
+      isRest: effectiveDay.restInfo?.isRest === true,
+      done: model.disposition?.mode === 'done' || rec.badge === 'Session Done',
+      label: model.disposition?.session?.label || rec.sessionLabel,
+    };
+    const { answer } = answerCoachQuestion(intent, {
+      model, score, risk, session, disposition: model.disposition, effectiveDay,
+    });
     el.textContent = answer;
     el.hidden = false;
   } catch (e) {
@@ -124,6 +138,7 @@ function buildHomeBriefing(appState, model, scoreResult, activeProgram, selected
     state: appState, model, score: scoreResult, projection: null,
     program: activeProgram, selectedDay, firstSession,
     overtrainingActive, days: _getDays(),
+    effectiveDay: model?.effectiveDay || null, disposition: model?.disposition || null,
   });
 
   // R14 — the guided first session: once, right after onboarding, welcome the
@@ -154,7 +169,7 @@ function renderOvertrainingCard(appState, model, assessment) {
   if (!card) return false;
 
   if (!assessment) {
-    try { assessment = assessOvertrainingRisk(model, appState, _getDays()); }
+    try { assessment = assessOvertrainingRisk(model, appState, _getDays(), { program: getProgramById(appState?.activeProgramId) }); }
     catch (e) { reportHandledError('home:overtraining-card:assess', e); card.style.display = 'none'; return false; }
   }
 
@@ -703,8 +718,14 @@ export function renderHome() {
   const todayWeekStart = startOfProgramWeek(todayISO);
   const weekdayToday = todayProgramDay();
   const scheduledToday = scheduledDayForDate(appState, activeProgram, todayISO);
-  const homeDay = scheduledToday?.day || weekdayToday;
-  const todayMovedAway = !scheduledToday && !!todayWeekStart && isMovedAway(appState, weekdayToday, todayWeekStart);
+  const effectiveDay = resolveEffectiveDay({
+    state: appState, program: activeProgram, dateISO: todayISO, todayISO, days: DEFAULT_DAYS,
+  });
+  const focusDay = effectiveDay.items?.find((item) => !['completed', 'skipped', 'moved_away'].includes(item.state))?.day
+    || effectiveDay.items?.find((item) => item.state === 'completed')?.day
+    || null;
+  const homeDay = focusDay || scheduledToday?.day || weekdayToday;
+  const todayMovedAway = effectiveDay.restInfo?.movedAway?.length > 0 && !focusDay;
 
   // Streak freezes (R7): auto-cover an occasional missed day and top up the
   // bank on 7-day tiers — before the model computes the streak below.
@@ -715,7 +736,9 @@ export function renderHome() {
 
   // One shared brain pass — the header, Today summary and every optional card
   // read from this single model so their numbers never diverge.
-  const model = computeDashboardModel(appState, DEFAULT_DAYS, activeProgram, homeDay);
+  const model = computeDashboardModel(appState, DEFAULT_DAYS, activeProgram, homeDay, {
+    today: renderDay, todayISO, effectiveDay, risk: null,
+  });
 
   // Hybrid modules read calendar weeks directly and are isolated: a failure
   // here must never blank the decision surface above them.
@@ -728,10 +751,13 @@ export function renderHome() {
 
   const scoreResult = renderHybridScoreHome(appState, model);
 
-  // Overtraining escalation assessed ONCE here (and reused below).
-  let otAssessment = null;
-  try { otAssessment = assessOvertrainingRisk(model, appState, DEFAULT_DAYS); }
-  catch (e) { reportHandledError('home:overtraining-assess', e); }
+  // Overtraining escalation assessed ONCE here (or reused from the shared
+  // model pass) and reused below.
+  let otAssessment = model.risk || null;
+  if (!otAssessment) {
+    try { otAssessment = assessOvertrainingRisk(model, appState, DEFAULT_DAYS, { todayISO, program: activeProgram }); }
+    catch (e) { reportHandledError('home:overtraining-assess', e); }
+  }
   const otSig = otAssessment ? riskSignature(otAssessment) : '';
   const otAck = appState.overtrainingAck;
   const otAcknowledged = !!(otAssessment && otAssessment.level === 'high' && otAck && otAck.sig === otSig);
@@ -748,6 +774,7 @@ export function renderHome() {
     noSession: todayMovedAway,
     offline: typeof navigator !== 'undefined' && navigator.onLine === false,
     nextPlanned: strip.nextPlanned,
+    effectiveDay, disposition: model.disposition,
   });
   const details = buildHomeTodayDetails({ state: appState, program: activeProgram, card, now: new Date() });
   const recoveryBrief = card.readiness?.brief || null;
@@ -815,6 +842,8 @@ export function renderHome() {
     fallbackInsight,
     recoveryOwnsRecommendation,
     recoverySuppressesInsight,
+    effectiveDay,
+    disposition: model.disposition,
   });
   renderHomeSupportingSignals(appState, model);
   renderSafely('home:rest-pill', () => renderHomeRestPill(document.getElementById('homeRestPill')), null);

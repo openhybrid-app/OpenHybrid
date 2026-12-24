@@ -9,7 +9,9 @@ import { test } from 'node:test';
 import { buildProgramTimeline, classifyWeek } from '../js/programs/timeline.js';
 
 test('classifies week phases from their labels', () => {
-  assert.equal(classifyWeek('Deload if stalling — reset 10%'), 'deload');
+  // Conditional "Deload if…" rules describe a future condition, not this week.
+  assert.equal(classifyWeek('Deload if stalling — reset 10%'), 'work');
+  assert.equal(classifyWeek('Deload week'), 'deload');
   assert.equal(classifyWeek('Peak week — test maxes'), 'peak');
   assert.equal(classifyWeek('Heavy Engine Taper'), 'taper');
   assert.equal(classifyWeek('Phase 2: Strength emphasis'), 'work');

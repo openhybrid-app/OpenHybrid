@@ -20,6 +20,8 @@ import { moduleEnabled } from '../modules.js';
 import { wellnessHasObservation } from '../metrics/wellness.js';
 import { buildRecoveryBrief, humanEvidenceLabel } from '../analytics/recovery-overview-model.js';
 import { resolveProgramPhase } from '../programs/phase.js';
+import { selectFocusSession } from '../coaching/effective-day.js';
+import { resolveDayDisposition } from '../brain/day-verdict.js';
 import { strengthSessionTitle } from '../workout/planned-session.js';
 import { buildActivityHistory } from '../activities/model.js';
 import { icon } from '../ui/icons.js';
@@ -287,6 +289,7 @@ function nextPlannedText(nextPlanned) {
  *  state:any, program?:any, model?:any, briefing?:any,
  *  now?:Date, offline?:boolean, tz?:string, todayDay?:string, noSession?:boolean,
  *  nextPlanned?: {date:string, day:string, title:string}|null,
+ *  effectiveDay?:any, disposition?:any,
  * }} options
  */
 export function buildTodayCardModel(options) {
@@ -297,7 +300,175 @@ export function buildTodayCardModel(options) {
   } = options;
   const todayISO = dateKey(now, tz);
   const card = baseModel({ state, program, model, briefing, now, offline, tz, todayDay });
-  const weekKey = card.week;
+  const effectiveDay = options.effectiveDay || null;
+  const weekKey = effectiveDay?.programmeContext?.weekKey || card.week;
+
+  // Effective-day path: one resolved calendar day (multi-session, moved,
+  // skipped, overridden, one-off, adapted/return/deload aware) drives the card
+  // and matches the shared disposition/recommendation.
+  if (effectiveDay && program) {
+    const disposition = options.disposition || resolveDayDisposition({
+      state, program, model, effectiveDay, risk: model?.risk, todayISO,
+    });
+    const focus = selectFocusSession(effectiveDay);
+    const focusWeekKey = focus?.weekKey || weekKey;
+    const focusDay = focus?.day || card.day;
+    const customTitle = focus ? dayCustomActivityTitle(state, focusWeekKey, focus.day) : '';
+    card.disposition = disposition;
+    card.effectiveDay = effectiveDay;
+    card.effectiveItems = effectiveDay.items || [];
+    card.progressionPolicy = disposition.progressionPolicy;
+    if (focus) {
+      card.day = focus.day;
+      card.dayLabel = DAY_NAMES[focus.day] || card.dayLabel;
+      card.week = String(focus.weekKey || card.week);
+      card.focusSessionId = focus.id;
+    }
+
+    if (focus && (focus.state === 'in_progress' || focus.state === 'unfinished_carryover')) {
+      const isOneOff = focus.source === 'one-off';
+      const carryover = focus.carryover === true || focus.state === 'unfinished_carryover';
+      card.state = isOneOff
+        ? (focus.originDateISO === todayISO ? 'in_progress' : 'unresolved')
+        : (carryover ? 'unresolved' : 'in_progress');
+      card.tone = 'progress';
+      card.icon = 'clock';
+      card.eyebrow = isOneOff
+        ? (focus.originDateISO === todayISO ? 'In progress' : `Unfinished ${card.dayLabel}`)
+        : (carryover ? `Unfinished ${card.dayLabel}` : 'In progress');
+      card.title = isOneOff
+        ? (customTitle || strengthTitleFor(state, focus.weekKey, focus.day, focus.title))
+        : (customTitle || focus.title);
+      const progressLabel = focus.completion?.progressLabel || 'workout started';
+      if (isOneOff) {
+        card.meta = focus.originDateISO === todayISO
+          ? progressLabel
+          : `Started ${shortDate(focus.originDateISO) || 'earlier'} · ${progressLabel}`;
+        card.metaParts = card.meta ? [card.meta] : [];
+      } else if (carryover) {
+        card.meta = `Started ${shortDate(focus.originDateISO) || 'earlier'} · ${progressLabel}`;
+        card.metaParts = [card.meta];
+      } else {
+        setMeta(card, [card.programName, card.weekContext, progressLabel]);
+      }
+      card.guidance = disposition.advice;
+      card.description = isOneOff && focus.originDateISO === todayISO ? '' : disposition.advice;
+      card.primary = isOneOff
+        ? { action: 'start-today-workout', label: 'Resume workout' }
+        : { action: 'select-program-workout', day: focus.day, label: 'Resume workout' };
+      card.secondary = isOneOff || carryover ? null : { action: 'open-program-workout-picker', label: 'Choose another workout' };
+      return card;
+    }
+
+    if (focus && focus.state === 'planned') {
+      const firstSession = !hasAnyStoredTraining(state);
+      const preview = sessionExercisePreview(state, program, focus.day, focusWeekKey);
+      card.preview = preview;
+      const liftCount = preview.length;
+      const setCount = preview.reduce((total, item) => total + (Number(item.sets) || 0), 0);
+      const isRunDay = !focus.kind?.hasGym && !!focus.kind?.hasRun;
+      // A run-only session with the Running module off: no gated control and no
+      // invented strength work; fall back to the existing honest rest-like card.
+      if (!liftCount && isRunDay && !moduleEnabled(state, 'running')) {
+        card.state = 'rest';
+        card.tone = 'rest';
+        card.icon = 'moon';
+        card.eyebrow = 'Today';
+        card.title = 'No strength workout scheduled';
+        card.meta = nextPlanned?.date
+          ? `Next planned strength workout · ${DAY_SHORT[nextPlanned.day] || weekdayShort(nextPlanned.date)} ${shortDate(nextPlanned.date)}`
+          : 'No more planned sessions this week';
+        card.metaParts = [card.meta];
+        card.guidance = '';
+        card.nextPlanned = nextPlanned || null;
+        card.runDisabled = true;
+        restDayActions(card, state);
+        return card;
+      }
+      card.state = 'ready';
+      card.tone = 'ready';
+      card.icon = isRunDay ? 'run' : 'dumbbell';
+      card.eyebrow = firstSession
+        ? (liftCount ? 'First planned workout' : 'First planned session')
+        : (isRunDay ? 'Today’s planned session' : 'Today’s planned workout');
+      card.title = customTitle || focus.title;
+      const parts = [];
+      if (card.programName) parts.push(card.programName);
+      if (card.weekContext) parts.push(card.weekContext);
+      if (liftCount) {
+        parts.push(`${liftCount} exercise${liftCount === 1 ? '' : 's'}`);
+        if (setCount > 0) parts.push(`${setCount} ${plural(setCount, 'set')}`);
+      } else if (focus.runs && !/^rest$/i.test(String(focus.runs).trim())) {
+        parts.push(String(focus.runs).trim());
+      }
+      setMeta(card, parts);
+      card.guidance = firstSession && disposition.adviceClass === 'baseline-building' && !disposition.flags.isAdapted
+        ? 'This first session sets your baseline — use a comfortable load and log how it feels.'
+        : disposition.advice;
+      card.description = firstSession ? card.guidance : '';
+      card.firstSession = firstSession;
+      card.adapted = focus.fields?.adapted === true;
+      card.returnAdjusted = focus.fields?.returnAdjusted === true;
+      card.weekOverrideApplied = focus.fields?.weekOverrideApplied === true;
+      card.primary = !liftCount
+        ? { action: 'select-program-workout', day: focus.day, label: 'Open run session' }
+        : { action: 'start-today-workout', day: focus.day, label: 'Start workout' };
+      card.secondary = { action: 'open-program-workout-picker', label: 'Choose another workout' };
+      card.completedEarlier = (effectiveDay.items || []).filter((item) => item.state === 'completed');
+      return card;
+    }
+
+    if (focus && focus.state === 'completed') {
+      const summary = buildSessionSummary(state, focusWeekKey, focus.day);
+      const isOneOff = focus.source === 'one-off';
+      const plannedRun = !!focus.kind?.hasRun;
+      const strengthWork = summary.sets > 0 || (focus.kind?.hasGym && !!summary.duration);
+      const separate = isOneOff ? null : separateActivityFor(state, todayISO, { hasPlannedRun: plannedRun });
+      card.state = 'completed';
+      card.tone = 'complete';
+      card.icon = 'check';
+      card.eyebrow = 'Finished today';
+      card.day = focus.day;
+      card.dayLabel = DAY_NAMES[focus.day] || card.dayLabel;
+      card.title = isOneOff
+        ? (customTitle || strengthTitleFor(state, focus.weekKey, focus.day, focus.title))
+        : (customTitle
+          || (strengthWork
+            ? (strengthSessionTitle(focus.title, focus.blueprint || {}, summary.runCount > 0) || focus.title)
+            : focus.title));
+      card.summary = separate ? stripEndurance(summary) : summary;
+      const countParts = [];
+      if (card.summary?.sets > 0) countParts.push(`${card.summary.sets} working set${card.summary.sets === 1 ? '' : 's'} logged`);
+      if (card.summary?.exercises > 0) countParts.push(`${card.summary.exercises} exercise${card.summary.exercises === 1 ? '' : 's'}`);
+      if (!countParts.length) countParts.push('Workout logged');
+      setMeta(card, countParts);
+      card.guidance = disposition.advice;
+      card.separateActivity = separate;
+      card.description = separate ? separate.description : '';
+      card.completedItems = (effectiveDay.items || []).filter((item) => item.state === 'completed');
+      card.primary = focus.source === 'activity-only'
+        ? { action: 'home-open-day-activity', date: todayISO, label: 'Review activity' }
+        : { action: 'open-today-summary', day: focus.day, label: 'Review workout' };
+      card.secondary = { action: 'open-program-workout-picker', label: 'Choose another workout' };
+      return card;
+    }
+
+    // Rest, skipped, moved-away, or no relevant session today.
+    card.state = 'rest';
+    card.tone = 'rest';
+    card.icon = 'moon';
+    card.eyebrow = effectiveDay.restInfo?.skipped?.length
+      ? 'Today · skipped'
+      : effectiveDay.restInfo?.movedAway?.length ? 'Today · rescheduled' : 'Today · planned recovery';
+    card.title = 'Rest day';
+    card.meta = nextPlanned ? nextPlannedText(nextPlanned) : 'No more planned sessions this week';
+    card.metaParts = [card.meta];
+    card.guidance = disposition.advice;
+    card.nextPlanned = nextPlanned || null;
+    card.restInfo = effectiveDay.restInfo || null;
+    restDayActions(card, state);
+    return card;
+  }
 
   // A one-off strength session is the most explicit unfinished intent. Keep it
   // resumable even after midnight; starting another activity must not bury it.

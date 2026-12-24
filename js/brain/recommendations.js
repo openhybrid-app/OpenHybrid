@@ -15,6 +15,7 @@ import { resolveProgramPhase } from '../programs/phase.js';
 import { runSessionsForDay } from '../state/run-sessions.js';
 import { classifyPlannedSession, evaluateSessionCompletion } from '../workout/completion-policy.js';
 import { buildLoadBaselineEvidence, BUILDING_BASELINE_MESSAGE } from '../metrics/training-load.js';
+import { resolveDayDisposition } from './day-verdict.js';
 import { todayKey } from '../dates.js';
 
 // Has the selected day's planned session already been logged? Gym counts as done
@@ -80,13 +81,13 @@ function buildAdvice(acwr, tsb, session) {
   if (acwr >= 0.8) {
     if (tsb > 5) {
       if (hasRun && hasGym) {
-        return `You're fresh and your load is right where it should be — a green light. Good day to push the intensity on both the lifts and the run.`;
+        return `You're fresh and your load is balanced. Follow your plan today — no extra intensity is needed.`;
       }
       if (hasRun) {
-        return `You're fresh and well-balanced. Ideal conditions to reach for the top of your pace range — or test a time-trial effort.`;
+        return `You're fresh and well-balanced. Follow your prescribed run today — no extra intensity is needed.`;
       }
       if (hasGym) {
-        return `You're fresh and well-balanced. Good day to chase a small PR or add a back-off set.`;
+        return `You're fresh and well-balanced. Follow your plan today — no extra sets are needed.`;
       }
       return `You're recovered and carrying freshness. Enjoy the rest day — you'll come back stronger tomorrow.`;
     }
@@ -103,15 +104,42 @@ function buildAdvice(acwr, tsb, session) {
   }
 
   if (acwr >= 0.5) {
-    return `Your training has been on the lighter side lately. If you feel good, add a working set or stretch today's session a little to build momentum back up.`;
+    return `Your training has been on the lighter side lately. Follow today's planned session as written.`;
   }
 
-  // Detraining range — load has fallen off.
-  return `Your training load has dropped off and fitness is starting to slip. Get today's full session in — consistency now protects the base you've built.`;
+  // Load below the usual range — descriptive only, not an alarm.
+  return `Your recent training load is below your usual range. Follow today's planned session at the prescribed effort.`;
 }
 
 // Main export — call once per home render.
 export function generateRecommendation(state, days, activeProgram, selectedDay, options = {}) {
+  // Effective-day path: the shared disposition is the single coaching decision.
+  // Every surface that resolves the real calendar day passes it, so moved/skipped
+  // days, week overrides, multi-session days, one-offs, return/adaptation and
+  // deloads cannot disagree with the rest of the app.
+  if (options.effectiveDay) {
+    const model = options.model || {};
+    const disposition = options.disposition || resolveDayDisposition({
+      state, program: activeProgram, model, effectiveDay: options.effectiveDay,
+      risk: options.risk, todayISO: options.todayISO, days,
+    });
+    return {
+      severity: disposition.severity,
+      badge: disposition.badge,
+      headline: disposition.headline,
+      advice: disposition.advice,
+      sessionLabel: disposition.session?.label
+        || (disposition.mode === 'rest' ? 'Rest Day' : 'Session'),
+      acwr: model?.load?.hasData ? model.load.acwr : 0,
+      status: disposition.status,
+      disposition,
+      mode: disposition.mode,
+      adviceClass: disposition.adviceClass,
+      progressionPolicy: disposition.progressionPolicy,
+      confidence: disposition.confidence,
+      reasons: disposition.reasons,
+    };
+  }
   const session = classifySession(activeProgram?.days?.[selectedDay]);
   const recentRpes = getRecentRpes(state, days);
 
@@ -185,7 +213,12 @@ export function generateRecommendation(state, days, activeProgram, selectedDay, 
   }
 
   const highRpeStreak = recentRpes.filter(r => r >= 8).length;
-  const hasData = hasLoad || recentRpes.length >= 2;
+  // Unknown load must remain unknown. Recent RPE entries are valid context, but
+  // they must never turn an unavailable load baseline into a load conclusion
+  // (detraining / ramp-up / strain / spike). The building-baseline guard is an
+  // evidence gate, not a threshold to bypass.
+  const hasData = hasLoad;
+  const rpeContext = { count: recentRpes.length, recent: recentRpes };
 
   if (!hasData) {
     return {
@@ -196,6 +229,7 @@ export function generateRecommendation(state, days, activeProgram, selectedDay, 
       sessionLabel: session.label,
       acwr: 0,
       status: 'Building',
+      rpeContext,
     };
   }
 
@@ -211,7 +245,7 @@ export function generateRecommendation(state, days, activeProgram, selectedDay, 
     headline = 'Moderate load — watch intensity';
   } else if (acwr >= 0.8) {
     severity = tsb > 5 ? 'positive' : 'neutral';
-    headline = tsb > 5 ? 'Well rested — push it today' : 'On track — stick to the plan';
+    headline = tsb > 5 ? 'Well rested — follow your plan' : 'On track — stick to the plan';
   } else if (acwr >= 0.5) {
     severity = 'neutral';
     headline = 'Light week — build back up';

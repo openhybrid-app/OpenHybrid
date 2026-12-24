@@ -14,6 +14,7 @@
 // ==========================================
 
 import { computeDashboardModel, computeStreak } from './home/dashboard-model.js';
+import { resolveEffectiveDay } from './coaching/effective-day.js';
 import { computeHybridScore } from './brain/hybrid-score/hybrid-score.js';
 import { projectScore } from './brain/hybrid-score/project.js';
 import { buildMorningBriefing, briefingToText } from './brain/morning-briefing.js';
@@ -24,7 +25,6 @@ import { indexSlotsByDate } from './analytics/weekly-aggregate.js';
 import { addDaysISO, localDayKey } from './dates.js';
 import { reminderDecision, upcomingTrainingDates } from './notifications/reminder-plan.js';
 import { isSlotUsed, markSlot, mergeNativeMorning, REMINDER_SLOTS } from './notifications/budget.js';
-import { scheduledDayForDate } from './schedule/week.js';
 
 let _reminderTimer = null;
 let _weeklySummaryTimer = null;
@@ -309,10 +309,19 @@ export function composeMorningReminder(state, program, now = new Date()) {
   // The scheduled day, not the weekday: a session moved onto today is announced
   // with its own title on its real date.
   const selectedDay = decision.scheduledDay || decision.weekday;
-  const model = computeDashboardModel(state, WEEK_DAYS, program, selectedDay);
+  const todayISO = localDayKey(now) || localDayKey(new Date());
+  const effectiveDay = resolveEffectiveDay({
+    state, program, dateISO: todayISO, todayISO, days: WEEK_DAYS,
+  });
+  const model = computeDashboardModel(state, WEEK_DAYS, program, selectedDay, {
+    today: todayISO, todayISO, effectiveDay,
+  });
   const score = computeHybridScore(model, state, WEEK_DAYS, program);
   const projection = projectScore(model, state, WEEK_DAYS, { program });
-  const briefing = buildMorningBriefing({ state, model, score, projection, program, selectedDay, now });
+  const briefing = buildMorningBriefing({
+    state, model, score, projection, program, selectedDay, now,
+    effectiveDay, disposition: model.disposition,
+  });
   return { title: 'Morning Briefing', body: briefingToText(briefing) };
 }
 
@@ -401,8 +410,16 @@ export function checkMissedWorkout() {
   const today = reminderDecision(state, program, now);
   if (!today.shouldPrompt) return;
 
-  // Yesterday must have been a planned session that no logged work owns.
-  if (!scheduledDayForDate(state, program, yesterdayISO)) return;
+  // Yesterday must have been an effective planned session that no logged work
+  // owns (moved-away, skipped, overridden-rest and rotated-away days are not
+  // missed; rotation/moves into yesterday still count).
+  const yesterdayEffective = resolveEffectiveDay({
+    state, program, dateISO: yesterdayISO, todayISO, days: WEEK_DAYS,
+  });
+  const hadPlannedYesterday = (yesterdayEffective.items || []).some((item) =>
+    ['planned', 'in_progress'].includes(item.state)
+    && item.source !== 'one-off' && item.source !== 'manual-activity' && item.source !== 'activity-only');
+  if (!hadPlannedYesterday) return;
   if (_hasLoggedToday(yesterdayISO)) return;
 
   const yesterdayDate = new Date(`${yesterdayISO}T12:00:00`);

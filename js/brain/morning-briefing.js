@@ -16,6 +16,8 @@
 // through the Hybrid Score daily recorder.
 // =============================================================================
 import { resolveProgramPhase } from '../programs/phase.js';
+import { dayBlueprintForWeek } from '../programs/week-overrides.js';
+import { selectFocusSession } from '../coaching/effective-day.js';
 import { projectionLine } from './hybrid-score/project.js';
 import { streakRiskLine } from './streak.js';
 import { coachMemory } from './coach-memory.js';
@@ -59,10 +61,12 @@ function scoreLineFor(score) {
 // The single mission for the day. Priority:
 //   training day → complete the planned session (readiness-aware framing);
 //   rest day     → wellness check-in, then pure recovery framing.
-function missionFor(model, session, firstSession = false) {
+function missionFor(model, session, firstSession = false, options = {}) {
   const readyScore = model?.ready?.hasData ? model.ready.score : null;
   const decisiveRead = model?.ready?.confidence === 'high';
   const checkedIn = (model?.ready?.available || []).includes('wellness');
+  const disposition = options.disposition || null;
+  const isDeload = options.isDeload === true || disposition?.mode === 'deload';
 
   // First run after onboarding: point squarely at the very first action.
   if (firstSession && !session.done) {
@@ -75,11 +79,32 @@ function missionFor(model, session, firstSession = false) {
     if (session.done) {
       return { icon: '✅', text: `${session.label} complete — nice work`, done: true };
     }
+    if (disposition && (disposition.mode === 'in-progress' || disposition.mode === 'one-off')) {
+      return { icon: '↩', text: disposition.headline || 'Resume today’s workout', done: false };
+    }
+    if (disposition && (disposition.mode === 'recover')) {
+      return { icon: '🌿', text: `Keep today’s ${session.label.toLowerCase()} easy${session.hasRun ? ' — Zone 2 only' : ''}`, done: false };
+    }
     let text = `Complete today's ${session.label.toLowerCase()}`;
-    if (decisiveRead && session.hasRun && readyScore !== null && readyScore < 55) {
+    if (isDeload) {
+      text += ' — keep it light for your deload';
+    } else if (disposition?.mode === 'ease-back') {
+      text += ' — ease back in';
+    } else if (disposition?.flags?.isAdapted) {
+      text += ' — adapted session';
+    } else if (disposition) {
+      // The shared disposition owns actionable daily advice; mission copy only
+      // frames the session positively and never adds an unconditional push/PR.
+      if (decisiveRead && session.hasRun && readyScore !== null && readyScore < 55) {
+        text += ' — keep the run easy, Zone 2 only';
+      } else if (disposition.mode === 'train' && decisiveRead && readyScore !== null && readyScore >= 85) {
+        text += ' — you’re recovered and ready';
+      }
+    } else if (decisiveRead && session.hasRun && readyScore !== null && readyScore < 55) {
       text += ' — keep the run easy, Zone 2 only';
     } else if (decisiveRead && !session.hasRun && readyScore !== null && readyScore >= 85) {
-      text += ' — you’re primed, a good day to push';
+      // Readiness alone never commands a push/PR; it is a positive recovery read.
+      text += ' — you’re recovered and ready';
     }
     return { icon: '🎯', text, done: false };
   }
@@ -92,9 +117,9 @@ function missionFor(model, session, firstSession = false) {
 
 // Main export — compose the whole briefing from already-computed inputs.
 // `model` is the shared dashboard model; `score` is computeHybridScore output.
-/** @param {{state?:any, model?:any, score?:any, projection?:any, program?:any, selectedDay?:string, now?:Date, firstSession?:boolean, overtrainingActive?:boolean, days?:string[]}} [opts] */
+/** @param {{state?:any, model?:any, score?:any, projection?:any, program?:any, selectedDay?:string, now?:Date, firstSession?:boolean, overtrainingActive?:boolean, days?:string[], effectiveDay?:any, disposition?:any}} [opts] */
 export function buildMorningBriefing(opts = {}) {
-  const { state, model, score, projection, program, selectedDay, now = new Date(), firstSession = false, overtrainingActive = false, days = DEFAULT_DAY_KEYS } = opts;
+  const { state, model, score, projection, program, selectedDay, now = new Date(), firstSession = false, overtrainingActive = false, days = DEFAULT_DAY_KEYS, effectiveDay = null, disposition = null } = opts;
   const rec = model?.rec || {};
   const wk = String(state?.currentWeek || '1');
   const phase = resolveProgramPhase(program, wk, state);
@@ -108,16 +133,32 @@ export function buildMorningBriefing(opts = {}) {
     ? { note: "Planned deload — lighter on purpose. Reduced volume lets your body absorb the work and adapt; this is where gains consolidate, not where they're lost." }
     : null;
 
-  const bp = program?.days?.[selectedDay] || null;
-  const label = rec.sessionLabel || 'Rest Day';
-  const isRest = label === 'Rest Day';
-  const hasRun = label === 'Run Day' || label === 'Hybrid Session';
+  // Effective week blueprint when available: retained week changes and the
+  // effective-day focus own the session title/kind, not the base template.
+  const focus = effectiveDay ? selectFocusSession(effectiveDay) : null;
+  const bp = (focus && focus.blueprint)
+    || (effectiveDay?.programmeContext
+      ? dayBlueprintForWeek(program, effectiveDay.programmeContext.weekNumber, selectedDay)
+      : dayBlueprintForWeek(program, wk, selectedDay))
+    || program?.days?.[selectedDay]
+    || null;
+  const label = disposition?.session?.label
+    || (disposition && disposition.mode === 'rest' ? 'Rest Day' : '')
+    || rec.sessionLabel || 'Rest Day';
+  const isRest = disposition
+    ? (disposition.mode === 'rest' || !disposition.session)
+    : label === 'Rest Day';
+  const hasRun = !disposition
+    ? (label === 'Run Day' || label === 'Hybrid Session')
+    : focus?.kind?.hasRun === true
+      || label === 'Run Day' || label === 'Hybrid Session';
+  const title = disposition?.session?.title || focus?.title || (!isRest && bp?.title) || '';
   const session = {
     label,
-    title: (!isRest && bp?.title) ? bp.title : '',
+    title,
     isRest,
     hasRun,
-    done: rec.badge === 'Session Done',
+    done: disposition ? disposition.mode === 'done' : rec.badge === 'Session Done',
   };
 
   const readinessLine = model?.ready?.baselineBuilding
@@ -150,7 +191,8 @@ export function buildMorningBriefing(opts = {}) {
     memory,
     deload,
     session,
-    mission: missionFor(model, session, firstSession),
+    mission: missionFor(model, session, firstSession, { disposition, isDeload: phase.isDeload }),
+    disposition: disposition || null,
     coach: buildCoach({ state, model, rec, days, overtrainingActive, now }),
   };
 }

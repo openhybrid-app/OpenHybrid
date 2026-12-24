@@ -72,6 +72,7 @@ import { dateKey } from './dates.js';
 import { scheduledDayForDate } from './schedule/week.js';
 import { isInternalLiftId, UNKNOWN_LIFT_NAME } from './state/lift-id.js';
 import { computeDashboardModel } from './home/dashboard-model.js';
+import { resolveEffectiveDay } from './coaching/effective-day.js';
 import { generateRecommendation } from './brain/recommendations.js';
 import { projectScore, projectionLine } from './brain/hybrid-score/project.js';
 import { hasRunData, newRunSessionId, upsertRunSession } from './state/run-sessions.js';
@@ -1521,7 +1522,7 @@ export function renderWorkout() {
   const orderedNames = activeSessionLiftNames(weekData, selectedDay, homeBlueprint, { oneOff: !!oneOff });
   // One existing-owner recovery caution per render; evaluator/risk owners stay
   // read-only and no new score is stored.
-  const recoverySignal = recoverySignalForState(appState);
+  const recoverySignal = recoverySignalForState(appState, { program: activeProgram });
 
   // Choose the ONE open exercise BEFORE building any card. The previously open
   // card owns the accordion; only when there is no valid previous card does the
@@ -1712,10 +1713,16 @@ export function updateCockpitCoaching(appState, selectedDay, activeProgram) {
   try {
     const days    = _getDays ? _getDays() : ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
     const program = activeProgram || getProgramById(appState.activeProgramId);
-    const model   = computeDashboardModel(appState, days, program, selectedDay);
+    const todayISO = dateKey();
+    const effectiveDay = resolveEffectiveDay({
+      state: appState, program, dateISO: todayISO, todayISO, days,
+    });
+    const model   = computeDashboardModel(appState, days, program, selectedDay, {
+      today: todayISO, todayISO, effectiveDay,
+    });
 
     if (statusEl) {
-      const rec = generateRecommendation(appState, days, program, selectedDay);
+      const rec = model.disposition || model.rec || generateRecommendation(appState, days, program, selectedDay, { effectiveDay, model });
       if (rec?.headline) statusEl.textContent = rec.headline;
     }
     if (hookEl) {

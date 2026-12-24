@@ -1,4 +1,5 @@
 // @ts-check
+import { isDeloadLabel } from '../../programs/phase.js';
 // =============================================================================
 // HYBRID SCORE — CONFIG (js/brain/hybrid-score/config.js)
 //
@@ -116,9 +117,9 @@ export const HYBRID_LEVELS = Object.freeze([
   { tier: 7, name: 'Legend',         minXp: 20000, icon: '★' },
 ]);
 
-// Deload detection: a phase label containing "deload", or an explicit apply.
+// Deload detection: canonical phase label or an explicit applied deload.
 export function isDeloadWeek(state, weekPhaseName) {
   const wk = String(state?.currentWeek ?? '');
   if (state?.deloadApplied != null && String(state.deloadApplied) === wk) return true;
-  return /deload/i.test(String(weekPhaseName || ''));
+  return isDeloadLabel(weekPhaseName);
 }

@@ -1,4 +1,6 @@
 // @ts-check
+import { isDeloadLabel } from './programs/phase.js';
+
 // ==========================================
 // PROGRAM SCHEMA HELPERS (schema.js)
 // ==========================================
@@ -16,9 +18,9 @@ export function getWeekModifier(program, weekKey) {
   return (mods && mods[String(weekKey)]) || { ...DEFAULT_MODIFIER };
 }
 
-/** True when a week modifier marks a deload by flag or authored label. */
+/** True when a week modifier marks a deload by flag or canonical phase label. */
 export function isDeloadModifier(modifier) {
-  return !!(modifier && (modifier.deload === true || /deload/i.test(String(modifier.intensityLabel || ''))));
+  return !!(modifier && (modifier.deload === true || isDeloadLabel(modifier.intensityLabel)));
 }
 
 /**

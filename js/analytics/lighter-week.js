@@ -18,6 +18,7 @@ import { addDaysISO, daysBetween, localDayKey, startOfProgramWeek } from '../dat
 import { isCompletedSet } from '../set-utils.js';
 import { getCatalogEntry } from '../programs/catalog.js';
 import { isDeloadWeek } from '../programs/progression.js';
+import { isDeloadLabel } from '../programs/phase.js';
 
 const MIN_FINISHED = 6;
 const MIN_WEEKS = 3;
@@ -31,11 +32,9 @@ function mean(values) {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-/** A planned deload is the week's intent; a conditional rule is not. */
+/** Canonical deload detection (flag or phase label); a conditional rule is not. */
 function knownDeload(modifier) {
-  const label = String(modifier?.intensityLabel || '').trim();
-  if (/^deload\s+if\b/i.test(label)) return false;
-  return /^deload\b/i.test(label);
+  return !!(modifier && (modifier.deload === true || isDeloadLabel(modifier.intensityLabel)));
 }
 
 /** Directly configured or inherited specialised progression model. */

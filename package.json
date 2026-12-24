@@ -1,7 +1,7 @@
 {
   "name": "openhybrid",
-  "version": "0.38.1",
-  "androidVersionCode": 1657,
+  "version": "0.38.2",
+  "androidVersionCode": 1658,
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",

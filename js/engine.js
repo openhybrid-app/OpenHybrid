@@ -20,6 +20,7 @@ import {
 } from './dates.js';
 import { getWeekModifier, getPrescriptionTarget, isDeloadModifier } from './schema.js';
 import { dayBlueprintForWeek } from './programs/week-overrides.js';
+import { resolveProgramPhase } from './programs/phase.js';
 import { weekMoves } from './schedule/week.js';
 import { isJtShedProgram, jtLiftTarget, jtStoredRolesFor } from './programs/jt-shed-model.js';
 import { isShedPplulProgram, shedPplulLiftTarget } from './programs/shed-pplul-model.js';
@@ -278,12 +279,6 @@ export function progressionRepRange(value) {
   const low = Number(range[1]);
   const high = Number(range[2]);
   return low > 0 && high > low ? { low, high } : null;
-}
-
-function isPlannedDeloadLabel(label) {
-  const value = String(label || '').trim();
-  if (/^deload\s+if\b/i.test(value)) return false;
-  return /^deload\b/i.test(value);
 }
 
 function progressionOrigin(week, day, exerciseName) {
@@ -932,13 +927,13 @@ export function resolveNextProgressionSlot(state, input) {
   if (weekNumber == null || weekNumber < 1 || !PROGRESSION_DAYS.includes(day) || !exerciseName || !date || !program) return null;
   const duration = progressionInteger(program.totalWeeks ?? program.durationWeeks);
   if (duration == null || duration < 1 || weekNumber + 1 > duration) return null;
-  if (isPlannedDeloadLabel(getWeekModifier(program, weekNumber)?.intensityLabel)) return null;
+  if (resolveProgramPhase(program, weekNumber, state).isDeload) return null;
   const nextWeekKey = String(weekNumber + 1);
   const programId = input.programId || null;
   const blueprint = dayBlueprintForWeek(program, nextWeekKey, day);
   if (!Array.isArray(blueprint?.lifts) || !blueprint.lifts.includes(exerciseName)) return null;
   const modifier = getWeekModifier(program, nextWeekKey);
-  if (isPlannedDeloadLabel(modifier?.intensityLabel)) return null;
+  if (resolveProgramPhase(program, nextWeekKey, state).isDeload) return null;
   const target = liftTarget(blueprint.desc, exerciseName, modifier, {
     program, week: nextWeekKey, dayKey: day,
   });
@@ -1052,7 +1047,7 @@ function computeTi1Diagnostic(appState, currentWeekString, dayKey, liftName, opt
   const roleRows = Array.isArray(currentWeek?.lifts?.[dayKey]?.[liftName])
     && currentWeek.lifts[dayKey][liftName].some((set) => set?.role);
   const barbellUnavailable = getActiveEquipmentProfile(appState)?.equipment?.barbell === false;
-  if (isPlannedDeloadLabel(modifier?.intensityLabel)) {
+  if (resolveProgramPhase(program, currentWeekString, appState).isDeload) {
     return { ...base, focusNote: 'Planned deload week — follow the lighter prescription; no progression increase is suggested.' };
   }
   if (!authored || !range || sets == null || sets < 1
@@ -1139,10 +1134,10 @@ export function resolveNextAdaptiveSlot(state, input) {
   if (weekNumber == null || weekNumber < 1 || !PROGRESSION_DAYS.includes(day) || !exerciseName || !date || !program) return null;
   const duration = progressionInteger(program.totalWeeks ?? program.durationWeeks);
   if (duration == null || duration < 1 || weekNumber + 1 > duration) return null;
-  if (isPlannedDeloadLabel(getWeekModifier(program, weekNumber)?.intensityLabel)) return null;
+  if (resolveProgramPhase(program, weekNumber, state).isDeload) return null;
   const nextWeekKey = String(weekNumber + 1);
   const nextModifier = getWeekModifier(program, nextWeekKey);
-  if (isPlannedDeloadLabel(nextModifier?.intensityLabel)) return null;
+  if (resolveProgramPhase(program, nextWeekKey, state).isDeload) return null;
   const programId = input?.programId || null;
   const blueprint = dayBlueprintForWeek(program, nextWeekKey, day);
   if (!Array.isArray(blueprint?.lifts) || !blueprint.lifts.includes(exerciseName)) return null;
@@ -1273,7 +1268,7 @@ export function evaluateAdaptiveLift(appState, input = {}) {
   if (origin || roleRows) {
     return { ...base, focusNote: 'Previous results are available for reference.' };
   }
-  if (isPlannedDeloadLabel(modifier?.intensityLabel)) {
+  if (resolveProgramPhase(program, weekNumber ?? weekKey, appState).isDeload) {
     return { ...base, focusNote: 'Planned deload week — follow the lighter prescription; no progression increase is suggested.' };
   }
   const target = input.target || liftTarget(blueprint.desc, liftName, modifier, {
@@ -1365,6 +1360,7 @@ export function evaluateAdaptiveLift(appState, input = {}) {
       shape,
       setupId: setupContextId,
       planEffortTarget,
+      plannedDeload: resolveProgramPhase(program, weekNumber ?? weekKey, appState).isDeload,
       currentDate: latest.date,
       destinationDate,
       currentMeta,

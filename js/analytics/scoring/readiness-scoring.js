@@ -248,28 +248,28 @@ export function readinessRecommendation(score, components, { confidence = 'high'
     return `Early estimate from ${evidenceText}. One signal is not enough to recommend pushing or backing off — follow the plan and reassess how you feel.`;
   }
   if (confidence === 'moderate') {
-    if (score >= 70) return `Two signals look positive, but this read is still developing. Train as planned; wait for more evidence before a PR or time trial.`;
+    if (score >= 70) return `Two signals look positive, but this read is still developing. Follow your plan and reassess how you feel before adding intensity.`;
     if (score < 55) return `Two signals suggest recovery may be limited. Keep planned effort flexible and reassess during the warm-up.`;
     return `Readiness is still developing from two signals. Complete planned work without adding extra intensity.`;
   }
 
   if (score >= 85) {
-    return 'You are primed for high-intensity training or a PR attempt today.';
+    return 'Multiple recovery signals are strong. This is a recovery read, not a training prescription — follow today’s coaching decision.';
   }
   if (score >= 70) {
-    return 'Good readiness. Stick to your planned session. Push intensity if it feels right.';
+    return 'Good recovery signals. Follow your planned session; today’s coaching decision owns the action.';
   }
   if (score >= 55) {
     if (components.sleep && components.sleep < 60) {
-      return 'Moderate readiness. Sleep quality is limiting recovery — prioritise an early night.';
+      return 'Moderate recovery signals. Sleep quality is limiting recovery — prioritise an early night.';
     }
     if (components.load && components.load < 60) {
-      return 'Moderate readiness. Training load is elevated — keep today at planned volume.';
+      return 'Moderate recovery signals. Recent load is elevated — keep today at planned volume.';
     }
-    return 'Moderate readiness. Complete planned work but avoid adding extra volume.';
+    return 'Moderate recovery signals. Complete planned work without adding extra volume.';
   }
   if (score >= 40) {
-    return 'Low readiness. Consider a reduced-intensity or active recovery session today.';
+    return 'Low recovery signals. Keep planned effort flexible and consider an easier option if needed.';
   }
-  return 'Rest advised. Multiple recovery signals are suppressed. Prioritise sleep and nutrition.';
+  return 'Recovery signals are low. Prioritise sleep and recovery; choose an easier session if needed.';
 }

@@ -26,9 +26,10 @@ test('train-today: low readiness → yes but easy', () => {
   assert.match(answer, /keep it easy|zone 2/i);
 });
 
-test('train-today: primed → push', () => {
+test('train-today: strong recovery is positive without commanding a push', () => {
   const { answer } = answerCoachQuestion('train-today', { risk: { level: 'none' }, session: { isRest: false }, model: { ready: { hasData: true, score: 90, confidence: 'high', inputCount: 3 } } });
-  assert.match(answer, /primed|push/i);
+  assert.match(answer, /recovered|ready|follow your plan/i);
+  assert.doesNotMatch(answer, /push|PR attempt|high-intensity/i);
 });
 
 test('train-today: one signal cannot recommend pushing or backing off', () => {

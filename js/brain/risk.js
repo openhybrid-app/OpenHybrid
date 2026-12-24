@@ -16,6 +16,7 @@
 import { runSessionsForDay } from '../state/run-sessions.js';
 import { addDaysISO, daysBetween, localDayKey, todayKey } from '../dates.js';
 import { buildLoadBaselineEvidence } from '../metrics/training-load.js';
+import { resolveProgramPhase } from '../programs/phase.js';
 
 // Signal catalogue: key → { weight, severity, label }. Weight drives the level;
 // severity colours the chip. ACWR ≥1.5 is on its own sufficient (injury-risk
@@ -139,8 +140,15 @@ export function assessOvertrainingRisk(model, state, days = ['mon','tue','wed','
 
   // Is this week already a planned/applied deload? Then the athlete is already
   // acting — soften the copy (they don't need to be told to deload again).
+  // Canonical phase resolver when the programme is supplied; explicit applied
+  // deload and disposition facts remain valid fallbacks.
   const wk = String(state?.currentWeek ?? '');
-  const deloadPlanned = String(state?.deloadApplied ?? '') === wk;
+  const phaseDeload = options?.program
+    ? resolveProgramPhase(options.program, wk, state).isDeload
+    : false;
+  const deloadPlanned = String(state?.deloadApplied ?? '') === wk
+    || phaseDeload
+    || model?.disposition?.flags?.isDeload === true;
 
   let headline = '', advice = '';
   if (level === 'high') {

@@ -33,7 +33,35 @@ export function classifyCoachIntent(text) {
 const sign = (n) => (n > 0 ? `+${n}` : `${n}`);
 
 function answerTrainToday(ctx) {
-  const { risk, session, model } = ctx;
+  const { risk, session, model, disposition } = ctx;
+  if (disposition) {
+    if (disposition.historical) return `That is a past day — I can only describe what was logged, not give today’s recommendation.`;
+    if (disposition.mode === 'done') return `Today’s session is already logged. Recover now — nothing else is required today.`;
+    if (disposition.mode === 'rest') {
+      if (disposition.flags?.isSkipped) return `Today’s session is skipped for this week — not a missed session. No training is required today.`;
+      if (disposition.flags?.isMovedAway) return `Your session moved to another day. Today is rest — recover now, or choose another workout.`;
+      return `Today’s a rest day on your plan. A light walk or some mobility is perfect — let the work sink in.`;
+    }
+    if (disposition.mode === 'in-progress' || disposition.mode === 'one-off') {
+      return `Resume where you left off — your work is saved. Keep any remaining work comfortable if fatigue signals are high.`;
+    }
+    if (disposition.mode === 'deload') {
+      return `Deload week — keep it light. Follow the lighter prescription; no progression increase is suggested today.`;
+    }
+    if (disposition.mode === 'ease-back') {
+      return `Ease back in today — follow the return adjustment and keep effort comfortable. Nothing is changed automatically.`;
+    }
+    if (disposition.mode === 'recover') {
+      return `Keep today easy — recovery signals are stacked or readiness is low. Consider a lighter or shorter session if needed; your plan is unchanged unless you choose an adjustment.`;
+    }
+    if (disposition.adviceClass === 'baseline-building') {
+      return `Yes — train to plan while your baseline builds. Keep logging your workouts so we can learn your usual training load.`;
+    }
+    // Normal training day: reuse the shared disposition wording so the coach
+    // answer cannot diverge from Home/card/recommendation (including adapted
+    // sessions and strong-recovery framing).
+    return disposition.advice || `Follow your plan today.`;
+  }
   if (risk && risk.level === 'high') {
     return `I'd hold back today. Several fatigue signals are stacked — keep it easy or take a full rest, and protect your sleep.`;
   }
@@ -41,10 +69,10 @@ function answerTrainToday(ctx) {
     return `Today's a rest day on your plan. A light walk or some mobility is perfect — let the work sink in.`;
   }
   const ready = model?.ready;
-  if (ready?.baselineBuilding) return `Yes — train to plan while your baseline builds. Keep logging your workouts so we can learn your usual training load.`;
   const r = ready?.hasData ? ready.score : null;
+  if (ready?.baselineBuilding) return `Yes — train to plan while your baseline builds. Keep logging your workouts so we can learn your usual training load.`;
   if (ready?.confidence === 'high' && r != null && r < 55) return `Yes — but keep it easy. Multiple readiness signals are low (${r}), so favour Zone 2 and lighter loads over intensity.`;
-  if (ready?.confidence === 'high' && r != null && r >= 85) return `Great day to train — multiple signals say you're primed (readiness ${r}). A good day to push a little.`;
+  if (ready?.confidence === 'high' && r != null && r >= 85) return `You're recovered and ready — follow your plan today.`;
   if (ready?.hasData && ready.confidence !== 'high') return `Train to plan, but keep it flexible. Readiness is a ${ready.confidence}-confidence read from ${ready.inputCount} signal${ready.inputCount === 1 ? '' : 's'} — not enough evidence to push or back off yet.`;
   if (risk && risk.level === 'watch') return `Yes, but hold your planned volume — there are early fatigue signs, so don't add extra work.`;
   return `Yes — you're clear to train. Hit today's session as planned.`;
@@ -86,7 +114,7 @@ function answerReadiness(ctx) {
     const r = model.ready;
     const evidence = (r.evidence || []).map((item) => item.label).join(' + ') || `${r.inputCount} signals`;
     if (r.confidence !== 'high') return `Your readiness estimate is ${r.score}, with ${r.confidence} confidence from ${evidence}. Follow the plan and reassess how you feel; this is not enough evidence to push or back off.`;
-    return `Your readiness is ${r.score} — ${r.status}, with high confidence from ${evidence}. ${r.score >= 70 ? 'Good to go.' : 'Ease into it.'}`;
+    return `Your readiness is ${r.score} — ${r.status}, with high confidence from ${evidence}.`;
   }
   return `Log a 30-second wellness check-in and I'll read your readiness for you.`;
 }

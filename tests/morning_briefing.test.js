@@ -52,7 +52,8 @@ test('mission: incomplete training day → complete-session, readiness-aware', (
   // High readiness gym-only day → push framing
   const gym = baseModel({ rec: { sessionLabel: 'Gym Session', badge: '', headline: '', advice: '', severity: 'neutral' }, ready: { hasData: true, score: 90, status: 'Peak', available: [], confidence: 'high', inputCount: 3 } });
   const push = buildMorningBriefing({ state: STATE, model: gym, score: null, program: PROGRAM, selectedDay: 'wed', now: at(7) });
-  assert.match(push.mission.text, /push/);
+  assert.match(push.mission.text, /recovered and ready/i);
+  assert.doesNotMatch(push.mission.text, /push/i);
 });
 
 test('mission: one readiness signal never changes planned intensity', () => {
