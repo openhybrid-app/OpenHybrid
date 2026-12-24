@@ -29,7 +29,7 @@ export function recoveryAllMetricsHTML(state, { todayISO = todayKey() } = {}) {
     <p class="rc-metrics__intro">Every available signal compared with your own recent range. Open a metric for its history, source and method.</p>
     ${body}
     <section class="rc-section rc-more-links" aria-label="More recovery views">
-      <button type="button" class="rc-btn rc-btn--quiet" data-action="open-analytics" data-context="recovery-performance" data-parent-context="recovery">Recovery trends</button>
+      <button type="button" class="rc-btn rc-btn--quiet" data-action="open-analytics" data-context="recovery-performance" data-parent-context="recovery-metrics">Recovery trends</button>
     </section>
   </div>`;
 }

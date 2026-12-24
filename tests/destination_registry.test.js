@@ -268,3 +268,8 @@ test('the orphan debt is recorded, not silently forgotten', () => {
   assert.deepEqual(declared, [...DECLARED_ORPHANS].sort(),
     'status:"orphan" and DECLARED_ORPHANS disagree');
 });
+
+test('Share Studio observation covers both the session sheet and activity dialog', () => {
+  assert.match(SHEET_ROOTS['sheet/share-studio'], /\.share-studio/);
+  assert.match(SHEET_ROOTS['sheet/share-studio'], /\.actd-share-dialog/);
+});

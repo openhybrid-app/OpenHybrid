@@ -105,7 +105,7 @@ See [RESPONSIVE.md](RESPONSIVE.md) for full detail. Highlights:
 See [VERIFICATION.md](VERIFICATION.md) for commands, exact results and raw
 artifacts. In brief:
 
-- `npm run verify`: **PASS — 4,572 tests passed** on the reconciled candidate
+- `npm run verify`: **PASS — 4,574 tests passed** on the reconciled candidate
   (privacy, typecheck, version `0.39.0`/versionCode `1659`, build-id, precache,
   workflow, theme guards, unit tests, smoke). Full log:
   `evidence/verify-final.txt`.
@@ -115,9 +115,14 @@ artifacts. In brief:
   experiences, UX1 active workout, and the 91-check required PR CI browser
   shards on the exact head. Logs/results are in `VERIFICATION.md`.
 - `npm run contrast:audit`: PASS (1,517 measured text runs; 0 P0/P1/P2).
-- `npm run tap:map -- --required`: 61/61 origins reached, 431 controls probed, 2
-  D3 defects — both pre-existing on the 4B baseline (no new Studio 2.0 route
-  regression).
+- `npm run tap:map -- --required`: **PASS** — 61/61 origins reached, 431
+  controls probed, 126 declared, **0 defects**. The two pre-existing 4B D3
+  rows were fixed: Recovery Trends now matches its All recovery metrics parent
+  and Back label, and Share Studio's observation root covers both Share Studio
+  and the Activity share dialog.
+- `node scripts/backup-import-browser-check.mjs --required`: **PASS** — full
+  backup/import safety and layout coverage; restore verification waits for the
+  scheduled document reload instead of racing a fixed timeout.
 - Studio 2.0 gallery: **67 matched before/after scenes, 0 failures/overflow**;
   refreshed rendered PNGs inspected, including corrected tablet Home,
   mobile/desktop cockpit and desktop/mobile Home.

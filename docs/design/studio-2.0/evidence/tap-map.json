@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T03:06:45.430Z",
+  "generatedAt": "2026-12-24T04:57:10.152Z",
   "surface": "all",
   "mode": "crawl",
   "completed": true,
@@ -71,38 +71,14 @@
   "unreachableOrigins": [],
   "unattemptedOrigins": [],
   "counts": {
-    "ok": 429,
+    "ok": 431,
     "probed": 431,
     "declared": 126,
     "disabled": 3,
     "unclickable": 15,
-    "originFailures": 0,
-    "D3": 2
+    "originFailures": 0
   },
-  "defects": [
-    {
-      "destination": "progress/recovery-performance",
-      "action": "open-analytics",
-      "name": "← Back to All recovery metrics",
-      "intent": "navigate",
-      "expected": "progress/recovery",
-      "landed": "progress/recovery-metrics",
-      "outcome": "redirected",
-      "code": "D3",
-      "note": "expected progress/recovery, landed progress/recovery-metrics"
-    },
-    {
-      "destination": "history/detail",
-      "action": "share-activity",
-      "name": "Share",
-      "intent": "sheet",
-      "expected": "sheet/share-studio",
-      "landed": "sheet/unidentified",
-      "outcome": "sheet",
-      "code": "D3",
-      "note": "expected sheet sheet/share-studio, opened sheet/unidentified"
-    }
-  ],
+  "defects": [],
   "results": [
     {
       "destination": "home",
@@ -3588,11 +3564,10 @@
       "action": "open-analytics",
       "name": "← Back to All recovery metrics",
       "intent": "navigate",
-      "expected": "progress/recovery",
+      "expected": "progress/recovery-metrics",
       "landed": "progress/recovery-metrics",
-      "outcome": "redirected",
-      "code": "D3",
-      "note": "expected progress/recovery, landed progress/recovery-metrics"
+      "outcome": "navigated",
+      "code": null
     },
     {
       "destination": "progress/recovery-performance",
@@ -5986,10 +5961,9 @@
       "name": "Share",
       "intent": "sheet",
       "expected": "sheet/share-studio",
-      "landed": "sheet/unidentified",
+      "landed": "sheet/share-studio",
       "outcome": "sheet",
-      "code": "D3",
-      "note": "expected sheet sheet/share-studio, opened sheet/unidentified"
+      "code": null
     },
     {
       "destination": "history/detail",
