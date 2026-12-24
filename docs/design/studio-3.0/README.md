@@ -18,10 +18,10 @@ OpenHybrid **0.39.0**.
 4. **[CONCEPTS.md](CONCEPTS.md)** — design-system fundamentals (palette,
    type, spacing, surfaces, buttons, navigation, icons, charts, inputs,
    cards/lists, motion, dark/light, measured contrast) per direction.
-5. **Contact sheets** — 14 before/after sheets (7 viewports × dark/light)
-   comparing Baseline 0.39.0, A, B and C on Home, Active workout and Progress,
-   plus all-five-screen mobile and desktop sheets. See
-   [`contact-sheets/manifest.json`](contact-sheets/manifest.json).
+5. **[GALLERY.md](GALLERY.md)** — complete indexed visual comparison gallery:
+   all 18 contact sheets (rendered inline and linked), the 70 baseline
+   captures, all 150 concept captures and the 3 workbench captures.
+   Contact-sheet metadata: [`contact-sheets/manifest.json`](contact-sheets/manifest.json).
 6. **Screenshots**
    - `screenshots/baseline/<theme>/<screen>-<vp>.png` — 70 captures of the
      released 0.39.0 runtime with the deterministic synthetic athlete.

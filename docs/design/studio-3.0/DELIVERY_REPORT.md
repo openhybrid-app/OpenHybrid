@@ -215,6 +215,8 @@ captures come from the final live prototypes with the shared synthetic dataset
 (`prototype/studio3/js/data.js`). Every capture reported zero page errors and
 zero horizontal overflow.
 
+**Complete indexed repository gallery:** [`GALLERY.md`](GALLERY.md) — links every contact sheet and every individual baseline/after screenshot.
+
 ### Contact sheets (Baseline · A · B · C)
 
 All sheets include **Baseline 0.39.0, A, B and C** in that column order.
