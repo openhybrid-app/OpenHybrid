@@ -237,20 +237,67 @@ jobs:
             attempt=$((attempt + 1))
           done
 
-      - name: Upload failed Android diagnostics
+      - name: Stage failed Android diagnostics
+        id: stage_android_diagnostics
         if: failure()
+        env:
+          DIAG_DIR: ${{ runner.temp }}/android-diagnostics
+        run: |
+          set -euo pipefail
+          rm -rf "$DIAG_DIR"
+          mkdir -p "$DIAG_DIR"
+          sanitize() {
+            sed \
+              -e "s#${GITHUB_WORKSPACE}#<workspace>#g" \
+              -e "s#${RUNNER_TEMP}#<runner-temp>#g" \
+              -e "s#${HOME}#<runner-home>#g" \
+              -e "s#/home/runner#<runner>#g" \
+              "$1" > "$2"
+          }
+          if [ -f /tmp/openhybrid-verify-build.log ]; then
+            sanitize /tmp/openhybrid-verify-build.log "$DIAG_DIR/gradle.log"
+          fi
+          if [ -f android/app/build/outputs/apk/debug/app-debug.apk ]; then
+            cp android/app/build/outputs/apk/debug/app-debug.apk "$DIAG_DIR/app-debug.apk"
+          fi
+          shopt -s nullglob
+          lint_reports=(android/app/build/reports/lint-results-debug.*)
+          if [ "${#lint_reports[@]}" -gt 0 ]; then
+            mkdir -p "$DIAG_DIR/lint"
+            for report in "${lint_reports[@]}"; do
+              sanitize "$report" "$DIAG_DIR/lint/$(basename "$report")"
+            done
+          fi
+          test_results="android/app/build/test-results/testDebugUnitTest"
+          if [ -d "$test_results" ]; then
+            mkdir -p "$DIAG_DIR/test-results"
+            while IFS= read -r -d '' report; do
+              sanitize "$report" "$DIAG_DIR/test-results/$(basename "$report")"
+            done < <(find "$test_results" -type f -print0)
+          fi
+          if [ -z "$(find "$DIAG_DIR" -type f -print -quit)" ]; then
+            echo "::error::no Android diagnostic files were staged; refusing an unverified upload."
+            exit 1
+          fi
+
+      - name: Privacy audit failed Android diagnostics
+        id: privacy_audit_android_diagnostics
+        if: failure() && steps.stage_android_diagnostics.outcome == 'success'
+        run: |
+          set -euo pipefail
+          node scripts/privacy-check.mjs --artifact "${{ runner.temp }}/android-diagnostics"
+
+      - name: Upload failed Android diagnostics
+        if: failure() && steps.stage_android_diagnostics.outcome == 'success' && steps.privacy_audit_android_diagnostics.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android-verification-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            /tmp/openhybrid-verify-build.log
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android/app/build/reports/lint-results-debug.*
-            android/app/build/test-results/testDebugUnitTest
+          path: ${{ runner.temp }}/android-diagnostics
           # Temporary verification builds and failed diagnostics are retained
-          # for 3 days only; successful verification uploads no APK.
+          # for 3 days only; successful verification uploads no APK. The
+          # staged bundle is path-sanitized and privacy-audited before upload.
           retention-days: 3
-          if-no-files-found: warn
+          if-no-files-found: error
 
   # ONE authoritative result. It recomputes the change classification, applies
   # the fail-closed policy and, on a full run, proves all three shard reports

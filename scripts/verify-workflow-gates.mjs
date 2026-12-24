@@ -19,6 +19,10 @@ function requireText(errors, source, pattern, message) {
   if (!pattern.test(source)) errors.push(message);
 }
 
+function requireFragment(errors, source, fragment, message) {
+  if (!source.replace(/\s+/g, ' ').includes(fragment)) errors.push(message);
+}
+
 function stepBlock(source, name) {
   const lines = source.split(/\r?\n/);
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -156,12 +160,37 @@ export function validateWorkflowSources({ verify, release, codeql, packageJson }
   requireText(errors, android, /testDebugUnitTest/, 'Android verification must run JVM tests');
   requireText(errors, android, /lintDebug/, 'Android verification must run lint');
   requireText(errors, android, /assembleDebug/, 'Android verification must assemble a debug APK');
+  const androidStage = stepBlock(android, 'Stage failed Android diagnostics');
+  requireText(errors, androidStage, /id:\s*stage_android_diagnostics\b/, 'Android verification must expose the diagnostic staging outcome');
+  requireText(errors, androidStage, /if:\s*failure\(\)/, 'Android verification must stage failure diagnostics only');
+  requireText(errors, androidStage, /sanitize\(\)/, 'Android failure diagnostics must sanitize runner paths before upload');
+  requireText(errors, androidStage, /s#\/home\/runner#<runner>#g/, 'Android failure diagnostics must remove runner home paths');
+  requireText(errors, androidStage, /\$\{GITHUB_WORKSPACE\}/, 'Android failure diagnostics must remove workspace paths');
+  requireText(errors, androidStage, /sanitize \/tmp\/openhybrid-verify-build\.log "\$DIAG_DIR\/gradle\.log"/,
+    'Android failure logs must be sanitized before staging');
+  requireText(errors, androidStage, /sanitize "\$report" "\$DIAG_DIR\/lint\/\$\(basename "\$report"\)"/,
+    'Android lint reports must be sanitized before staging');
+  requireText(errors, androidStage, /sanitize "\$report" "\$DIAG_DIR\/test-results\/\$\(basename "\$report"\)"/,
+    'Android test reports must be sanitized before staging');
+  requireText(errors, androidStage, /no Android diagnostic files were staged/, 'Android verification must fail closed when no diagnostics exist');
+  const androidPrivacyAudit = stepBlock(android, 'Privacy audit failed Android diagnostics');
+  requireText(errors, androidPrivacyAudit, /id:\s*privacy_audit_android_diagnostics\b/, 'Android verification must expose the diagnostic privacy-audit outcome');
+  requireText(errors, androidPrivacyAudit, /if:\s*failure\(\)\s*&&\s*steps\.stage_android_diagnostics\.outcome == 'success'/,
+    'Android diagnostic privacy audit must require successful staging');
+  requireText(errors, androidPrivacyAudit, /node scripts\/privacy-check\.mjs --artifact "\$\{\{\s*runner\.temp\s*\}\}\/android-diagnostics"/,
+    'Android failure diagnostics must pass the publication privacy audit before upload');
   const androidDiagnostics = stepBlock(android, 'Upload failed Android diagnostics');
-  requireText(errors, androidDiagnostics, /if:\s*failure\(\)/, 'Android verification must upload temporary failure diagnostics only');
+  requireText(errors, androidDiagnostics, /if:\s*failure\(\)\s*&&\s*steps\.stage_android_diagnostics\.outcome == 'success'\s*&&\s*steps\.privacy_audit_android_diagnostics\.outcome == 'success'/,
+    'Android verification must upload temporary failure diagnostics only after staging and privacy audit succeed');
   requireText(errors, androidDiagnostics, /actions\/upload-artifact@/, 'Android verification diagnostics must use upload-artifact');
   requireText(errors, androidDiagnostics, /name:\s*android-verification-\$\{\{\s*github\.run_id\s*\}\}-\$\{\{\s*github\.run_attempt\s*\}\}/,
     'Android verification diagnostics must be scoped to run id and attempt');
-  requireText(errors, androidDiagnostics, /retention-days:\s*3\s*\n\s+if-no-files-found:\s*warn/,
+  requireText(errors, androidDiagnostics, /path:\s*\$\{\{\s*runner\.temp\s*\}\}\/android-diagnostics\s*\n/,
+    'Android verification must upload only the staged diagnostic bundle');
+  if (/\/tmp\/openhybrid\/|\/app-debug\.apk|testDebugUnitTest|lint-results/.test(androidDiagnostics)) {
+    errors.push('Android verification diagnostics must upload only the staged, audited bundle');
+  }
+  requireText(errors, androidDiagnostics, /retention-days:\s*3\s*\n\s+if-no-files-found:\s*error/,
     'Android verification diagnostics must be retained for 3 days');
 
   // ONE authoritative aggregate. It recomputes the classification, applies the
@@ -289,8 +318,13 @@ export function validateWorkflowSources({ verify, release, codeql, packageJson }
     'the release must compare the annotated tag object, not only its commit');
   requireText(errors, build, /node scripts\/release-version\.mjs "\$TAG"/,
     'the release must revalidate version ordering immediately before publication');
-  requireText(errors, build, /- name:\s*Publish GitHub Release\s*\n\s+if:\s*needs\.guard\.outputs\.publish == 'true'/,
+  const publishStep = stepBlock(build, 'Publish GitHub Release');
+  requireText(errors, publishStep, /id:\s*publish_release\b/,
+    'publication must expose the publish_release step outcome');
+  requireText(errors, publishStep, /if:\s*needs\.guard\.outputs\.publish == 'true'/,
     'publication must be conditional on the authorised publish decision');
+  requireText(errors, publishStep, /gh release create/,
+    'the publish_release step must own the actual GitHub Release creation');
   requireText(errors, build, /--prerelease/, 'pre-1.0.0 milestones must be published as pre-releases');
   requireText(errors, build, /publish=false/, 'a build-only run must state that no release was published');
   requireText(errors, build, /not private distribution/,
@@ -302,11 +336,50 @@ export function validateWorkflowSources({ verify, release, codeql, packageJson }
     'release candidate artifacts must use the candidate artifact name');
   requireText(errors, candidateUpload, /retention-days:\s*7\s*\n\s+if-no-files-found:\s*error/, 'release candidate artifacts must be retained for 7 days');
 
+  for (const [stepName, id, message] of [
+    ['Decode signing keystore', 'decode_keystore', 'signing keystore decoding must expose its outcome'],
+    ['Build signed release bundle + APK', 'build_signed', 'signed build must expose its outcome'],
+    ['Install trusted bundletool', 'install_bundletool', 'trusted bundletool installation must expose its outcome'],
+    ['Verify signed artifacts and fixed identity', 'verify_signed', 'signing and integrity verification must expose its outcome'],
+    ['Prepare release assets and checksums', 'prepare_release', 'asset preparation must expose its outcome'],
+    ['Privacy audit publication artifacts', 'privacy_audit_release', 'artifact privacy audit must expose its outcome'],
+  ]) {
+    requireText(errors, stepBlock(build, stepName), new RegExp(`id:\\s*${id}\\b`), message);
+  }
+  requireText(errors, stepBlock(build, 'Verify signed artifacts and fixed identity'), /scripts\/verify-android-release\.mjs/,
+    'signed artifact verification must own signing and integrity checks');
+  requireText(errors, stepBlock(build, 'Privacy audit publication artifacts'), /scripts\/privacy-check\.mjs[\s\S]*--artifact "\$RUNNER_TEMP\/release-assets"/,
+    'the publication artifact privacy audit must own the artifact check');
+
   const recoveryUpload = stepBlock(build, 'Upload failed release recovery assets');
-  requireText(errors, recoveryUpload, /if:\s*failure\(\)\s*&&\s*needs\.guard\.outputs\.publish == 'true'/,
-    'failed publication must preserve recovery assets for 7 days');
+  requireText(errors, recoveryUpload, /if:\s*>-?\s*\n\s*\$\{\{/, 'failed publication recovery must use a fail-closed explicit condition');
   requireText(errors, recoveryUpload, /actions\/upload-artifact@/, 'failed publication recovery must use upload-artifact');
-  requireText(errors, recoveryUpload, /retention-days:\s*7\s*\n\s+if-no-files-found:\s*warn/,
+  for (const [fragment, message] of [
+    ["needs.guard.result == 'success'", 'recovery upload requires a successful milestone guard'],
+    ["needs.verify.result == 'success'", 'recovery upload requires successful required verification'],
+    ["needs.guard.outputs.publish == 'true'", 'recovery upload requires an authorised publishing run'],
+    ["needs.guard.outputs.mode == 'tag'", 'recovery upload requires authorised tag mode'],
+    ["steps.decode_keystore.outcome == 'success'", 'recovery upload requires successful signing keystore decoding'],
+    ["steps.build_signed.outcome == 'success'", 'recovery upload requires successful signed build'],
+    ["steps.install_bundletool.outcome == 'success'", 'recovery upload requires successful trusted bundletool installation'],
+    ["steps.verify_signed.outcome == 'success'", 'recovery upload requires successful signing and integrity verification'],
+    ["steps.prepare_release.outcome == 'success'", 'recovery upload requires successful asset preparation'],
+    ["steps.privacy_audit_release.outcome == 'success'", 'recovery upload requires successful artifact privacy audit'],
+    ["steps.publish_release.outcome == 'failure'", 'recovery upload requires actual publication failure'],
+  ]) requireFragment(errors, recoveryUpload, fragment, message);
+  if (/\|\||\balways\(\)|\bfailure\(\)/.test(recoveryUpload.split('\n').filter((line) => line.includes('if:') || line.trim().startsWith('&&') || line.trim().startsWith('||') || line.includes('${{') || line.includes('}}')).join(' '))) {
+    errors.push('recovery upload condition must be a fail-closed conjunction of explicit outcomes');
+  }
+  const recoveryPathsMatch = /path:\s*\|\s*\n([\s\S]*?)\n\s+retention-days:/.exec(recoveryUpload);
+  const recoveryPaths = recoveryPathsMatch ? recoveryPathsMatch[1].split('\n').map((line) => line.trim()).filter(Boolean) : [];
+  const approvedRecoveryPaths = [
+    '${{ runner.temp }}/release-assets/OpenHybrid-${{ needs.guard.outputs.version_name }}.apk',
+    '${{ runner.temp }}/release-assets/SHA256SUMS.txt',
+  ];
+  if (JSON.stringify(recoveryPaths) !== JSON.stringify(approvedRecoveryPaths)) {
+    errors.push('recovery artifact must include only the explicitly approved public APK and checksums');
+  }
+  requireText(errors, recoveryUpload, /retention-days:\s*7\s*\n\s+if-no-files-found:\s*error/,
     'failed publication recovery assets must be retained for 7 days');
 
   // Security scan reports and release artifacts must follow the short-lived

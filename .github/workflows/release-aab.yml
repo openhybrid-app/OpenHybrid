@@ -193,6 +193,7 @@ jobs:
           node scripts/stage-web-root.mjs android/app/src/main/assets/www
 
       - name: Decode signing keystore
+        id: decode_keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
@@ -203,6 +204,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/openhybrid-release.keystore"
 
       - name: Build signed release bundle + APK
+        id: build_signed
         working-directory: android
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
@@ -245,6 +247,7 @@ jobs:
           done
 
       - name: Install trusted bundletool
+        id: install_bundletool
         run: |
           set -euo pipefail
           version=1.18.3
@@ -255,6 +258,7 @@ jobs:
           echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $jar" | sha256sum --check --strict
 
       - name: Verify signed artifacts and fixed identity
+        id: verify_signed
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -270,6 +274,7 @@ jobs:
             --require-garmin-personal
 
       - name: Prepare release assets and checksums
+        id: prepare_release
         env:
           MODE: ${{ needs.guard.outputs.mode }}
           VERSION_NAME: ${{ needs.guard.outputs.version_name }}
@@ -325,6 +330,7 @@ jobs:
           printf '%s\n' "$title" > "$RUNNER_TEMP/release-title.txt"
 
       - name: Privacy audit publication artifacts
+        id: privacy_audit_release
         env:
           MODE: ${{ needs.guard.outputs.mode }}
           VERSION_NAME: ${{ needs.guard.outputs.version_name }}
@@ -348,6 +354,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
+        id: publish_release
         if: needs.guard.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -406,16 +413,34 @@ jobs:
             "SHA256SUMS.txt"
 
       - name: Upload failed release recovery assets
-        # A failed publication still leaves the verified signed APK and
-        # checksums recoverable for 7 days without duplicating the durable
-        # GitHub Release assets on a successful tag run.
-        if: failure() && needs.guard.outputs.publish == 'true'
+        # Only an authorised publication whose complete build, signing,
+        # integrity, asset-preparation and artifact-privacy chain succeeded,
+        # and whose actual publication step then failed, may upload recovery
+        # assets. Any skipped, cancelled or unconfirmed prerequisite fails
+        # closed. Only the explicitly approved public APK and checksums are
+        # included; never the AAB, keystore, credentials or release notes.
+        if: >-
+          ${{
+            needs.guard.result == 'success'
+            && needs.verify.result == 'success'
+            && needs.guard.outputs.publish == 'true'
+            && needs.guard.outputs.mode == 'tag'
+            && steps.decode_keystore.outcome == 'success'
+            && steps.build_signed.outcome == 'success'
+            && steps.install_bundletool.outcome == 'success'
+            && steps.verify_signed.outcome == 'success'
+            && steps.prepare_release.outcome == 'success'
+            && steps.privacy_audit_release.outcome == 'success'
+            && steps.publish_release.outcome == 'failure'
+          }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: openhybrid-recovery-${{ needs.guard.outputs.version_name }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/release-assets
+          path: |
+            ${{ runner.temp }}/release-assets/OpenHybrid-${{ needs.guard.outputs.version_name }}.apk
+            ${{ runner.temp }}/release-assets/SHA256SUMS.txt
           retention-days: 7
-          if-no-files-found: warn
+          if-no-files-found: error
 
       - name: Build-only result
         if: needs.guard.outputs.publish != 'true'
