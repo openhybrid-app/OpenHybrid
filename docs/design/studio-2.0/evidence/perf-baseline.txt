@@ -1,0 +1,74 @@
+
+> openhybrid@0.38.2 perf:baseline
+> node scripts/performance-baseline.mjs
+
+Measuring. Wall-clock is REPORTED for same-machine comparison; only the
+structural facts below are asserted. See the header for why.
+
+  new athlete (1 week)
+    first paint   152ms   DOMContentLoaded 386ms
+    start  cold   512ms   warm 447ms
+    nav    train 102ms · progress 73ms · plans 62ms
+    open workout   146ms   filter 155 exercises 24ms
+    dom 1928 nodes · active view 381 · cockpit 1357 · heap 41.5MB
+
+  5 years of history
+    first paint    96ms   DOMContentLoaded 446ms
+    start  cold   499ms   warm 489ms
+    nav    train 1202ms · progress 186ms · plans 111ms
+    open workout   642ms   filter 155 exercises 36ms
+    dom 1621 nodes · active view 74 · cockpit 1271 · heap 48.2MB
+
+  5 years, fully offline
+    first paint   108ms   DOMContentLoaded 602ms
+    start  cold   664ms   warm 485ms
+    nav    train 1382ms · progress 182ms · plans 111ms
+    open workout   638ms   filter 155 exercises 30ms
+    dom 1621 nodes · active view 74 · cockpit 1271 · heap 48.7MB
+  ok · manifest launch (online) boots at the canonical root and retains training
+  ok · legacy launch (online) boots at the canonical root and retains training
+  ok · manifest launch (offline) boots at the canonical root and retains training
+  ok · legacy launch (offline) 1/30 hydrates with both markers
+  ok · legacy launch (offline) 2/30 hydrates with both markers
+  ok · legacy launch (offline) 3/30 hydrates with both markers
+  ok · legacy launch (offline) 4/30 hydrates with both markers
+  ok · legacy launch (offline) 5/30 hydrates with both markers
+  ok · legacy launch (offline) 6/30 hydrates with both markers
+  ok · legacy launch (offline) 7/30 hydrates with both markers
+  ok · legacy launch (offline) 8/30 hydrates with both markers
+  ok · legacy launch (offline) 9/30 hydrates with both markers
+  ok · legacy launch (offline) 10/30 hydrates with both markers
+  ok · legacy launch (offline) 11/30 hydrates with both markers
+  ok · legacy launch (offline) 12/30 hydrates with both markers
+  ok · legacy launch (offline) 13/30 hydrates with both markers
+  ok · legacy launch (offline) 14/30 hydrates with both markers
+  ok · legacy launch (offline) 15/30 hydrates with both markers
+  ok · legacy launch (offline) 16/30 hydrates with both markers
+  ok · legacy launch (offline) 17/30 hydrates with both markers
+  ok · legacy launch (offline) 18/30 hydrates with both markers
+  ok · legacy launch (offline) 19/30 hydrates with both markers
+  ok · legacy launch (offline) 20/30 hydrates with both markers
+  ok · legacy launch (offline) 21/30 hydrates with both markers
+  ok · legacy launch (offline) 22/30 hydrates with both markers
+  ok · legacy launch (offline) 23/30 hydrates with both markers
+  ok · legacy launch (offline) 24/30 hydrates with both markers
+  ok · legacy launch (offline) 25/30 hydrates with both markers
+  ok · legacy launch (offline) 26/30 hydrates with both markers
+  ok · legacy launch (offline) 27/30 hydrates with both markers
+  ok · legacy launch (offline) 28/30 hydrates with both markers
+  ok · legacy launch (offline) 29/30 hydrates with both markers
+  ok · legacy launch (offline) 30/30 hydrates with both markers
+  ok · direct index.html host keeps its own path offline
+  ok · a blocked update keeps the installed release self-consistent
+  ok · an interrupted install keeps the working cache complete
+  ok · an interrupted install removes its partial new cache
+  ok · the installed app stays usable offline while an update is outstanding
+  ok · installed client upgrades with consistent modules and intact training
+
+  ── asserted ──
+  ok · first paint not render-blocked (online: 96ms, budget 3000ms)
+  ok · first paint not render-blocked (offline: 108ms, budget 3000ms)
+  ok · DOM bounded as history grows (381 → 74 nodes, 0.19×)
+  ok · renders fully offline (74 nodes in the active view)
+
+Performance baseline passed.
