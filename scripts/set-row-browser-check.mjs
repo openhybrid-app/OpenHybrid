@@ -99,6 +99,12 @@ const attemptLog = (page, weight, reps) => page.evaluate(([w, r]) => {
   row?.querySelector('.gym-check')?.click();
 }, [weight, reps]);
 
+/** Reload after seeding storage and wait for the app shell to hydrate before navigating. */
+async function reloadHome(page) {
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#homeWeekDays [data-home-date]', { state: 'attached', timeout: 30000 });
+}
+
 const readRow = (page) => page.evaluate(() => {
   const card = document.querySelector('.cockpit-exercise:not(.collapsed)');
   const row = card?.querySelector('.cockpit-set-row');
@@ -818,7 +824,7 @@ try {
           }
           localStorage.setItem(key, JSON.stringify(state));
         });
-        await page.reload({ waitUntil: 'networkidle' });
+        await reloadHome(page);
         await enterCockpit(page);
         await page.click(`${effortRow} .set-num-lbl`);
         await page.waitForSelector('#setSheet.active');
@@ -1070,7 +1076,7 @@ try {
       await page.click('.exercise-config [data-cm="cancel"]');
       await page.waitForTimeout(250);
 
-      await page.reload({ waitUntil: 'networkidle' });
+      await reloadHome(page);
       await enterCockpit(page);
       const persisted = await page.evaluate(() => {
         const a = document.querySelector('.cockpit-exercise:not(.collapsed) .cockpit-ex-link');
@@ -1562,7 +1568,7 @@ try {
       await crunch.locator('.cockpit-set-row').first().locator('.input-reps-node').fill('12');
       await crunch.locator('.cockpit-set-row').first().locator('.input-reps-node').blur();
       await page.waitForTimeout(300);
-      await page.reload({ waitUntil: 'networkidle' });
+      await reloadHome(page);
       await enterCockpit(page, { day: 'mon' });
       await page.waitForSelector('#cockpitExercisesContainer .cockpit-exercise');
       if (zoom) await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
@@ -1816,7 +1822,7 @@ try {
       }
 
       // Completed bodyweight/assisted rows survive reload without reviving Weight.
-      await page.reload({ waitUntil: 'networkidle' });
+      await reloadHome(page);
       await enterCockpit(page, { day: 'mon' });
       await page.waitForSelector('#cockpitExercisesContainer .cockpit-exercise');
       if (zoom) await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
@@ -1895,7 +1901,7 @@ try {
           state.settings = { ...(state.settings || {}), weightUnit: 'lbs' };
           localStorage.setItem(key, JSON.stringify(state));
         });
-        await page.reload({ waitUntil: 'networkidle' });
+        await reloadHome(page);
         await enterCockpit(page, { day: 'mon' });
         await page.waitForSelector('#cockpitExercisesContainer .cockpit-exercise');
         const dipLbs = await openCard('Dip');
