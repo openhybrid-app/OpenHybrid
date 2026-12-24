@@ -187,3 +187,38 @@ test('pre-push rejects malformed, unsupported and unresolvable publication updat
     assert.match(remoteBlob.stderr + remoteBlob.stdout, /unsupported-remote-object-type/);
   } finally { cleanup(repo); }
 });
+
+test('pre-push excludes commits already reachable from remote tracking refs on existing-branch updates', () => {
+  const repo = makeRepo();
+  try {
+    // A published main commit containing a sensitive-looking fixture path is
+    // already public; rebasing an older feature branch onto it must not report
+    // that pre-existing commit as newly published.
+    git(repo.root, ['switch', '-q', '-c', 'published-main']);
+    writeFileSync(path.join(repo.root, 'historic.txt'), `${syntheticPath()}\n`);
+    git(repo.root, ['add', 'historic.txt']);
+    git(repo.root, ['commit', '-q', '--no-verify', '-m', 'test: historic published fixture']);
+    const published = git(repo.root, ['rev-parse', 'HEAD']).stdout.trim();
+    git(repo.root, ['update-ref', 'refs/remotes/origin/main', published]);
+    git(repo.root, ['switch', '-q', '-c', 'feature']);
+    writeFileSync(path.join(repo.root, 'clean.txt'), 'clean feature change\n');
+    git(repo.root, ['add', 'clean.txt']);
+    git(repo.root, ['commit', '-q', '--no-verify', '-m', 'test: clean feature']);
+    const clean = git(repo.root, ['rev-parse', 'HEAD']).stdout.trim();
+
+    const update = cli(repo, ['--pre-push', 'origin', 'https://example.invalid/remote.git'],
+      `refs/heads/feature ${clean} refs/heads/feature ${repo.base}\n`);
+    assert.equal(update.status, 0, update.stderr + update.stdout);
+    assert.match(update.stdout, /1 commit\(s\)/, 'only the newly published feature commit is scanned');
+    assert.equal((update.stderr + update.stdout).includes(syntheticPath()), false);
+
+    writeFileSync(path.join(repo.root, 'new-leak.txt'), `${syntheticPath()}\n`);
+    git(repo.root, ['add', 'new-leak.txt']);
+    git(repo.root, ['commit', '-q', '--no-verify', '-m', 'test: new sensitive update']);
+    const blocked = cli(repo, ['--pre-push', 'origin', 'https://example.invalid/remote.git'],
+      `refs/heads/feature ${git(repo.root, ['rev-parse', 'HEAD']).stdout.trim()} refs/heads/feature ${repo.base}\n`);
+    assert.notEqual(blocked.status, 0);
+    assert.match(blocked.stderr + blocked.stdout, /\[personal-home-path\]/);
+    assert.equal((blocked.stderr + blocked.stdout).includes(syntheticPath()), false);
+  } finally { cleanup(repo); }
+});

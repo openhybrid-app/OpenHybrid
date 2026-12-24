@@ -40,9 +40,14 @@ generic fail-closed rules without embedding personal identifiers:
   PNG text metadata and archive entry findings; verifies the configured author
   and committer identity.
 - **Commit-msg:** scans the commit message before the commit exists.
-- **Pre-push:** inspects every commit in the proposed publication range — not
-  only the final tree. A sensitive value introduced in one commit and removed
-  in a subsequent commit is still detected and the push is blocked locally.
+- **Pre-push:** inspects every newly published commit in the proposed
+  publication range — not only the final tree. Commits already reachable from
+  this remote's advertised head or remote-tracking branches (for example,
+  unchanged `main` commits included after rebasing an older branch) are already
+  published and excluded; the advertised remote head and tracking refs are
+  resolved explicitly and fail closed. A sensitive value introduced in one new
+  commit and removed in a subsequent new commit is still detected and the push
+  is blocked locally.
   Author/committer metadata and messages are checked, and annotated tag
   metadata/messages are checked for every pushed tag. Every non-deletion ref
   update is inspected or explicitly rejected: branch heads and tags
