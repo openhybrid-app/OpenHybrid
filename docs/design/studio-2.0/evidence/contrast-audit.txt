@@ -1,7 +1,7 @@
 
-> openhybrid@0.38.2 contrast:audit
+> openhybrid@0.39.0 contrast:audit
 > node scripts/contrast-audit.mjs
 
-contrast-audit: 1562 text runs measured (390px, light, midnight, slate, forest, ember)
+contrast-audit: 1517 text runs measured (390px, light, midnight, slate, forest, ember)
   P0 0 · P1 0 · P2 0 · measurable image backdrops skipped 0
 contrast-audit: PASS — no new low-contrast text (0 known rows on the ratchet).

@@ -77,7 +77,7 @@ export function homeTodayCardHTML(card, details, options = {}) {
     : '';
   const hasMenu = state === 'ready' || !!card?.secondary;
   const menuButton = hasMenu
-    ? `<button type="button" class="home-today-menu-btn" data-action="workout-options" data-day="${escapeHtml(card.primary?.day || card.day || '')}" aria-haspopup="menu" aria-expanded="false" aria-label="More workout actions">•••</button>`
+    ? `<button type="button" class="home-today-menu-btn" data-action="workout-options" data-day="${escapeHtml(card.primary?.day || card.day || '')}" aria-haspopup="menu" aria-expanded="false" aria-label="More workout actions">${icon('more', { size: 20, cls: 'home-today-menu-ic' })}</button>`
     : '';
   const actions = primary || menuButton
     ? `<div class="home-today-actions">${primary}${menuButton}</div>`
@@ -184,8 +184,8 @@ export function homeWeekOverviewHTML(overview, options = {}) {
 
 function sparklineSVG(values) {
   if (!Array.isArray(values) || values.length < 2) return '';
-  const width = 62;
-  const height = 18;
+  const width = 72;
+  const height = 22;
   const max = Math.max(...values.map((v) => Number(v) || 0));
   if (!(max > 0)) return '';
   const step = width / (values.length - 1);
@@ -195,7 +195,7 @@ function sparklineSVG(values) {
     return [x, y];
   });
   const last = points[points.length - 1];
-  return `<svg class="home-metric__spark" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true" focusable="false"><polyline points="${points.map(([x, y]) => `${x},${y}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="1.8" fill="currentColor"/></svg>`;
+  return `<svg class="home-metric__spark" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true" focusable="false"><polyline points="${points.map(([x, y]) => `${x},${y}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="2.2" fill="currentColor"/></svg>`;
 }
 
 function weekdayShort(iso) {

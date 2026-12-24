@@ -255,7 +255,7 @@ p, li, .s-page__intro, .hub-sub, .tl-today__setup, .today-card__meta, .s-row__fo
   border-color: var(--s2-border-soft);
   padding: 14px 0;
 }
-.an-chart, .an-insights, .pg-band, .s-group__card, .studio-active { padding: var(--s2-card-pad); }
+.an-chart, .an-insights, .pg-band, .studio-active { padding: var(--s2-card-pad); }
 .home-alert-card {
   background: color-mix(in srgb, var(--danger) 8%, var(--surface-1));
   border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
@@ -817,7 +817,15 @@ table, .records-table, .activity-detail-table { border-collapse: collapse; }
 .home-today-facts { gap: 14px 26px; padding: 14px 0 2px; border-top: 1px solid var(--s2-border-soft); }
 .home-today-fact { color: var(--text-2); font-size: 0.78rem; }
 .home-today-fact strong { color: var(--text); font-size: 0.95rem; font-weight: 720; }
-.home-today-title-btn { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+.home-today-title-btn { display: inline-flex; align-items: flex-start; gap: 6px; text-align: left; max-width: 100%; min-width: 0; }
+.home-today-title, .home-today-title-btn, .today-card__title { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.home-today-title-btn > span { min-width: 0; overflow-wrap: anywhere; }
+.home-today-actions { flex-wrap: nowrap; min-width: 0; }
+.home-today-actions > * { min-width: 0; }
+.home-today-menu-btn { padding: 0; }
+.today-card__primary { white-space: normal; overflow-wrap: anywhere; }
+.home-today-fact { max-width: 100%; min-width: 0; flex-wrap: wrap; }
+.home-today-menu-ic, .home-today-menu-btn .ic { width: 20px; height: 20px; }
 .home-today-title__chevron { color: var(--text-3); }
 .home-week__rail { gap: 4px; }
 .home-week-day { min-height: 62px; padding: 6px 2px; border-radius: var(--s2-radius-md); }
@@ -841,7 +849,9 @@ table, .records-table, .activity-detail-table { border-collapse: collapse; }
   background: transparent;
 }
 .home-module:first-child { border-top: 0; padding-top: 6px; }
-.home-module__head { align-items: baseline; margin-bottom: 6px; }
+.home-module__head { align-items: baseline; margin-bottom: 6px; flex-wrap: wrap; min-width: 0; }
+.home-module__head > *, .home-module { min-width: 0; }
+.home-module__link, .home-insight__text, .home-insight__evidence, .home-insight__action, .home-record-row, .home-activity-row { overflow-wrap: anywhere; }
 .home-module__title { font-size: 0.98rem; font-weight: 720; letter-spacing: -0.02em; }
 .home-module__link, .tl-section__more { font-size: 0.8rem; }
 .home-insight { padding: 4px 0 10px; }
@@ -1609,7 +1619,7 @@ table, .records-table, .activity-detail-table { border-collapse: collapse; }
 .s-search { margin-bottom: 18px; background: var(--surface-1); min-height: 48px; }
 .s-group { margin-bottom: 24px; }
 .s-group__label { margin: 0 2px 8px; color: var(--text-2); font-size: 0.78rem; font-weight: 680; }
-.s-group__card { border-radius: var(--s2-radius-lg); border: 1px solid var(--s2-border-soft); background: var(--surface-1); overflow: hidden; }
+.s-group__card { border-radius: var(--s2-radius-lg); border: 1px solid var(--s2-border-soft); background: var(--surface-1); overflow: hidden; padding: 0; }
 .s-row { min-height: 64px; padding: 10px 14px; grid-template-columns: 36px minmax(0, 1fr) auto auto; gap: 12px; }
 .s-row + .s-row::before { left: 62px; right: 14px; background: var(--s2-border-soft); }
 .s-row--nav:hover { background: var(--s2-hover); }
@@ -2795,10 +2805,10 @@ table, .records-table, .activity-detail-table { border-collapse: collapse; }
 }
 
 html[data-theme] body #view-home.v7-surface { container-type: inline-size; container-name: homeSurface; }
-@container homeSurface (max-width: 50em) {
-  html[data-theme] body .hm-layout { display: flex; flex-direction: column; gap: 0; }
-  html[data-theme] body .hm-primary-col { border-right: 0; padding-right: 0; }
-  html[data-theme] body .hm-modules { display: grid; grid-template-columns: minmax(0, 1fr); padding-left: 0; border-left: 0; }
+@container homeSurface (max-width: 40em) {
+  html[data-theme] body .hm-layout { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  html[data-theme] body .hm-primary-col { border-right: 0; padding-right: 0; width: 100%; min-width: 0; }
+  html[data-theme] body .hm-modules { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; padding-left: 0; border-left: 0; }
   html[data-theme] body .hm-modules > .home-module { grid-column: auto; }
 }
 
@@ -2806,3 +2816,497 @@ html[data-theme] body #view-home.v7-surface { container-type: inline-size; conta
    without shrinking 768px tablet cards: at 200% text this makes the
    container's 18em threshold trigger at tablet width (stacked rows). */
 .set-rows { font-size: 1.05rem; }
+
+/* ==========================================================================
+   STUDIO 2.0 CORRECTIVE PASS — reference-width and 200% containment
+   Keeps the one Studio layer while removing residual intrinsic-width
+   overflows reported by the real-browser matrix (320/360/390 + 200% text).
+   ========================================================================== */
+html[data-theme] body .s-group__card { padding: 0; }
+html[data-theme] body .s-row,
+html[data-theme] body .s-row__copy,
+html[data-theme] body .s-row__control { min-width: 0; max-width: 100%; }
+html[data-theme] body .s-row__label,
+html[data-theme] body .s-row__value,
+html[data-theme] body .s-row__footnote,
+html[data-theme] body .s-row__reason { overflow-wrap: anywhere; }
+
+@media (max-width: 380px) {
+  html[data-theme] body .s-row .s-segmented { gap: 0; }
+  html[data-theme] body .s-row .s-segmented__chip { padding-inline: 2px; }
+}
+
+/* Target sheet: keep 200% fields full-width on 320px without shrinking type. */
+@media (max-width: 480px) {
+  html[data-theme] body .program-editor__target-overlay { padding: 8px; padding-top: calc(8px + var(--safe-top)); padding-bottom: calc(8px + var(--safe-bottom)); }
+  html[data-theme] body .program-editor__target-sheet.modal-content {
+    padding: 16px;
+    max-height: calc(100dvh - 16px - var(--safe-top) - var(--safe-bottom));
+    max-width: 100%;
+  }
+  html[data-theme] body .program-editor__target-grid input,
+  html[data-theme] body .program-editor__target-grid select { min-width: 0; max-width: 100%; }
+}
+
+/* Recovery / wellness check-in: five 44px ratings fit at 320 without overflow. */
+html[data-theme] body .rc-page,
+html[data-theme] body .rc-section,
+html[data-theme] body .rec-card { min-width: 0; max-width: 100%; }
+html[data-theme] body .rec-wellness__saved-head > div { min-width: 0; }
+html[data-theme] body .rec-wellness__saved-title,
+html[data-theme] body .rec-wellness__saved-date,
+html[data-theme] body .rec-wellness__hint,
+html[data-theme] body .rec-field__label { overflow-wrap: anywhere; }
+html[data-theme] body .rec-rating { gap: 2px; min-width: 0; }
+html[data-theme] body .rec-rating__btn { flex: 1 1 0; min-width: 44px; padding-inline: 0; }
+
+/* Progress hub + custom range: closed disclosures do not reserve/overflow. */
+html[data-theme] body details.pg-custom:not([open]) > .pg-custom__panel,
+html[data-theme] body details.pg-method:not([open]) > .pg-method__panel { display: none; }
+html[data-theme] body #analytics-hub { min-width: 0; max-width: 100%; }
+html[data-theme] body #analytics-hub .pg-band { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+html[data-theme] body #analytics-hub .pg-band__head,
+html[data-theme] body #analytics-hub .pg-band__head > *,
+html[data-theme] body #analytics-hub .pg-summary__cell,
+html[data-theme] body #analytics-hub .pg2-record,
+html[data-theme] body #analytics-hub .pg-ex__hit { min-width: 0; max-width: 100%; }
+html[data-theme] body #analytics-hub .pg-ex__name,
+html[data-theme] body #analytics-hub .pg-ex__meta,
+html[data-theme] body #analytics-hub .pg-ex__delta { max-width: 100%; }
+html[data-theme] body #analytics-hub .pg-custom__panel {
+  right: 0;
+  width: min(308px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+}
+html[data-theme] body #analytics-hub .pg-custom__field { min-width: 0; }
+html[data-theme] body #analytics-hub .pg-custom__field input { min-width: 0; max-width: 100%; box-sizing: border-box; }
+html[data-theme] body #analytics-hub .pg-custom__head > * { min-width: 0; overflow-wrap: anywhere; }
+
+/* History hero, list and detail: wrap headings/actions and keep rails local. */
+html[data-theme] body #activitiesScreen,
+html[data-theme] body #activitiesContent,
+html[data-theme] body .activity-history-hero,
+html[data-theme] body .activity-history-hero-top,
+html[data-theme] body .history-search,
+html[data-theme] body .recap-scroll,
+html[data-theme] body .recap-detail,
+html[data-theme] body .activity-detail-shell,
+html[data-theme] body .actd-shell,
+html[data-theme] body .actd-hero,
+html[data-theme] body .actd-head,
+html[data-theme] body .actd-head-top { min-width: 0; max-width: 100%; box-sizing: border-box; }
+html[data-theme] body .activity-history-hero-top > * { min-width: 0; max-width: 100%; }
+html[data-theme] body .history-view-toggle { max-width: 100%; flex-wrap: wrap; }
+html[data-theme] body .history-view-btn { min-width: 0; }
+html[data-theme] body .history-search input { min-width: 0; width: 100%; }
+html[data-theme] body .history-search { width: 100%; }
+html[data-theme] body .activity-history-more { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+html[data-theme] body .activity-history-more__btn { max-width: 100%; }
+html[data-theme] body .recap-title,
+html[data-theme] body .actd-title,
+html[data-theme] body .activity-detail-title,
+html[data-theme] body .recap-head,
+html[data-theme] body .recap-actions,
+html[data-theme] body .recap-actions button,
+html[data-theme] body .actd-head-actions,
+html[data-theme] body .actd-title-row { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+html[data-theme] body .recap-actions button { white-space: normal; }
+html[data-theme] body .actd-set-table-wrap,
+html[data-theme] body .actd-table-wrap,
+html[data-theme] body .activity-detail-table { max-width: 100%; box-sizing: border-box; }
+html[data-theme] body .actd-meta,
+html[data-theme] body .actd-meta > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+html[data-theme] body .home-backup-nudge,
+html[data-theme] body .home-backup-nudge__text { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+html[data-theme] body .home-backup-nudge__actions { flex-wrap: wrap; }
+
+/* ==========================================================================
+   STUDIO 2.0 VISUAL CORRECTIVE PASS — editorial hierarchy and workout clarity
+   Addresses the design review: tablet Home measure, mobile/desktop cockpit
+   legibility and the desktop/mobile Home hierarchy, balance and support type.
+   ========================================================================== */
+
+/* Support copy meets a readable floor rather than 9–11px captions. */
+html[data-theme] body .home-metrics__meta,
+html[data-theme] body .home-metric__label,
+html[data-theme] body .home-metric__compare,
+html[data-theme] body .home-record-row__meta,
+html[data-theme] body .home-activity-row__copy small,
+html[data-theme] body .home-insight__evidence,
+html[data-theme] body .home-insight__action,
+html[data-theme] body .home-module__link,
+html[data-theme] body .home-week__next,
+html[data-theme] body .home-week__count,
+html[data-theme] body .hm-dateline,
+html[data-theme] body .home-week-label {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+html[data-theme] body .home-metric__value small,
+html[data-theme] body .home-metric__value em,
+html[data-theme] body .home-record-row__value small { font-size: 0.74rem; }
+html[data-theme] body .nav-brand__tag,
+html[data-theme] body .nav-section-label,
+html[data-theme] body .s-rail__brand-tag,
+html[data-theme] body .s-rail__section { font-size: 0.72rem; }
+html[data-theme] body .home-activity-row__copy strong,
+html[data-theme] body .home-record-row__main strong { font-size: 0.9rem; }
+
+/* Home mobile rhythm, actions, recovery, week and modules. */
+html[data-theme] body .home-header { margin-bottom: 14px; }
+html[data-theme] body .hm-header-meta { gap: 3px; }
+html[data-theme] body .hm-greeting { letter-spacing: -0.04em; line-height: 1.06; }
+html[data-theme] body .home-today-eyebrow { margin-bottom: 4px; font-size: 0.68rem; letter-spacing: 0.07em; }
+html[data-theme] body .today-card--compact .today-card__meta { font-size: 0.82rem; }
+html[data-theme] body .home-today-facts { gap: 6px 18px; margin: 9px 0 11px; }
+html[data-theme] body .home-today-fact { font-size: 0.8rem; }
+html[data-theme] body .home-today-fact strong { font-size: 0.92rem; }
+html[data-theme] body .home-today-actions { gap: 10px; margin-top: 10px; }
+html[data-theme] body .today-card--compact .today-card__primary {
+  min-height: 50px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  font-size: 0.98rem;
+  font-weight: 720;
+  letter-spacing: -0.01em;
+}
+html[data-theme] body .home-today-menu-btn {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 14px;
+  border-color: var(--s2-border-soft);
+  color: var(--text-2);
+}
+html[data-theme] body .home-today-menu-btn:hover { border-color: var(--s2-border-strong); color: var(--text); }
+
+html[data-theme] body .home-module .home-recovery-checkin {
+  grid-template-columns: 34px minmax(0, 1fr) 16px;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+}
+html[data-theme] body .home-module .home-recovery-checkin .v7-row__icon {
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+html[data-theme] body .home-module .home-recovery-checkin strong { font-size: 0.9rem; }
+html[data-theme] body .home-module .home-recovery-checkin small { font-size: 0.75rem; }
+html[data-theme] body .home-recovery-readiness .today-card__readiness { margin-top: 4px; }
+
+html[data-theme] body .hm-week { padding: 14px 0 13px; }
+html[data-theme] body .home-week-overview .home-week__title { font-size: 0.98rem; }
+html[data-theme] body .home-week__count { font-size: 0.78rem; }
+html[data-theme] body .home-week-day { min-height: 68px; padding: 7px 2px; gap: 2px; }
+html[data-theme] body .home-week-day__name { font-size: 0.66rem; letter-spacing: 0.025em; }
+html[data-theme] body .home-week-day__dot { width: 32px; height: 32px; font-size: 0.82rem; }
+
+html[data-theme] body .home-module { padding: 20px 0; }
+html[data-theme] body .home-module:first-child { padding-top: 8px; }
+html[data-theme] body .home-module__title { font-size: 1rem; font-weight: 730; letter-spacing: -0.02em; }
+html[data-theme] body .home-metrics__head { margin-bottom: 8px; flex-wrap: wrap; row-gap: 2px; }
+html[data-theme] body .home-metrics__grid { border-top-color: var(--s2-border-soft); }
+html[data-theme] body .home-metric { min-height: 78px; padding: 10px 10px 10px 0; gap: 3px; }
+html[data-theme] body .home-metric:nth-child(2n) { padding-left: 14px; }
+html[data-theme] body .home-metric__top { gap: 8px; }
+html[data-theme] body .home-metric__spark {
+  width: 68px;
+  height: 21px;
+  opacity: 0.95;
+  color: var(--accent-text);
+}
+html[data-theme] body .home-metric__value {
+  font-size: 1.22rem;
+  font-weight: 760;
+  letter-spacing: -0.025em;
+}
+html[data-theme] body .home-metric__compare { line-height: 1.38; }
+
+html[data-theme] body .home-module--insight { padding-top: 18px; padding-bottom: 14px; }
+html[data-theme] body .home-insight__line {
+  padding: 12px 14px;
+  border: 1px solid var(--s2-border-soft);
+  border-left: 2px solid var(--accent);
+  border-radius: var(--s2-radius-md);
+  background: var(--surface-1);
+}
+html[data-theme] body .home-insight__text { font-size: 0.94rem; font-weight: 680; line-height: 1.38; }
+html[data-theme] body .home-insight__evidence { margin-top: 2px; }
+html[data-theme] body .home-insight__ask { gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+html[data-theme] body .home-insight__chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--s2-border-soft);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 660;
+  cursor: pointer;
+}
+html[data-theme] body .home-insight__chip:hover { background: var(--surface-2); }
+html[data-theme] body .home-record-row,
+html[data-theme] body .home-activity-row { padding-block: 10px; min-height: 56px; gap: 10px; }
+html[data-theme] body .home-record-row__value { font-size: 0.98rem; }
+html[data-theme] body .home-activity-row__icon { width: 32px; height: 32px; border-radius: 9px; }
+
+/* Desktop Home: single approved brand, balanced lanes, deliberate module grid. */
+@media (min-width: 1120px) {
+  html[data-theme] body #view-home .home-wordmark { display: none; }
+  html[data-theme] body #view-home .home-header-brand { justify-content: flex-end; margin-bottom: 2px; }
+  html[data-theme] body .hm-primary-col { border-right: 0; }
+  html[data-theme] body .home-module { padding: 22px 0; }
+  html[data-theme] body .home-week-day { min-height: 74px; }
+  html[data-theme] body .home-week-day__dot { width: 34px; height: 34px; }
+  html[data-theme] body .home-metric { min-height: 86px; padding: 12px 12px 12px 0; }
+  html[data-theme] body .home-metric:nth-child(2n) { padding-left: 18px; }
+  html[data-theme] body .home-metric__value { font-size: 1.3rem; }
+  html[data-theme] body .home-today-facts { gap: 16px 34px; }
+  html[data-theme] body #homeTodayCard { padding-top: 10px; padding-bottom: 18px; }
+}
+@media (min-width: 1440px) {
+  html[data-theme] body .hm-layout {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    column-gap: clamp(32px, 3vw, 48px);
+  }
+  html[data-theme] body .hm-layout { align-items: stretch; }
+  html[data-theme] body .hm-primary-col { padding-right: 44px; border-right: 1px solid var(--s2-border-soft); align-self: stretch; }
+  html[data-theme] body #homeModules {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(20px, 2vw, 32px);
+    row-gap: 0;
+    padding-top: 0;
+    border-left: 0;
+  }
+  html[data-theme] body #homeModules > .home-module { grid-column: 1 / -1 !important; }
+  html[data-theme] body #homeModules > .home-module--recentActivity,
+  html[data-theme] body #homeModules > .home-module--recentPRs { grid-column: auto !important; align-self: start; }
+  html[data-theme] body #homeModules > .home-module--metrics { padding-top: 8px; border-top: 0; }
+  html[data-theme] body .home-metrics__grid { border-top-color: var(--s2-border-soft); }
+  html[data-theme] body .home-metric { min-height: 80px; }
+  html[data-theme] body .home-module__head { margin-bottom: 8px; }
+}
+
+/* Active workout — mobile header, rail and card hierarchy. */
+@media (max-width: 759px) {
+  html[data-theme] body #view-workout .cockpit-active-sticky {
+    margin-bottom: 10px;
+    padding: 5px 0 8px;
+    padding-top: calc(5px + var(--safe-top));
+  }
+  html[data-theme] body .cockpit-active-top {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  html[data-theme] body .cockpit-active-sticky .subview-back-btn { align-self: start; margin-top: 2px; }
+  html[data-theme] body .cockpit-active-head {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    width: 100%;
+    margin: 0;
+    padding: 6px 4px;
+    border-radius: 14px;
+  }
+  html[data-theme] body .cockpit-active-head__stats {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    width: auto;
+    min-width: 0;
+  }
+  html[data-theme] body .cockpit-active-head__stats span { min-width: 0; }
+  html[data-theme] body .cockpit-active-head__stats b {
+    font-size: 0.86rem;
+    line-height: 1.1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  html[data-theme] body .cockpit-active-head__stats small {
+    font-size: 0.6rem;
+    line-height: 1.15;
+    letter-spacing: 0;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+  html[data-theme] body .cockpit-active-head__pause,
+  html[data-theme] body .cockpit-active-head__fit {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-self: auto;
+  }
+  html[data-theme] body .cockpit-active-head__finish {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 8px;
+    margin-left: 0;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    justify-self: auto;
+  }
+}
+html[data-theme] body .cockpit-active-title-row { padding: 2px 0 4px; align-items: baseline; gap: 8px; }
+html[data-theme] body .cockpit-active-title { font-size: 1rem; font-weight: 750; letter-spacing: -0.02em; }
+html[data-theme] body .cockpit-exercise-rail { gap: 6px; padding-bottom: 4px; }
+html[data-theme] body .cockpit-exercise-rail__item {
+  width: auto;
+  min-width: 88px;
+  max-width: 150px;
+  min-height: 58px;
+  padding: 6px 10px;
+  gap: 2px;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+  border-radius: 12px;
+}
+html[data-theme] body .cockpit-exercise-rail__num { font-size: 0.68rem; line-height: 1; }
+html[data-theme] body .cockpit-exercise-rail__name {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  font-size: 0.66rem;
+  line-height: 1.18;
+  text-align: center;
+}
+html[data-theme] body .cockpit-exercise-rail__count { font-size: 0.56rem; line-height: 1.1; }
+
+/* Active workout — desktop rail, logging card and numeric tracks. */
+@media (min-width: 1120px) and (max-width: 1759px) {
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit:not([hidden]) {
+    grid-template-columns: 200px minmax(0, 800px);
+    column-gap: 26px;
+    max-inline-size: 1060px;
+  }
+}
+@media (min-width: 1120px) {
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-active-rail-row {
+    padding: 14px 12px;
+    border-radius: 16px;
+    gap: 8px;
+  }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-exercise-rail__item {
+    inline-size: 100%;
+    width: 100%;
+    max-inline-size: none;
+    min-block-size: 58px;
+    padding: 8px 10px;
+    gap: 2px;
+    border-radius: 12px;
+    text-align: left;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-exercise-rail__name { font-size: 0.78rem; line-height: 1.2; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-exercise-rail__num { font-size: 0.68rem; }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-exercise-rail__count { font-size: 0.62rem; }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-active-top { gap: 12px; margin-bottom: 4px; }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-active-head {
+    padding: 11px 14px;
+    border-radius: 14px;
+    gap: 10px 12px;
+  }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-active-head__stats { gap: 24px; }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-active-head__stats b { font-size: 1.02rem; }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-active-head__stats small { font-size: 0.68rem; letter-spacing: 0.02em; }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-active-title-row { margin-bottom: 2px; }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-active-title { font-size: 1.08rem; }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-exercise:not(.collapsed) {
+    border-radius: 16px;
+    margin-bottom: 16px;
+  }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-body { padding: 8px 18px 16px; }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-focus {
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+  }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-focus__value { font-size: 1.12rem; }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-focus__why { font-size: 0.78rem; line-height: 1.45; }
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .cockpit-set-row,
+  html[data-theme] body #view-workout.cockpit-session-active #trainCockpit .set-rows-head {
+    padding-block: 8px;
+    column-gap: 10px;
+  }
+  html[data-theme] body #view-workout .set-rows .cockpit-set-row,
+  html[data-theme] body #view-workout .set-rows .set-rows-head {
+    grid-template-columns: 52px 68px minmax(140px, 1.08fr) minmax(78px, 0.68fr) 52px;
+    column-gap: 10px;
+  }
+  html[data-theme] body #view-workout .set-rows .cockpit-set-row.set-row--has-effort:not(.set-row--no-weight),
+  html[data-theme] body #view-workout .set-rows .set-rows-head.set-rows-head--has-effort:not(.set-rows-head--no-weight) {
+    grid-template-columns: 52px 68px minmax(140px, 1.08fr) minmax(78px, 0.68fr) minmax(56px, 0.48fr) 52px;
+    column-gap: 10px;
+  }
+  html[data-theme] body #view-workout .set-rows .cockpit-set-row.set-row--no-weight:not(.set-row--has-effort),
+  html[data-theme] body #view-workout .set-rows .set-rows-head.set-rows-head--no-weight:not(.set-rows-head--has-effort) {
+    grid-template-columns: 52px 68px minmax(140px, 1fr) 52px;
+  }
+  html[data-theme] body #view-workout .set-rows .cockpit-set-row.set-row--no-weight.set-row--has-effort,
+  html[data-theme] body #view-workout .set-rows .set-rows-head.set-rows-head--no-weight.set-rows-head--has-effort {
+    grid-template-columns: 52px 68px minmax(140px, 1fr) minmax(78px, 0.68fr) minmax(56px, 0.48fr) 52px;
+  }
+  html[data-theme] body #view-workout .set-num-lbl { width: 44px; }
+  html[data-theme] body #view-workout .set-prev-col { font-size: 0.74rem; }
+  html[data-theme] body #view-workout .set-rows .srh-lbl { font-size: 0.7rem; letter-spacing: 0.08em; }
+  html[data-theme] body #view-workout .cockpit-set-row input { font-size: 0.92rem; font-weight: 700; }
+  html[data-theme] body #view-workout .cockpit-set-row .input-set-value-node { padding-inline: 6px; }
+}
+
+@media (max-width: 379px) {
+  html[data-theme] body .cockpit-active-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px 44px auto;
+    grid-template-areas:
+      "stats stats stats stats"
+      ". pause fit finish";
+    align-items: center;
+    gap: 6px;
+    padding: 8px 9px 9px;
+  }
+  html[data-theme] body .cockpit-active-head__stats { grid-area: stats; width: 100%; gap: 4px 8px; }
+  html[data-theme] body .cockpit-active-head__pause { grid-area: pause; justify-self: end; }
+  html[data-theme] body .cockpit-active-head__fit { grid-area: fit; justify-self: end; }
+  html[data-theme] body .cockpit-active-head__finish { grid-area: finish; justify-self: end; }
+}
+@container activeSticky (max-width: 18em) {
+  html[data-theme] body .cockpit-active-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px 44px auto;
+    grid-template-areas:
+      "stats stats stats stats"
+      ". pause fit finish";
+    align-items: center;
+    gap: 6px;
+    padding: 8px 9px 9px;
+  }
+  html[data-theme] body .cockpit-active-head__stats { grid-area: stats; width: 100%; gap: 4px 8px; }
+  html[data-theme] body .cockpit-active-head__pause { grid-area: pause; justify-self: end; }
+  html[data-theme] body .cockpit-active-head__fit { grid-area: fit; justify-self: end; }
+  html[data-theme] body .cockpit-active-head__finish { grid-area: finish; justify-self: end; }
+}
+
+@media (max-width: 360px) {
+  html[data-theme] body .home-metric__top { gap: 4px; }
+  html[data-theme] body .home-metric__spark { width: 42px; height: 16px; }
+}
