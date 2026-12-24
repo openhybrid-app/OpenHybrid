@@ -1,13 +1,14 @@
-# Phase 4B — Daily coaching correctness (0.38.1 / versionCode 1657)
+# Phase 4B — Daily coaching correctness (0.38.2 / versionCode 1658)
 
 **Status:** release-candidate implementation on branch
-`opencode/phase4b-daily-coaching-correctness` from merged `main@715d225a`.
+`opencode/phase4b-daily-coaching-correctness` rebased onto merged `main@41f37ea1`
+(privacy remediation 0.38.1/1657 already merged).
 **Not merged, not deployed, not tagged and not published.** Version/schema:
-**0.38.1**, Android explicit `versionCode` **1657**, schema remains **v23**
+**0.38.2**, Android explicit `versionCode` **1658**, schema remains **v23**
 (no storage migration, no new persisted fields, no new network/account/
 permission or dependency); generated build identifier
-`be713cc54eb2f`, service-worker cache
-`openhybrid-v122-merge-h455b356c3fe5`. The private signed Garmin-enabled acceptance APK
+`bf67b3949a4f3`, service-worker cache
+`openhybrid-v122-merge-h06a8b4e63f7c`. The private signed Garmin-enabled acceptance APK
 could not be prepared in this environment because no signing credentials are
 present (`android/local.properties` contains only `sdk.dir`; no keystore
 environment variables); physical-device acceptance was not performed.
@@ -96,22 +97,24 @@ New permanent suites:
 - Updated existing expectations only where they encoded old defects:
   `coach_qa`, `morning_briefing`, `readiness_scoring`, `program_timeline`,
   `lighter_week` (conditional deload no longer counted as deload), and version
-  tracker expectations (`release_version`, `versioning` → 0.38.1/1657).
+  tracker expectations (`release_version`, `versioning` → 0.38.2/1658).
 
 Cross-feature and data-safety tests remain green, including Phase 3
 move/skip/rotation/fit/return/retention/quick-builder, weekly progress across
 Home/Plans/Pulse/History, backup/import/restore, notifications, theme guards,
 PWA precache/build-id and smoke.
 
-### Verification commands (exact candidate tree, 0.38.1 / 1657)
+### Verification commands (exact candidate tree, 0.38.2 / 1658)
 
-- `npm run verify` — **PASS**: TypeScript typecheck, version mirror check
-  (0.38.1 / explicit versionCode 1657), build-id/precache/workflow/theme guards,
-  **4,544 Node tests passing / 0 failing**, smoke boot/render.
-- `npm run browser:verify` — **PASS: 91/91 real-browser checks** on the final
-  candidate tree (1,281.3 s, concurrency 3, four bounded timeout retries, zero
-  failures; summary saved in
+- `npm run verify` — **PASS** on the reconciled exact tree: TypeScript
+  typecheck, privacy gate, version mirror check (0.38.2 / explicit versionCode
+  1658), build-id/precache/workflow/theme guards, **4,565 Node tests passing /
+  0 failing**, smoke boot/render.
+- `npm run browser:verify` — required PR CI runs all 91 real-browser checks on
+  this exact reconciled head (the pre-rebase candidate run passed 91/91 in
+  1,281.3 s with zero failures; summary archived in
   [`evidence/final-browser-verify.txt`](evidence/final-browser-verify.txt)).
+  Local focused browser checks cover the changed coaching/Home/Train surfaces.
 - `node scripts/phase4b-coaching-capture.mjs` — **22 rendered captures**, 0
   page overflow, 0 sub-44px controls, 0 page errors; inspected in §6.
 - `npm run phase3:rehearsal` — **PASS**: staged production root allowlist/CSP/
@@ -133,7 +136,7 @@ Before output is preserved in
 (0.38.0 baseline; 4A script intentionally asserts old defect behaviour and is
 kept as the historical baseline). After observations:
 
-| Fixture | Before (0.38.0 baseline) | After (0.38.1 candidate) |
+| Fixture | Before (0.38.0 baseline) | After (0.38.2 candidate) |
 |---|---|---|
 | A1 insufficient baseline + RPEs | `Load is low — ramp it up`, badge `Detraining`, slipping copy | neutral baseline-building copy; badge Getting Started; surface mode train/baseline-building; no forbidden load conclusion |
 | B1 deload + high readiness | mission `Complete today's gym session — you're primed, a good day to push` | mode `deload`; mission `… keep it light for your deload`; no push/primed in briefing text |
@@ -175,7 +178,7 @@ introduced.
 is a clean `715d225a` archive; candidate includes the one effective-day +
 disposition pass and shared-index plumbing.
 
-| Surface pass | Baseline 0.38.0 median / p90 | Candidate 0.38.1 median / p90 | Delta |
+| Surface pass | Baseline 0.38.0 median / p90 | Candidate 0.38.2 median / p90 | Delta |
 |---|---:|---:|---:|
 | Normal synthetic athlete (dashboard + card + briefing + QA) | 3.73 ms / 4.80 ms | 3.98 ms / 5.24 ms | +0.25 ms median |
 | Heavy history (~200 archived weeks, 16k+ sets) | 127.12 ms / 128.59 ms | 124.82 ms / 125.80 ms | −2.3 ms median (no regression) |
@@ -189,7 +192,7 @@ remains a hypothesis for controlled 4G A/B measurement, not claimed as fixed.
 (online first paint ~100 ms, offline ~108 ms; 5-year active view bounded at 65
 nodes vs 372 for one week; 30/30 repeated legacy offline hydrations; installed
 worker update/upgrade intact). Phase 3 release rehearsal passed production root
-CSP/headers/redirects, offline reload, `/demo` offline and 0.37.1→0.38.1
+CSP/headers/redirects, offline reload, `/demo` offline and 0.37.1→0.38.2
 schema-v23 upgrade without altering stored training data.
 
 **Data integrity:** schema remains **v23**; no persisted fields, migrations,

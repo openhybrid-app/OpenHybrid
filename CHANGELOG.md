@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.38.1 — Daily coaching correctness (release candidate, not yet published)
+## 0.38.2 — Daily coaching correctness (release candidate, not yet published)
 
 - **One effective day / one coherent decision.** New pure, read-only
   `js/coaching/effective-day.js` resolves the real calendar day (programme week
@@ -30,7 +30,7 @@
   surfaced without stacked reductions. Weekly-review planned-day adherence uses
   effective days. No storage/schema change (schema remains v23); dismissal
   remains a pure post-computation presentation filter, not persisted.
-- **Version/candidate:** `0.38.1`, Android `versionCode` **1657**, schema **v23**.
+- **Version/candidate:** `0.38.2`, Android `versionCode` **1658**, schema **v23**.
   Prepared on `opencode/phase4b-daily-coaching-correctness`; not merged,
   deployed, tagged or published. No private signed APK was built because signing
   credentials were not available in the candidate environment; physical-device

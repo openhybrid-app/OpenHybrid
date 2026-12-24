@@ -5,9 +5,10 @@ OpenHybrid remains in pre-1.0 development; the current public release is
 `openhybrid.app` and the signed Android public beta both run 0.38.0, the
 Phase 3 Adaptive Planning & Workout Flexibility release). `v1.0.0` is
 reserved for the first complete, stable public GitHub release. The Phase 4B
-corrective release candidate is **0.38.1** with explicit Android versionCode
-**1657** (prepared on `opencode/phase4b-daily-coaching-correctness`; not merged,
-deployed, tagged or published — production remains 0.38.0/1656).
+corrective release candidate is **0.38.2** with explicit Android versionCode
+**1658** (prepared on `opencode/phase4b-daily-coaching-correctness` above the
+merged privacy remediation `0.38.1`/1657; not merged, deployed, tagged or
+published — production remains 0.38.0/1656).
 
 ## Authoritative sources
 
@@ -31,8 +32,8 @@ redirect). The 0.37.0 Phase 2 release was **1654** (Personalisation & Workout
 Views); the 0.37.1 layout hotfix was **1655** (routine Standard-view header
 containment at narrow widths and 200% text); and the current public beta
 release is **1656** (0.38.0, Phase 3 Adaptive Planning & Workout Flexibility).
-The prepared Phase 4B corrective candidate is **1657** (0.38.1, daily coaching
-consistency; not distributed). The 0.34.0 through 0.37.1 releases and assets
+The prepared Phase 4B corrective candidate is **1658** (0.38.2, daily coaching
+consistency; not distributed; the merged privacy remediation is 0.38.1/1657). The 0.34.0 through 0.37.1 releases and assets
 remain preserved for upgrade/rollback testing.
 
 ## Increment rules
