@@ -199,8 +199,10 @@ was wrong), Phase B.1 27.
 
 Curated under `docs/design/studio-3.0/phase-b.1/`:
 
-- 132 screenshots + 16 contact sheets ≈ 16.47 MB (preserved baseline/Phase B
-  evidence referenced, not modified).
+- Original exhaustive evidence (132 B.1 screenshots + 16 sheets; full Studio
+  3.0 tree 1,042 files / 105.97 MiB) archived and verified outside Git, then
+  removed from the merge tree. Retained curated gallery: 24 optimised images,
+  8.02 MiB (within the 10 MiB budget). See EVIDENCE_REMEDIATION.md.
 - Comparison sheets `0.39.0 → Phase B → Phase B.1` for Home, Active, Progress
   and Plans at 390×844 and 412×915, dark and light.
 - All 27 screens overview, colour gallery (12 accents + custom extremes × light/
@@ -208,6 +210,17 @@ Curated under `docs/design/studio-3.0/phase-b.1/`:
   keyboard/scenarios, Home states, desktop/tablet.
 - Owner index: [GALLERY.md](GALLERY.md). Manifest:
   `evidence/manifest.json`.
+
+## 7a. PR #29 closeout addendum
+
+Owner-approved mandatory refinements, strengthened verification (667/667
+assertions), expanded destination register, and evidence remediation are
+recorded in [CLOSEOUT.md](CLOSEOUT.md) and
+[EVIDENCE_REMEDIATION.md](EVIDENCE_REMEDIATION.md). The prototype changes
+cover natural Home coaching language, Active all-exercises access and stripe
+fix, Progress chart/label/truncation refinements, program terminology,
+removal of colour-engine diagnostics, darker white-ink light Teal, refined
+icons and stronger Festive seasonal treatment.
 
 ## 8. Verification and coverage (summary)
 

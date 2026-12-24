@@ -215,46 +215,21 @@ captures come from the final live prototypes with the shared synthetic dataset
 (`prototype/studio3/js/data.js`). Every capture reported zero page errors and
 zero horizontal overflow.
 
-**Complete indexed repository gallery:** [`GALLERY.md`](GALLERY.md) — links every contact sheet and every individual baseline/after screenshot.
+**Curated review gallery:** [`GALLERY.md`](GALLERY.md) — committed optimised
+review sheets for Phase A, Phase B and Phase B.1 (within the 10 MiB evidence
+budget). The former exhaustive sheets and individual captures (70 baseline,
+150 concept, 18 sheets + workbench captures) were preserved in the verified
+external Studio 3.0 evidence archive during PR #29 closeout and removed from
+Git; they are reproducible locally with `node scripts/studio3-capture.mjs`.
 
-### Contact sheets (Baseline · A · B · C)
+Curated Phase A sheets:
 
-All sheets include **Baseline 0.39.0, A, B and C** in that column order.
+- [All five screens dark 390×844](gallery/phase-a/all-screens-dark-390x844.jpg)
+- [All five screens light 390×844](gallery/phase-a/all-screens-light-390x844.jpg)
+- [All five screens dark 1440×900](gallery/phase-a/all-screens-dark-1440x900.jpg)
+- [All five screens light 1440×900](gallery/phase-a/all-screens-light-1440x900.jpg)
 
-| Required viewport | Dark | Light |
-|---|---|---|
-| 360×800 | [contact-dark-360x800.jpg](contact-sheets/contact-dark-360x800.jpg) | [contact-light-360x800.jpg](contact-sheets/contact-light-360x800.jpg) |
-| 390×844 | [contact-dark-390x844.jpg](contact-sheets/contact-dark-390x844.jpg) | [contact-light-390x844.jpg](contact-sheets/contact-light-390x844.jpg) |
-| 412×915 | [contact-dark-412x915.jpg](contact-sheets/contact-dark-412x915.jpg) | [contact-light-412x915.jpg](contact-sheets/contact-light-412x915.jpg) |
-| 768×1024 | [contact-dark-768x1024.jpg](contact-sheets/contact-dark-768x1024.jpg) | [contact-light-768x1024.jpg](contact-sheets/contact-light-768x1024.jpg) |
-| 1024×768 | [contact-dark-1024x768.jpg](contact-sheets/contact-dark-1024x768.jpg) | [contact-light-1024x768.jpg](contact-sheets/contact-light-1024x768.jpg) |
-| 1440×900 | [contact-dark-1440x900.jpg](contact-sheets/contact-dark-1440x900.jpg) | [contact-light-1440x900.jpg](contact-sheets/contact-light-1440x900.jpg) |
-| 1920×1080 | [contact-dark-1920x1080.jpg](contact-sheets/contact-dark-1920x1080.jpg) | [contact-light-1920x1080.jpg](contact-sheets/contact-light-1920x1080.jpg) |
-
-Each viewport sheet compares the three core adaptation screens: **Home,
-Active workout, Progress**. The complete five-screen galleries (adding **Train**
-and **Plans**) are:
-
-- [All five screens — dark — 390×844](contact-sheets/all-screens-dark-390x844.jpg)
-- [All five screens — light — 390×844](contact-sheets/all-screens-light-390x844.jpg)
-- [All five screens — dark — 1440×900](contact-sheets/all-screens-dark-1440x900.jpg)
-- [All five screens — light — 1440×900](contact-sheets/all-screens-light-1440x900.jpg)
-
-Embedded highlights:
-
-![Dark 390×844 contact sheet](contact-sheets/contact-dark-390x844.jpg)
-
-![Light 390×844 contact sheet](contact-sheets/contact-light-390x844.jpg)
-
-![Dark 1440×900 contact sheet](contact-sheets/contact-dark-1440x900.jpg)
-
-![All five screens dark 390×844](contact-sheets/all-screens-dark-390x844.jpg)
-
-**Individual images:** `screenshots/baseline/<theme>/<screen>-<vp>.png` (70),
-`screenshots/after/<concept>/<theme>/<screen>-<vp>.png` (150 stored from the
-capture matrix), interactive HTML sheets in `contact-sheets/*.html`, workbench
-screens in `screenshots/workbench/`. Manifests:
-`screenshots/baseline/manifest.json` and `screenshots/after/manifest.json`.
+Archive/remediation details: [phase-b.1/EVIDENCE_REMEDIATION.md](phase-b.1/EVIDENCE_REMEDIATION.md).
 
 **Visual QA performed while inspecting renders:** corrected Concept A chart
 styles that initially rendered with default black SVG fills; corrected the

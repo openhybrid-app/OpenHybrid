@@ -125,7 +125,7 @@ try {
       const extraOptions = await page.locator('#extraScreenSelect option').allInnerTexts();
       for (const name of ['Appearance & Personalisation', 'Customise Home', 'App icon selection', 'Seasonal themes']) check(extraOptions.includes(name), `workbench: extra screen available — ${name}`);
       const athleteOptions = await page.locator('#athleteStateSelect option').allInnerTexts();
-      for (const name of ['Active session', 'Low readiness', 'No wearable data', 'Completed training', 'Incomplete programme']) check(athleteOptions.includes(name), `workbench: athlete state available — ${name}`);
+      for (const name of ['Active session', 'Low readiness', 'No wearable data', 'Completed training', 'Incomplete program']) check(athleteOptions.includes(name), `workbench: athlete state available — ${name}`);
       await page.locator('[data-screen-opt="active"]').click(); await page.waitForTimeout(70);
       const scenarioOptions = await page.locator('#sessionScenarioSelect option').allInnerTexts();
       for (const name of ['Long session · 12 exercises', 'Drop set', 'AMRAP set', 'Assisted bodyweight', 'Timed set', 'Tempo prescription']) check(scenarioOptions.includes(name), `workbench: scenario available — ${name}`);
@@ -201,8 +201,8 @@ try {
       await openApp(page, { screen: 'home', athlete: 'empty' });
       check((await text(page, '.pf-readiness-card')).includes('Start with how you feel') && !(await text(page, '.pf-home--b1')).includes('Check-in done'), 'home new athlete: honest setup state and no false check-in completion');
       await openApp(page, { screen: 'home', athlete: 'incomplete' });
-      check((await text(page, '.pf-today--b1')).includes('Programme needs details'), 'home incomplete programme: explicit prompt');
-      check((await text(page, '.pf-coach--b1')).includes('programme') || (await text(page, '.pf-coach--b1')).includes('Programme'), 'home incomplete programme: coaching action explains next step');
+      check((await text(page, '.pf-today--b1')).includes('Program needs details'), 'home incomplete program: explicit prompt');
+      check((await text(page, '.pf-coach--b1')).includes('program') || (await text(page, '.pf-coach--b1')).includes('Program'), 'home incomplete program: coaching action explains next step');
       await openApp(page, { screen: 'home', athlete: 'active' });
       check(await page.locator('.pf-home-active-card').isVisible(), 'home active: active-session card takes precedence');
       check((await text(page, '.pf-home-active-card')).includes('Continue workout') || (await text(page, '.pf-home-active-card')).includes('Review'), 'home active: resume/finish action present');
@@ -248,11 +248,25 @@ try {
       await openApp(page, { screen: 'active', vp: '390x500', keyboard: '1' });
       const kb = await page.evaluate(() => {
         const btn = document.querySelector('[data-pf-action="active-log"]');
-        const r = btn.getBoundingClientRect();
-        const input = document.querySelector('[data-pf-input="active-input"][data-field="weight"]').getBoundingClientRect();
-        return { btnTop: r.top, btnBottom: r.bottom, inputTop: input.top, inputBottom: input.bottom, h: innerHeight, appKb: document.querySelector('.pf-app').classList.contains('is-keyboard-open') };
+        const weight = document.querySelector('[data-pf-input="active-input"][data-field="weight"]');
+        const reps = document.querySelector('[data-pf-input="active-input"][data-field="reps"]');
+        const info = (el) => {
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          const hit = document.elementFromPoint(cx, cy);
+          return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height, w: r.width, inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, unobstructed: !!(hit && (hit === el || el.contains(hit) || hit.contains(el))) };
+        };
+        return { appKb: document.querySelector('.pf-app').classList.contains('is-keyboard-open'), btn: info(btn), weight: info(weight), reps: info(reps), h: innerHeight, w: innerWidth };
       });
-      check(kb.appKb && kb.btnBottom <= kb.h + 1 && kb.btnTop >= 0, `active keyboard 390x500: Log set and inputs remain on-screen (${JSON.stringify(kb)})`);
+      check(kb.appKb && kb.btn.inView && kb.btn.unobstructed && kb.btn.h >= 44, `active keyboard 390x500: Log set visible, unobstructed and >=44px (${JSON.stringify(kb.btn)})`);
+      for (const field of ['weight', 'reps']) {
+        check(kb[field].inView && kb[field].unobstructed && kb[field].h >= 44 && kb[field].w >= 44, `active keyboard 390x500: ${field} numeric input visible, unobstructed and >=44px (${JSON.stringify(kb[field])})`);
+      }
+      const weightInput = page.locator('[data-pf-input="active-input"][data-field="weight"]');
+      await weightInput.click(); await weightInput.fill('47.5'); await weightInput.dispatchEvent('input');
+      check((await weightInput.inputValue()) === '47.5' && (await page.locator('.pf-logbtn__detail').innerText()).includes('47.5'), 'active keyboard 390x500: numeric decimal input accepts interaction and updates Log set detail');
+      await page.locator('[data-pf-input="active-input"][data-field="reps"]').click();
+      check(await page.locator('[data-pf-input="active-input"][data-field="reps"]').evaluate((el) => document.activeElement === el), 'active keyboard 390x500: reps input receives focus after weight entry');
       check((await text(page, '.pf-target-compact')).length > 0, 'active keyboard: compact target summary visible');
 
       // Decimal weight, log, immediate Undo, double-log guard
@@ -411,6 +425,33 @@ try {
       });
       check(timeline.clipped === false, `plans: no timeline node clipped (${JSON.stringify({ scrollable: timeline.scrollable, scrollW: timeline.scrollW, clientW: timeline.clientW })})`);
       check(await page.locator('.pf-phase').count() >= 2, 'plans: phases shown');
+      // 16-week program: every week reachable via real horizontal scrolling and Earlier/Later controls
+      await click(page, '[data-pf-action="program-switch"]');
+      await click(page, '.pf-sheet [data-pf-action="switch-program"][data-program="hybrid-16"]');
+      await page.waitForTimeout(70);
+      const longTl = await page.evaluate(() => {
+        const sc = document.querySelector('.pf-timeline-scroll'); const nodes = [...sc.querySelectorAll('.pf-tlnode')];
+        const before = sc.scrollLeft; const max = sc.scrollWidth - sc.clientWidth;
+        sc.scrollLeft = max; const after = sc.scrollLeft;
+        const last = nodes[nodes.length - 1].getBoundingClientRect(); const sr = sc.getBoundingClientRect();
+        const lastReachable = last.right <= sr.right + 2 && last.left >= sr.left - 2;
+        sc.scrollLeft = 0; const first = nodes[0].getBoundingClientRect(); const sr0 = sc.getBoundingClientRect();
+        const firstReachable = first.left >= sr0.left - 2 && first.right <= sr0.right + 2;
+        // Walk every node by scrolling it into view inside the wrapper (proves all weeks are reachable)
+        let allReachable = true;
+        for (const n of nodes) { n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = n.getBoundingClientRect(); if (r.left < sr0.left - 2 || r.right > sr0.right + 2) allReachable = false; }
+        return { count: nodes.length, before, max, after, scrollable: max > 4 && after > before, lastReachable, firstReachable, allReachable };
+      });
+      check(longTl.count === 16, 'plans long program: 16 week nodes rendered');
+      check(longTl.scrollable, `plans long program: timeline actually scrolls horizontally (${JSON.stringify(longTl)})`);
+      check(longTl.firstReachable && longTl.lastReachable && longTl.allReachable, 'plans long program: every week is reachable by scrolling');
+      await page.locator('.pf-timeline-scroll').evaluate((el) => { el.scrollLeft = 0; });
+      await page.locator('.pf-timeline-nav [data-pf-action="timeline-scroll"][data-dir="1"]').click(); await page.waitForTimeout(80);
+      const afterNav = await page.locator('.pf-timeline-scroll').evaluate((el) => el.scrollLeft);
+      check(afterNav > 0, 'plans long program: Later weeks control scrolls the timeline');
+      await page.locator('.pf-timeline-nav [data-pf-action="timeline-scroll"][data-dir="-1"]').click(); await page.waitForTimeout(80);
+      const backNav = await page.locator('.pf-timeline-scroll').evaluate((el) => el.scrollLeft);
+      check(backNav < afterNav, 'plans long program: Earlier weeks control scrolls back');
       check(await page.locator('.pf-calcard--b1 .pf-agendarow').count() >= 2, 'plans: week calendar present');
       await click(page, '[data-pf-action="plan-view"][data-view="month"]');
       check(await page.locator('.pf-monthcell').count() >= 28, 'plans: month calendar available');
@@ -424,8 +465,16 @@ try {
       check(await page.locator('.pf-editor-phase').count() === phaseCountBefore + 1, 'editor: add phase updates programme');
       await click(page, '[data-pf-action="editor-weeks-inc"]');
       check(await page.locator('.pf-editor-preview .pf-timeline__weeks .pf-tlnode').count() > 8, 'editor: timeline extends after adding a week');
-      const tl = await page.evaluate(() => { const sc = document.querySelector('.pf-editor-preview .pf-timeline-scroll'); return { scrollW: sc.scrollWidth, clientW: sc.clientWidth, minW: getComputedStyle(sc.querySelector('.pf-timeline')).minWidth }; });
-      check(tl.scrollW >= tl.clientW, 'editor: long timeline remains horizontally scrollable rather than clipped');
+      const tl = await page.evaluate(() => {
+        const sc = document.querySelector('.pf-editor-preview .pf-timeline-scroll'); const nodes = [...sc.querySelectorAll('.pf-tlnode')];
+        const max = sc.scrollWidth - sc.clientWidth; sc.scrollLeft = max; const moved = sc.scrollLeft;
+        const last = nodes[nodes.length - 1].getBoundingClientRect(); const sr = sc.getBoundingClientRect();
+        let allReachable = true;
+        for (const n of nodes) { n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = n.getBoundingClientRect(); if (r.left < sr.left - 2 || r.right > sr.right + 2) allReachable = false; }
+        return { scrollW: sc.scrollWidth, clientW: sc.clientWidth, max, moved, lastReachable: last.left >= sr.left - 2 && last.right <= sr.right + 2, allReachable, minW: getComputedStyle(sc.querySelector('.pf-timeline')).minWidth };
+      });
+      check(tl.scrollW > tl.clientW && tl.moved > 4, 'editor: long timeline actually scrolls horizontally rather than clipping');
+      check(tl.allReachable, 'editor: every week in the long preview is reachable by scrolling');
       await click(page, '[data-pf-action="editor-tab"][data-tab="routines"]');
       check(await page.locator('.pf-editor-routine').count() >= 3, 'editor routines: reusable routines listed');
       await click(page, '.pf-editor-routine__main');
@@ -459,7 +508,7 @@ try {
       check(await page.locator('[data-pf-change="progression-field"]').count() >= 4, 'editor progression: rule, load, deload fields present');
       await click(page, '[data-pf-action="editor-tab"][data-tab="phases"]');
       await page.locator('[data-pf-input="editor-name"]').fill('B.1 Verification Block');
-      await page.locator('[data-pf-input="editor-description"]').fill('Synthetic verification programme.');
+      await page.locator('[data-pf-input="editor-description"]').fill('Synthetic verification program.');
       await click(page, '[data-pf-action="editor-save"]');
       check((await page.locator('.pf-app').getAttribute('data-screen')) === 'plans', 'editor: Save returns to Plans');
       check((await text(page, '.pf-program-overview')).includes('B.1 Verification Block'), 'editor: saved name reflected on Plans');
@@ -533,25 +582,75 @@ try {
       await click(page, '[data-pf-action="appearance-reset"]');
       check((await page.locator('.pf-app').getAttribute('data-appearance-mode')) === 'system', 'appearance: reset restores defaults');
       // extreme custom colours rendered contrast across modes/surfaces
-      await page.evaluate(() => {
-        window.__pfContrast = [];
-        window.__pfParse = (v) => { const m = v.match(/rgba?\(([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/); if (m) return [Number(m[1]), Number(m[2]), Number(m[3])]; const h = v.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+      await page.addInitScript(() => {
+        window.__pfParse = (v) => {
+          const m = String(v || '').match(/rgba?\(([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s\/]+([\d.]+%?))?\)/);
+          if (m) return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] == null ? 1 : (String(m[4]).endsWith('%') ? parseFloat(m[4]) / 100 : Number(m[4]))];
+          return null;
+        };
         window.__pfLum = (c) => { const f = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
         window.__pfCon = (a, b) => { const la = window.__pfLum(a), lb = window.__pfLum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
-        window.__pfCheckContrast = (root) => {
-          const out = []; const parse = window.__pfParse; const con = window.__pfCon;
-          const els = root.querySelectorAll('button, a, p, span, strong, small, h1, h2, h3, label, td, th, summary');
-          for (const el of els) {
-            if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue;
-            const text = (el.childNodes[0] && el.childNodes[0].nodeType === 3 ? el.childNodes[0].textContent : '').trim();
-            if (!text || el.disabled) continue;
-            const cs = getComputedStyle(el); let fg = parse(cs.color); let bgEl = el; let bg = 'rgba(0, 0, 0, 0)'; let alpha = 0;
-            while (bgEl) { const c = getComputedStyle(bgEl).backgroundColor; const m = c.match(/rgba?\(([^)]+)\)/); if (m) { const parts = m[1].split(',').map((x) => parseFloat(x)); if (parts.length < 4 || parts[3] > 0.5) { bg = c; break; } } bgEl = bgEl.parentElement; }
-            let bgRgb = parse(bg); if (!bgRgb || /rgba\([^)]*,\s*0(\.\d+)?\)/.test(bg)) bgRgb = [0, 0, 0];
-            const ratio = con(fg, bgRgb); const lowContrast = ratio < 3.0;
-            if (lowContrast) out.push({ text: text.slice(0, 24), ratio: ratio.toFixed(2), cls: el.className });
+        window.__pfOver = (fg, bg) => [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3]));
+        window.__pfBg = (el) => {
+          const layers = []; let node = el;
+          while (node && node.nodeType === 1) { const c = window.__pfParse(getComputedStyle(node).backgroundColor); if (c && c[3] > 0.001) layers.push(c); if (c && c[3] >= 0.999) break; node = node.parentElement; }
+          let out = [255, 255, 255];
+          const rootBg = window.__pfParse(getComputedStyle(document.querySelector('.pf-app') || document.body).backgroundColor);
+          if (rootBg && rootBg[3] > 0.5) out = [rootBg[0], rootBg[1], rootBg[2]];
+          if (!layers.length || layers[layers.length - 1][3] < 0.999) {
+            if (rootBg && rootBg[3] > 0.001) { const last = layers[layers.length - 1]; if (last && out.join() === [last[0], last[1], last[2]].join() && layers.length === 1) out = [255, 255, 255]; }
           }
+          for (let i = layers.length - 1; i >= 0; i -= 1) out = window.__pfOver(layers[i], out);
           return out;
+        };
+        window.__pfContrastAudit = (root) => {
+          const fails = [];
+          const seen = new Set();
+          const add = (kind, el, ratio, required) => {
+            if (ratio + 0.005 >= required) return;
+            const key = kind + '|' + (el.className || el.tagName) + '|' + Math.round(ratio * 100);
+            if (seen.has(key)) return; seen.add(key);
+            fails.push({ kind, text: (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40), cls: String(el.className || el.tagName).slice(0, 48), ratio: Number(ratio.toFixed(2)), required });
+          };
+          const textEls = root.querySelectorAll('button, a, p, span, strong, small, h1, h2, h3, h4, label, td, th, summary, li, em, dt, dd, figcaption');
+          for (const el of textEls) {
+            if (el.closest('[aria-hidden="true"], .pf-season-layer, .pf-sr-only, script, style')) continue;
+            if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+            if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue;
+            const text = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+            if (!text) continue;
+            const cs = getComputedStyle(el);
+            if (cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.15) continue;
+            const rect = el.getBoundingClientRect(); if (rect.width < 1 || rect.height < 1) continue;
+            const fg = window.__pfParse(cs.color); const bg = window.__pfBg(el);
+            if (!fg) continue;
+            const eff = fg[3] < 0.999 ? window.__pfOver(fg, bg) : fg;
+            const ratio = window.__pfCon(eff, bg);
+            const size = parseFloat(cs.fontSize); const weight = parseInt(cs.fontWeight, 10) || 400;
+            const large = size >= 24 || (size >= 18.66 && weight >= 700);
+            add('text', el, ratio, large ? 3 : 4.5);
+          }
+          // Meaningful non-text interface components: primary action fills, icon-only buttons, checked controls, selected state markers.
+          const nonText = root.querySelectorAll('.pf-btn--primary:not(:disabled), .pf-logbtn:not(:disabled), .pf-iconbtn:not(:disabled), .pf-switch input:checked + .pf-switch__track');
+          for (const el of nonText) {
+            if (el.closest('[aria-hidden="true"], .pf-season-layer')) continue;
+            if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue;
+            const cs = getComputedStyle(el); const bg = window.__pfBg(el.parentElement || el); const rect = el.getBoundingClientRect(); if (rect.width < 4 || rect.height < 4) continue;
+            if (el.matches('.pf-iconbtn')) {
+              const fg = window.__pfParse(cs.color); if (!fg) continue; const eff = fg[3] < .999 ? window.__pfOver(fg, bg) : fg;
+              const r = window.__pfCon(eff, bg); add('non-text-icon', el, r, 3);
+            } else if (el.matches('.pf-switch input')) {
+              const track = el.nextElementSibling; const tc = window.__pfParse(getComputedStyle(track).backgroundColor); if (tc) { const eff = tc[3] < .999 ? window.__pfOver(tc, bg) : tc; add('non-text-control', el, window.__pfCon(eff, bg), 3); }
+            } else {
+              const own = window.__pfParse(cs.backgroundColor); if (!own || own[3] < .5) continue;
+              add('non-text-action', el, window.__pfCon(own, bg), 3);
+            }
+          }
+          // Focus ring token against primary surfaces
+          const rootCs = getComputedStyle(document.querySelector('.pf-app') || root);
+          const focus = window.__pfParse(rootCs.getPropertyValue('--pf-focus')); const panel = window.__pfParse(rootCs.getPropertyValue('--pf-panel'));
+          if (focus && panel) { const r = window.__pfCon(focus, panel); if (r < 3) fails.push({ kind: 'focus-ring', ratio: Number(r.toFixed(2)), required: 3 }); }
+          return fails;
         };
       });
       const contrastFails = [];
@@ -559,31 +658,12 @@ try {
         for (const mode of ['light', 'dark', 'black']) {
           for (const surface of ['neutral', 'tinted']) {
             await openApp(page, { screen: 'appearance', mode: undefined, theme: mode, accent: 'custom', custom: hex, surface });
-            await page.evaluate(() => {
-              window.__pfParse = (v) => { const m = v.match(/rgba?\(([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/); if (m) return [Number(m[1]), Number(m[2]), Number(m[3])]; const h = v.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
-              window.__pfLum = (c) => { const f = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
-              window.__pfCon = (a, b) => { const la = window.__pfLum(a), lb = window.__pfLum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
-              window.__pfCheckContrast = (root) => {
-                const out = []; const parse = window.__pfParse; const con = window.__pfCon;
-                const els = root.querySelectorAll('button, a, p, span, strong, small, h1, h2, h3, label, td, th, summary');
-                for (const el of els) {
-                  if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue;
-                  const text = (el.childNodes[0] && el.childNodes[0].nodeType === 3 ? el.childNodes[0].textContent : '').trim();
-                  if (!text || el.disabled) continue;
-                  const cs = getComputedStyle(el); const fg = parse(cs.color); let bgEl = el; let bg = 'rgba(0, 0, 0, 0)';
-                  while (bgEl) { const c = getComputedStyle(bgEl).backgroundColor; const m = c.match(/rgba?\(([^)]+)\)/); if (m) { const parts = m[1].split(',').map((x) => parseFloat(x)); if (parts.length < 4 || parts[3] > 0.5) { bg = c; break; } } bgEl = bgEl.parentElement; }
-                  let bgRgb = parse(bg); if (!bgRgb || /rgba\([^)]*,\s*0(\.\d+)?\)/.test(bg)) bgRgb = [0, 0, 0];
-                  const ratio = con(fg, bgRgb); if (ratio < 3.0) out.push({ text: text.slice(0, 24), ratio: ratio.toFixed(2), cls: el.className });
-                }
-                return out;
-              };
-            });
-            const fails = await page.evaluate(() => window.__pfCheckContrast(document.querySelector('.pf-app')));
+            const fails = await page.evaluate(() => window.__pfContrastAudit(document.querySelector('.pf-app')));
             for (const f of fails) contrastFails.push({ hex, mode, surface, ...f });
           }
         }
       }
-      check(contrastFails.length === 0, `custom colour: rendered text contrast >= 3:1 across extreme colours/modes/surfaces (${contrastFails.length} low: ${JSON.stringify(contrastFails.slice(0, 3))})`);
+      check(contrastFails.length === 0, `custom colour: rendered text >=4.5 (3 large) and non-text components >=3 across 54 extreme states (${contrastFails.length} low: ${JSON.stringify(contrastFails.slice(0, 4))})`);
       // Pure token contrast assertions (4.5) at source
       const tokenFails = await page.evaluate(() => {
         const colors = ['#3dd6b4', '#ffffff', '#000000', '#ffff00', '#ff0000', '#00ff00', '#808080', '#123456']; const out = [];
@@ -595,6 +675,15 @@ try {
         return out;
       });
       check(tokenFails.length === 0, `custom colour: derived token pairs meet 4.5:1 (${tokenFails.length} failures: ${JSON.stringify(tokenFails.slice(0, 3))})`);
+      const screenContrastFails = [];
+      for (const theme of ['dark', 'light']) {
+        for (const screen of ALL_SCREENS) {
+          await openApp(page, { screen, theme });
+          const fails = await page.evaluate(() => window.__pfContrastAudit(document.querySelector('.pf-app')));
+          for (const f of fails) screenContrastFails.push({ screen, theme, ...f });
+        }
+      }
+      check(screenContrastFails.length === 0, `all screens rendered contrast: ordinary text >=4.5, large text and meaningful UI components >=3 dark+light (${screenContrastFails.length} low: ${JSON.stringify(screenContrastFails.slice(0, 5))})`);
       check(errors.length === 0, `appearance: no page errors (${errors.join('; ')})`);
     } finally { await page.close(); }
   });
@@ -847,11 +936,19 @@ try {
       });
       check(scaled.p > baseSizes.p * 1.15 || scaled.body > baseSizes.body * 1.15, `200% text: computed text sizes increase meaningfully (${JSON.stringify({ baseSizes, scaled })})`);
       check(scaled.sw <= scaled.cw + 1, '200% text: Home does not overflow horizontally at 390');
-      for (const screen of ['home', 'active', 'progress', 'plans', 'appearance', 'settings']) {
+      for (const screen of ALL_SCREENS) {
         await openApp(page, { screen, vp: '390x844' });
         await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; }); await page.waitForTimeout(70);
         const st = await page.evaluate(() => { const sc = document.querySelector('.pf-scroll'); const app = document.querySelector('.pf-app'); return { sw: sc ? sc.scrollWidth : 0, cw: sc ? sc.clientWidth : 0, h1: app.querySelectorAll('h1').length }; });
-        check(st.sw <= st.cw + 1 && st.h1 === 1, `200% text: ${screen} remains within viewport at 390`);
+        check(st.sw <= st.cw + 1 && st.h1 === 1, `200% text: ${screen} remains within viewport at 390 (${JSON.stringify(st)})`);
+      }
+      // Landscape phone and Android split-screen-sized window coverage across all screens
+      for (const [vp, label] of [['844x390', 'landscape'], ['390x420', 'split-screen']]) {
+        for (const screen of ALL_SCREENS) {
+          await openApp(page, { screen, vp });
+          const st = await page.evaluate(() => { const sc = document.querySelector('.pf-scroll'); const app = document.querySelector('.pf-app'); return { sw: sc ? sc.scrollWidth : 0, cw: sc ? sc.clientWidth : 0, h1: app.querySelectorAll('h1').length }; });
+          check(st.sw <= st.cw + 1 && st.h1 === 1, `${label} ${vp}: ${screen} renders without horizontal overflow`);
+        }
       }
       // 320 logger + Home, 1440 core layouts
       await openApp(page, { screen: 'active', vp: '320x568' });
@@ -888,6 +985,36 @@ try {
         return small;
       });
       check(targets.length === 0, `touch targets: key controls >= 40px (${targets.slice(0, 3).join(', ')})`);
+      // Automated structural accessibility checks across all screens
+      const a11yFails = [];
+      for (const screen of ALL_SCREENS) {
+        await openApp(page, { screen, theme: 'dark' });
+        const fails = await page.evaluate(() => {
+          const root = document.querySelector('.pf-app'); const out = [];
+          const ids = new Map();
+          root.querySelectorAll('[id]').forEach((el) => { ids.set(el.id, (ids.get(el.id) || 0) + 1); });
+          for (const [id, n] of ids) if (n > 1) out.push('duplicate id ' + id + ' x' + n);
+          root.querySelectorAll('[aria-labelledby]').forEach((el) => { el.getAttribute('aria-labelledby').split(/\s+/).forEach((id) => { if (id && !document.getElementById(id)) out.push('missing aria-labelledby ' + id); }); });
+          const visible = (el) => { if (el.closest('[hidden],[aria-hidden="true"]')) return false; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return (r.width > 0 || r.height > 0) && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+          root.querySelectorAll('button, a[href], input, select, textarea, summary, [role="button"]').forEach((el) => {
+            if (!visible(el)) return;
+            if (el.matches('input[type="hidden"]')) return;
+            const aria = (el.getAttribute('aria-label') || '').trim(); const title = (el.getAttribute('title') || '').trim();
+            const labelled = el.getAttribute('aria-labelledby') && el.getAttribute('aria-labelledby').split(/\s+/).every((id) => document.getElementById(id));
+            const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+            const id = el.getAttribute('id'); const lab = id ? document.querySelector('label[for="' + id + '"]') : null; const wrap = el.closest('label');
+            const name = aria || title || (labelled ? 'yes' : '') || text || (lab ? lab.textContent.trim() : '') || (wrap ? wrap.textContent.trim() : '') || (el.getAttribute('placeholder') || '').trim();
+            if (!name) out.push('unnamed ' + el.tagName.toLowerCase() + '.' + String(el.className || '').slice(0, 28));
+          });
+          root.querySelectorAll('svg[role="img"]').forEach((svg) => { if (!((svg.getAttribute('aria-label') || '').trim() || svg.getAttribute('aria-labelledby'))) out.push('svg role=img without name'); });
+          root.querySelectorAll('img').forEach((img) => { if (!img.hasAttribute('alt')) out.push('img without alt'); });
+          // hidden focus targets (visible zero but focusable)
+          root.querySelectorAll('button, a[href], input, select, textarea, [tabindex]').forEach((el) => { if (el.tabIndex >= 0 && el.getAttribute('aria-hidden') === 'true') out.push('focusable aria-hidden ' + el.tagName); });
+          return out;
+        });
+        for (const f of fails) a11yFails.push(screen + ': ' + f);
+      }
+      check(a11yFails.length === 0, `automated accessibility: accessible control names, unique IDs, valid aria refs, labelled SVGs/images across 27 screens (${a11yFails.length} issues: ${JSON.stringify(a11yFails.slice(0, 5))})`);
       check(errors.length === 0, `safety: no page errors (${errors.join('; ')})`);
     } finally { await page.close(); }
   });

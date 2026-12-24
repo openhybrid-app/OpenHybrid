@@ -135,10 +135,12 @@ check-in, Settings, Profile editor, Connected apps, Backup & restore, Onboarding
 
 ## 5. Visual evidence
 
-**Location:** [`phase-b/GALLERY.md`](GALLERY.md) ·
-[`phase-b/contact-sheets/`](contact-sheets/) ·
-[`phase-b/screenshots/`](screenshots/) ·
-[`phase-b/evidence/manifest.json`](evidence/manifest.json).
+**Location:** [`phase-b/GALLERY.md`](GALLERY.md) · curated sheets in
+[`../gallery/phase-b/`](../gallery/phase-b/compare-dark-390x844.jpg) · verification
+log [`evidence/studio3p-verify.txt`](evidence/studio3p-verify.txt). The exhaustive
+520 screenshot + 44 sheet set and original manifest were preserved in the
+verified external archive during PR #29 closeout and removed from Git; see
+[`../phase-b.1/EVIDENCE_REMEDIATION.md`](../phase-b.1/EVIDENCE_REMEDIATION.md).
 
 - **520 screenshots** with **0 capture failures**:
   - 0.39.0 baseline at the two new viewports (320×568, 430×932; existing 7

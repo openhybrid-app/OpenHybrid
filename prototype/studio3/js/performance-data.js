@@ -204,7 +204,7 @@
   const PF_BASE = {
     programs, exercises, history, recovery, recoveryMetrics, profile, checkinDefaults, connected, settings, backup, shareTemplates, runRoute, longRunSplits, liveRun,
     symptomNote: 'Synthetic data only — no real athlete, health or location information.',
-    programmesDefault: 'hybrid-8', routineLibrary,
+    programsDefault: 'hybrid-8', routineLibrary,
   };
 
   function baseWeek() {
@@ -320,7 +320,7 @@
       return Object.assign({}, base, {
         id: 'incomplete', incomplete: true, programIncomplete: true,
         greeting: 'Good morning, <em>Alex.</em>',
-        coach: { tag: 'Programme incomplete', title: 'Finish your next block', body: 'Week 5 has no end date for the Build phase. Set the phase length so sessions and deloads can be scheduled correctly.', action: 'Review programme', metric: 'Programme · Needs details' },
+        coach: { tag: 'Program incomplete', title: 'Finish your next block', body: 'Week 5 has no end date for the Build phase. Set the phase length so sessions and deloads can be scheduled correctly.', action: 'Review program', metric: 'Program · Needs details' },
         today: Object.assign({}, todayBase, { kicker: 'Week 5 · Phase incomplete', cta: 'Start workout' }),
       });
     }

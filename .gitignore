@@ -11,3 +11,11 @@ android/app/build/
 android/.kotlin/
 android/local.properties
 android/app/src/main/assets/www/
+
+# Studio 3.0 exhaustive generated capture evidence (archived outside the repo; reproducible)
+docs/design/studio-3.0/screenshots/
+docs/design/studio-3.0/contact-sheets/
+docs/design/studio-3.0/phase-b/screenshots/
+docs/design/studio-3.0/phase-b/contact-sheets/
+docs/design/studio-3.0/phase-b.1/screenshots/
+docs/design/studio-3.0/phase-b.1/sheets/

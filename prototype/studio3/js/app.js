@@ -55,7 +55,7 @@
         train: 'Curated training studio: routine cards, featured session, quick-start pills and an exercise library entry.',
         active: 'Focused ritual: large serif load, tonal set card, pill RIR control, rest countdown and one-handed primary action.',
         progress: 'Refined analytics: gradient-filled hero chart, insight ledger, personal bests and balanced muscle tones.',
-        plans: 'Programme as a journey: block timeline, elegant calendar, selected-day detail and calm editing sheets.',
+        plans: 'Program as a journey: block timeline, elegant calendar, selected-day detail and calm editing sheets.',
       },
       colors: ['#101713', '#d8b56b', '#9fe4cf'],
     },
@@ -121,7 +121,7 @@
   const PERFORMANCE_CONCEPTS = ['performance-teal', 'performance-blue'];
   const ATHLETE_STATES = [
     ['populated', 'Populated athlete'], ['empty', 'Empty athlete'], ['rest', 'Rest day'], ['deload', 'Deload week'], ['missed', 'Missed session'], ['returning', 'Returning after a break'],
-    ['active', 'Active session'], ['low', 'Low readiness'], ['nowearable', 'No wearable data'], ['completed', 'Completed training'], ['incomplete', 'Incomplete programme'],
+    ['active', 'Active session'], ['low', 'Low readiness'], ['nowearable', 'No wearable data'], ['completed', 'Completed training'], ['incomplete', 'Incomplete program'],
   ];
   const SCENARIOS = [
     ['normal', 'Normal strength session'], ['long', 'Long session · 8 exercises'], ['long12', 'Long session · 12 exercises'], ['superset', 'Superset + partner rest'], ['unilateral', 'Unilateral · left / right'], ['bodyweight', 'Bodyweight + warm-up'], ['rpe', 'RPE / optional effort'], ['drop', 'Drop set'], ['amrap', 'AMRAP set'], ['assisted', 'Assisted bodyweight'], ['timed', 'Timed set'], ['tempo', 'Tempo prescription'], ['paused', 'Paused session'], ['completed', 'All sets completed'], ['edited', 'Edited + skipped set'], ['focus', 'Focus mode'],
@@ -131,7 +131,7 @@
     train: 'Training launcher: scheduled session, quick starts, saved and favourite routines, preview, recent workouts and library access.',
     active: 'Highest-priority logger: large inputs, full-width RIR, flat set ledger, sticky rest timer, focus mode and completion states. Use the Performance states controls to inspect scenarios.',
     progress: 'Analytics foundation: one cohesive filter bar, metric tiles with sparklines, inspectable charts, records, muscle map and endurance.',
-    plans: 'Programme management: progression timeline, weekly agenda, monthly calendar, adherence, milestones and editing — switch to the 16-week program in Plans.',
+    plans: 'Program management: progression timeline, weekly agenda, monthly calendar, adherence, milestones and editing — switch to the 16-week program in Plans.',
     history: 'Activity History: searchable, filterable list with desktop master-detail and honest empty states.',
     'strength-detail': 'Strength activity detail: completed sets, PR highlight, muscle focus and activity actions.',
     'running-detail': 'Running activity detail: locally drawn synthetic route, splits, conditions and destructive delete confirmation.',

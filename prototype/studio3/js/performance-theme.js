@@ -121,10 +121,23 @@
     if (best) return toHex(best.rgb);
     return score([0, 0, 0]) >= score([255, 255, 255]) ? '#000000' : '#ffffff';
   }
-  function pickAction(baseRgb, surfaces, prefer) {
-    const bgs = [surfaces.bg, surfaces.panel].map((h) => parseHex(h));
+  function pickAction(baseRgb, surfaces, prefer, preferWhiteInk) {
+    const bgs = [surfaces.bg, surfaces.bg2, surfaces.panel, surfaces.panel2].map((h) => parseHex(h));
     const white = [255, 255, 255], dark = [9, 13, 12];
     const hsl = rgbToHsl(baseRgb);
+    // Named light accents prefer a deeper fill with white ink when that remains
+    // accessible; arbitrary custom colours keep automatic foreground contrast.
+    if (preferWhiteInk) {
+      let whiteBest = null;
+      for (let i = Math.round(hsl.l * 100); i >= 0; i -= 1) {
+        const l = i / 100;
+        const rgb = hslToRgb(hsl.h, hsl.s, l);
+        const minBg = Math.min.apply(null, bgs.map((b) => contrastRgb(rgb, b)));
+        const wc = contrastRgb(rgb, white);
+        if (minBg >= 3.05 && wc >= 4.65) { whiteBest = { rgb, ink: white }; break; }
+      }
+      if (whiteBest) return { bg: toHex(whiteBest.rgb), ink: '#ffffff', inkRgb: white };
+    }
     let best = null;
     const consider = (rgb, l, sat) => {
       const minBg = Math.min.apply(null, bgs.map((b) => contrastRgb(rgb, b)));
@@ -200,18 +213,26 @@
     const surfaceStyle = o.surfaceStyle || 'neutral';
     const rgb = parseHex(rawAccentHex) || parseHex('#3dd6b4');
     const surfaces = PF.baseSurfaces(mode, surfaceStyle, accentId, rawAccentHex);
-    const surfaceList = [surfaces.bg, surfaces.panel, surfaces.panel2];
+    const surfaceList = [surfaces.bg, surfaces.panel, surfaces.panel2, surfaces.panel3];
     const preferText = mode === 'light' ? 'dark' : 'light';
-    surfaces.faint = ensureReadable(surfaces.faint, surfaceList, 4.55, preferText);
-    surfaces.muted = ensureReadable(surfaces.muted, surfaceList, 4.8, preferText);
+    surfaces.faint = ensureReadable(surfaces.faint, surfaceList, 5.0, preferText);
+    surfaces.muted = ensureReadable(surfaces.muted, surfaceList, 5.1, preferText);
     surfaces.ink = ensureReadable(surfaces.ink, surfaceList, 8, preferText);
-    const accentText = ensureReadable(toHex(rgb), surfaceList, 4.6, mode === 'light' ? 'dark' : 'light');
-    const action = pickAction(rgb, surfaces, mode === 'light' ? 'dark' : 'light');
+    const accentBg = [surfaces.bg, surfaces.panel, surfaces.panel2, surfaces.panel3];
+    const accentText = ensureReadable(toHex(rgb), accentBg, 5.1, mode === 'light' ? 'dark' : 'light');
+    const action = pickAction(rgb, surfaces, mode === 'light' ? 'dark' : 'light', mode === 'light' && accentId !== 'custom');
     const actionRgb = parseHex(action.bg);
-    const accentStrong = ensureReadable(toHex(mix(parseHex(accentText), mode === 'light' ? [0, 0, 0] : [255, 255, 255], 0.12)), surfaceList, 4.6, mode === 'light' ? 'dark' : 'light');
-    const focus = ensureReadable(toHex(mix(parseHex(accentText), mode === 'light' ? [0, 0, 0] : [255, 255, 255], 0.08)), surfaceList, 4.5, mode === 'light' ? 'dark' : 'light');
+    const accentStrong = ensureReadable(toHex(mix(parseHex(accentText), mode === 'light' ? [0, 0, 0] : [255, 255, 255], 0.12)), accentBg, 5.1, mode === 'light' ? 'dark' : 'light');
+    const focus = ensureReadable(toHex(mix(parseHex(accentText), mode === 'light' ? [0, 0, 0] : [255, 255, 255], 0.08)), accentBg, 4.5, mode === 'light' ? 'dark' : 'light');
     const softAlpha = mode === 'light' ? 0.10 : mode === 'black' ? 0.17 : 0.14;
-    const sem = SEMANTIC[mode] || SEMANTIC.dark;
+    const sem = Object.assign({}, SEMANTIC[mode] || SEMANTIC.dark);
+    const panelRgb = parseHex(surfaces.panel);
+    Object.keys(sem).forEach((key) => {
+      const c = ensureReadable(sem[key], accentBg, 4.8, mode === 'light' ? 'dark' : 'light');
+      sem[key] = c;
+      const tinted = toHex(mix(panelRgb, parseHex(c), mode === 'light' ? 0.10 : 0.14));
+      sem[key] = ensureReadable(c, [tinted].concat(accentBg), 4.8, mode === 'light' ? 'dark' : 'light');
+    });
     const tokens = {
       '--pf-bg': surfaces.bg, '--pf-bg-2': surfaces.bg2, '--pf-panel': surfaces.panel, '--pf-panel-2': surfaces.panel2, '--pf-panel-3': surfaces.panel3,
       '--pf-line': surfaces.line, '--pf-line-2': surfaces.line2, '--pf-ink': surfaces.ink, '--pf-muted': surfaces.muted, '--pf-faint': surfaces.faint,

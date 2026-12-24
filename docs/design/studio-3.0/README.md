@@ -34,11 +34,15 @@ production runtime, schema, manifest, merge, deployment, tag, release or Phase
    **[PHYSICAL_ACCEPTANCE.md](phase-b.1/PHYSICAL_ACCEPTANCE.md)**,
    **[ROADMAP.md](phase-b.1/ROADMAP.md)** — exact coverage/risk matrix, physical
    Android checklist for Pixel 8 Pro/others, updated M1–M7 roadmap.
-7. **Phase B.1 evidence (curated):** `phase-b.1/screenshots/` (132 PNGs),
-   `phase-b.1/sheets/` (16 sheets), `phase-b.1/evidence/manifest.json`; ≈16.47 MB.
-   Baseline and Phase B evidence below are preserved and not modified.
+7. **Phase B.1 evidence (curated):** `gallery/phase-b.1/` (16 optimised review
+   sheets; full curated gallery 24 images ≈ 8.02 MiB) and
+   `phase-b.1/evidence/manifest.json`. Exhaustive original captures (including
+   132 B.1 PNGs + 16 sheets and the Phase A/B sets) were archived outside Git
+   and verified before removal; see
+   [phase-b.1/EVIDENCE_REMEDIATION.md](phase-b.1/EVIDENCE_REMEDIATION.md).
 8. **Reproduce:** `node scripts/studio3p1-capture.mjs`,
-   `node scripts/studio3p1-verify.mjs`, `node scripts/studio3p1-register.mjs`.
+   `node scripts/studio3p1-verify.mjs`, `node scripts/studio3p1-register.mjs`,
+   `node scripts/studio3-evidence-check.mjs`.
    Prototype: `node prototype/studio3/serve.mjs` and select B+ Teal/Blue; new
    screens are under **More screens**, and URL params include `appearance`,
    `accent`, `custom`, `surface`, `season`, `seasonMode`, `seasonOverride`,
@@ -58,11 +62,13 @@ production runtime, schema, manifest, merge, deployment, tag, release or Phase
    <http://127.0.0.1:8080/prototype/studio3/>. Select **OpenHybrid
    Performance — Teal** or **Blue**, then use **More screens** and
    **Performance states** in the workbench.
-5. **Phase B evidence:** `phase-b/screenshots/` (520 PNGs),
-   `phase-b/contact-sheets/` (44 sheets), `phase-b/evidence/manifest.json` and
+5. **Phase B evidence:** curated review sheets in `gallery/phase-b/`; the
+   exhaustive 520 PNG + 44 sheet set is preserved in the external archive and
+   reproducible locally with the capture scripts. Verification log retained at
    `phase-b/evidence/studio3p-verify.txt`.
-6. **Reproduce:** `node scripts/studio3p-capture.mjs` and
-   `node scripts/studio3p-verify.mjs`.
+6. **Reproduce / prepare:** `node scripts/studio3-evidence-prepare.mjs`
+   regenerates exhaustive captures (gitignored) and the curated gallery;
+   `node scripts/studio3p-verify.mjs` preserves the Phase B suite.
 
 ## Phase A archive (preserved)
 
@@ -80,19 +86,16 @@ production runtime, schema, manifest, merge, deployment, tag, release or Phase
 4. **[CONCEPTS.md](CONCEPTS.md)** — design-system fundamentals (palette,
    type, spacing, surfaces, buttons, navigation, icons, charts, inputs,
    cards/lists, motion, dark/light, measured contrast) per direction.
-5. **[GALLERY.md](GALLERY.md)** — complete indexed visual comparison gallery:
-   all 18 contact sheets (rendered inline and linked), the 70 baseline
-   captures, all 150 concept captures and the 3 workbench captures.
-   Contact-sheet metadata: [`contact-sheets/manifest.json`](contact-sheets/manifest.json).
-6. **Screenshots**
-   - `screenshots/baseline/<theme>/<screen>-<vp>.png` — 70 captures of the
-     released 0.39.0 runtime with the deterministic synthetic athlete.
-   - `screenshots/after/<concept>/<theme>/<screen>-<vp>.png` — 150 captures of
-     the final prototypes (all seven viewports for Home/Active/Progress in both
-     themes; Train/Plans at 390×844 and 1440×900 in both themes).
-   - `screenshots/workbench/` — preview workbench screens.
+5. **[GALLERY.md](GALLERY.md)** — curated committed visual review gallery and
+   index to the archive/remediation record for the exhaustive Phase A captures
+   (70 baseline, 150 concept, contact sheets, workbench).
+6. **Exhaustive captures** are excluded from Git and reproducible locally via
+   `node scripts/studio3-evidence-prepare.mjs` (or `studio3-capture.mjs` for
+   Phase A baseline evidence); `studio3-verify.mjs` regenerates missing Phase A
+   evidence automatically from a clean checkout.
 7. **Verification** — [`evidence/studio3-verify.txt`](evidence/studio3-verify.txt)
-   records the passing 98-check run.
+   records the passing 98-check run (667/667 for Phase B.1 closeout in
+   `phase-b.1/VERIFICATION.md`).
 
 ## Evidence summary
 

@@ -11,12 +11,26 @@
 // =============================================================================
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveChromium } from './browser-runtime.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs/design/studio-3.0');
+// Clean checkout: exhaustive captured evidence is not tracked. Regenerate the
+// required Phase A baseline/concepts/contact sheets locally before checking.
+const evidenceProbe = path.join(DOCS, 'screenshots/baseline/manifest.json');
+const contactProbe = path.join(DOCS, 'contact-sheets/contact-dark-390x844.jpg');
+if (!existsSync(evidenceProbe) || !existsSync(contactProbe)) {
+  console.log('Phase A capture evidence missing in this checkout — regenerating with scripts/studio3-capture.mjs ...');
+  const prep = spawnSync(process.execPath, [path.join(ROOT, 'scripts/studio3-capture.mjs')], { cwd: ROOT, stdio: 'inherit', env: process.env });
+  if (prep.status !== 0) {
+    console.error('Could not regenerate required Phase A baseline evidence.');
+    process.exit(prep.status || 1);
+  }
+}
 const VIEWPORTS = [
   { id: '360x800', width: 360, height: 800 },
   { id: '390x844', width: 390, height: 844 },

@@ -131,10 +131,12 @@ here.
 ## Evidence and verification
 
 - Capture Phase B.1: `node scripts/studio3p1-capture.mjs`
-- Verify Phase B.1: `node scripts/studio3p1-verify.mjs` (580 checks, synthetic/local only)
+- Verify Phase B.1: `node scripts/studio3p1-verify.mjs` (667 checks after closeout; synthetic/local only)
 - Destination register: `node scripts/studio3p1-register.mjs`
 - Phase B capture/verify (preserved): `node scripts/studio3p-capture.mjs`, `node scripts/studio3p-verify.mjs`
-- Phase A capture/verify: `node scripts/studio3-capture.mjs`, `node scripts/studio3-verify.mjs` (98 checks)
+- Phase A capture/verify: `node scripts/studio3-capture.mjs`, `node scripts/studio3-verify.mjs` (98 checks; auto-regenerates missing baseline evidence from a clean checkout)
+- Evidence preparation/gallery/checks: `node scripts/studio3-evidence-prepare.mjs`, `node scripts/studio3-gallery.mjs`, `node scripts/studio3-evidence-check.mjs` (10 MiB committed visual-evidence budget, links, exhaustive-path exclusion)
+- Closeout record: [`docs/design/studio-3.0/phase-b.1/CLOSEOUT.md`](../../docs/design/studio-3.0/phase-b.1/CLOSEOUT.md)
 - Report: [`docs/design/studio-3.0/phase-b.1/DELIVERY_REPORT.md`](../../docs/design/studio-3.0/phase-b.1/DELIVERY_REPORT.md) and preserved [`phase-b/DELIVERY_REPORT.md`](../../docs/design/studio-3.0/phase-b/DELIVERY_REPORT.md)
 - Gallery: [`docs/design/studio-3.0/phase-b.1/GALLERY.md`](../../docs/design/studio-3.0/phase-b.1/GALLERY.md)
 - Research / design systems (Phase A preserved): [`docs/design/studio-3.0/RESEARCH.md`](../../docs/design/studio-3.0/RESEARCH.md), [`CONCEPTS.md`](../../docs/design/studio-3.0/CONCEPTS.md)

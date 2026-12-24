@@ -9,9 +9,11 @@ Android verification.
 
 | Command | Scope | Result |
 |---|---|---|
-| `node scripts/studio3p1-verify.mjs` | Phase B.1 interaction, layout, contrast, seasonal, icon, Home customisation, coverage grid | **580 / 580 assertions passed**, 0 failed (2026-12-25; ~65s) |
-| `node scripts/studio3p1-capture.mjs` | Curated B.1 evidence + 3-way comparison sheets | Completed; 132 PNG + 16 sheets ≈ 16.47 MB; 0 capture errors/overflow |
-| `node scripts/studio3p1-register.mjs` | Destination register from production registry | 129 destinations verified: 114 live (4 tabs / 5 faces / 55 screens / 50 sheets), 11 orphan, 4 alias |
+| `node scripts/studio3p1-verify.mjs` | Phase B.1 interaction, layout, contrast, seasonal, icon, Home customisation, coverage grid | **667 / 667 assertions passed**, 0 failed (closeout 2026-12-25; ~90s) |
+| `node scripts/studio3p1-capture.mjs` | Curated B.1 evidence + 3-way comparison sheets | Completed; 132 PNG + 16 sheets ≈ 16.32 MB captured locally (archived, gitignored); 0 capture errors/overflow |
+| `node scripts/studio3p1-register.mjs` | Expanded migration register from production registry | 129 destinations verified: 114 live (4 tabs / 5 faces / 55 screens / 50 sheets), 11 orphan, 4 alias; all required migration columns emitted |
+| `node scripts/studio3-evidence-check.mjs` | Committed visual-evidence budget, exhaustive-path exclusion, gallery manifest, local markdown links | Passed: 24 images / 8.02 MiB ≤ 10 MiB; 0 generated captures tracked; 0 broken links (21 markdown files / 107 local links) |
+| `node scripts/studio3-gallery.mjs` | Curated gallery regeneration/optimisation | 24 images / 8.02 MiB; manifest written |
 | `node scripts/studio3-verify.mjs` | Phase A preservation checks | **98 / 98 checks passed** |
 | `npm run verify` | Repo static verification (privacy, typecheck, version, build id, precache, workflow, theme guards, Node tests, smoke) | **Passed**; Node tests 4574/4574, smoke OK, privacy check passed |
 
@@ -57,8 +59,10 @@ production files or preserved baseline/Phase B evidence.
 ### 2.3 Active workout
 - Log set visible within viewport at 320×568, 360×800, 390×844; compact
   previous/suggested summary present on short screens.
-- Simulated keyboard at 390×500 (`is-keyboard-open`): Log set and inputs remain
-  on-screen, compact target visible, rail/ledger/notes hidden.
+- Simulated keyboard at 390×500 (`is-keyboard-open`): Log set, weight input and
+  reps input are in-viewport, ≥44px, hit-tested unobstructed (`elementFromPoint`),
+  weight accepts decimal entry (47.5) and updates the Log detail, reps receives
+  focus after weight entry; compact target visible, rail/ledger/notes hidden.
 - Decimal weight 61.5 preserved; double-log detail=2 ignored (set count
   unchanged); one log increments; immediate Undo toast action restores pre-log
   set count/rows; RIR 0 recorded; repeat previous + log; edit-set sheet updates
@@ -90,9 +94,13 @@ production files or preserved baseline/Phase B evidence.
   using selected metric where no sessions; custom range uses preview data.
 
 ### 2.5 Plans and programme editor
-- Active programme identity/week position; 8 week nodes rendered; at 390 no
+- Active program identity/week position; 8 week nodes rendered; at 390 no
   timeline node clipped and timeline fits; phases ≥2; week calendar rows;
   month view ≥28 cells; selected day panel; Edit programme opens editor.
+- 16-week program: 16 nodes rendered, wrapper has real horizontal overflow,
+  `scrollLeft` moves, every week can be scrolled into view, Earlier/Later
+  controls move the scroll position and back; editor preview likewise proves
+  horizontal scrolling and all weeks reachable.
 - Add phase increments phase count; add week extends timeline >8; long timeline
   remains horizontally scrollable (no fixed clipping); routine list ≥3; routine
   selection; exercise rows; move exercise; picker search visible and filters;
@@ -121,20 +129,23 @@ production files or preserved baseline/Phase B evidence.
   surfaces (neutral/tinted) × 10 semantic pairs (`ink/bg`, `ink/panel`,
   `ink/panel-2`, `muted/panel`, `muted/panel-2`, `faint/panel-2`,
   `action-ink/action`, `accent/bg`, `accent/panel`, `accent/panel-2`) all
-  ≥4.5:1. Action background also derived ≥3.05:1 against page/panel surfaces.
-- **Rendered DOM contrast:** 9 extreme colours (`#ffffff, #000000, #ffff00,
-  #ff0000, #00ff00, #7f7f7f, #123456, #3dd6b4, #ff7f2a`) × 3 modes × 2 surfaces
-  = **54 rendered Appearance states**; computed foreground/background colours of
-  every visible text-bearing `button, a, p, span, strong, small, h1-3, label,
-  td, th, summary` node checked; **no node below 3.0:1**. Method uses
-  `getComputedStyle` colours (alpha backgrounds composited only when found
-  solid or >0.5 opacity by parent walk); it is not pixel-sampled and excludes
-  disabled controls, gradients/opacity decoration, and SVG strokes. 3:1 is the
-  large-text/graphical threshold — 4.5:1 is guaranteed by the token derivation
-  for primary text pairs, not claimed for every decorative node/state on every
-  screen.
-- **Limits:** contrast not audited on every one of 27 screens/states or seasonal
-  art overlays; not run through axe/WAVE; no OS high-contrast mode test.
+  ≥4.5:1. Action background also derived ≥3.05:1 against surfaces. Named light
+  accents prefer a deeper saturated action with white ink when accessible;
+  custom colours keep automatic contrasting ink.
+- **Rendered DOM contrast (closeout):** the audit measures computed foreground
+  and composited effective background colours. Thresholds enforced: **4.5:1 for
+  ordinary text**, **3:1 for large text** (≥24px, or ≥18.66px at weight ≥700),
+  and **3:1 for meaningful non-text UI components** (primary action fills,
+  icon-only controls, checked switch tracks, focus ring token). Scanned:
+  9 extreme colours × 3 modes × 2 surfaces = **54 Appearance states** plus
+  **all 27 screens in dark and light** (default state; total 108 screen scans).
+  **0 failures** in both sets. Method uses `getComputedStyle` with alpha
+  compositing over ancestor layers; it is not pixel-sampled and excludes
+  disabled controls, seasonal decorative layer, `.pf-sr-only` and SVG fill
+  strokes. It does not cover every dialog/sheet/modal open state or seasonal
+  art overlays.
+- **Limits:** contrast not audited for every open dialog/sheet or seasonal
+  overlay state; not run through axe/WAVE; no OS high-contrast mode test.
 
 ### 2.7 App icon picker
 - 9 icons present with exact names; original SVG artwork rendered; 4 launcher
@@ -196,11 +207,18 @@ production files or preserved baseline/Phase B evidence.
   1920×1080) no horizontal page overflow; 320×568 logger Log set visible ≥44px;
   320×568 Home primary action visible; desktop 1440 Plans/editor render.
 - **200% root text scaling:** page root font-size set 32px vs browser default
-  16px; computed h1/body text increased meaningfully (>1.15×) and Home no
-  overflow at 390; key screens Home, Active, Progress, Plans, Appearance,
-  Settings checked no horizontal page overflow at 390. **Not every screen/state
-  tested at 200%;** only Home/Progress initially failed and were fixed via
-  wrap rules; other extended screens not individually asserted at 200%.
+  16px; computed h1/body text increased meaningfully (>1.15×); **all 27 screens**
+  checked at 390 with no horizontal page overflow and one h1 (Home-customise and
+  Icons initially overflowed and were fixed via wrapping rules). Not every
+  athlete state / modal open state tested at 200%.
+- **Landscape and split-screen:** **all 27 screens** at 844×390 (landscape
+  phone) and 390×420 (split-screen-sized window) render without horizontal
+  overflow and with one h1.
+- **Automated structural accessibility:** all 27 screens (dark, 390) checked
+  for duplicate IDs, missing `aria-labelledby` targets, unnamed buttons/links/
+  inputs/selects/textareas/summaries, SVG `role=img` without label, images
+  without `alt`, and focusable `aria-hidden` elements — 0 issues after duplicate
+  icon gradient ID fix.
 - Keyboard: Home primary focus + Enter opens Active; Appearance custom sheet
   focus + Enter opens, Escape closes; touch target scan on Appearance controls
   ≥40px (all key controls pass); focus return assert only partial (dialog/sheet
@@ -230,8 +248,11 @@ production files or preserved baseline/Phase B evidence.
 
 - Every screen × every theme × every accent × every font scale × every viewport
   is not exhaustively tested; the grid samples 27 screens at 390 dark, 10 screens
-  ×3 themes, 9 screens ×8 viewports, 6 screens at 200% text, and covered action
-  states.
+  ×3 themes, 9 screens ×8 viewports, **all 27 screens at 200% text at 390**,
+  **all 27 screens at landscape 844×390 and split-screen 390×420**, all 27
+  screens dark+light contrast at default state, and covered action states. Combined
+  extreme-custom-colour contrast remains scoped to the Appearance screen (54
+  states).
 - Seasonal pages themselves are not part of the 54-state rendered contrast loop;
   seasonal palettes use the same derivation engine and pass token checks only
   indirectly via engine logic (the direct token test uses custom/named colours,
@@ -260,9 +281,12 @@ production files or preserved baseline/Phase B evidence.
 
 ## 5. Evidence verification
 
-`evidence/manifest.json` records 132 screenshot entries and 16 sheet entries with
-file paths, parameters, viewport, deviceScaleFactor, rendered theme/accent/
-season/surface, page error arrays (all empty expected) and generated date. The
-capture script fails on any page error, horizontal overflow or unexpected h1;
-final run had 0 capture problems. Baseline and Phase B evidence files are
-referenced for comparison sheets and untouched (verify with git status/diff).
+After PR #29 closeout, `evidence/manifest.json` records the curated B.1 review
+images retained in `docs/design/studio-3.0/gallery/phase-b.1/`; the original
+exhaustive manifest (132 screenshots + 16 sheets and the complete Phase A/B/B.1
+tree) is preserved in the verified external archive described in
+[EVIDENCE_REMEDIATION.md](EVIDENCE_REMEDIATION.md). The capture script still
+regenerates exhaustive output locally into gitignored paths and had 0 capture
+problems on its closeout run (132 PNG + 16 sheets ≈ 16.32 MB). Baseline and
+Phase B evidence were referenced read-only during capture and were never
+modified.

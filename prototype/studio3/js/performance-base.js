@@ -29,6 +29,7 @@
     heartPulse: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/><path d="M4.5 12h4l1.5-3 2.5 6 1.5-3h5.5"/>',
     body: '<circle cx="12" cy="4.5" r="2"/><path d="M8 9.5 12 8l4 1.5M12 8v6M8 21l4-7 4 7M9 14h6"/>',
     layers: '<path d="m12 3 9 5-9 5-9-5 9-5ZM4 12l8 4.5 8-4.5M4 16l8 4.5 8-4.5"/>',
+    list: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1" fill="currentColor" stroke="none"/>',
     rotate: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',
     arrowDown: '<path d="M12 4v16M6 14l6 6 6-6"/>',
     arrowUp: '<path d="M12 20V4M6 10l6-6 6 6"/>',
@@ -89,8 +90,10 @@
     const animate = ui.mem.prefs.season.animations !== false;
     let snow = '';
     if (id === 'christmas' || id === 'newyear') {
-      const flakes = [[7,12,.5],[18,34,.75],[32,8,.55],[48,42,.7],[64,16,.5],[78,30,.8],[91,10,.6],[26,67,.45],[58,72,.5],[86,64,.55]];
-      snow = '<div class="pf-season-snow' + (animate ? ' is-animated' : '') + '">' + flakes.map((f, i) => '<span style="left:' + f[0] + '%;top:' + f[1] + '%;--sz:' + f[2] + 'rem;--dur:' + (7 + i) + 's;--delay:-' + (i * 1.3) + 's"></span>').join('') + '</div>';
+      const baseFlakes = [[7,12,.5],[18,34,.75],[32,8,.55],[48,42,.7],[64,16,.5],[78,30,.8],[91,10,.6],[26,67,.45],[58,72,.5],[86,64,.55]];
+      const festiveFlakes = [[12,52,.45],[38,26,.6],[52,18,.75],[68,48,.5],[82,56,.65],[95,38,.45],[6,76,.55],[44,60,.5],[72,82,.6],[28,20,.4],[98,18,.5],[56,88,.45]];
+      const flakes = intensity === 'festive' ? baseFlakes.concat(festiveFlakes) : baseFlakes;
+      snow = '<div class="pf-season-snow' + (animate ? ' is-animated' : '') + '">' + flakes.map((f, i) => '<span style="left:' + f[0] + '%;top:' + f[1] + '%;--sz:' + f[2] + 'rem;--dur:' + (7 + (i % 10)) + 's;--delay:-' + (i * 1.1) + 's"></span>').join('') + '</div>';
     }
     return '<div class="pf-season-layer pf-season-layer--' + id + ' is-' + intensity + (animate ? '' : ' is-static') + '" aria-hidden="true">' +
       (id !== 'halloween' ? '<div class="pf-season-ribbon">' + PF.seasonSvg(id, 'header') + '</div>' : '') +
@@ -194,7 +197,8 @@
     marks += '<path class="' + o.className + '__line" d="' + line + '"/>';
     if (o.inspect) {
       coords.forEach((p, i) => {
-        marks += '<circle class="' + o.className + '__point' + (i === coords.length - 1 ? ' is-last' : '') + '" cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) + '" r="' + (i === coords.length - 1 ? 4.5 : 3.1) + '" data-pf-point="' + i + '" data-value="' + esc(o.format(p.value)) + '" data-label="' + esc(p.label) + '" aria-hidden="true"/>';
+        marks += '<circle class="' + o.className + '__hit" cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) + '" r="11" fill="transparent" data-pf-point="' + i + '" data-value="' + esc(o.format(p.value)) + '" data-label="' + esc(p.label) + '" aria-hidden="true"/>';
+        marks += '<circle class="' + o.className + '__point' + (i === coords.length - 1 ? ' is-last' : '') + '" cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) + '" r="' + (i === coords.length - 1 ? 5 : 3.6) + '" data-pf-point="' + i + '" data-value="' + esc(o.format(p.value)) + '" data-label="' + esc(p.label) + '" aria-hidden="true"/>';
       });
     } else if (coords.length) {
       const last = coords[coords.length - 1];

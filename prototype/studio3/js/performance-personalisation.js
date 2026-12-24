@@ -30,7 +30,6 @@
     }).join('');
     const modes = PF.APPEARANCE_MODES.map((m) => '<button type="button" role="radio" aria-checked="' + (mode === m.id) + '" data-pf-action="appearance-mode" data-value="' + m.id + '" class="' + (mode === m.id ? 'is-selected' : '') + '">' + esc(m.label) + '</button>').join('');
     const surfaces = PF.SURFACE_STYLES.map((s) => '<button type="button" data-pf-action="appearance-surface" data-value="' + s.id + '" aria-pressed="' + (surface === s.id) + '">' + esc(s.label) + '</button>').join('');
-    const pMeta = ui.palette.meta;
     const preview = '<section class="pf-card pf-appearance-live" aria-labelledby="pf-appearance-live-title">' +
       '<div class="pf-appearance-live__head"><div><p class="pf-eyebrow">Live preview</p><h2 id="pf-appearance-live-title">' + esc(pal.name) + ' · ' + esc((PF.APPEARANCE_MODES.find((m) => m.id === mode) || {}).label || '') + '</h2></div><span class="pf-chip pf-chip--sm">' + esc(ui.themeResolved === 'black' ? 'AMOLED' : ui.themeResolved === 'light' ? 'Light' : 'Dark') + '</span></div>' +
       '<div class="pf-appearance-preview"><div class="pf-appearance-preview__bar"><span class="pf-preview-brand">' + PF.brandMark(ui.brandSeason) + '<span class="pf-preview-brand__name">open<span>Hybrid</span></span></span><span class="pf-preview-avatar">AM</span></div>' +
@@ -39,7 +38,6 @@
         '<button type="button" class="pf-btn pf-btn--primary pf-appearance-preview__cta" tabindex="-1">' + icon('play') + 'Start workout</button>' +
         '<div class="pf-appearance-preview__foot"><span class="pf-chip pf-chip--accent">Selected</span><span class="pf-chip pf-chip--good">Completed</span><span class="pf-chip pf-chip--warning">Attention</span><span class="pf-preview-swatch" aria-hidden="true"></span></div>' +
       '</div>' +
-      '<p class="pf-footnote">Original choice <strong>' + esc(pMeta.original) + '</strong> · derived action ' + esc(pMeta.actionBg) + ' · text ' + esc(pMeta.accentText) + '. Rendering adjusts automatically for readable contrast.</p>' +
       '</section>';
     return '<div class="pf-page pf-appearance-page">' +
       PF.pageHead(ui, { title: 'Appearance & Personalisation', sub: 'Theme, accent, Home layout and app identity.', back: { label: 'Settings', screen: 'settings' } }) +
@@ -199,8 +197,8 @@
     return '<div class="pf-page pf-icons-page">' +
       PF.pageHead(ui, { title: 'App icon', sub: 'Choose a launcher icon on this device.', back: { label: 'Appearance', screen: 'appearance' } }) +
       '<section class="pf-card pf-icon-hero"><div class="pf-icon-hero__preview"><div class="pf-icon-mask pf-icon-mask--' + mask + ' pf-icon-mask--lg">' + PF.appIconSvg(selected.id) + '</div><div><p class="pf-eyebrow">Selected icon</p><h2>' + esc(selected.name) + '</h2><p class="pf-card__sub">' + esc(selected.note) + '</p><div class="pf-icon-hero__chips"><span class="pf-chip pf-chip--sm">Independent of accent</span><span class="pf-chip pf-chip--sm">Device-local</span></div></div></div>' +
-        '<div class="pf-icon-hero__masks"><div><p class="pf-toolbar-label">Launcher mask preview</p><div class="pf-minitabs" role="group" aria-label="Launcher mask preview">' + masks + '</div></div>' +
-          '<div class="pf-mono-preview"><p class="pf-toolbar-label">Monochrome themed icon</p><div class="pf-mono-frame">' + PF.appIconSvg(selected.id, { mono: true }) + '</div><p class="pf-footnote">Android themed icons tint the single-colour layer to the launcher palette.</p></div></div>' +
+        '<div class="pf-icon-hero__masks"><div><p class="pf-toolbar-label">Preview in launcher shapes</p><div class="pf-minitabs" role="group" aria-label="Launcher mask preview">' + masks + '</div></div>' +
+          '<div class="pf-mono-preview"><p class="pf-toolbar-label">Themed icon</p><div class="pf-mono-frame">' + PF.appIconSvg(selected.id, { mono: true }) + '</div><p class="pf-footnote">Android can tint this single-colour icon to match your wallpaper theme.</p></div></div>' +
       '</section>' +
       '<section class="pf-section" aria-labelledby="pf-icon-collection-title"><div class="pf-section-head"><h2 id="pf-icon-collection-title">OpenHybrid icon collection</h2><span>9 original icons</span></div><div class="pf-icon-grid">' + choices + '</div></section>' +
       '<div class="pf-inline-actions"><button type="button" class="pf-btn pf-btn--ghost" data-pf-action="icon-reset">' + icon('reset') + 'Restore Original icon</button></div>' +
@@ -255,7 +253,7 @@
           '<div class="pf-season-preview__deco" aria-hidden="true"><span style="color:' + previewPalette.tokens['--pf-accent'] + '">' + PF.seasonSvg(previewSeason.id, 'header') + '</span><span style="color:' + previewSeason.glow + '">' + PF.seasonSvg(previewSeason.id, 'ornament') + '</span></div>' +
           '<p class="pf-preview-date">December preview</p><div class="pf-season-preview__brand">' + PF.brandMark(previewSeason.id) + '<strong>openHybrid</strong></div>' +
           '<p class="pf-season-preview__line">Tasteful seasonal accents with all controls, charts and text kept clear.</p>' +
-          '<div class="pf-season-preview__row"><span class="pf-chip" style="background:' + previewPalette.tokens['--pf-accent'] + ';color:' + previewPalette.tokens['--pf-action-ink'] + '">' + esc(previewSeason.name) + '</span><span class="pf-chip" style="background:' + previewPalette.tokens['--pf-accent-soft'] + ';color:' + previewPalette.tokens['--pf-accent'] + '">' + esc(previewSeason.accentName) + '</span><button type="button" tabindex="-1" class="pf-btn pf-btn--primary" style="background:' + previewPalette.tokens['--pf-action'] + ';color:' + previewPalette.tokens['--pf-action-ink'] + '">Start workout</button></div>' +
+          '<div class="pf-season-preview__row"><span class="pf-chip" style="background:' + previewPalette.tokens['--pf-action'] + ';color:' + previewPalette.tokens['--pf-action-ink'] + '">' + esc(previewSeason.name) + '</span><span class="pf-chip" style="background:' + previewPalette.tokens['--pf-action'] + ';color:' + previewPalette.tokens['--pf-action-ink'] + '">' + esc(previewSeason.accentName) + '</span><button type="button" tabindex="-1" class="pf-btn pf-btn--primary" style="background:' + previewPalette.tokens['--pf-action'] + ';color:' + previewPalette.tokens['--pf-action-ink'] + '">Start workout</button></div>' +
         '</div>' +
       '</section>' +
       '<div class="pf-seasons-layout">' +

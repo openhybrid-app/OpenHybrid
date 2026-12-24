@@ -119,7 +119,7 @@
           '<div class="pf-today-head"><div><p class="pf-eyebrow">Today' + (today.time ? ' · ' + esc(today.time) : '') + '</p><h2 id="pf-today-title">' + esc(today.title) + '</h2></div><span class="pf-disc-tag ' + PF.disc(today.discipline).cls + '">' + PF.icon(PF.disc(today.discipline).icon) + esc(today.kicker || PF.disc(today.discipline).label) + '</span></div>' +
           '<p class="pf-today-meta">' + esc(today.duration || '') + (today.sets ? ' · ' + today.sets + ' working sets' : '') + (today.volume ? ' · ' + esc(today.volume) : '') + '</p>' +
           (exList ? '<p class="pf-today-intro">' + exList + '</p>' : '') +
-          (sc.lowReadiness || sc.incomplete ? '<p class="pf-today-flag">' + icon(sc.incomplete ? 'alert' : 'heartPulse') + '<span>' + esc(sc.incomplete ? 'Programme needs details before the next block' : 'Low readiness — keep effort easy and stop early if needed') + '</span></p>' : '') +
+          (sc.lowReadiness || sc.incomplete ? '<p class="pf-today-flag">' + icon(sc.incomplete ? 'alert' : 'heartPulse') + '<span>' + esc(sc.incomplete ? 'Program needs details before the next block' : 'Low readiness — keep effort easy and stop early if needed') + '</span></p>' : '') +
           '<div class="pf-today-actions"><button type="button" class="pf-btn pf-btn--primary pf-btn--lg pf-btn--grow" data-pf-action="start-today" data-kind="' + esc(today.discipline || 'strength') + '">' + icon('play') + esc(startLabel) + '</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="preview-today" aria-label="Preview workout">' + icon('eye') + '</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="today-menu" aria-label="Workout actions">' + icon('more') + '</button></div>' +
         '</section>';
       }
@@ -933,6 +933,7 @@
           '<button type="button" class="pf-iconbtn" data-pf-action="active-back" aria-label="Leave workout">' + icon('chevronLeft') + '</button>' +
           '<div class="pf-activebar__title"><strong>' + esc(ui.scenario.today.title === 'No workout planned yet' ? 'Strength workout' : ui.scenario.today.title) + '</strong><span>' + esc(ui.scenario.today.kicker) + '</span></div>' +
           '<div class="pf-activebar__actions">' +
+            '<button type="button" class="pf-iconbtn pf-activebar__exercises" data-pf-action="active-exercises" aria-label="All exercises">' + icon('list') + '</button>' +
             '<button type="button" class="pf-iconbtn" data-pf-action="active-pause" aria-label="' + (act.paused ? 'Resume workout' : 'Pause workout') + '" aria-pressed="' + act.paused + '">' + icon(act.paused ? 'play' : 'pause') + '</button>' +
             '<button type="button" class="pf-btn pf-btn--finish" data-pf-action="finish-workout">' + icon('check') + 'Finish</button>' +
           '</div>' +
@@ -1137,6 +1138,29 @@
     });
   };
   PF.ACTIONS['active-open-exercise'] = function (ui, el) { PF.closeOverlays(ui); ui.mem.selectedExercise = el.dataset.exercise; ui.mem.librarySelected = el.dataset.exercise; ui.navigate('exercise-detail'); };
+  PF.ACTIONS['active-exercises'] = function (ui) {
+    const act = ui.mem.active;
+    if (!act) return;
+    const rows = act.exercises.map((item, idx) => {
+      const done = (item.logged || []).filter(Boolean).length;
+      const active = idx === act.activeIndex;
+      return '<button type="button" class="pf-option' + (active ? ' is-selected' : '') + '" data-pf-action="active-exercise-pick" data-index="' + idx + '" aria-pressed="' + active + '">' +
+        '<span class="pf-option__indicator">' + (active ? icon('checkCircle') : '') + '</span>' +
+        '<div><strong>' + String(idx + 1).padStart(2, '0') + ' · ' + esc(item.def.name) + '</strong><span>' + done + ' / ' + item.def.setsTarget + ' sets' + (item.def.group ? ' · ' + esc(item.def.group) : '') + '</span></div>' +
+      '</button>';
+    }).join('');
+    PF.openSheet(ui, { eyebrow: 'Workout', title: 'All exercises', body: '<p class="pf-sheet-lede">' + act.exercises.length + ' exercises in this session. Choose any exercise to jump straight to it.</p><div class="pf-option-list pf-picker-list">' + rows + '</div>', footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Close</button>' });
+  };
+  PF.ACTIONS['active-exercise-pick'] = function (ui, el) {
+    const idx = Number(el.dataset.index);
+    if (!ui.mem.active || !ui.mem.active.exercises[idx]) return;
+    ui.mem.active.activeIndex = idx;
+    PF.closeOverlays(ui);
+    ui.draw('[data-pf-action="active-log"]');
+    scrollActiveTabIntoView(ui);
+    PF.toast(ui, 'Exercise ' + (idx + 1) + ': ' + ui.mem.active.exercises[idx].def.short);
+  };
+  PF.ACTIONS['rest-plus'] = function (ui) { const act = ui.mem.active; act.rest += 30; act.restTotal += 30; if (act.rest > 0) act.resting = true; updateActiveRestDom(ui); PF.toast(ui, 'Added 30 seconds of rest'); };
   PF.ACTIONS['active-menu'] = function (ui) {
     const act = ui.mem.active;
     const ex = act.exercises[act.activeIndex];
@@ -1310,7 +1334,7 @@
   // PROGRESS
   // ═════════════════════════════════════════════════════════════════════════
   const METRICS = {
-    strength: { label: 'Strength', title: 'Bench Press · estimated 1RM', shortTitle: 'Bench e1RM', unit: 'kg', mode: 'abs', note: 'Estimated from top working sets with the Epley formula. An estimate, not a tested max.' },
+    strength: { label: 'Bench e1RM', title: 'Bench Press · estimated 1RM', shortTitle: 'Bench e1RM', unit: 'kg', mode: 'abs', note: 'Estimated from top working sets with the Epley formula. An estimate, not a tested max.' },
     volume: { label: 'Volume', title: 'Weekly strength volume', shortTitle: 'Weekly volume', unit: 't', mode: 'pct', note: 'Total load × reps across completed working sets, in tonnes.' },
     running: { label: 'Running', title: 'Weekly running distance', shortTitle: 'Running', unit: 'km', mode: 'pct', note: 'Completed outdoor and treadmill runs only; planned sessions are excluded.' },
     recovery: { label: 'Recovery', title: 'Readiness average', shortTitle: 'Readiness', unit: '', mode: 'abs', note: 'Readiness is a training guide built from your own baseline. It is not a medical measurement.' },
@@ -1465,7 +1489,7 @@
       chartBody = '<p class="pf-interpretation">' + plainInterpretation + '</p>' +
         '<div class="pf-chart-readout" data-pf-chart-readout aria-live="polite"><span class="pf-chart-readout__label">' + esc(lastPoint.label) + '</span><strong>' + esc(fmtValue(lastPoint.value)) + '</strong></div>' +
         '<div class="pf-chart-wrap">' + chart + '</div>' +
-        '<p class="pf-card__note">' + esc(metric.note) + '</p>';
+        (metricKey === 'strength' ? '<p class="pf-card__note">' + esc(metric.note) + '</p>' : '');
     }
     const periodBtns = PROGRESS_PERIOD_ORDER.map((p) => '<button type="button" class="pf-seg__btn" data-pf-action="progress-period" data-period="' + p + '" aria-pressed="' + (period === p) + '" aria-label="' + (p === 'Custom' ? 'Custom date range' : PROGRESS_PERIODS[p].label) + '">' + p + '</button>').join('');
     const metricKeys = Object.keys(METRICS);
@@ -1487,14 +1511,14 @@
       const ex = PD.exercises.find((e) => e.id === id);
       if (!ex) return '';
       const spark = id.includes('bench') ? D.progress.points('strength', '4W').map((p) => p.value) : id.includes('squat') ? [105, 108, 112, 116, 119.6] : [46, 48, 51, 53, 55.4];
-      return '<button type="button" class="pf-pinned-ex" data-pf-action="open-exercise" data-exercise="' + ex.id + '"><span><strong>' + esc(ex.name.replace(/^Barbell /, '')) + '</strong><small>' + esc(ex.best) + (ex.est !== '—' ? ' · est. ' + esc(ex.est) : '') + '</small></span>' + PF.sparkline(spark, { className: 'pf-spark pf-c-strength', label: ex.name + ' progression' }) + '</button>';
+      return '<button type="button" class="pf-pinned-ex" data-pf-action="open-exercise" data-exercise="' + ex.id + '"><span><strong>' + esc(ex.name.replace(/^Barbell /, '')) + '</strong><small><span>' + esc(ex.best) + '</span>' + (ex.est !== '—' ? '<span>est. ' + esc(ex.est) + '</span>' : '') + '</small></span>' + PF.sparkline(spark, { className: 'pf-spark pf-c-strength', label: ex.name + ' progression' }) + '</button>';
     }).join('');
     const supportItems = [
       { label: 'Training load', value: '68%', note: '+2% · 7-day', metric: 'load' },
       { label: 'Average readiness', value: '82', note: 'Primed · 7-day', metric: 'recovery' },
       { label: 'Bodyweight', value: '80.6 kg', note: '−0.3 kg · 4 weeks', metric: 'bodyweight' },
       { label: 'Sessions', value: '4 / 4', note: '100% last week', metric: 'volume' },
-    ].map((t) => '<button type="button" class="pf-support-item' + (metricKey === t.metric ? ' is-active' : '') + '" data-pf-action="progress-metric-set" data-metric="' + t.metric + '"><span>' + esc(t.label) + '</span><strong>' + esc(t.value) + '</strong><small>' + esc(t.note) + '</small></button>').join('');
+    ].filter((t) => t.metric !== metricKey).map((t) => '<button type="button" class="pf-support-item" data-pf-action="progress-metric-set" data-metric="' + t.metric + '"><span>' + esc(t.label) + '</span><strong>' + esc(t.value) + '</strong><small>' + esc(t.note) + '</small></button>').join('');
 
     const muscle = D.progress.muscle;
     const muscleRows = muscle.map((m) => '<li><div class="pf-muscle-row"><span>' + esc(m.group) + '</span><span><strong>' + m.pct + '%</strong><small>' + m.sets + ' sets</small></span></div><div class="pf-muscle-track"><span style="width:' + m.pct + '%"></span></div></li>').join('');
@@ -1560,7 +1584,7 @@
     const content = {
       measurements: { eyebrow: 'Measurements', title: 'Body measurements', body: '<p>Locally logged values. A single measurement is a data point, not a trend.</p><div class="pf-info-grid"><div><span>Bodyweight</span><strong>80.6 kg</strong></div><div><span>Waist</span><strong>82 cm</strong></div><div><span>Chest</span><strong>102 cm</strong></div><div><span>Upper arm</span><strong>37 cm</strong></div></div><p class="pf-footnote">Synthetic readings for the Studio 3.0 prototype. Units follow your profile preference.</p>' },
       review: { eyebrow: 'Review', title: 'Weekly review', body: '<div class="pf-insight-box"><strong>Week 4 · Build</strong><p>4 of 4 key sessions completed. Strength volume up 8% and running held at 18.4 km. One earlier missed session remains recorded; nothing was auto-filled.</p></div><ul class="pf-check-list"><li>' + icon('check') + 'Key sessions 4 / 4</li><li>' + icon('check') + 'Strength volume 18.6 t · +8%</li><li>' + icon('check') + 'Running 18.4 km · conversational effort held</li></ul>' },
-      projections: { eyebrow: 'Projections · Estimate', title: 'Where the current trend leads', body: '<p>If the last four weeks continue unchanged, estimated Bench Press 1RM could reach about <strong>96 kg</strong> in six weeks and weekly running distance about <strong>19.5 km</strong>.</p><div class="pf-info-grid"><div><span>Bench e1RM · 6 weeks</span><strong>≈ 96 kg</strong></div><div><span>Running · 6 weeks</span><strong>≈ 19.5 km / week</strong></div></div><p class="pf-footnote">A projection is an estimate from the current synthetic trend, not a promise or a medical prediction. Recovery, missed sessions and programme changes will move it.</p>' },
+      projections: { eyebrow: 'Projections · Estimate', title: 'Where the current trend leads', body: '<p>If the last four weeks continue unchanged, estimated Bench Press 1RM could reach about <strong>96 kg</strong> in six weeks and weekly running distance about <strong>19.5 km</strong>.</p><div class="pf-info-grid"><div><span>Bench e1RM · 6 weeks</span><strong>≈ 96 kg</strong></div><div><span>Running · 6 weeks</span><strong>≈ 19.5 km / week</strong></div></div><p class="pf-footnote">A projection is an estimate from the current synthetic trend, not a promise or a medical prediction. Recovery, missed sessions and program changes will move it.</p>' },
       'set-effort': { eyebrow: 'Set effort', title: 'How hard sets are being taken', body: '<p>Effort is recorded relative to failure using reps in reserve (RIR). RIR 0 is valid and means the set reached failure.</p><div class="pf-effort-summary">' + effortBars + '</div><p class="pf-footnote">Optional effort sets are kept separate and never estimated from load.</p>' },
     }[tool];
     if (!content) return;
@@ -1621,7 +1645,7 @@
     const sc = ui.scenario;
     if (sc.empty) {
       return '<div class="pf-page pf-plans pf-plans--b1">' + PF.pageHead(ui, { title: 'Plans', sub: '' }) +
-        '<div class="pf-card pf-empty-page">' + PF.emptyState({ icon: 'layers', title: 'No active programme yet', body: 'Choose a structured programme, create your own, or start with one routine. You can change or pause a programme at any time.', action: '<div class="pf-empty-actions"><button type="button" class="pf-btn pf-btn--primary" data-pf-action="open-discover-programs">' + icon('layers') + 'Discover programmes</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-action="open-program-editor-new">' + icon('plus') + 'Create programme</button></div>' }, ui) + '</div></div>';
+        '<div class="pf-card pf-empty-page">' + PF.emptyState({ icon: 'layers', title: 'No active program yet', body: 'Choose a structured program, create your own, or start with one routine. You can change or pause a program at any time.', action: '<div class="pf-empty-actions"><button type="button" class="pf-btn pf-btn--primary" data-pf-action="open-discover-programs">' + icon('layers') + 'Discover programs</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-action="open-program-editor-new">' + icon('plus') + 'Create program</button></div>' }, ui) + '</div></div>';
     }
     const program = PF.ensureProgramMeta(currentProgram(ui));
     const cells = planCells(ui);
@@ -1663,10 +1687,10 @@
     return '<div class="pf-page pf-plans pf-plans--b1">' +
       PF.pageHead(ui, { title: 'Plans', sub: '' }) +
       '<section class="pf-card pf-program-overview" aria-labelledby="pf-program-title">' +
-        '<div class="pf-program-id"><div class="pf-program-id__icon">' + icon('layers') + '</div><div class="pf-program-id__text"><p class="pf-eyebrow">Active programme · Week ' + currentWeek + ' of ' + weeks + ' · ' + esc(phaseNow.name) + '</p><h2 id="pf-program-title">' + esc(program.name) + '</h2><p class="pf-card__sub">' + esc(program.goal) + ' · ' + weeks + ' weeks · ' + (program.routines ? program.routines.length : 0) + ' routines</p></div><div class="pf-program-id__actions"><button type="button" class="pf-btn pf-btn--primary" data-pf-action="open-program-editor">' + icon('edit') + 'Edit programme</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-action="program-switch">' + icon('swap') + 'Switch</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="program-menu" aria-label="Programme actions">' + icon('more') + '</button></div></div>' +
+        '<div class="pf-program-id"><div class="pf-program-id__icon">' + icon('layers') + '</div><div class="pf-program-id__text"><p class="pf-eyebrow">Active program · Week ' + currentWeek + ' of ' + weeks + ' · ' + esc(phaseNow.name) + '</p><h2 id="pf-program-title">' + esc(program.name) + '</h2><p class="pf-card__sub">' + esc(program.goal) + ' · ' + weeks + ' weeks · ' + (program.routines ? program.routines.length : 0) + ' routines</p></div><div class="pf-program-id__actions"><button type="button" class="pf-btn pf-btn--primary" data-pf-action="open-program-editor">' + icon('edit') + 'Edit program</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-action="program-switch">' + icon('swap') + 'Switch</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="program-menu" aria-label="Program actions">' + icon('more') + '</button></div></div>' +
         '<div class="pf-timeline-block">' +
-          '<div class="pf-timeline-head"><span class="pf-toolbar-label" id="pf-timeline-label">Progression timeline</span><span class="pf-timeline-hint">' + (weeks > 8 ? weeks + ' weeks · scroll →' : weeks + ' weeks · all visible') + '</span></div>' +
-          '<div class="pf-timeline-scroll' + (weeks > 8 ? ' is-long' : '') + '" tabindex="0" role="group" aria-label="Programme timeline, ' + weeks + ' weeks"><div class="pf-timeline" style="--weeks:' + weeks + '"><div class="pf-timeline__rail"><span style="width:' + timelineFill + '%"></span></div><ol class="pf-timeline__weeks">' + weekNodes + '</ol></div></div>' +
+          '<div class="pf-timeline-head"><span class="pf-toolbar-label" id="pf-timeline-label">Progression timeline</span><span class="pf-timeline-hint">' + (weeks > 8 ? weeks + ' weeks · scroll →' : weeks + ' weeks') + '</span></div>' +
+          '<div class="pf-timeline-scroll' + (weeks > 8 ? ' is-long' : '') + '" tabindex="0" role="group" aria-label="Program timeline, ' + weeks + ' weeks"><div class="pf-timeline" style="--weeks:' + weeks + '"><div class="pf-timeline__rail"><span style="width:' + timelineFill + '%"></span></div><ol class="pf-timeline__weeks">' + weekNodes + '</ol></div></div>' +
           (weeks > 8 ? '<div class="pf-timeline-nav"><button type="button" class="pf-textbtn" data-pf-action="timeline-scroll" data-dir="-1">' + icon('chevronLeft') + 'Earlier weeks</button><button type="button" class="pf-textbtn" data-pf-action="timeline-scroll" data-dir="1">Later weeks' + icon('chevronRight') + '</button></div>' : '') +
           '<div class="pf-phases">' + phaseHtml + '</div>' +
           '<p class="pf-card__note"><strong>' + esc(phaseNow.name) + ':</strong> ' + esc(phaseNow.detail || '') + '</p>' +
@@ -1719,15 +1743,15 @@
   };
   PF.ACTIONS['program-menu'] = function (ui) {
     PF.openMenu(ui, {
-      title: 'Programme actions',
+      title: 'Program actions',
       items: [
         { label: 'Edit phases & details', desc: 'Name, length, blocks and phases', icon: 'edit', onSelect: () => PF.openProgramEditor(ui, 'edit', 'phases') },
         { label: 'Edit weekly schedule', desc: 'Assign routines to weekdays', icon: 'calendar', onSelect: () => PF.openProgramEditor(ui, 'edit', 'schedule') },
         { label: 'Manage routines', desc: 'Edit exercises, sets, rest and supersets', icon: 'list', onSelect: () => PF.openProgramEditor(ui, 'edit', 'routines') },
         { label: 'Progression & deloads', desc: 'Rules, load steps and deload behaviour', icon: 'trendUp', onSelect: () => PF.openProgramEditor(ui, 'edit', 'progression') },
-        { label: 'Discover programmes', desc: 'Browse structured programmes', icon: 'compass', onSelect: () => PF.openDiscoverPrograms(ui) },
-        { label: 'Create new programme', desc: 'Start from a blank programme', icon: 'plusCircle', onSelect: () => PF.openProgramEditor(ui, 'new') },
-        { label: 'Pause programme', desc: 'Keep history, stop scheduled sessions', icon: 'pause', onSelect: () => PF.openDialog(ui, { title: 'Pause this programme?', message: 'Scheduled sessions will stop appearing on Home and Train. You can resume or choose another programme at any time.', confirmLabel: 'Pause programme', cancelLabel: 'Keep active', icon: 'pause', onConfirm: () => PF.toast(ui, 'Programme paused (prototype)') }) },
+        { label: 'Discover programs', desc: 'Browse structured programs', icon: 'compass', onSelect: () => PF.openDiscoverPrograms(ui) },
+        { label: 'Create new program', desc: 'Start from a blank program', icon: 'plusCircle', onSelect: () => PF.openProgramEditor(ui, 'new') },
+        { label: 'Pause program', desc: 'Keep history, stop scheduled sessions', icon: 'pause', onSelect: () => PF.openDialog(ui, { title: 'Pause this program?', message: 'Scheduled sessions will stop appearing on Home and Train. You can resume or choose another program at any time.', confirmLabel: 'Pause program', cancelLabel: 'Keep active', icon: 'pause', onConfirm: () => PF.toast(ui, 'Program paused (prototype)') }) },
       ],
     });
   };
@@ -1755,7 +1779,7 @@
     ui.mem.editor.tab = tab || 'phases';
     if (mode === 'new') {
       ui.mem.editor.program = {
-        id: 'custom-new', name: 'New programme', goal: 'Custom training plan', description: 'Describe the focus for this programme.',
+        id: 'custom-new', name: 'New program', goal: 'Custom training plan', description: 'Describe the focus for this program.',
         weeks: 4, currentWeek: 1,
         phases: [{ name: 'Foundation', start: 1, end: 2, duration: 2, state: 'current', detail: 'Build a consistent base.' }, { name: 'Build', start: 3, end: 4, duration: 2, state: 'upcoming', detail: 'Progress load gradually.' }],
         schedule: { mon: 'Upper Strength', tue: 'Rest', wed: 'Lower Strength', thu: 'Recovery', fri: 'Rest', sat: 'Long Run', sun: 'Rest' },

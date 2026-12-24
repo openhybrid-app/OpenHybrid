@@ -31,12 +31,20 @@
     const diag = mono ? 'currentColor' : icon.diag;
     const diagOpacity = mono ? ' opacity=".55"' : '';
     let extra = '';
-    if (!mono && icon.id === 'christmas') {
-      extra += '<path d="M79 23l1.8 4.2 4.2 1.8-4.2 1.8L79 35l-1.8-4.2L73 29l4.2-1.8L79 23Z" fill="#f2cd6b"/>' +
-        '<circle cx="27" cy="30" r="1.7" fill="#f4efe4" opacity=".9"/><circle cx="31" cy="75" r="1.4" fill="#f4efe4" opacity=".7"/><circle cx="81" cy="78" r="1.6" fill="#f4efe4" opacity=".8"/>';
-    } else if (!mono && icon.id === 'halloween') {
-      extra += '<path d="M78 23a8 8 0 1 0 6.5 12.8A6.6 6.6 0 0 1 78 23Z" fill="#f0c04e" opacity=".92"/>' +
-        '<circle cx="28" cy="76" r="1.5" fill="#ff8a2a" opacity=".75"/><circle cx="80" cy="80" r="1.3" fill="#ff8a2a" opacity=".55"/>';
+    if (icon.id === 'studio' && !mono) extra += '<rect x="7" y="7" width="94" height="94" rx="24" fill="none" stroke="#17211d" stroke-width="1.5" opacity=".14"/>';
+    else if (icon.id === 'midnight' && !mono) extra += '<circle cx="82" cy="27" r="5" fill="#6cb3ff" opacity=".85"/><circle cx="72" cy="20" r="1.5" fill="#eef6ff" opacity=".8"/><circle cx="88" cy="39" r="1.2" fill="#eef6ff" opacity=".55"/>';
+    else if (icon.id === 'arctic' && !mono) extra += '<path d="M27 28v12M21 34h12M23.5 30.5l7 7M30.5 30.5l-7 7" stroke="#1b8fbf" stroke-width="2" stroke-linecap="round" opacity=".8"/>';
+    else if (icon.id === 'signature-teal' && !mono) extra += '<rect x="7" y="7" width="94" height="94" rx="24" fill="none" stroke="#baf5e8" stroke-width="1.6" opacity=".42"/><circle cx="82" cy="27" r="3" fill="#baf5e8" opacity=".9"/>';
+    else if (icon.id === 'performance-blue' && !mono) extra += '<path d="M20 28h12M16 35h12M70 80h20M76 87h20" stroke="#b6d9ff" stroke-width="2" stroke-linecap="round" opacity=".8"/>';
+    else if (icon.id === 'stealth' && !mono) extra += '<path d="M23 25l7 7-7 7M85 69l-7 7 7 7" fill="none" stroke="#8b9995" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".65"/>';
+    else if (icon.id === 'christmas' && !mono) {
+      extra += '<path d="M79 20l2.2 5 5 2.2-5 2.2L79 35l-2.2-5.6-5-2.2 5-2.2L79 20Z" fill="#f2cd6b"/>' +
+        '<path d="M25 29l3-8 3 8h-2l3 7H21l3-7h-2Z" fill="#f6efe1" opacity=".9" transform="translate(-2 2)"/>' +
+        '<circle cx="27" cy="27" r="2.1" fill="#d64e60"/><circle cx="31" cy="75" r="1.7" fill="#f4efe4" opacity=".8"/><circle cx="81" cy="78" r="1.8" fill="#f4efe4" opacity=".85"/><path d="M79 76l2 4 4 1-4 1-2 4-2-4-4-1 4-1 2-4Z" fill="#f6efe1" opacity=".85"/>';
+    } else if (icon.id === 'halloween' && !mono) {
+      extra += '<path d="M76 20a9 9 0 1 0 7.5 14.5A7.4 7.4 0 0 1 76 20Z" fill="#f0c04e" opacity=".95"/>' +
+        '<path d="M22 74c0-6 5-10 11-10s11 4 11 10c0 2-1 4-3 4h-16c-2 0-3-2-3-4Z" fill="#ff8a2a" opacity=".9"/><path d="M29 63c1-3 3-4 4-3-1 1-2 2-4 3Zm10 0c1-3 3-4 4-3-1 1-2 2-4 3Z" fill="#0d3a2a" opacity=".8"/>' +
+        '<path d="M80 79l3 6-4-2-2 4-1-5-4 1 3-4h5Z" fill="#f0c04e" opacity=".85"/>';
     }
     return '<g>' + extra +
       '<rect x="38" y="34" width="9" height="40" rx="4.5" fill="' + bar + '"/>' +
@@ -44,6 +52,7 @@
       '<path d="M45 66 64 43" fill="none" stroke="' + diag + '" stroke-width="5.4" stroke-linecap="round"' + diagOpacity + '/>' +
       '</g>';
   }
+  let iconUid = 0;
   PF.appIconSvg = function (id, opts) {
     const o = opts || {};
     const icon = PF.appIcon(id);
@@ -52,8 +61,9 @@
     }
     const showBg = o.background !== false;
     const showFg = o.foreground !== false;
-    const defs = '<defs><linearGradient id="pf-icon-bg-' + icon.id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + icon.bg + '"/><stop offset="1" stop-color="' + icon.bg2 + '"/></linearGradient></defs>';
-    const bg = showBg ? '<rect width="108" height="108" fill="url(#pf-icon-bg-' + icon.id + ')"/>' : '';
+    const gid = 'pf-icon-bg-' + icon.id + '-' + (++iconUid);
+    const defs = '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + icon.bg + '"/><stop offset="1" stop-color="' + icon.bg2 + '"/></linearGradient></defs>';
+    const bg = showBg ? '<rect width="108" height="108" fill="url(#' + gid + ')"/>' : '';
     const fg = showFg ? brandMarkSvg(icon, {}) : '';
     return '<svg class="pf-icon-svg" viewBox="0 0 108 108" role="img" aria-label="' + PF.esc(icon.name) + ' app icon">' + (showBg ? defs + bg : '') + fg + '</svg>';
   };
