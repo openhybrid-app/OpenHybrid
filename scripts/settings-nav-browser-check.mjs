@@ -666,10 +666,13 @@ try {
     const navErrors = [];
     p.on('pageerror', (error) => navErrors.push(String(error)));
     const openSettings = async () => {
-      await p.goto(base, { waitUntil: 'networkidle' });
-      await p.waitForSelector('#homeWeekStrip');
+      await p.goto(base, { waitUntil: 'load' });
+      // Wait for Home hydration and the real Settings gear, not just static
+      // scaffolding: a slow runner can otherwise click before modules boot.
+      await p.waitForSelector('#view-home.active .today-card', { timeout: 60000 });
+      await p.waitForSelector('#homeSettingsBtn', { state: 'visible', timeout: 30000 });
       await p.click('#homeSettingsBtn');
-      await p.waitForSelector('#settingsOverlay.active');
+      await p.waitForSelector('#settingsOverlay.active', { timeout: 30000 });
     };
 
     await openSettings();
