@@ -23,7 +23,7 @@ import { showToast } from './toast.js';
 import { renderReview, setReviewTab, getReviewTab } from './analytics/views/view-weekly-review.js';
 import { renderProjections } from './analytics/views/view-projections.js';
 import { runDaySummary, runSessionsForDay } from './state/run-sessions.js';
-import { analyticsBackDestination } from './analytics/navigation.js';
+import { analyticsBackDestination, analyticsBackLabel } from './analytics/navigation.js';
 import { estimatedE1rmForSet } from './strength/e1rm.js';
 import { renderStrengthVolume, setStrengthVolumeTab, getStrengthVolumeTab } from './analytics/views/view-strength-volume.js';
 import {
@@ -1143,11 +1143,7 @@ export function renderAnalytics() {
     } else {
       backBtn.style.display = '';
       backBtn.setAttribute('data-action', destination.action);
-      const originLabel = navigationOrigin('analytics');
-      const recoveryContexts = ['recovery', 'recovery-score', 'training-status', 'load-focus', 'stress-balance', 'recovery-metric', 'recovery-metrics', 'training-load'];
-      backBtn.textContent = recoveryContexts.includes(context)
-        ? destination.label
-        : (originLabel ? `← Back to ${originLabel}` : destination.label);
+      backBtn.textContent = analyticsBackLabel(context, destination, navigationOrigin('analytics'));
       if (destination.context) backBtn.setAttribute('data-context', destination.context);
       else backBtn.removeAttribute('data-context');
       if (destination.parentContext) backBtn.setAttribute('data-parent-context', destination.parentContext);

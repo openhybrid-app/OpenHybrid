@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyticsBackDestination } from '../js/analytics/navigation.js';
+import { analyticsBackDestination, analyticsBackLabel } from '../js/analytics/navigation.js';
 
 test('a Progress leaf opened from Home returns to Home', () => {
   assert.deepEqual(analyticsBackDestination('strength', 'home'), {
@@ -83,4 +83,14 @@ test('exercise opened from the exercise library returns to the library detail', 
   // Parent progress context still wins when the same exercise is opened in Progress.
   assert.equal(analyticsBackDestination('exercise', 'train', 'strength').action, 'open-analytics');
   assert.equal(analyticsBackDestination('exercise', 'train', 'strength').context, 'strength');
+});
+
+test('Recovery drilldowns label Back from their actual parent destination', () => {
+  const performance = analyticsBackDestination('recovery-performance', 'insights', 'recovery-metrics');
+  assert.equal(performance.context, 'recovery-metrics');
+  assert.equal(performance.label, '← Back to All recovery metrics');
+  assert.equal(analyticsBackLabel('recovery-performance', performance, 'stale label'), performance.label);
+  const metrics = analyticsBackDestination('recovery-metrics', 'insights', 'recovery');
+  assert.equal(metrics.label, '← Back to Recovery');
+  assert.equal(analyticsBackLabel('recovery-metrics', metrics, 'All recovery metrics'), metrics.label);
 });

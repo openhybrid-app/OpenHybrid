@@ -179,6 +179,15 @@ const readStored = (page) => page.evaluate(async (key) => {
   return parsed;
 }, STORAGE_KEY);
 
+/** Confirm a restore and wait for the app's scheduled document reload. */
+async function confirmRestoreAndReload(page) {
+  await page.evaluate(() => { window.__openHybridRestoreReloadPending = true; });
+  await page.click('[data-cm="ok"]');
+  // Same-document route updates do not clear this marker; only the reload does.
+  await page.waitForFunction(() => !window.__openHybridRestoreReloadPending, null, { timeout: 20000 });
+  await page.waitForLoadState('load').catch(() => {});
+}
+
 const localPhotoMetadata = () => [
   { id: 'photo:2026-11-10', date: '2026-11-10', note: 'Local chest', width: 400, height: 300, bytes: 40, updatedAt: 111 },
   { id: 'photo:2026-11-17', date: '2026-11-17', note: 'Local waist', width: 400, height: 300, bytes: 41, updatedAt: 222 },
@@ -629,11 +638,9 @@ try {
     const restoreCopy = await page.locator('.cmodal__msg').innerText();
     ok(/GPS routes and progress photos already on this device are kept/.test(restoreCopy),
       'previous-copy confirmation states the kept stores');
-    await page.click('[data-cm="ok"]');
-    // The recovery path commits, then reloads after 1.2s. Wait past that window
-    // before reading IndexedDB so the reload cannot interrupt the assertions.
-    await page.waitForTimeout(1700);
-    await page.waitForLoadState('load').catch(() => {});
+    // The recovery path commits, then reloads after 1.2s. Wait for the real
+    // navigation so indexed reads cannot race the reload.
+    await confirmRestoreAndReload(page);
     const restored = await readStored(page);
     ok(restored.settings.name === 'Local V0 Athlete',
       'previous-copy restore restores the local training state');
@@ -1089,9 +1096,7 @@ try {
     await page.waitForSelector('[data-action="restore-import-backup"]');
     await page.click('[data-action="restore-import-backup"]');
     await page.waitForSelector('.cmodal-overlay');
-    await page.click('[data-cm="ok"]');
-    await page.waitForTimeout(1700);
-    await page.waitForLoadState('load').catch(() => {});
+    await confirmRestoreAndReload(page);
     const restored = await readStored(page);
     ok(restored.settings.name === 'Local Athlete'
       && restored.settings.ui.home.previewDensity === 'standard'

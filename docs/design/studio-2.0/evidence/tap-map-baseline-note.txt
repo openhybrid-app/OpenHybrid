@@ -1,10 +1,21 @@
 Baseline 4B targeted tap-map runs on a clean local 4B checkout (UI-equivalent
-commits 4647b2e8 / reconciled 8ba39cc3) reproduced the same two D3 defects seen
-on the Studio 2.0 candidate:
+commits 4647b2e8 / reconciled 8ba39cc3) reproduced two pre-existing D3 rows:
 
-- progress/recovery-performance → open-analytics lands on progress/recovery-metrics
-- history/detail → share-activity lands on sheet/unidentified
+- progress/recovery-performance → open-analytics expected progress/recovery but landed progress/recovery-metrics (Back label/action mismatch)
+- history/detail → share-activity landed sheet/unidentified because the Share Studio observation list omitted the dialog class `.share-studio`
 
-They pre-date Studio 2.0 and are not new route regressions from the visual layer.
-The final candidate run (0.39.0) reached 61/61 origins, probed 431 controls,
-declared 126, and recorded the same 2 defects; see tap-map.txt / tap-map.json.
+Both were fixed on the final 0.39.0 candidate rather than waived:
+
+- Recovery Trends now declares its actual parent `recovery-metrics`, renders
+  the destination Back label through one helper, and the registry reflects that
+  parent. A regression test covers the destination/context/label contract.
+- Share Studio's observation root now matches both `.share-studio` (session
+  Share Studio) and `.actd-share-dialog` (Activity share dialog), with a
+  registry regression test.
+- The tap-map run reached **61/61 origins**, probed **431 controls**, declared
+  **126**, and reported **0 defects**; see `tap-map.txt` / `tap-map.json`.
+
+Backup-import verification also now waits for the scheduled document reload
+instead of a fixed 1.7s timeout. The restore path commits storage before its
+1.2s reload timer; no data-safety defect was found, and the real-Chromium
+backup/import check passes with the deterministic wait.

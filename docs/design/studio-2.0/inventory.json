@@ -522,7 +522,7 @@
       "kind": "screen",
       "label": "Recovery performance",
       "owner": "js/analytics/views/view-recovery-performance.js",
-      "parent": "progress/recovery",
+      "parent": "progress/recovery-metrics",
       "module": "recovery",
       "status": "live",
       "aliasOf": null,

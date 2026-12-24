@@ -1,34 +1,60 @@
 # Changelog
 
-## 0.39.0 — Studio 2.0 visual refinement (candidate, not yet published)
+## 0.39.0 — Daily Coaching Correctness & Studio 2.0
 
-
-- **Design system & icons:** canonical Studio 2.0 typography, spacing, shape,
+- **One effective day and one shared decision (Phase 4B).** A pure, read-only
+  `js/coaching/effective-day.js` resolves the real calendar date across
+  programme week, phase/deload, week overrides, moved/skipped/rotated sessions,
+  one-offs, carryover, hybrid components, adapted/return metadata and completed
+  work. `js/brain/day-verdict.js` composes the shared disposition consumed by
+  Home, Today card, morning briefing, notifications, coach Q&A, Train
+  landing/cockpit, weekly review, strength insights and the Home week strip.
+- **Honest baseline, rest, deload and recovery guidance.** Insufficient load
+  baseline can no longer be bypassed by recent RPE entries; readiness copy
+  describes recovery evidence only. Deload, rest, skipped, moved, done,
+  in-progress, one-off, ease-back and recover states never emit push/primed/PR/
+  high-intensity commands. `resolveProgramPhase` is the single deload truth
+  shared by progression, diagnostics, adaptive evaluation, stall list, insights,
+  Hybrid Score and risk copy; prescribed deload workouts still train.
+- **Weekly review and flexible sessions stay truthful.** Planned-day adherence
+  resolves each date through the effective day (skips excluded, moved-in
+  counted, overrides respected, hybrid components separate). Adapted and
+  return-after-break context is carried without stacked contradictory
+  reductions. Schema remains **v23** with no new persisted fields, migrations,
+  network calls or dependencies.
+- **Studio 2.0 design system and icons.** Canonical typography, spacing, shape,
   flat surfaces, focus rings, reduced-motion and semantic token layer
-  (`css/studio-2.css`); emoji interface controls replaced by one inline SVG
-  icon family. No new dependencies, fonts, network resources, storage fields or
-  schema change (v23).
-- **Responsive shell:** mobile bottom nav → tablet rail → desktop persistent
-  collapsible sidebar with OpenHybrid branding, primary destinations, Settings/
-  Help secondary actions, and a persistent Settings category rail; no duplicate
-  mobile nav or app tree at desktop/tablet.
-- **Screens:** Home two-column dashboard; Train landing grids; active workout
-  exercise rail + central logging + wide-screen Session Overview; rest/pause/
-  finish review; running/GPS; Plans home/detail/calendar/editor; Progress
-  analytics/recovery/running/review layouts; desktop History master-detail;
-  desktop Exercise Library master-detail with docked technique guide;
-  onboarding and mandatory sex gate restyle; fasting/demo/share/dialog states.
-- **Accessibility:** ≥44×44 targets (48px preferred), visible focus, keyboard/
-  Escape/Back paths, state text alongside colour, 320px–3440px reflow and
-  125–200% zoom / 200% text, no horizontal overflow; anatomy SVG graphic hit
-  regions documented with ≥44px region button alternative.
-- **Evidence:** exhaustive destination/modal/component/interaction inventory,
-  before/after rendered gallery, responsive matrix and signed Android APK
-  remain draft/private; Android signing credentials were unavailable so no APK
-  was produced and no merge/deploy/tag/publish occurred.
+  (`css/studio-2.css`); one inline SVG icon family replaces emoji controls. No
+  new runtime framework, font or network resource.
+- **Responsive shell and screens.** Mobile bottom nav → tablet rail → desktop
+  persistent collapsible sidebar with OpenHybrid branding and Settings category
+  rail; Home dashboard hierarchy; Train landing; active workout exercise rail/
+  logging/wide-screen Session Overview; rest/pause/finish review; Progress
+  analytics/recovery/running/review; Plans home/detail/calendar/editor; History
+  and Exercise Library desktop master-detail; onboarding, mandatory sex gate,
+  fasting, demo, share studio and shared sheets/dialogs.
+- **Accessibility and rendering.** ≥44×44 targets (48px preferred), visible
+  focus, keyboard/Escape/Back paths, state text alongside colour, 320px–3440px
+  reflow, 125–200% zoom and 200% text with no page-level horizontal overflow;
+  anatomy SVG graphic hit regions documented with the adjacent ≥44px button
+  alternative.
+- **Final-review fixes.** Recovery Trends now labels and returns to All
+  recovery metrics (its declared parent), Share Studio observation covers both
+  the session sheet and Activity share dialog, and backup-import browser
+  verification waits for the scheduled reload rather than racing a fixed
+  timeout (restore data-safety verified; no defect found). Tap map is clean:
+  61/61 origins, 431 controls probed, 0 defects.
+- **Candidate verification:** `npm run verify` passed with **4,574 Node tests**,
+  build `bc550779f037b`, cache `openhybrid-v122-merge-h96727c5454dc`; Android
+  Gradle tests/lint/release build passed with Garmin Personal API and project
+  certificate `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`
+  (0.39.0 / versionCode `1659`, targetSdk 36, non-debuggable). Signed candidate
+  APK `4,607,222` bytes (SHA-256
+  `d4ced325a3faa1dbf0166a7794a35feacd7df673b869062dbfbd0ecaf54a73c1`);
+  private AAB retained, never published. See
+  [`docs/release-notes/0.39.0.md`](docs/release-notes/0.39.0.md).
 
-
-## 0.38.2 — Daily coaching correctness (release candidate, not yet published)
+## 0.38.2 — Daily coaching correctness (merged into 0.39.0; no separate release)
 
 - **One effective day / one coherent decision.** New pure, read-only
   `js/coaching/effective-day.js` resolves the real calendar day (programme week
@@ -59,10 +85,9 @@
   effective days. No storage/schema change (schema remains v23); dismissal
   remains a pure post-computation presentation filter, not persisted.
 - **Version/candidate:** `0.38.2`, Android `versionCode` **1658**, schema **v23**.
-  Prepared on `opencode/phase4b-daily-coaching-correctness`; not merged,
-  deployed, tagged or published. No private signed APK was built because signing
-  credentials were not available in the candidate environment; physical-device
-  acceptance was not performed.
+  Prepared on `opencode/phase4b-daily-coaching-correctness` and merged into
+  public `main` as part of the 0.39.0 sequence; no intermediate 0.38.2 release
+  was published. Physical-device acceptance remains deferred.
 
 All notable changes to OpenHybrid are recorded here. Versions follow semantic
 versioning; Android `versionCode` is explicit and monotonic in `package.json`.
