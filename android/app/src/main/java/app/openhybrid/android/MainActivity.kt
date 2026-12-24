@@ -310,7 +310,7 @@ class MainActivity : AppCompatActivity() {
             addJavascriptInterface(autoBackupBridge, "HybridAutoBackupBridge")
             addJavascriptInterface(remoteBackupBridge, "HybridRemoteBackupBridge")
             addJavascriptInterface(stateMirrorBridge, "HybridStateMirrorBridge")
-            addJavascriptInterface(Studio3LauncherIconBridge(this), "HybridLauncherIconBridge")
+            addJavascriptInterface(Studio3LauncherIconBridge(this@MainActivity), "HybridLauncherIconBridge")
             // Personal Garmin Personal API bridge exists ONLY in opt-in personal
             // builds; the public default build exposes no such capability.
             if (BuildConfig.GARMIN_PERSONAL_API) {

@@ -34,9 +34,11 @@ release was **1656** (Adaptive Planning & Workout Flexibility). The merged
 privacy remediation is **1657** (0.38.1; platform/publication hardening only,
 no app-version bump). Phase 4B daily coaching consistency was prepared as
 **1658** but was never published separately; it shipped with Studio 2.0 as the
-current public beta **1659** (0.39.0) through PR #25 + PR #26. The 0.34.0
-through 0.38.0 releases and assets remain preserved for upgrade/rollback
-testing.
+current public beta **1659** (0.39.0) through PR #25 + PR #26. The Studio 3.0 Phase 4C production
+branch prepares public candidate **0.40.0** with explicit versionCode **1660**
+(not released, tagged or deployed; the published production web/Android beta
+remains 0.39.0/1659). The 0.34.0 through 0.38.0 releases and assets remain
+preserved for upgrade/rollback testing.
 
 ## Increment rules
 

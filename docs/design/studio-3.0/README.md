@@ -6,8 +6,9 @@ picker, seasonal themes and curated evidence delivered for owner approval.
 **Phase 4C production implementation M1–M6 now lives on the stacked draft
 branch `opencode/studio-3.0-phase-4c`** ([phase-4c/PRODUCTION_REPORT.md](phase-4c/PRODUCTION_REPORT.md)).
 PR #29 remains prototype/design only. No merge, deployment, release, tag,
-signing change or physical-device acceptance is claimed. Version remains
-OpenHybrid **0.39.0**; schema remains **v23**.
+signing change or physical-device acceptance is claimed. The branch carries the
+next unreleased candidate **0.40.0 / versionCode 1660** (published production
+remains **0.39.0 / 1659**); schema remains **v23**.
 
 ## Phase B.1 — refinement + personalisation (current review package)
 

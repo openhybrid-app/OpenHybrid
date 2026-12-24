@@ -213,7 +213,7 @@ test('M6 Android launcher icon aliases, bridge and drawables are present and con
   // non-exported trampoline is the single target of the switchable aliases.
   assert.match(manifest, /android:name="\.LauncherIconActivity"\s+android:exported="false"/);
   assert.match(main, /Studio3LauncherIconBridge\.repair\(this\)/);
-  assert.match(main, /addJavascriptInterface\(Studio3LauncherIconBridge\(this\), "HybridLauncherIconBridge"\)/);
+  assert.match(main, /addJavascriptInterface\(Studio3LauncherIconBridge\(this@MainActivity\), "HybridLauncherIconBridge"\)/);
   assert.match(trampoline, /Intent\(this, MainActivity::class\.java\)/);
   assert.match(bridge, /PackageManager\.DONT_KILL_APP/);
   // Each non-original alias has a complete adaptive icon resource set.
