@@ -3,7 +3,7 @@
 // PHASE 4B — rendered screenshot + accessibility/overflow capture
 //
 // Runs the real built app against deterministic synthetic athlete fixtures
-// (never real data) for the daily-coaching states changed in 0.38.1:
+// (never real data) for the daily-coaching states changed in 0.38.2:
 //   deload, moved-away, skipped and retained changed-title override.
 // Captures 320/390/412/desktop, light/dark and 200% text, and records measured
 // overflow/control geometry in manifest.json.
