@@ -1,0 +1,6 @@
+Command: npm run browser:verify
+Result: PASS — all 91 required browser checks
+
+  ok · no page errors (none)
+hybrid-dashboard-browser-check: PASS — hybrid cards, focus toggle, module gating and Customize.
+All 91 required browser checks passed in 1281.3s (concurrency 3, 4 timeout retries).

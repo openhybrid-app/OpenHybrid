@@ -1,0 +1,45 @@
+
+> openhybrid@0.38.1 phase3:rehearsal
+> node scripts/phase3-release-rehearsal.mjs
+
+  ok · staged root ships css/adaptive.css
+  ok · staged root ships scheduling model
+  ok · staged root ships quick builder
+  ok · internal docs/tests/scripts are absent from the production root
+  ok · service worker precaches the new stylesheet and has a content-derived cache name
+  ok · adaptive CSS uses Studio tokens only
+  ok · production root returns 200
+  ok · CSP is strict and denies framing at the edge
+  ok · security response headers are present
+  ok · no analytics beacon is injected
+  ok · /index.html canonicalises to /
+  ok · /demo rewrites to the app shell with headers
+  ok · /demo carries the production CSP
+  ok · /demo/ normalises to /demo
+  ok · new stylesheet is served with the right type
+  ok · internal docs are not served by production root
+  ok · installed worker is active with its cache
+  ok · offline reload boots the full app from the service-worker cache
+  ok · direct /demo reloads offline with isolated demo chrome
+  ok · PWA rehearsal emitted no page errors (none)
+  ok · 0.37.1 light theme is preserved after upgrade boot
+  ok · 0.37.1 Focus workout presentation is preserved
+  ok · populated history renders Home after upgrade
+  ok · upgrade boot preserves every stored week, lift, completed set and progression input
+  ok · upgrade keeps schema v23 (additive settings only, no migration)
+  ok · existing profile and experience preset are preserved
+  ok · upgraded profile can open adaptive scheduling
+  ok · schedule sheet renders for pre-upgrade data
+  ok · upgrade rehearsal emitted no page errors (none)
+  ok · planned 320px/200%: active sticky controls are visible
+  ok · planned 320px/200%: pause/fit/finish controls are 44px+ and inside the viewport ([{"action":"toggle-workout-pause","h":44,"right":136.5},{"action":"open-fit-time-sheet","h":44,"right":192.65625},{"action":"open-finish-modal","h":44,"right":293}])
+  ok · planned 320px/200%: no horizontal overflow
+  ok · planned 320px/200%: no page errors (none)
+  ok · routine 320px/200%: active sticky controls are visible
+  ok · routine 320px/200%: pause/fit/finish controls are 44px+ and inside the viewport ([{"action":"toggle-workout-pause","h":44,"right":136.5},{"action":"open-fit-time-sheet","h":44,"right":192.65625},{"action":"open-finish-modal","h":44,"right":293}])
+  ok · routine 320px/200%: no horizontal overflow
+  ok · routine 320px/200%: no page errors (none)
+  ok · empty 320px/200%: empty workout has no horizontal overflow
+  ok · empty 320px/200%: no horizontal overflow
+  ok · empty 320px/200%: no page errors (none)
+phase3-release-rehearsal: PASS — production headers/redirects, offline PWA/demo, 0.37.1 upgrade and 320px/200% planned/routine/empty workouts.

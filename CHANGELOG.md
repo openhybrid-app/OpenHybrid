@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.38.1 — Daily coaching correctness (release candidate, not yet published)
+
+- **One effective day / one coherent decision.** New pure, read-only
+  `js/coaching/effective-day.js` resolves the real calendar day (programme week
+  anchor, phase/deload, week overrides, moved/skipped/rotated slots, one-offs,
+  carryover, hybrid component state, adapted/return metadata, completion) and
+  `js/brain/day-verdict.js` computes the shared `DayDisposition`. Home,
+  recommendation, Today card, morning briefing/notifications, coach Q&A, Train
+  landing/cockpit status, weekly review, strength insights and the Home week
+  strip consume the same decision instead of re-deriving precedence.
+- **Baseline honesty.** Insufficient dated load baseline can no longer be
+  bypassed by recent RPE entries; unknown load is never interpreted as zero
+  ACWR. The building-baseline guard is neutral copy with no detraining/ramp-up
+  advice.
+- **No push copy on recovery/deload contexts.** Readiness-score text is
+  physiology/evidence only. Deload, rest, skipped, moved-away, done, in-progress,
+  one-off, ease-back and recover modes never emit push/primed/PR/high-intensity
+  commands in recommendation, briefing mission, card guidance or coach answers.
+- **Deload one truth.** `resolveProgramPhase` is authoritative (label, explicit
+  flag, applied deload, custom classifier); conditional "Deload if…" rules never
+  trigger. Progression/next-slot diagnostics, adaptive evaluator `plannedDeload`,
+  stall list, strength insight, Hybrid Score and risk copy agree; prescribed
+  deload workouts still train.
+- **Phase 3 schedule/flexibility surfaces.** Moved-away/moved-in (including
+  cross-week targets), skipped and retained per-week override states agree
+  across Home/card/briefing/QA/Train/reminders/weekly review; hybrid days keep
+  completed and remaining components separate; return/adaptation context is
+  surfaced without stacked reductions. Weekly-review planned-day adherence uses
+  effective days. No storage/schema change (schema remains v23); dismissal
+  remains a pure post-computation presentation filter, not persisted.
+- **Version/candidate:** `0.38.1`, Android `versionCode` **1657**, schema **v23**.
+  Prepared on `opencode/phase4b-daily-coaching-correctness`; not merged,
+  deployed, tagged or published. No private signed APK was built because signing
+  credentials were not available in the candidate environment; physical-device
+  acceptance was not performed.
+
 All notable changes to OpenHybrid are recorded here. Versions follow semantic
 versioning; Android `versionCode` is explicit and monotonic in `package.json`.
 

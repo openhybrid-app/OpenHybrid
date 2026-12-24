@@ -29,7 +29,10 @@ checksums and preserved unchanged. Previous public beta release: **1655**
 public beta release: **1656** (0.38.0, Phase 3 Adaptive Planning & Workout
 Flexibility) — published 24 December 2026 as a GitHub pre-release APK +
 checksums; this is the current production web and Android public beta. The
-authoritative version values live in `package.json` (`version` and explicit
+prepared Phase 4B corrective candidate is **1657** (0.38.1, daily coaching
+consistency) — a local/PR acceptance candidate only, not distributed or
+published; no signed artifact has been produced in this candidate environment.
+The authoritative version values live in `package.json` (`version` and explicit
 integer `androidVersionCode`), never git commit count.
 
 ## Distribution ledger

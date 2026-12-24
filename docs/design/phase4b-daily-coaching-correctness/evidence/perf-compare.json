@@ -1,0 +1,7 @@
+{
+  "method": "Clean 715d225a archive vs candidate tree, same machine/Node 22, synthetic athlete fixture; pure Node surfaces (effective-day + dashboard model + Today card + briefing + QA); warmup 3 then timed runs; normal 40 runs, heavy 10 runs.",
+  "normal surfaces baseline 0.38.0": { "medianMs": 3.73, "p90Ms": 4.80, "minMs": 3.06 },
+  "normal surfaces candidate 0.38.1": { "medianMs": 3.98, "p90Ms": 5.24, "minMs": 3.31 },
+  "heavy-history surfaces baseline 0.38.0": { "medianMs": 127.12, "p90Ms": 128.59, "minMs": 125.35 },
+  "heavy-history surfaces candidate 0.38.1": { "medianMs": 124.82, "p90Ms": 125.80, "minMs": 123.64 }
+}
