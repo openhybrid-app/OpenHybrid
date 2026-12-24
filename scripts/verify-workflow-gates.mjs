@@ -177,7 +177,9 @@ export function validateWorkflowSources({ verify, release, codeql, packageJson }
   requireText(errors, androidPrivacyAudit, /id:\s*privacy_audit_android_diagnostics\b/, 'Android verification must expose the diagnostic privacy-audit outcome');
   requireText(errors, androidPrivacyAudit, /if:\s*failure\(\)\s*&&\s*steps\.stage_android_diagnostics\.outcome == 'success'/,
     'Android diagnostic privacy audit must require successful staging');
-  requireText(errors, androidPrivacyAudit, /node scripts\/privacy-check\.mjs --artifact "\$\{\{\s*runner\.temp\s*\}\}\/android-diagnostics"/,
+  requireText(errors, androidPrivacyAudit, /DIAG_DIR:\s*\$\{\{\s*runner\.temp\s*\}\}\/android-diagnostics/,
+    'Android diagnostic privacy audit must use the staged diagnostic directory');
+  requireText(errors, androidPrivacyAudit, /node scripts\/privacy-check\.mjs --artifact "\$DIAG_DIR"/,
     'Android failure diagnostics must pass the publication privacy audit before upload');
   const androidDiagnostics = stepBlock(android, 'Upload failed Android diagnostics');
   requireText(errors, androidDiagnostics, /if:\s*failure\(\)\s*&&\s*steps\.stage_android_diagnostics\.outcome == 'success'\s*&&\s*steps\.privacy_audit_android_diagnostics\.outcome == 'success'/,

@@ -283,9 +283,11 @@ jobs:
       - name: Privacy audit failed Android diagnostics
         id: privacy_audit_android_diagnostics
         if: failure() && steps.stage_android_diagnostics.outcome == 'success'
+        env:
+          DIAG_DIR: ${{ runner.temp }}/android-diagnostics
         run: |
           set -euo pipefail
-          node scripts/privacy-check.mjs --artifact "${{ runner.temp }}/android-diagnostics"
+          node scripts/privacy-check.mjs --artifact "$DIAG_DIR"
 
       - name: Upload failed Android diagnostics
         if: failure() && steps.stage_android_diagnostics.outcome == 'success' && steps.privacy_audit_android_diagnostics.outcome == 'success'

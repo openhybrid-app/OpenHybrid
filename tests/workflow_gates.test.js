@@ -374,6 +374,12 @@ test('failure injection: Android failure diagnostics require sanitized staging a
   ) };
   assert.match(validateWorkflowSources(missingPrivacyAudit).join('\n'), /only after staging and privacy audit succeed/);
 
+  const unauditedPrivacyPath = { ...sources, verify: sources.verify.replace(
+    'node scripts/privacy-check.mjs --artifact "$DIAG_DIR"',
+    'node scripts/privacy-check.mjs --artifact "/tmp"',
+  ) };
+  assert.match(validateWorkflowSources(unauditedPrivacyPath).join('\n'), /publication privacy audit before upload/);
+
   const rawUploadPath = { ...sources, verify: sources.verify.replace(
     '          path: ${{ runner.temp }}/android-diagnostics\n',
     '          path: /tmp/openhybrid-verify-build.log\n',
