@@ -9,6 +9,7 @@
 // =============================================================================
 
 import { getWeekModifier } from '../schema.js';
+import { dayBlueprintForWeek } from '../programs/week-overrides.js';
 import { computeDiagnosticForLift, liftTarget, repGoalFromTarget } from '../engine.js';
 import { getExerciseNote } from './exercise-config.js';
 import { latestExercisePerformance } from './exercise-history.js';
@@ -33,13 +34,16 @@ import { returnWeightReductionPct, applyReturnWeightReduction } from './return-t
  * @param {any} state
  * @param {any} program
  * @param {string} day
+ * @param {string|number|null} [weekNumber]
  * @returns {SessionExercise[]}
  */
-export function sessionExercisePreview(state, program, day) {
-  const blueprint = program?.days?.[day];
+export function sessionExercisePreview(state, program, day, weekNumber = null) {
+  const week = String(weekNumber ?? (state?.currentWeek || '1'));
+  // Week-specific retained changes override the repeating template (same
+  // owner the cockpit/engine use), so Home/Train preview the real session.
+  const blueprint = dayBlueprintForWeek(program, week, day) || program?.days?.[day] || {};
   const lifts = Array.isArray(blueprint?.lifts) ? blueprint.lifts : [];
   if (!lifts.length) return [];
-  const week = String(state?.currentWeek || '1');
   const modifier = getWeekModifier(program, week);
   const unit = state?.settings?.weightUnit;
   // A PREVIEW is display-only: the starting load and last performance leave here

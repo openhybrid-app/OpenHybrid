@@ -11,7 +11,7 @@
 // idempotent daily snapshot handled separately in history.js.
 // =============================================================================
 import { clamp } from '../../analytics/calculations/math-utils.js';
-import { PILLAR_META, SCORE_BANDS, scoreBand, isDeloadWeek, normalizeScoreGoal, pillarWeightsForGoal, scoreGoalLabel } from './config.js';
+import { PILLAR_META, SCORE_BANDS, scoreBand, normalizeScoreGoal, pillarWeightsForGoal, scoreGoalLabel } from './config.js';
 import { computePillars } from './pillars.js';
 import { levelFromXp } from './levels.js';
 import { todayKey } from '../../dates.js';
@@ -49,7 +49,7 @@ export function computeHybridScore(model, state, days, program = null) {
   const goal = normalizeScoreGoal(state?.settings?.fitnessGoal);
   const goalLabel = scoreGoalLabel(goal);
   const phase = resolveProgramPhase(program, state?.currentWeek, state);
-  const deload = isDeloadWeek(state, phase.label);
+  const deload = phase.isDeload;
   const returning = detectReturning(model);
 
   const pillars = computePillars(model, state, days, { level, deload, goal });

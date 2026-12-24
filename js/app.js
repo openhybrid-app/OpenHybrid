@@ -61,6 +61,7 @@ import { initEngine, paceSecondsPerKm } from './engine.js';
 import { initHome, renderHome, openFastingDetail, answerCoachOnHome, closeHomeWorkoutOptions } from './home.js';
 import { computeDashboardModel } from './home/dashboard-model.js';
 import { scheduledDayForDate } from './schedule/week.js';
+import { resolveEffectiveDay, selectFocusSession } from './coaching/effective-day.js';
 import { copySnapshotSourceWeek, markCopyStarted, copyWeekKey, copyHasStrength } from './programs/copy-session.js';
 import { plannedSessionKey } from './activities/manual-activities.js';
 import { buildTrainLanding } from './train/train-landing.js';
@@ -852,13 +853,21 @@ function renderTrainLandingView() {
   const container = document.getElementById('trainLanding');
   if (!container) return;
   const program = getProgramById(appState.activeProgramId);
-  const dayKey = scheduledDayForDate(appState, program, todayKey())?.day || _todayProgramDay();
-  const model = computeDashboardModel(appState, DEFAULT_DAYS, program, dayKey);
-  const weekUi = getWeekPanelUi('train', todayKey());
+  const todayISO = todayKey();
+  const effectiveDay = resolveEffectiveDay({
+    state: appState, program, dateISO: todayISO, todayISO, days: DEFAULT_DAYS,
+  });
+  const focus = selectFocusSession(effectiveDay);
+  const dayKey = focus?.day || scheduledDayForDate(appState, program, todayISO)?.day || _todayProgramDay();
+  const model = computeDashboardModel(appState, DEFAULT_DAYS, program, dayKey, {
+    today: todayISO, todayISO, effectiveDay,
+  });
+  const weekUi = getWeekPanelUi('train', todayISO);
   renderTrainLanding(container, buildTrainLanding({
     state: appState,
     program,
     model,
+    effectiveDay,
     weekOffset: weekUi.offset,
     selectedDate: weekUi.selectedDate,
     programLookup: (id) => getProgramById(id),
@@ -971,11 +980,19 @@ export async function selectProgramWorkout(day) {
 function openScheduledWorkout(day, date, trigger) {
   const today = todayKey();
   const program = getProgramById(appState.activeProgramId);
-  const scheduled = scheduledDayForDate(appState, program, date);
   const week = appState.weeks?.[appState.currentWeek];
   const stamped = localDayKey(week?.dates?.[day]);
-  const planned = classifyPlannedSession(program?.days?.[day]);
-  if (date < today || scheduled?.day !== day || !week || (stamped && stamped !== date)
+  // Resolve the effective date so an overridden-rest, skipped, moved or
+  // rotated slot cannot be opened through the base weekday template.
+  const effective = resolveEffectiveDay({
+    state: appState, program, dateISO: date, todayISO: today, days: DEFAULT_DAYS,
+  });
+  const item = (effective.items || []).find((entry) =>
+    ['planned', 'in_progress', 'unfinished_carryover'].includes(entry.state)
+    && entry.source !== 'one-off' && entry.source !== 'manual-activity' && entry.source !== 'activity-only');
+  const scheduled = item ? { day: item.day, date } : scheduledDayForDate(appState, program, date);
+  const planned = item?.kind || classifyPlannedSession(program?.days?.[day]);
+  if (date < today || !item || scheduled?.day !== day || !week || (stamped && stamped !== date)
     || (planned.hasRun && !planned.hasGym && !moduleEnabled(appState, 'running'))) {
     showToast('That scheduled session is unavailable', true);
     return;
@@ -996,14 +1013,24 @@ export async function startHomeWorkout(day) {
     launchActiveWorkoutCockpit();
     return;
   }
+  const date = todayKey();
+  const activeProgram = getProgramById(appState.activeProgramId);
+  const effective = resolveEffectiveDay({
+    state: appState, program: activeProgram, dateISO: date, todayISO: date, days: DEFAULT_DAYS,
+  });
+  const focus = (effective.items || []).find((item) =>
+    item.day === day && ['planned', 'in_progress'].includes(item.state)
+    && item.source !== 'one-off' && item.source !== 'manual-activity' && item.source !== 'activity-only');
+  // An overridden-rest/skipped/moved-away/run-only day must not be stamped or
+  // started as today's strength work from the base weekday template.
+  if (!focus || !focus.kind?.hasGym) {
+    showToast('That workout is not available today', true);
+    return;
+  }
   const entered = await selectProgramWorkout(day);
   if (!entered) return;
   const week = appState.weeks?.[appState.currentWeek];
-  const blueprint = getProgramById(appState.activeProgramId)?.days?.[day];
-  const date = todayKey();
-  // A frozen past slot or a run-only day must not be stamped or started as
-  // today's strength work. Its existing cockpit remains available to inspect.
-  if (!blueprint?.lifts?.length || !week || (week.dates?.[day] && week.dates[day] !== date)) return;
+  if (!week || (week.dates?.[day] && week.dates[day] !== date)) return;
   if (!markSessionInProgress(week, day)) return;
   (week.dates ||= {})[day] = date;
   const saved = await saveStateToLocalStorage(true);

@@ -152,9 +152,13 @@ test('a planned deload, a touched week, a catalogue plan or a missing modifier i
   assert.equal(deload.reason, 'already-deload');
   assert.equal(deload.lifts.length, 2, 'the otherwise eligible comparison is retained for the copy');
 
+  // A conditional rule ("Deload if…") describes a future condition, never this
+  // week's intent — it must not make the target week ineligible as a deload.
   const conditional = program();
   conditional.weeklyVolModifiers['6'].intensityLabel = 'Deload if bench stalls';
-  assert.equal(evaluateLighterWeek(model(), { program: conditional, state: state(), todayISO: TODAY }).reason, 'already-deload');
+  const conditionalResult = evaluateLighterWeek(model(), { program: conditional, state: state(), todayISO: TODAY });
+  assert.notEqual(conditionalResult.reason, 'already-deload');
+  assert.equal(conditionalResult.eligible, true);
 
   const touched = state({ weeks: { '6': { lifts: { mon: { 'Bench Press': [{ w: '80', r: '5', c: true }] } } } } });
   assert.equal(evaluateLighterWeek(model(), { program: program(), state: touched, todayISO: TODAY }).reason, 'touched-week');

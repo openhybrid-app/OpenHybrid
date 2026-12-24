@@ -50,7 +50,8 @@ test('computeReadiness: combines weighted components', () => {
   assert.equal(r.status, 'Developing read');
   assert.equal(r.confidence, 'moderate');
   assert.equal(r.inputCount, 2);
-  assert.match(r.recommendation, /wait for more evidence before a PR or time trial/i);
+  assert.match(r.recommendation, /follow your plan and reassess/i);
+  assert.doesNotMatch(r.recommendation, /PR|time trial|push/i);
   assert.deepEqual(r.available.sort(), ['load', 'sleep']);
 });
 
@@ -61,7 +62,8 @@ test('computeReadiness: three signals unlock high-confidence decisive advice', (
   assert.equal(r.confidence, 'high');
   assert.equal(r.inputCount, 3);
   assert.equal(r.status, 'Peak');
-  assert.match(r.recommendation, /PR attempt/i);
+  assert.match(r.recommendation, /recovery read, not a training prescription/i);
+  assert.doesNotMatch(r.recommendation, /PR attempt|high-intensity|push/i);
 });
 
 test('computeReadiness: stale, future, and implausible inputs are excluded', () => {
@@ -128,6 +130,8 @@ test('readinessRecommendation: sleep-limited moderate band', () => {
   assert.match(rec, /Sleep quality/);
 });
 
-test('readinessRecommendation: peak band suggests PR attempt', () => {
-  assert.match(readinessRecommendation(90, {}), /PR attempt/);
+test('readinessRecommendation: peak band describes recovery, not a PR attempt', () => {
+  const rec = readinessRecommendation(90, {});
+  assert.match(rec, /recovery read|not a training prescription/i);
+  assert.doesNotMatch(rec, /PR attempt|push/i);
 });

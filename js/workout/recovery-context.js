@@ -29,7 +29,7 @@ export const RECOVERY_PROGRESSION_IGNORED_SIGNALS = Object.freeze(['highRpeStrea
 /**
  * Derive the evaluator caution from existing owners. Pure/read-only.
  * @param {any} state
- * @param {{ todayISO?: string }} [options]
+ * @param {{ todayISO?: string, program?: any }} [options]
  * @returns {'high'|'watch'|null}
  */
 export function recoverySignalForState(state, options = {}) {
@@ -51,6 +51,7 @@ export function recoverySignalForState(state, options = {}) {
       ignoreSignals: RECOVERY_PROGRESSION_IGNORED_SIGNALS,
       todayISO: options.todayISO,
       baseline,
+      program: options.program,
     });
     if (risk.level === 'high') return 'high';
     if (risk.level === 'watch') return 'watch';

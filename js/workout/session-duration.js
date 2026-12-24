@@ -13,6 +13,7 @@
 // Callers label the result as an estimate.
 // =============================================================================
 import { getWeekModifier } from '../schema.js';
+import { dayBlueprintForWeek } from '../programs/week-overrides.js';
 import { liftTarget } from '../engine.js';
 import { getExerciseRestOverride } from './exercise-config.js';
 
@@ -26,9 +27,10 @@ const DEFAULT_REST_SECONDS = 90;
  * @param {string} day
  * @returns {{ minutes:number, range:{min:number,max:number}|null, source:'program'|'prescription' }|null}
  */
-export function estimateSessionDuration(state, program, day) {
+export function estimateSessionDuration(state, program, day, weekNumber = null) {
   if (!state || !program || !day) return null;
-  const blueprint = program?.days?.[day];
+  const weekKey = String(weekNumber ?? (state?.currentWeek || '1'));
+  const blueprint = dayBlueprintForWeek(program, weekKey, day) || program?.days?.[day];
   const lifts = Array.isArray(blueprint?.lifts)
     ? blueprint.lifts.filter((name) => typeof name === 'string' && name.trim())
     : [];
@@ -49,7 +51,7 @@ export function estimateSessionDuration(state, program, day) {
   }
   if (!lifts.length) return null;
 
-  const week = String(state?.currentWeek || '1');
+  const week = weekKey;
   const modifier = getWeekModifier(program, week);
   let seconds = SETUP_SECONDS;
   for (const name of lifts) {

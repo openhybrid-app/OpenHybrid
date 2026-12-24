@@ -29,8 +29,10 @@ import { computeDashboardModel } from '../home/dashboard-model.js';
 import { plannedTrainingDays } from '../analytics/progress-landing.js';
 import { bestE1rmByLiftForWeek, liftE1rmByCalendarWeek } from '../analytics/strength-calendar.js';
 import { collectCalendarWeek, indexSlotsByDate, weekStartOf, addDaysISO, localDayKey, DAY_KEYS } from '../analytics/weekly-aggregate.js';
+import { dayBlueprintForWeek } from '../programs/week-overrides.js';
 import { plannedDayProgress } from '../analytics/plan-progress.js';
 import { scheduledDayForDate } from '../schedule/week.js';
+import { resolveEffectiveDay } from '../coaching/effective-day.js';
 import { isE1rmPr } from '../strength/e1rm.js';
 import { selectCoachingAction, nextPlannedStrengthDestination } from '../home/strength-insight.js';
 import { todayKey, formatWeekRange } from '../dates.js';
@@ -180,13 +182,21 @@ export function buildWeeklyReview(state, days, program, opts = {}) {
   // planned DATE is logged only when its required modality happened. A walk on a
   // run day or a run on a lifting day is real activity, but it is not the plan.
   const plannedProgress = (date) => {
-    const scheduled = scheduledDayForDate(state, plan, date);
-    if (!scheduled || !programDays) return null;
+    // Resolve the effective calendar day: week-specific overrides (including
+    // retained changes turning a day into rest), moves, skips and rotation all
+    // own what was actually planned. The base template alone over-counted.
+    const effective = resolveEffectiveDay({
+      state, program: plan, dateISO: date, todayISO: today, days, index,
+    });
+    const item = (effective.items || []).find((entry) =>
+      ['planned', 'in_progress', 'completed', 'unfinished_carryover'].includes(entry.state));
+    if (!item) return null;
+    const blueprint = item.parentBlueprint || item.blueprint || dayBlueprintForWeek(plan, effective.programmeContext?.weekNumber || plan?.totalWeeks || 1, item.day);
     return plannedDayProgress({
       state,
       program: plan,
-      blueprint: programDays[scheduled.day],
-      scheduledDay: scheduled.day,
+      blueprint,
+      scheduledDay: item.day,
       slots: index.allByDate.get(date) || [],
     });
   };

@@ -5,7 +5,7 @@
 // =============================================================================
 import { addDaysISO, indexSlotsByDate, localDayKey, weekStartOf } from '../analytics/weekly-aggregate.js';
 import { dayCustomActivityTitle } from '../activities/titles.js';
-import { scheduledDayForDate } from '../schedule/week.js';
+import { resolveEffectiveDay } from '../coaching/effective-day.js';
 import { plannedDayProgress } from '../analytics/plan-progress.js';
 
 const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -42,7 +42,8 @@ export function buildHomeWeekStrip({ state, program = null, days = DAY_ORDER, to
   // Sunday, not the Sunday at the end of a Monday week).
   const weekStartDay = state?.settings?.weekStartDay === 'sun' ? 'sun' : 'mon';
   const weekStart = weekStartOf(todayISO, weekStartDay);
-  const slotsByDate = (index || indexSlotsByDate(state)).allByDate;
+  const slotIndex = index || indexSlotsByDate(state);
+  const slotsByDate = slotIndex.allByDate;
   const weekOrder = orderedDays(weekStartDay);
   const order = weekOrder.filter((day) => days.includes(day));
   const cells = [];
@@ -52,13 +53,22 @@ export function buildHomeWeekStrip({ state, program = null, days = DAY_ORDER, to
 
   order.forEach((day) => {
     const date = addDaysISO(weekStart, weekOrder.indexOf(day));
-    // The schedule owns which program day a DATE carries (HM2). Without a move
-    // this is the weekday template, so every existing week is unchanged.
-    const scheduled = scheduledDayForDate(state, program, date);
-    const planned = !!scheduled;
+    // One effective-day resolver for every rail cell: week overrides, moves,
+    // skips and rotation agree with the Today card/coaching decision.
+    const effective = program
+      ? resolveEffectiveDay({ state, program, dateISO: date, todayISO, days: order, index: slotIndex })
+      : null;
+    const item = (effective?.items || []).find((entry) =>
+      ['planned', 'in_progress', 'completed', 'unfinished_carryover'].includes(entry.state)
+      && entry.carryover !== true
+      && entry.weekKey != null && entry.source !== 'one-off'
+      && entry.source !== 'manual-activity' && entry.source !== 'activity-only');
+    const scheduled = item ? { day: item.day, moved: item.schedule?.moved === true } : null;
+    const planned = !!item;
+    const programTitle = item?.title || '';
     const dateSlots = slotsByDate?.get(date) || [];
     const progress = planned
-      ? plannedDayProgress({ state, program, blueprint: program?.days?.[scheduled.day], scheduledDay: scheduled.day, slots: dateSlots })
+      ? plannedDayProgress({ state, program, blueprint: item.parentBlueprint || item.blueprint || program?.days?.[item.day], scheduledDay: item.day, slots: dateSlots })
       : null;
     const logged = !!progress?.logged;
     const finished = !!progress?.finished;
@@ -88,6 +98,8 @@ export function buildHomeWeekStrip({ state, program = null, days = DAY_ORDER, to
       isToday,
       hasActivity: dateSlots.length > 0,
       programDay: scheduled?.day || null,
+      programTitle,
+      weekKey: effective?.programmeContext?.weekKey || null,
       moved: !!scheduled?.moved,
     });
   });
@@ -101,7 +113,7 @@ export function buildHomeWeekStrip({ state, program = null, days = DAY_ORDER, to
     nextPlanned = {
       date: cell.date,
       day: cell.programDay,
-      title: dayCustomActivityTitle(state, String(state?.currentWeek || '1'), cell.day) || program?.days?.[cell.programDay]?.title || '',
+      title: dayCustomActivityTitle(state, String(cell.weekKey || state?.currentWeek || '1'), cell.day) || cell.programTitle || '',
     };
     break;
   }

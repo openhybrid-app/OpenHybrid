@@ -18,6 +18,9 @@ import {
 import { workoutQuality } from '../metrics/metrics-strength.js';
 import { trainingStatus } from '../brain/briefing.js';
 import { generateRecommendation } from '../brain/recommendations.js';
+import { resolveDayDisposition } from '../brain/day-verdict.js';
+import { resolveEffectiveDay } from '../coaching/effective-day.js';
+import { assessOvertrainingRisk } from '../brain/risk.js';
 import { buildReadinessSnapshot } from '../analytics/readiness.js';
 import { getFastingContext } from '../fasting.js';
 import { isCompletedSet as isDone, dayVolume } from '../set-utils.js';
@@ -105,7 +108,7 @@ export function computeDashboardModel(state, days, program, selectedDay, opts = 
   // ONE owner (analytics/readiness.js): Home, Progress and the Recovery screen
   // read the same score, confidence and limiting signal, including the dated
   // load-baseline evidence gate.
-  const today = todayKey();
+  const today = localDayKey(opts.todayISO || opts.today) || todayKey();
   const readinessSnapshot = buildReadinessSnapshot(state, { todayISO: today });
   const { ready, readyNoLoad, baseline } = readinessSnapshot;
   const hc = state?.healthConnect || {};
@@ -123,9 +126,53 @@ export function computeDashboardModel(state, days, program, selectedDay, opts = 
   const ts = trainingStatus({ hasData: hasLoad, acwr });
 
   // ---- Prescriptive recommendation (reused coach brain) ------------------
+  // When a real calendar-day EffectiveDay is supplied (Home, notifications,
+  // cockpit, reports), the shared disposition owns the daily decision. Legacy
+  // direct callers keep the established recommendation object unchanged.
+  const effectiveDay = opts.effectiveDay || (opts.dateISO
+    ? resolveEffectiveDay({ state, program, dateISO: opts.dateISO, todayISO: opts.todayISO || opts.today || today, days })
+    : null);
+  const decisionModel = {
+    baseline,
+    load: { atl, ctl, tsb, acwr, status: ts.status, tone: ts.tone, hasData: hasLoad, rawHasLoad, baseline },
+    ready,
+    readyNoLoad,
+  };
+  let risk = opts.risk || null;
+  let disposition = null;
   let rec;
-  try { rec = generateRecommendation(state, days, program, selectedDay, { todayISO: today }); }
-  catch { rec = { severity: 'neutral', badge: 'Building', headline: '', advice: '', sessionLabel: '', acwr: 0, status: 'Building' }; }
+  if (effectiveDay) {
+    if (!risk) {
+      try { risk = assessOvertrainingRisk(decisionModel, state, days, { todayISO: effectiveDay.todayISO || opts.todayISO || today, program }); }
+      catch { risk = null; }
+    }
+    try {
+      disposition = resolveDayDisposition({
+        state, program, model: { ...decisionModel, risk }, effectiveDay, risk,
+        todayISO: effectiveDay.todayISO || opts.todayISO || today, days,
+      });
+      rec = {
+        severity: disposition.severity,
+        badge: disposition.badge,
+        headline: disposition.headline,
+        advice: disposition.advice,
+        sessionLabel: disposition.session?.label || (disposition.mode === 'rest' ? 'Rest Day' : 'Session'),
+        acwr,
+        status: disposition.status,
+        disposition,
+        mode: disposition.mode,
+        adviceClass: disposition.adviceClass,
+        progressionPolicy: disposition.progressionPolicy,
+        confidence: disposition.confidence,
+        reasons: disposition.reasons,
+      };
+    } catch {
+      rec = generateRecommendation(state, days, program, selectedDay, { todayISO: today, effectiveDay });
+    }
+  } else {
+    try { rec = generateRecommendation(state, days, program, selectedDay, { todayISO: today }); }
+    catch { rec = { severity: 'neutral', badge: 'Building', headline: '', advice: '', sessionLabel: '', acwr: 0, status: 'Building' }; }
+  }
 
   // ---- This-week roll-up --------------------------------------------------
   // Two consistency views are tracked:
@@ -246,7 +293,7 @@ export function computeDashboardModel(state, days, program, selectedDay, opts = 
   for (const ds of trainingDates) {
     if (!firstTrainingDate || ds < firstTrainingDate) firstTrainingDate = ds;
   }
-  const streak = computeStreak(weeks, days, state, todayKey(), trainingDates);
+  const streak = computeStreak(weeks, days, state, today, trainingDates);
 
   // ---- Fasting ------------------------------------------------------------
   const fasting = getFastingContext(state || {});
@@ -273,6 +320,9 @@ export function computeDashboardModel(state, days, program, selectedDay, opts = 
     ready,
     readyNoLoad,
     rec,
+    disposition,
+    effectiveDay,
+    risk,
     balance,
     series: {
       volume:   tail(volumeSeries, 8),

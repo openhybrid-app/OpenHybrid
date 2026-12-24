@@ -11,6 +11,7 @@ import { computeDiagnosticForLift, liftTarget, repGoalFromTarget } from '../engi
 import { getWeekModifier } from '../schema.js';
 import { resolveExercise } from '../exercises/catalog.js';
 import { recoverySignalForState } from '../workout/recovery-context.js';
+import { resolveProgramPhase } from '../programs/phase.js';
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
@@ -23,11 +24,10 @@ export function buildStallList(state, program) {
   if (!state || !program?.days) return [];
   const week = state.currentWeek;
   const modifier = getWeekModifier(program, week);
-  // A planned deload deliberately lowers volume; a progress-check list must
-  // not turn that planned lighter work into stall/progression advice.
-  const label = String(modifier?.intensityLabel || '').trim();
-  if (/^deload\b/i.test(label) && !/^deload\s+if\b/i.test(label)) return [];
-  const recoverySignal = recoverySignalForState(state);
+  // Canonical phase owner: planned/flagged/applied/custom deload weeks never
+  // produce progress-check advice.
+  if (resolveProgramPhase(program, week, state).isDeload) return [];
+  const recoverySignal = recoverySignalForState(state, { program });
   /** @type {Array<any>} */
   const out = [];
   for (const day of DAYS) {

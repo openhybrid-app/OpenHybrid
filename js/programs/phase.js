@@ -5,12 +5,20 @@
 export function classifyPhase(label) {
   const s = String(label || '').toLowerCase();
   if (!s) return 'work';
+  // Conditional rules ("Deload if stalling…") describe a future condition, not
+  // this week's intent. Every product surface must agree they are not a deload.
+  if (/^deload\s+if\b/.test(s)) return 'work';
   if (/deload|recovery week|reduced[- ]load/.test(s)) return 'deload';
   if (/taper/.test(s)) return 'taper';
   if (/peak|test|max\b|maxes|absolute|race/.test(s)) return 'peak';
   if (/intensif|intensity|threshold intens|heavy/.test(s)) return 'intensify';
   if (/accumulat|volume|base|aerobic|hypertrophy|build|goal pace|foundation/.test(s)) return 'build';
   return 'work';
+}
+
+/** One label-level deload predicate shared by the phase owner and consumers. */
+export function isDeloadLabel(label) {
+  return classifyPhase(label) === 'deload';
 }
 
 /**

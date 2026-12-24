@@ -23,8 +23,8 @@ import { buildHomeWeekStrip } from '../home/week-strip.js';
 import { buildWeekPanel } from '../home/week-panel.js';
 import { buildActivityHistory } from '../activities/model.js';
 import { moduleEnabled } from '../modules.js';
-import { localDayKey, startOfProgramWeek, todayProgramDay } from '../dates.js';
-import { isMovedAway, scheduledDayForDate } from '../schedule/week.js';
+import { localDayKey, startOfProgramWeek } from '../dates.js';
+import { resolveEffectiveDay, selectFocusSession } from '../coaching/effective-day.js';
 import { sessionExercisePreview } from '../workout/session-preview.js';
 import { durationEstimateLabel, estimateSessionDuration } from '../workout/session-duration.js';
 import { muscleCreditsForExercise } from '../exercises/catalog.js';
@@ -82,25 +82,28 @@ export function recentActivities(state, limit = 3) {
  *   state: any, program?: any, model?: any, briefing?: any,
  *   now?: Date, tz?: string, offline?: boolean, recentLimit?: number,
  *   days?: string[], weekOffset?: number, selectedDate?: string|null,
- *   programLookup?: (id: string) => any,
+ *   programLookup?: (id: string) => any, effectiveDay?: any,
  * }} options
  */
 export function buildTrainLanding(options) {
   const { state, program = null, model = null, briefing = null,
     now = new Date(), tz = undefined, offline = false, recentLimit = 3,
-    days = DAY_KEYS, weekOffset = 0, selectedDate = null, programLookup = undefined } = options || {};
+    days = DAY_KEYS, weekOffset = 0, selectedDate = null, programLookup = undefined,
+    effectiveDay: suppliedEffectiveDay = null } = options || {};
 
   const todayISO = localDayKey(now, tz);
-  // A moved workout owns today's date; a plan moved away leaves today at rest.
-  const weekday = todayProgramDay(now, tz);
-  const weekStart = startOfProgramWeek(todayISO);
-  const scheduledToday = scheduledDayForDate(state, program, todayISO);
-  const todayDay = scheduledToday?.day || null;
-  const noSession = !scheduledToday && !!weekStart && isMovedAway(state, weekday, weekStart);
+  // The single effective-day resolver owns what exists today (moves, skips,
+  // retained week overrides, rotation, one-offs, completion and deload).
+  const effectiveDay = suppliedEffectiveDay || resolveEffectiveDay({
+    state, program, dateISO: todayISO, todayISO, days,
+  });
+  const focus = selectFocusSession(effectiveDay);
+  const todayDay = focus?.day || null;
+  const noSession = effectiveDay.restInfo?.movedAway?.length > 0 && !focus;
   const week = buildHomeWeekStrip({ state, program, days, today: todayISO });
   const today = buildTodayCardModel({
     state, program, model, briefing, now, offline, tz, todayDay, noSession,
-    nextPlanned: week.nextPlanned,
+    nextPlanned: week.nextPlanned, effectiveDay, disposition: model?.disposition || null,
   });
   // Train enables Choose a workout without an active plan; Home keeps
   // Choose a plan (the plan setup surface) beside its quiet Empty workout.
@@ -137,8 +140,15 @@ export function buildTrainLanding(options) {
   // A session already under way is the one thing that must not be buried
   // behind a landing — the user's unsaved intent outranks browsing.
   const resumable = today.state === 'in_progress' || today.state === 'unresolved';
-  const exercises = sessionExercisePreview(state, program, today.day);
-  const duration = estimateSessionDuration(state, program, today.day);
+  // Preview only the effective session that actually exists; a moved-away/
+  // rest day or one-off never falls back to the base weekday template.
+  const previewFocus = focus && focus.source !== 'one-off' ? focus : null;
+  const exercises = previewFocus
+    ? sessionExercisePreview(state, program, previewFocus.day, previewFocus.weekKey)
+    : [];
+  const duration = previewFocus
+    ? estimateSessionDuration(state, program, previewFocus.day, previewFocus.weekKey)
+    : null;
   const durationLabel = durationEstimateLabel(duration);
   const durationMinutes = duration?.minutes || null;
 

@@ -16,8 +16,8 @@
 // delivery can never disagree with the in-app decision.
 // =============================================================================
 import { addDaysISO, localDayKey, startOfProgramWeek, todayProgramDay } from '../dates.js';
-import { isMovedAway, scheduledDayForDate } from '../schedule/week.js';
 import { buildTodayCardModel } from '../home/today-card.js';
+import { resolveEffectiveDay } from '../coaching/effective-day.js';
 import { indexSlotsByDate } from '../analytics/weekly-aggregate.js';
 
 /** How many future planned dates the Android alarm schedule may hold. */
@@ -42,14 +42,26 @@ export function resolveReminderDay(state, program, now = new Date()) {
   const dateISO = localDayKey(now) || localDayKey(new Date());
   const weekday = todayProgramDay(now);
   const weekStart = dateISO ? startOfProgramWeek(dateISO) : null;
-  const scheduled = scheduledDayForDate(state, program, dateISO);
-  const movedAway = !scheduled && !!weekStart && isMovedAway(state, weekday, weekStart);
+  // Effective-day resolver owns moves, skips, rotation, overrides and one-offs;
+  // reminder metadata cannot disagree with the Today card decision.
+  let effective = null;
+  try {
+    if (program && dateISO) {
+      effective = resolveEffectiveDay({ state, program, dateISO, todayISO: dateISO });
+    }
+  } catch { effective = null; }
+  const focus = (effective?.items || []).find((item) =>
+    ['planned', 'in_progress', 'completed', 'unfinished_carryover'].includes(item.state)
+    && item.source !== 'one-off' && item.source !== 'manual-activity' && item.source !== 'activity-only');
+  const scheduledDay = focus?.day || null;
+  const moved = focus?.schedule?.moved === true;
+  const movedAway = (effective?.restInfo?.movedAway || []).length > 0 && !focus;
   return {
     dateISO,
     weekday,
     weekStart,
-    scheduledDay: scheduled?.day || null,
-    moved: !!scheduled?.moved,
+    scheduledDay,
+    moved,
     movedAway,
   };
 }
@@ -89,12 +101,17 @@ export function reminderDecision(state, program, now = new Date()) {
   // "train" — a wrong nudge is worse than none.
   let card;
   try {
+    const todayISO = localDayKey(now) || localDayKey(new Date());
+    const effectiveDay = resolveEffectiveDay({
+      state, program, dateISO: todayISO, todayISO,
+    });
     card = buildTodayCardModel({
       state,
       program,
       now,
-      todayDay: day.scheduledDay,
+      todayDay: day.scheduledDay || day.weekday,
       noSession: day.movedAway,
+      effectiveDay,
     });
   } catch {
     return { ...day, kind: 'no-plan', shouldPrompt: false, title: '', cardState: 'no_plan' };
@@ -164,7 +181,12 @@ export function upcomingTrainingDates(state, program, now = new Date(), options 
       if (todayStillAhead && decision.shouldPrompt) dates.push(dateISO);
       continue;
     }
-    if (scheduledDayForDate(state, program, dateISO)) dates.push(dateISO);
+    // Future alarm dates follow the same effective-day resolver as the live
+    // card: week overrides, moves, skips and rotation all agree.
+    try {
+      const effective = resolveEffectiveDay({ state, program, dateISO, todayISO });
+      if ((effective.items || []).some((item) => item.state === 'planned')) dates.push(dateISO);
+    } catch { /* a malformed state must not invent reminder dates */ }
   }
 
   return dates;

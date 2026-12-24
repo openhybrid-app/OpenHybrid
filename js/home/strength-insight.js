@@ -13,6 +13,9 @@
 // =============================================================================
 import { getProgramById } from '../state.js';
 import { getWeekModifier } from '../schema.js';
+import { dayBlueprintForWeek } from '../programs/week-overrides.js';
+import { resolveEffectiveDay } from '../coaching/effective-day.js';
+import { resolveProgramPhase, isDeloadLabel } from '../programs/phase.js';
 import {
   computeDiagnosticForLift, liftTarget, repGoalFromTarget, progressionEffortReading,
 } from '../engine.js';
@@ -26,9 +29,6 @@ import {
 } from '../workout/exercise-history.js';
 import { buildActivityHistory } from '../activities/model.js';
 import { isOneOffWeek } from '../workout/one-off-session.js';
-import {
-  hasPlan, scheduledDayForDate, weekMoves,
-} from '../schedule/week.js';
 import {
   addDaysISO, daysBetween, localDayKey, startOfProgramWeek, todayKey,
 } from '../dates.js';
@@ -47,9 +47,7 @@ const EFFORT_MIN_LOW = 2;
  * @param {unknown} label
  */
 export function isDeloadWeek(label) {
-  const value = String(label || '').trim();
-  if (/^deload\s+if\b/i.test(value)) return false;
-  return /^deload\b/i.test(value);
+  return isDeloadLabel(label);
 }
 
 /** @param {unknown} value */
@@ -62,11 +60,24 @@ function liftNameOf(value) {
   return '';
 }
 
-/** @param {any} program @param {string} day */
-function plannedLiftsFor(program, day) {
-  const lifts = program?.days?.[day]?.lifts;
+/** @param {any} blueprint */
+function plannedLiftsForBlueprint(blueprint) {
+  const lifts = blueprint?.lifts;
   if (!Array.isArray(lifts)) return [];
   return lifts.map(liftNameOf).filter(Boolean);
+}
+
+/** @param {any} program @param {string} day @param {string|number|null} [weekNumber] */
+function plannedLiftsFor(program, day, weekNumber = null) {
+  const blueprint = weekNumber != null
+    ? dayBlueprintForWeek(program, weekNumber, day)
+    : program?.days?.[day];
+  return plannedLiftsForBlueprint(blueprint);
+}
+
+/** @param {any} program @param {string|number} weekNumber @param {string} day */
+function plannedLiftsBlueprintDesc(program, weekNumber, day) {
+  return (dayBlueprintForWeek(program, weekNumber, day) || program?.days?.[day])?.desc;
 }
 
 /** @param {any} program */
@@ -115,26 +126,36 @@ function weekNumberForDate(context, date) {
  * @param {string} date
  * @returns {{ ambiguous:boolean, planned:{day:string, blueprint:any, lifts:string[]}|null }}
  */
-function scheduledStrengthPlan(state, program, date) {
+function scheduledStrengthPlan(state, program, date, todayISO = null) {
   const key = localDayKey(date);
   if (!key) return { ambiguous: true, planned: null };
-  const weekStart = startOfProgramWeek(key);
-  if (!weekStart) return { ambiguous: true, planned: null };
-  const moves = weekMoves(state, weekStart);
-  const targeters = Object.entries(moves)
-    .filter(([movedDay, target]) => localDayKey(target) === key && hasPlan(program, movedDay))
-    .map(([movedDay]) => movedDay);
-  if (targeters.length > 1) return { ambiguous: true, planned: null };
-  const scheduled = scheduledDayForDate(state, program, key);
-  if (!scheduled) return { ambiguous: false, planned: null };
-  if (targeters.length === 1 && targeters[0] !== scheduled.day) {
+  let effective;
+  try {
+    // Planned slot lookup only needs programme/calendar facts, not the full
+    // stored-history index — avoids O(history) scans per candidate date.
+    effective = resolveEffectiveDay({
+      state, program, dateISO: key, todayISO: todayISO || key, includeHistory: false,
+    });
+  } catch {
     return { ambiguous: true, planned: null };
   }
-  const lifts = plannedLiftsFor(program, scheduled.day);
+  // Effective-day resolves week overrides, moves/skips, rotation and the
+  // programme week together. One-off/manual/activity-only rows are not a
+  // planned strength occurrence of the programme.
+  const gymItems = (effective.items || []).filter((item) =>
+    ['planned', 'in_progress', 'completed', 'unfinished_carryover'].includes(item.state)
+    && item.kind?.hasGym
+    && !['one-off', 'manual-activity', 'activity-only'].includes(item.source)
+    && item.weekKey != null);
+  if (gymItems.length > 1) return { ambiguous: true, planned: null };
+  if (!gymItems.length) return { ambiguous: false, planned: null };
+  const item = gymItems[0];
+  const blueprint = item.blueprint || dayBlueprintForWeek(program, item.weekKey, item.day);
+  const lifts = plannedLiftsForBlueprint(blueprint);
   if (!lifts.length) return { ambiguous: false, planned: null };
   return {
     ambiguous: false,
-    planned: { day: scheduled.day, blueprint: program?.days?.[scheduled.day], lifts },
+    planned: { day: item.day, blueprint, lifts },
   };
 }
 
@@ -236,7 +257,7 @@ function effortOccurrence(row) {
 function hasInterveningPlannedLift(state, program, afterDate, beforeDate, lift) {
   let cursor = nextDate(afterDate);
   while (cursor && cursor < beforeDate) {
-    const plan = scheduledStrengthPlan(state, program, cursor);
+    const plan = scheduledStrengthPlan(state, program, cursor, beforeDate);
     if (plan.ambiguous || plan.planned?.lifts.includes(lift)) return true;
     cursor = nextDate(cursor);
   }
@@ -247,7 +268,8 @@ function hasInterveningPlannedLift(state, program, afterDate, beforeDate, lift) 
 function repMissForLift(state, program, day, weekNumber, lift, destinationDate, activities, recoverySignal = null) {
   const weekKey = String(weekNumber);
   const modifier = getWeekModifier(program, weekNumber);
-  const target = liftTarget(program?.days?.[day]?.desc, lift, modifier, {
+  const blueprint = dayBlueprintForWeek(program, weekNumber, day) || program?.days?.[day];
+  const target = liftTarget(blueprint?.desc, lift, modifier, {
     program, week: weekNumber, dayKey: day,
   });
   // `repTarget` is the legacy/TI1 rep-goal input. Adaptive timed/distance
@@ -303,12 +325,12 @@ export function selectCoachingAction(state, input = /** @type {any} */ ({})) {
     const date = localDayKey(destination?.date);
     const day = String(destination?.day || '');
     if (!state || !program || !date || !day) return null;
-    const lifts = plannedLiftsFor(program, day);
-    if (!lifts.length) return null;
     const today = localDayKey(input.today) || todayKey();
     const weekNumber = Number.parseInt(String(destination?.weekNumber ?? destination?.weekKey), 10);
     const totalWeeks = totalWeeksOf(program);
     if (!Number.isInteger(weekNumber) || weekNumber < 1 || weekNumber > totalWeeks) return null;
+    const lifts = plannedLiftsFor(program, day, weekNumber);
+    if (!lifts.length) return null;
     const activationId = destination?.activationId || state.activeActivationId;
     const programId = destination?.programId || state.activeProgramId || program.id || null;
     if (!activationId || !programId) return null;
@@ -322,10 +344,11 @@ export function selectCoachingAction(state, input = /** @type {any} */ ({})) {
       && weekIdentityConflict(state, currentWeekNumber, activationId, programId)) return null;
     if (weekIdentityConflict(state, weekNumber, activationId, programId)) return null;
     const activities = strengthActivityRows(state, activationId, programId);
-    const recoverySignal = recoverySignalForState(state, { todayISO: today });
+    const recoverySignal = recoverySignalForState(state, { todayISO: today, program });
 
-    // 1. Authored planned deload. A conditional "Deload if…" is not evidence.
-    if (isDeloadWeek(getWeekModifier(program, weekNumber)?.intensityLabel)) {
+    // 1. Canonical phase deload (label/flag/applied/custom); a conditional
+    // "Deload if…" rule is not this week's intent.
+    if (resolveProgramPhase(program, weekNumber, state).isDeload) {
       return {
         kind: 'deload',
         action: 'Follow your planned deload.',
@@ -371,7 +394,7 @@ export function selectCoachingAction(state, input = /** @type {any} */ ({})) {
       let ambiguous = false;
       if (start && end) {
         for (let cursor = start; cursor <= end; cursor = nextDate(cursor)) {
-          const scheduled = scheduledStrengthPlan(state, program, cursor);
+          const scheduled = scheduledStrengthPlan(state, program, cursor, today);
           if (scheduled.ambiguous) { ambiguous = true; break; }
           if (!scheduled.planned) continue;
           const number = weekNumberForDate(context, cursor);
@@ -403,7 +426,7 @@ export function selectCoachingAction(state, input = /** @type {any} */ ({})) {
           row.localDate === date || (row.localDate > end && row.localDate < date));
         if (!intervening) {
           for (let cursor = today; cursor < date; cursor = nextDate(cursor)) {
-            const plan = scheduledStrengthPlan(state, program, cursor);
+            const plan = scheduledStrengthPlan(state, program, cursor, today);
             if (plan.ambiguous || plan.planned) { intervening = true; break; }
           }
         }
@@ -517,7 +540,7 @@ export function selectCoachingAction(state, input = /** @type {any} */ ({})) {
 export function nextPlannedStrengthDestination(state, program, today, { todayGymFinishedOrAbsent = true } = {}) {
   const todayValue = localDayKey(today);
   if (!state || !program || !todayValue) return null;
-  const todayPlan = scheduledStrengthPlan(state, program, todayValue);
+  const todayPlan = scheduledStrengthPlan(state, program, todayValue, todayValue);
   if (todayPlan.ambiguous) return null;
   if (todayPlan.planned && !todayGymFinishedOrAbsent) return null;
   const context = programWeekContext(state, todayValue);
@@ -532,7 +555,7 @@ export function nextPlannedStrengthDestination(state, program, today, { todayGym
   for (let offset = 1; offset <= WEEK_HORIZON_DAYS; offset++) {
     const date = addDaysISO(todayValue, offset);
     if (!date) return null;
-    const scheduled = scheduledStrengthPlan(state, program, date);
+    const scheduled = scheduledStrengthPlan(state, program, date, todayValue);
     if (scheduled.ambiguous) return null;
     if (!scheduled.planned) continue;
     const weekNumber = weekNumberForDate(context, date);
@@ -555,10 +578,14 @@ function homeProgram(state) {
   return getProgramById(state?.activeProgramId);
 }
 
-/** @param {any} state @param {any} model @param {{safetyActive?:boolean,selectedDay?:string,scheduledDay?:string,today?:string}} [options] */
+/** @param {any} state @param {any} model @param {{safetyActive?:boolean,selectedDay?:string,scheduledDay?:string,today?:string,disposition?:any,effectiveDay?:any}} [options] */
 export function buildStrengthInsight(state, model, options = {}) {
   if (options.safetyActive) return null;
   if (model?.rec?.badge === 'Session Done') return null;
+  // Shared disposition owns the day's action. When it says rest/done/history/
+  // active/one-off, a separate missed/return/effort prompt must not compete.
+  const disp = options.disposition || model?.disposition || null;
+  if (disp && ['rest', 'done', 'historical', 'in-progress', 'one-off'].includes(disp.mode)) return null;
   const day = String(options.selectedDay || '');
   if (!day) return null;
   // Home must be showing Today's real scheduled day. A moved-away weekday plan
@@ -567,12 +594,12 @@ export function buildStrengthInsight(state, model, options = {}) {
     && options.scheduledDay !== day) return null;
   const program = homeProgram(state);
   if (!program) return null;
-  const lifts = plannedLiftsFor(program, day);
-  if (!lifts.length) return null;
-  const today = localDayKey(options.today) || todayKey();
   const weekKey = String(state?.currentWeek || '1');
   const weekNumber = Number.parseInt(weekKey, 10);
   if (!Number.isInteger(weekNumber) || weekNumber < 1 || weekNumber > totalWeeksOf(program)) return null;
+  const lifts = plannedLiftsFor(program, day, weekNumber);
+  if (!lifts.length) return null;
+  const today = localDayKey(options.today) || todayKey();
   const weekData = state?.weeks?.[weekKey];
   if (weekData?.sessionStatus?.[day] === 'in_progress' || weekData?.sessionStatus?.[day] === 'finished') return null;
   const todaySets = weekData?.lifts?.[day] || {};
