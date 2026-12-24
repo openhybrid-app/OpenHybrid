@@ -5,24 +5,26 @@
 // Modes:
 //   default            tree + local unpushed commits (+ CI range/tag env)
 //   --base/--head      exact PR/publication commit range (CI)
-//   --tag <ref>        annotated tag metadata/message
+//   --tag <ref>        annotated/lightweight tag metadata and messages
 //   --release-notes    release notes file
 //   --artifact         publication artifact file/directory/APK/ZIP
 //   --staged           pre-commit staged index plus configured identity
 //   --commit-msg file  commit-msg hook message check
 //   --pre-push r url   pre-push hook refs from stdin
 //
-// Findings never echo matched sensitive values.
+// Fail-closed: mandatory Git inspection errors abort verification instead of
+// becoming empty successful scans. Findings never echo matched sensitive values.
 // =============================================================================
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  collectPersonalTokens, scanPublicationArtifact, scanReleaseNotes, scanRepository, scanText,
+  PrivacyInspectionError, collectPersonalTokens, scanPublicationArtifact,
+  scanReleaseNotes, scanRepository, scanText,
 } from './lib/privacy-scan.mjs';
 import {
-  checkConfiguredIdentity, git, scanCommitRange, scanPrePush, scanStaged, scanTag,
+  checkConfiguredIdentity, inspectGit, scanCommits, scanCommitRange,
+  scanPrePush, scanStaged, scanTag,
 } from './lib/privacy-git.mjs';
 
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -63,6 +65,7 @@ function formatFinding(finding) {
       return `commit ${String(finding.commit).slice(0, 10)}: ${where}[${finding.rule}]`;
     }
     case 'tag': return `tag ${finding.ref || 'ref'}: ${finding.field || 'metadata'}${line} [${finding.rule}]`;
+    case 'ref': return `publication-ref [${finding.rule}]`;
     case 'configuration': return `local-git-${finding.role || 'identity'} [${finding.rule}]`;
     case 'release-notes': return `release-notes:${finding.label || 'notes'}${line} [${finding.rule}]`;
     case 'artifact': return `artifact:${finding.label || 'artifact'}${line} [${finding.rule}]`;
@@ -85,117 +88,136 @@ function readStdin() {
   try { return readFileSync(0, 'utf8'); } catch { return ''; }
 }
 
-const argv = process.argv.slice(2);
-const options = parseOptions(argv);
-const root = path.resolve(options.root || SCRIPT_ROOT);
+async function main() {
+  const options = parseOptions(process.argv.slice(2));
+  const root = path.resolve(options.root || SCRIPT_ROOT);
 
-if (options.help) {
-  console.log('Usage: node scripts/privacy-check.mjs [--staged | --commit-msg <file> | --pre-push <remote> <url> | --base <sha> --head <sha> | --tag <ref> | --release-notes <file> | --artifact <path>]');
-  process.exit(0);
-}
-
-if (options.staged) {
-  const personalTokens = collectPersonalTokens(root, { includeEnvironment: true });
-  const failures = [
-    ...checkConfiguredIdentity(root, { personalTokens }).map((finding) => ({ ...finding, kind: 'configuration' })),
-    ...scanStaged(root, { personalTokens }),
-  ];
-  finish(failures, 'staged index and configured identity clean');
-}
-
-if (options.commitMsg) {
-  if (!options.commitMsg || !existsSync(options.commitMsg)) {
-    finish([{ kind: 'file', file: 'commit-message', rule: 'missing-commit-message-file' }], 'commit message');
+  if (options.help) {
+    console.log('Usage: node scripts/privacy-check.mjs [--staged | --commit-msg <file> | --pre-push <remote> <url> | --base <sha> --head <sha> | --tag <ref> | --release-notes <file> | --artifact <path>]');
+    return;
   }
-  const personalTokens = collectPersonalTokens(root, { includeEnvironment: true });
-  const findings = scanText(readFileSync(options.commitMsg, 'utf8'), { personalTokens })
-    .map((finding) => ({ kind: 'commit-msg', rule: finding.rule, line: finding.line }));
-  finish(findings, 'commit message clean');
-}
 
-if (options.prePush) {
-  const personalTokens = collectPersonalTokens(root, { includeEnvironment: true });
-  const stdin = readStdin();
-  const result = scanPrePush(root, options.remoteName, stdin, { personalTokens });
-  finish(result.findings, `${result.commitCount} commit(s), ${result.tagCount} tag(s) validated before push`);
-}
-
-const personalTokens = collectPersonalTokens(root, { includeEnvironment: true });
-const failures = [];
-
-for (const finding of scanRepository(root, { includeUntracked: true, personalTokens })) {
-  failures.push({ kind: 'file', ...finding });
-}
-
-const base = options.base || process.env.PRIVACY_BASE_SHA || '';
-const head = options.head || process.env.PRIVACY_HEAD_SHA || '';
-let commitsScanned = 0;
-if (base || head) {
-  if (!SHA_RE.test(base) || !SHA_RE.test(head)) {
-    failures.push({ kind: 'file', file: 'privacy-range', rule: 'malformed-base-or-head-sha' });
-  } else {
-    const result = scanCommitRange(root, base, head, { personalTokens });
-    commitsScanned = result.commitCount;
-    failures.push(...result.findings);
+  if (options.staged) {
+    const personalTokens = collectPersonalTokens(root, { includeEnvironment: true });
+    const failures = [
+      ...checkConfiguredIdentity(root, { personalTokens }).map((finding) => ({ ...finding, kind: 'configuration' })),
+      ...scanStaged(root, { personalTokens }),
+    ];
+    finish(failures, 'staged index and configured identity clean');
+    return;
   }
-} else if (process.env.PRIVACY_SKIP_LOCAL_UNPUSHED !== '1' && process.env.CI !== 'true' && process.env.GITHUB_ACTIONS !== 'true') {
-  try {
-    const raw = git(root, ['rev-list', 'HEAD', '--not', '--remotes']);
-    const commits = raw.split('\n').map((line) => line.trim()).filter(Boolean);
-    if (commits.length) {
-      const { scanCommits } = await import('./lib/privacy-git.mjs');
-      const result = scanCommits(root, commits, { personalTokens });
-      commitsScanned += result.commitCount;
+
+  if (options.commitMsg) {
+    if (!options.commitMsg || !existsSync(options.commitMsg)) {
+      finish([{ kind: 'file', file: 'commit-message', rule: 'missing-commit-message-file' }], 'commit message');
+      return;
+    }
+    const personalTokens = collectPersonalTokens(root, { includeEnvironment: true });
+    const findings = scanText(readFileSync(options.commitMsg, 'utf8'), { personalTokens })
+      .map((finding) => ({ kind: 'commit-msg', rule: finding.rule, line: finding.line }));
+    finish(findings, 'commit message clean');
+    return;
+  }
+
+  if (options.prePush) {
+    const personalTokens = collectPersonalTokens(root, { includeEnvironment: true });
+    const stdin = readStdin();
+    const result = scanPrePush(root, options.remoteName, stdin, { personalTokens });
+    finish(result.findings, `${result.commitCount} commit(s), ${result.tagCount} tag(s), ${result.deletionCount} deletion(s) validated before push`);
+    return;
+  }
+
+  const personalTokens = collectPersonalTokens(root, { includeEnvironment: true });
+  const failures = [];
+
+  for (const finding of scanRepository(root, { includeUntracked: true, personalTokens })) {
+    failures.push({ kind: 'file', ...finding });
+  }
+
+  const base = options.base || process.env.PRIVACY_BASE_SHA || '';
+  const head = options.head || process.env.PRIVACY_HEAD_SHA || '';
+  let commitsScanned = 0;
+  if (base || head) {
+    if (!SHA_RE.test(base) || !SHA_RE.test(head)) {
+      failures.push({ kind: 'file', file: 'privacy-range', rule: 'malformed-base-or-head-sha' });
+    } else {
+      const result = scanCommitRange(root, base, head, { personalTokens });
+      commitsScanned = result.commitCount;
       failures.push(...result.findings);
     }
-  } catch { /* no commit history yet */ }
-}
-
-const tagRefs = [...options.tags];
-if (process.env.PRIVACY_TAG_REF) tagRefs.push(process.env.PRIVACY_TAG_REF);
-let tagsScanned = 0;
-for (const ref of [...new Set(tagRefs.filter(Boolean))]) {
-  let resolved = '';
-  try { resolved = git(root, ['rev-parse', '--verify', `${ref}^{commit}`]).trim(); } catch { resolved = ''; }
-  if (!resolved) {
-    failures.push({ kind: 'tag', ref: ref.startsWith('refs/') ? ref : `refs/tags/${ref}`, field: 'metadata', rule: 'unresolvable-tag-ref' });
-    continue;
-  }
-  tagsScanned += 1;
-  failures.push(...scanTag(root, ref, { personalTokens }).findings);
-}
-
-let releaseNotesScanned = 0;
-for (const notePath of options.releaseNotes) {
-  if (!notePath || !existsSync(notePath) || !statSync(notePath).isFile()) {
-    failures.push({ kind: 'release-notes', label: notePath ? path.basename(notePath) : 'missing', rule: 'unreadable-release-notes' });
-    continue;
-  }
-  releaseNotesScanned += 1;
-  for (const finding of scanReleaseNotes(notePath, { personalTokens })) {
-    failures.push({ kind: 'release-notes', ...finding });
-  }
-}
-
-let artifactsScanned = 0;
-for (const artifactPath of options.artifacts) {
-  if (!artifactPath || !existsSync(artifactPath)) {
-    failures.push({ kind: 'artifact', label: artifactPath ? path.basename(artifactPath) : 'missing', rule: 'missing-publication-artifact' });
-    continue;
-  }
-  artifactsScanned += 1;
-  try {
-    for (const finding of scanPublicationArtifact(artifactPath, { personalTokens })) {
-      failures.push({ kind: 'artifact', ...finding });
+  } else if (process.env.PRIVACY_SKIP_LOCAL_UNPUSHED !== '1' && process.env.CI !== 'true' && process.env.GITHUB_ACTIONS !== 'true') {
+    let hasHead = false;
+    try {
+      inspectGit(root, ['rev-parse', '--verify', 'HEAD'], 'local-head-resolution-failed');
+      hasHead = true;
+    } catch (error) {
+      if (!(error instanceof PrivacyInspectionError)) throw error;
+      const refs = inspectGit(root, ['for-each-ref', '--format=%(refname)'], 'local-head-resolution-failed');
+      if (refs.trim()) throw error;
     }
-  } catch (error) {
-    failures.push({ kind: 'artifact', label: path.basename(artifactPath), rule: 'unreadable-publication-artifact' });
+    if (hasHead) {
+      const raw = inspectGit(root, ['rev-list', 'HEAD', '--not', '--remotes'], 'local-commit-range-resolution-failed');
+      const commits = raw.split('\n').map((line) => line.trim()).filter(Boolean);
+      if (commits.length) {
+        const result = scanCommits(root, commits, { personalTokens });
+        commitsScanned += result.commitCount;
+        failures.push(...result.findings);
+      }
+    }
   }
+
+  const tagRefs = [...options.tags];
+  if (process.env.PRIVACY_TAG_REF) tagRefs.push(process.env.PRIVACY_TAG_REF);
+  let tagsScanned = 0;
+  for (const ref of [...new Set(tagRefs.filter(Boolean))]) {
+    const tag = scanTag(root, ref, { personalTokens });
+    tagsScanned += 1;
+    failures.push(...tag.findings);
+  }
+
+  let releaseNotesScanned = 0;
+  for (const notePath of options.releaseNotes) {
+    if (!notePath || !existsSync(notePath) || !statSync(notePath).isFile()) {
+      failures.push({ kind: 'release-notes', label: notePath ? path.basename(notePath) : 'missing', rule: 'unreadable-release-notes' });
+      continue;
+    }
+    releaseNotesScanned += 1;
+    for (const finding of scanReleaseNotes(notePath, { personalTokens })) {
+      failures.push({ kind: 'release-notes', ...finding });
+    }
+  }
+
+  let artifactsScanned = 0;
+  for (const artifactPath of options.artifacts) {
+    if (!artifactPath || !existsSync(artifactPath)) {
+      failures.push({ kind: 'artifact', label: artifactPath ? path.basename(artifactPath) : 'missing', rule: 'missing-publication-artifact' });
+      continue;
+    }
+    artifactsScanned += 1;
+    try {
+      for (const finding of scanPublicationArtifact(artifactPath, { personalTokens })) {
+        failures.push({ kind: 'artifact', ...finding });
+      }
+    } catch (error) {
+      if (error instanceof PrivacyInspectionError) throw error;
+      failures.push({ kind: 'artifact', label: path.basename(artifactPath), rule: 'unreadable-publication-artifact' });
+    }
+  }
+
+  const parts = ['tree clean'];
+  if (commitsScanned) parts.push(`${commitsScanned} commit(s) validated`);
+  if (tagsScanned) parts.push(`${tagsScanned} tag(s) validated`);
+  if (releaseNotesScanned) parts.push(`${releaseNotesScanned} release note file(s) validated`);
+  if (artifactsScanned) parts.push(`${artifactsScanned} artifact(s) validated`);
+  finish(failures, parts.join('; '));
 }
 
-const parts = ['tree clean'];
-if (commitsScanned) parts.push(`${commitsScanned} commit(s) validated`);
-if (tagsScanned) parts.push(`${tagsScanned} tag(s) validated`);
-if (releaseNotesScanned) parts.push(`${releaseNotesScanned} release note file(s) validated`);
-if (artifactsScanned) parts.push(`${artifactsScanned} artifact(s) validated`);
-finish(failures, parts.join('; '));
+main().catch((error) => {
+  console.error('Privacy check FAILED (1):');
+  if (error instanceof PrivacyInspectionError) {
+    console.error(`  - inspection [${error.rule}]`);
+  } else {
+    console.error('  - inspection [unexpected-inspection-error]');
+  }
+  process.exit(1);
+});

@@ -44,7 +44,16 @@ generic fail-closed rules without embedding personal identifiers:
   only the final tree. A sensitive value introduced in one commit and removed
   in a subsequent commit is still detected and the push is blocked locally.
   Author/committer metadata and messages are checked, and annotated tag
-  metadata/messages are checked for every pushed tag.
+  metadata/messages are checked for every pushed tag. Every non-deletion ref
+  update is inspected or explicitly rejected: branch heads and tags
+  (annotated and lightweight) are supported; other ref namespaces and
+  unsupported/unresolvable objects fail closed. Deletions are skipped
+  legitimately.
+- **Fail-closed inspection:** mandatory Git operations (commit-range
+  resolution, changed-path enumeration, tree/blob reads, staged index reads,
+  tag/publication-object resolution) fail the check on error instead of
+  converting failures into empty successful results. Only Git-successful
+  empty ranges/commits are treated as legitimate no-op inspections.
 - **Release publication:** release guards audit annotated tag metadata/messages
   and release notes; release asset preparation audits notes, checksums and
   artifact files (including ZIP/APK/AAB entry names, text entries and PNG
