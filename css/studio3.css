@@ -44,14 +44,18 @@ html[data-studio3] .analytics-section {
 html[data-studio3] .card-dark { background: var(--surface-1); }
 html[data-studio3] .today-card__title { line-height: 1.06; }
 html[data-studio3] .today-card__primary,
-html[data-studio3] .btn-action-block {
-  background: var(--action-fill);
-  color: var(--action-ink);
-  border-color: transparent;
+html[data-studio3] .btn-action-block,
+html[data-studio3] .btn-action-block.btn-blue,
+html[data-studio3] .btn-action-block.btn-green,
+html[data-studio3] .btn-action-block.btn-danger {
+  background-color: var(--action-fill) !important;
+  color: var(--action-ink) !important;
+  border-color: transparent !important;
   border-radius: var(--radius-lg);
   font-weight: 700;
   min-height: 48px;
   box-shadow: none;
+  transition: none !important;
 }
 html[data-studio3] .today-card__primary:hover,
 html[data-studio3] .btn-action-block:hover { background: var(--action-hover); filter: none; }
