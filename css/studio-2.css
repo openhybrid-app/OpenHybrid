@@ -3310,3 +3310,17 @@ html[data-theme] body .cockpit-exercise-rail__count { font-size: 0.56rem; line-h
   html[data-theme] body .home-metric__top { gap: 4px; }
   html[data-theme] body .home-metric__spark { width: 42px; height: 16px; }
 }
+
+/* Narrow/200% containment for the Progress record gain pill and Recovery
+   "updated" timestamp: both must wrap inside the band rather than widen the
+   document on wider Linux font metrics. */
+html[data-theme] body .pg2-record__meta,
+html[data-theme] body .pg2-record__meta > * { min-width: 0; max-width: 100%; }
+html[data-theme] body .pg2-record__gain {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html[data-theme] body .rc-summary__top,
+html[data-theme] body .rc-updated { min-width: 0; max-width: 100%; }
+html[data-theme] body .rc-updated { flex: 0 1 auto; }
