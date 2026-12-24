@@ -12,6 +12,7 @@ import { resolveExercise } from '../js/exercises/catalog.js';
 import { validateImport } from '../js/state/import-validate.js';
 import { migrateState, CURRENT_SCHEMA_VERSION } from '../js/state/migrations.js';
 import { addDaysISO, localDayKey, todayKey } from '../js/dates.js';
+import { scanText } from '../scripts/lib/privacy-scan.mjs';
 
 const CLOCK = new Date('2026-12-23T09:00:00+11:00');
 const TZ = 'Australia/Sydney';
@@ -34,8 +35,7 @@ test('demo dataset is deterministic for a fixed day and fully synthetic', () => 
   const b = fixture();
   assert.equal(JSON.stringify(a), JSON.stringify(b));
   const raw = JSON.stringify(a);
-  assert.equal(raw.includes('/Users/'), false);
-  assert.equal(/\bmjb96\b/i.test(raw), false);
+  assert.deepEqual(scanText(raw), [], 'demo state must not expose personal paths or identifiers');
   assert.equal(a.settings.name, DEMO_ATHLETE_NAME);
   assert.equal(a.settings.onboardingComplete, true);
   assert.equal(a.settings.sex, 'female');

@@ -74,6 +74,11 @@ Do not create parallel progress, audit, or checklist trackers.
   allowlist; regenerate `sw.js` with `npm run precache:gen`, never hand-edit
   generated precache lists. Keep runtime resources relative, local and
   CSP-compatible.
+- Before any push to a public remote, run `npm run privacy:setup` once per worktree
+  and never bypass the local pre-commit/commit-msg/pre-push hooks; see
+  `docs/PRIVACY_PUBLICATION.md`. Privacy checks cover staged content, commit
+  metadata/messages, every intermediate commit tree, tag metadata/messages,
+  generated evidence, screenshots, release notes and publication artifacts.
 - Sanitise imported text/URLs and escape HTML. No network analytics, remote
   exercise media, fabricated secrets, real credentials or real athlete data.
   Keep `NOTICE.md`, `LICENSES/` and Settings → About → licences accurate.

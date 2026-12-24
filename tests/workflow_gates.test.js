@@ -29,7 +29,7 @@ test('failure injection: a static web verification failure cannot be removed sil
 
 test('failure injection: npm verify cannot drop a required JS gate', () => {
   const pkg = JSON.parse(sources.packageJson);
-  for (const gate of ['typecheck', 'version:check', 'build-id:check', 'precache:check', 'workflow:check', 'npm test', 'smoke']) {
+  for (const gate of ['privacy:check', 'typecheck', 'version:check', 'build-id:check', 'precache:check', 'workflow:check', 'npm test', 'smoke']) {
     const brokenPackage = structuredClone(pkg);
     brokenPackage.scripts.verify = brokenPackage.scripts.verify.replace(gate, 'removed');
     const broken = { ...sources, packageJson: JSON.stringify(brokenPackage) };
@@ -109,11 +109,11 @@ test('failure injection: the three-shard matrix and its aggregate gate are requi
   assert.match(validateWorkflowSources(noShards).join('\n'), /three shards/);
 
   const noNeeds = { ...sources, verify: sources.verify
-    .replace('needs: [classify, web-static, browser, android]', 'needs: [web-static, browser]') };
+    .replace('needs: [classify, privacy, web-static, browser, android]', 'needs: [web-static, browser]') };
   assert.match(validateWorkflowSources(noNeeds).join('\n'), /include every suite/);
 
   const noAlways = { ...sources, verify: sources.verify
-    .replace('    if: always()\n    needs: [classify, web-static, browser, android]', '    needs: [classify, web-static, browser, android]') };
+    .replace('    if: always()\n    needs: [classify, privacy, web-static, browser, android]', '    needs: [classify, privacy, web-static, browser, android]') };
   assert.match(validateWorkflowSources(noAlways).join('\n'), /even when a dependency fails/);
 
   const noPolicy = { ...sources, verify: sources.verify
@@ -123,6 +123,41 @@ test('failure injection: the three-shard matrix and its aggregate gate are requi
   const noPrHead = { ...sources, verify: sources.verify
     .replace('          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}\n        run: node scripts/verify-required-results.mjs', '        run: node scripts/verify-required-results.mjs') };
   assert.match(validateWorkflowSources(noPrHead).join('\n'), /exact PR head/);
+});
+
+test('failure injection: the required PR privacy audit job and range cannot be removed', () => {
+  const noJob = { ...sources, verify: sources.verify.replace('  privacy:\n', '  privacy-removed:\n') };
+  assert.match(validateWorkflowSources(noJob).join('\n'), /Privacy audit job/);
+
+  const noScript = { ...sources, verify: sources.verify.replace('run: node scripts/privacy-check.mjs', 'run: echo skipped') };
+  assert.match(validateWorkflowSources(noScript).join('\n'), /repository privacy checker/);
+
+  const noTags = { ...sources, verify: sources.verify.replace('fetch-tags: true\n', '') };
+  assert.match(validateWorkflowSources(noTags).join('\n'), /fetch annotated tags/);
+
+  const noBase = { ...sources, verify: sources.verify.replace(
+    '          PRIVACY_BASE_SHA: ${{ github.event.pull_request.base.sha }}\n',
+    '',
+  ) };
+  assert.match(validateWorkflowSources(noBase).join('\n'), /exact PR base/);
+
+  const noHead = { ...sources, verify: sources.verify.replace(
+    '          PRIVACY_HEAD_SHA: ${{ github.event.pull_request.head.sha }}\n',
+    '',
+  ) };
+  assert.match(validateWorkflowSources(noHead).join('\n'), /exact PR head/);
+
+  const noTagEnv = { ...sources, verify: sources.verify.replace(
+    '          PRIVACY_TAG_REF: ${{ github.ref_type == \'tag\' && github.ref_name || \'\' }}\n',
+    '',
+  ) };
+  assert.match(validateWorkflowSources(noTagEnv).join('\n'), /release tag metadata/);
+
+  const noRequiredResult = { ...sources, verify: sources.verify.replace(
+    '          PRIVACY_RESULT: ${{ needs.privacy.result }}\n',
+    '',
+  ) };
+  assert.match(validateWorkflowSources(noRequiredResult).join('\n'), /PRIVACY_RESULT/);
 });
 
 test('failure injection: a missing Android test, lint, or APK task is rejected', () => {
@@ -185,6 +220,26 @@ test('failure injection: the milestone release cannot drop its guard, verificati
 
   const noPublicationGate = { ...sources, release: sources.release.replaceAll('OPENHYBRID_PUBLIC_RELEASE_ENABLED', 'OPENHYBRID_PUBLICATION') };
   assert.match(validateWorkflowSources(noPublicationGate).join('\n'), /publication variable is enabled/);
+});
+
+test('failure injection: release publication cannot drop tag/release-note/artifact privacy audits', () => {
+  const noGuardPrivacy = { ...sources, release: sources.release.replace(
+    'node scripts/privacy-check.mjs --tag "$TAG" --release-notes "$RUNNER_TEMP/release-tag-notes.txt"',
+    'echo skipped',
+  ) };
+  assert.match(validateWorkflowSources(noGuardPrivacy).join('\n'), /audit annotated tag metadata/);
+
+  const noArtifactAudit = { ...sources, release: sources.release.replace(
+    '            --artifact "$RUNNER_TEMP/release-assets"',
+    '',
+  ) };
+  assert.match(validateWorkflowSources(noArtifactAudit).join('\n'), /audit publication artifacts/);
+
+  const noPublishRevalidate = { ...sources, release: sources.release.replace(
+    '          node scripts/privacy-check.mjs --tag "$TAG" --release-notes "$RUNNER_TEMP/release-assets/release-body.md"\n',
+    '',
+  ) };
+  assert.match(validateWorkflowSources(noPublishRevalidate).join('\n'), /revalidate tag and release-note privacy/);
 });
 
 test('failure injection: the release cannot return to automatic main builds or a shared concurrency lock', () => {

@@ -15,6 +15,7 @@
  * @property {string} classifyResult
  * @property {string|null} classifyDocsOnly
  * @property {boolean} recomputedDocsOnly
+ * @property {string} privacyResult
  * @property {string} staticResult
  * @property {string} browserResult
  * @property {string} androidResult
@@ -32,6 +33,10 @@ export function requiredVerificationErrors(input) {
   // cancelled or skipped classifier must never be interpreted as docs-only.
   if (isPullRequest && input.classifyResult !== 'success') {
     errors.push(`change classification did not succeed (${input.classifyResult || 'missing'})`);
+  }
+
+  if (input.privacyResult !== 'success') {
+    errors.push(`privacy audit did not pass (${input.privacyResult || 'missing'})`);
   }
 
   if (input.recomputedDocsOnly) {

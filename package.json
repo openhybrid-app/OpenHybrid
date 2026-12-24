@@ -1,7 +1,7 @@
 {
   "name": "openhybrid",
-  "version": "0.38.0",
-  "androidVersionCode": 1656,
+  "version": "0.38.1",
+  "androidVersionCode": 1657,
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -27,11 +27,15 @@
     "workflow:check": "node scripts/verify-workflow-gates.mjs",
     "vendor:fit": "node scripts/vendor-fit.mjs",
     "fit:diagnose": "node scripts/diagnose-fit.mjs",
-    "verify": "npm run typecheck && npm run version:check && npm run build-id:check && npm run precache:check && npm run workflow:check && npm run theme:guard && npm test && npm run smoke",
+    "verify": "npm run privacy:check && npm run typecheck && npm run version:check && npm run build-id:check && npm run precache:check && npm run workflow:check && npm run theme:guard && npm test && npm run smoke",
     "preflight": "npm run verify && npm run browser:verify",
     "theme:guard": "node scripts/theme-literal-check.mjs",
     "contrast:audit": "node scripts/contrast-audit.mjs",
-    "phase3:rehearsal": "node scripts/phase3-release-rehearsal.mjs"
+    "phase3:rehearsal": "node scripts/phase3-release-rehearsal.mjs",
+    "privacy:check": "node scripts/privacy-check.mjs",
+    "privacy:staged": "node scripts/privacy-check.mjs --staged",
+    "privacy:setup": "node scripts/install-privacy-hooks.mjs",
+    "privacy:setup:check": "node scripts/install-privacy-hooks.mjs --check"
   },
   "devDependencies": {
     "buffer": "^6.0.3",

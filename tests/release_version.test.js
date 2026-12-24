@@ -54,16 +54,16 @@ test('versions compare by core, then rc order, with stable above its candidates'
   assert.ok(compareVersions(parseReleaseTag('v1.0.0-rc.1'), parseReleaseTag('v1.0.0')) < 0);
 });
 
-test('the migration floor matches the distribution ledger and package versionCode is explicit 1656', () => {
+test('the migration floor matches the distribution ledger and package versionCode is explicit 1657', () => {
   const ledger = readFileSync(path.join(ROOT, 'docs/RELEASES.md'), 'utf8');
   const floor = Number(/Migration baseline floor[^\n]*:\s*\*\*(\d+)\*\*/.exec(ledger)?.[1]);
   assert.equal(Number.isInteger(floor), true, 'the ledger must state the migration baseline floor');
   assert.equal(LAST_SHIPPED_VERSION_CODE, floor,
     'release-version floor must not reset or lag behind the distributed-build ledger');
   const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.androidVersionCode, LAST_SHIPPED_VERSION_CODE + 10,
-    'the 0.38.0 Phase 3 candidate must use explicit versionCode 1656');
-  assert.equal(pkg.version, '0.38.0');
+  assert.equal(pkg.androidVersionCode, 1657,
+    'the privacy remediation candidate must use explicit versionCode 1657');
+  assert.equal(pkg.version, '0.38.1');
 });
 
 test('the first pre-1.0 milestone must exceed the last automatic signed build', () => {

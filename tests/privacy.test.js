@@ -1,84 +1,159 @@
 // =============================================================================
 // PRIVACY REGRESSION GUARD
 //
-// The repository is public and agent-maintained. These checks keep personal
-// home paths, signing-certificate subject details, machine-local author
-// addresses and private credential material out of the current tree. They are
-// deliberately generic: no personal name, username, email address, locality or
-// device model is written into this file.
-//
-// Historical Git revisions are not rewritten by this test; see the privacy
-// handover note for that separate decision.
+// Generic scanner rules and current-tree checks. No personal identifier is
+// embedded in this file or in scanner rules; fixtures are synthetic.
 // =============================================================================
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  collectPersonalTokens,
+  filenameFindings,
+  isAllowedPublicationIdentity,
+  isApprovedProjectIdentity,
+  isGitHubNoreplyEmail,
+  scanPathBuffer,
+  scanRepository,
+  scanText,
+  validatePublicationIdentity,
+} from '../scripts/lib/privacy-scan.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SLASH = String.fromCharCode(47);
+const BACKSLASH = String.fromCharCode(92);
+const rulesFor = (text, options = {}) => scanText(text, options).map((finding) => finding.rule);
 
-function trackedFiles() {
-  const out = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
-  return out.split('\0').filter(Boolean);
+function makePngWithText(text) {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const type = Buffer.from('tEXt');
+  const data = Buffer.concat([Buffer.from('Note\0'), Buffer.from(text)]);
+  const header = Buffer.alloc(4);
+  header.writeUInt32BE(data.length, 0);
+  return Buffer.concat([sig, header, type, data, Buffer.alloc(4)]);
 }
 
-function readText(file) {
-  let buffer;
-  try { buffer = readFileSync(path.join(ROOT, file)); } catch { return null; }
-  if (buffer.includes(0)) return null; // binary asset
-  if (buffer.length > 2 * 1024 * 1024) return null;
-  return buffer.toString('utf8');
-}
-
-const RULES = [
-  {
-    name: 'absolute personal home path',
-    re: /\/Users\/[A-Za-z0-9._-]+\//,
-  },
-  {
-    name: 'absolute Windows personal home path',
-    re: /[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\/,
-  },
-  {
-    name: 'signing certificate subject DN',
-    re: new RegExp([
-      'CN=[^,\\n)]{2,},', '\\s*OU=[^,\\n)]{2,},', '\\s*O=[^,\\n)]{2,},',
-      '\\s*L=[^,\\n)]{2,},', '\\s*ST=[^,\\n)]{2,},', '\\s*C=[A-Z]{2}',
-    ].join('')),
-  },
-  {
-    name: 'machine-local email address',
-    re: /@[A-Za-z0-9.-]+\.local\b/,
-  },
-  {
-    name: 'private key block',
-    re: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
-  },
-  {
-    name: 'high-confidence cloud token',
-    re: /\b(?:ghp_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16})\b/,
-  },
-];
-
-test('current tracked contents contain no personal paths, certificate subjects or credentials', () => {
-  const failures = [];
-  for (const file of trackedFiles()) {
-    const text = readText(file);
-    if (text == null) continue;
-    const lines = text.split('\n');
-    for (const rule of RULES) {
-      for (let index = 0; index < lines.length; index += 1) {
-        if (rule.re.test(lines[index])) {
-          // Report the location and rule only; never echo the sensitive value.
-          failures.push(`${file}:${index + 1} [${rule.name}]`);
-          break;
-        }
-      }
-    }
+function makeStoredZip(entries) {
+  const local = [];
+  const central = [];
+  let offset = 0;
+  for (const [name, text] of entries) {
+    const nameBuf = Buffer.from(name);
+    const data = Buffer.from(text);
+    const localHeader = Buffer.alloc(30);
+    localHeader.writeUInt32LE(0x04034b50, 0);
+    localHeader.writeUInt16LE(20, 4);
+    localHeader.writeUInt32LE(data.length, 18);
+    localHeader.writeUInt32LE(data.length, 22);
+    localHeader.writeUInt16LE(nameBuf.length, 26);
+    local.push(localHeader, nameBuf, data);
+    const centralHeader = Buffer.alloc(46);
+    centralHeader.writeUInt32LE(0x02014b50, 0);
+    centralHeader.writeUInt16LE(20, 4);
+    centralHeader.writeUInt16LE(20, 6);
+    centralHeader.writeUInt32LE(data.length, 20);
+    centralHeader.writeUInt32LE(data.length, 24);
+    centralHeader.writeUInt16LE(nameBuf.length, 28);
+    centralHeader.writeUInt32LE(offset, 42);
+    central.push(centralHeader, nameBuf);
+    offset += localHeader.length + nameBuf.length + data.length;
   }
-  assert.deepEqual(failures, [], `privacy-sensitive content in tracked files:\n${failures.join('\n')}`);
+  const centralDir = Buffer.concat(central);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralDir.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...local, centralDir, eocd]);
+}
+
+test('current tracked and untracked non-ignored tree is privacy-clean', () => {
+  const tokens = collectPersonalTokens(ROOT, { includeEnvironment: true });
+  const findings = scanRepository(ROOT, { includeUntracked: true, personalTokens: tokens });
+  const formatted = findings.map((finding) => `${finding.file}${finding.line ? `:${finding.line}` : ''} [${finding.rule}]`);
+  assert.deepEqual(formatted, [], `privacy-sensitive content in current tree:\n${formatted.join('\n')}`);
+});
+
+test('text scanner rejects synthetic personal paths, workspace paths, emails, credentials and identifiers', () => {
+  const fakeHome = [SLASH, 'Users', 'synthetic-person', 'project', 'file.txt'].join(SLASH);
+  const fakeLinuxHome = `file://${[SLASH, 'home', 'synthetic-person', 'project'].join(SLASH)}`;
+  const fakeWinHome = `C:${BACKSLASH}Users${BACKSLASH}synthetic-person${BACKSLASH}project`;
+  const fakeTemp = [SLASH, 'private', 'var', 'folders', 'synthetic', 'tmp', 'work'].join(SLASH);
+  const fakeWorkspace = ['..', ['openHybrid', 'synthetic'].join('-'), 'file.js'].join(SLASH);
+  const fakePrivateKey = ['-----BEGIN', 'PRIVATE', 'KEY-----'].join(' ');
+  const fakeToken = ['ghp_', 'A'.repeat(40)].join('');
+  const fakePassword = ['storePassword = "', 'synthetic-value', '"'].join('');
+  const fakeEmail = ['synthetic.person', 'gmail.com'].join('@');
+  const cases = [
+    ['personal-home-path', fakeHome],
+    ['personal-home-path', fakeLinuxHome],
+    ['windows-personal-home-path', fakeWinHome],
+    ['local-temp-absolute-path', fakeTemp],
+    ['private-workspace-path', fakeWorkspace],
+    ['private-key-material', fakePrivateKey],
+    ['high-confidence-token', fakeToken],
+    ['keystore-password-literal', fakePassword],
+    ['personal-email-address', fakeEmail],
+    ['personal-identifier', 'Synthetic private token'],
+  ];
+  for (const [rule, text] of cases) {
+    const options = rule === 'personal-identifier' ? { personalTokens: ['synthetic private token'] } : {};
+    assert.ok(rulesFor(text, options).includes(rule), rule);
+  }
+  assert.deepEqual(rulesFor('Plain docs with contact@openhybrid.app and a@b.com.'), []);
+});
+
+test('findings never echo matched sensitive values', () => {
+  const fakeHome = [SLASH, 'Users', 'synthetic-person', 'project', 'secret-note.txt'].join(SLASH);
+  const findings = [
+    ...scanText(fakeHome, { personalTokens: ['synthetic-person'] }),
+    ...filenameFindings(['release', ['signing', 'jks'].join('.')].join(SLASH)),
+  ];
+  const serialized = JSON.stringify(findings);
+  assert.ok(findings.length > 0);
+  assert.equal(serialized.includes('synthetic-person'), false);
+  assert.equal(serialized.includes('secret-note'), false);
+});
+
+test('PNG metadata is rejected and metadata payload is scanned without echo', () => {
+  const fakeHome = [SLASH, 'Users', 'synthetic-person', 'project', 'shot.png'].join(SLASH);
+  const png = makePngWithText(fakeHome);
+  const findings = scanPathBuffer(png, 'shot.png');
+  assert.ok(findings.some((finding) => finding.rule === 'png-text-metadata'));
+  assert.ok(findings.some((finding) => finding.rule === 'png-metadata-personal-home-path'));
+  assert.equal(JSON.stringify(findings).includes('synthetic-person'), false);
+});
+
+test('ZIP/APK publication artifacts inspect entry names, text contents and PNG metadata', () => {
+  const fakeHome = [SLASH, 'Users', 'synthetic-person', 'project', 'notes.txt'].join(SLASH);
+  const zip = makeStoredZip([
+    ['META-INF/notes.txt', `leak ${fakeHome}`],
+    ['assets/shot.png', makePngWithText('metadata note')],
+  ]);
+  const findings = scanPathBuffer(zip, 'OpenHybrid-test.apk');
+  assert.ok(findings.some((finding) => finding.rule === 'personal-home-path' && finding.entry === 'META-INF/notes.txt'));
+  assert.ok(findings.some((finding) => finding.rule === 'png-text-metadata' && finding.entry === 'assets/shot.png'));
+  assert.equal(JSON.stringify(findings).includes('synthetic-person'), false);
+});
+
+test('publication identity accepts project, automation and third-party GitHub noreply attribution', () => {
+  assert.equal(isApprovedProjectIdentity({ name: 'OpenHybrid', email: 'noreply@openhybrid.app' }), true);
+  assert.equal(isAllowedPublicationIdentity({ name: 'OpenHybrid', email: 'noreply@openhybrid.app' }), true);
+  assert.equal(isAllowedPublicationIdentity({ name: 'GitHub', email: 'noreply@github.com' }), true);
+  const syntheticNoreply = ['12345+third-party-contributor', 'users.noreply.github.com'].join('@');
+  const syntheticPrivate = ['synthetic.person', 'gmail.com'].join('@');
+  assert.equal(isAllowedPublicationIdentity({ name: 'dependabot[bot]', email: '49699333+dependabot[bot]@users.noreply.github.com' }), true);
+  assert.equal(isGitHubNoreplyEmail(syntheticNoreply), true);
+  assert.equal(isAllowedPublicationIdentity({ name: 'Third Party Contributor', email: syntheticNoreply }), true);
+  assert.equal(isAllowedPublicationIdentity({ name: 'Private Mail', email: syntheticPrivate }), false);
+  const rejected = validatePublicationIdentity(
+    { name: 'Synthetic Tagger', email: ['synthetic', 'example.invalid'].join('@') }, 'tagger', { personalTokens: [] },
+  );
+  assert.ok(rejected.some((finding) => finding.rule === 'unapproved-tagger-identity'));
+  assert.equal(JSON.stringify(rejected).includes('synthetic'), false);
 });
 
 test('the README names the project contributors and keeps the source offer', () => {
