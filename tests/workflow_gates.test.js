@@ -393,6 +393,20 @@ test('failure injection: failed-release recovery is fail-closed on every prerequ
     return { ...sources, release: sources.release.replace(fragment, '') };
   };
 
+  // GitHub applies implicit success() when an if: condition has no status-check
+  // function; recovery must explicitly override it without allowing cancellation.
+  const missingStatusOverride = removeCondition('            failure()\n            && !cancelled()\n');
+  assert.match(validateWorkflowSources(missingStatusOverride).join('\n'), /failure\(\) && !cancelled\(\) status-check override/);
+  const missingFailureOverride = removeCondition('            failure()\n');
+  assert.match(validateWorkflowSources(missingFailureOverride).join('\n'), /failure\(\) && !cancelled\(\) status-check override/);
+  const missingCancelledGuard = removeCondition('            && !cancelled()\n');
+  assert.match(validateWorkflowSources(missingCancelledGuard).join('\n'), /failure\(\) && !cancelled\(\) status-check override/);
+  const lateStatusOverride = { ...sources, release: sources.release.replace(
+    "            failure()\n            && !cancelled()\n            && needs.guard.result == 'success'\n",
+    "            needs.guard.result == 'success'\n            && failure()\n            && !cancelled()\n",
+  ) };
+  assert.match(validateWorkflowSources(lateStatusOverride).join('\n'), /failure\(\) && !cancelled\(\) status-check override/);
+
   // Privacy audit failure, skipped or unconfirmed prevents recovery upload.
   assert.match(validateWorkflowSources(removeCondition("            && steps.privacy_audit_release.outcome == 'success'\n")).join('\n'),
     /recovery upload requires successful artifact privacy audit/);
