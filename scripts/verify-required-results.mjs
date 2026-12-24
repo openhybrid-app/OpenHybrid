@@ -10,7 +10,7 @@
 //      run, attempt, head SHA, PR head SHA and passing status.
 //
 // Environment: EVENT_NAME, BASE_SHA, HEAD_SHA, CLASSIFY_RESULT,
-// CLASSIFY_DOCS_ONLY, STATIC_RESULT, BROWSER_RESULT, ANDROID_RESULT,
+// CLASSIFY_DOCS_ONLY, PRIVACY_RESULT, STATIC_RESULT, BROWSER_RESULT, ANDROID_RESULT,
 // PR_HEAD_SHA, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_SHA.
 // Arguments: the downloaded shard report paths (a literal glob is ignored).
 // =============================================================================
@@ -35,6 +35,7 @@ errors.push(...requiredVerificationErrors({
   classifyResult: env.CLASSIFY_RESULT || '',
   classifyDocsOnly: env.CLASSIFY_DOCS_ONLY || null,
   recomputedDocsOnly: recomputed.docsOnly,
+  privacyResult: env.PRIVACY_RESULT || '',
   staticResult: env.STATIC_RESULT || '',
   browserResult: env.BROWSER_RESULT || '',
   androidResult: env.ANDROID_RESULT || '',

@@ -16,6 +16,7 @@ import {
   renderSupportLinksGroup,
 } from '../js/support.js';
 import { aboutPageHTML, renderSettingsPage } from '../js/settings/render.js';
+import { scanText } from '../scripts/lib/privacy-scan.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -40,9 +41,10 @@ test('official contact emails and public URLs are spelled exactly and use HTTPS'
   });
   for (const url of Object.values(SUPPORT_URLS)) assert.match(url, /^https:\/\//);
   const source = read('js/support.js');
-  for (const forbidden of ['mjb96', 'mattsmac', 'protonmail', 'gmail.com', '/Users/', 'forwarding']) {
+  for (const forbidden of ['protonmail', 'gmail.com', 'forwarding']) {
     assert.equal(source.toLowerCase().includes(forbidden.toLowerCase()), false, `support config must not expose ${forbidden}`);
   }
+  assert.deepEqual(scanText(source), [], 'support config must not expose personal data');
 });
 
 test('the verified Ko-fi destination is configured and invalid values stay hidden', () => {
@@ -156,9 +158,10 @@ test('public documentation and metadata carry the official channels and no place
   const files = ['README.md', 'SUPPORT.md', 'SECURITY.md', 'CONTRIBUTING.md', 'PRIVACY.md', 'docs/legal/privacy-policy.md', 'docs/store-listing.md', '.github/ISSUE_TEMPLATE/config.yml'];
   for (const rel of files) {
     const text = read(rel);
-    for (const forbidden of ['mjb96', 'mattsmac', 'protonmail', 'gmail.com', '/Users/', 'mailbox forwarding']) {
+    for (const forbidden of ['protonmail', 'gmail.com', 'mailbox forwarding']) {
       assert.equal(text.toLowerCase().includes(forbidden.toLowerCase()), false, `${rel} must not expose ${forbidden}`);
     }
+    assert.deepEqual(scanText(text), [], `${rel} must not expose personal data`);
   }
   const readme = read('README.md');
   assert.match(readme, /contact@openhybrid\.app/);

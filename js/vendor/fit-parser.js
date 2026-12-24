@@ -32,9 +32,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// ../openHybrid-ti2/node_modules/base64-js/index.js
+// node_modules/base64-js/index.js
 var require_base64_js = __commonJS({
-  "../openHybrid-ti2/node_modules/base64-js/index.js"(exports) {
+  "node_modules/base64-js/index.js"(exports) {
     "use strict";
     exports.byteLength = byteLength;
     exports.toByteArray = toByteArray;
@@ -133,9 +133,9 @@ var require_base64_js = __commonJS({
   }
 });
 
-// ../openHybrid-ti2/node_modules/ieee754/index.js
+// node_modules/ieee754/index.js
 var require_ieee754 = __commonJS({
-  "../openHybrid-ti2/node_modules/ieee754/index.js"(exports) {
+  "node_modules/ieee754/index.js"(exports) {
     exports.read = function(buffer, offset, isLE, mLen, nBytes) {
       var e, m;
       var eLen = nBytes * 8 - mLen - 1;
@@ -216,9 +216,9 @@ var require_ieee754 = __commonJS({
   }
 });
 
-// ../openHybrid-ti2/node_modules/buffer/index.js
+// node_modules/buffer/index.js
 var require_buffer = __commonJS({
-  "../openHybrid-ti2/node_modules/buffer/index.js"(exports) {
+  "node_modules/buffer/index.js"(exports) {
     "use strict";
     var base64 = require_base64_js();
     var ieee754 = require_ieee754();
@@ -1808,10 +1808,10 @@ var require_buffer = __commonJS({
   }
 });
 
-// ../openHybrid-ti2/node_modules/fit-file-parser/dist/binary.js
+// node_modules/fit-file-parser/dist/binary.js
 var import_buffer = __toESM(require_buffer(), 1);
 
-// ../openHybrid-ti2/node_modules/fit-file-parser/dist/fit.js
+// node_modules/fit-file-parser/dist/fit.js
 var metersInOneKilometer = 1e3;
 var secondsInOneHour = 3600;
 var metersInOneMile = 1609.344;
@@ -10592,7 +10592,7 @@ var FIT = {
   }
 };
 
-// ../openHybrid-ti2/node_modules/fit-file-parser/dist/messages.js
+// node_modules/fit-file-parser/dist/messages.js
 function getFieldObject(fieldNum, messageNum) {
   const message = FIT.messages[messageNum];
   if (!message) {
@@ -10614,7 +10614,7 @@ function getFitMessageBaseType(inp) {
   return inp;
 }
 
-// ../openHybrid-ti2/node_modules/fit-file-parser/dist/binary.js
+// node_modules/fit-file-parser/dist/binary.js
 var CompressedLocalMsgNumMask = 96;
 var CompressedHeaderMask = 128;
 var GarminTimeOffset = 6310656e5;
@@ -11057,7 +11057,7 @@ function calculateCRC(blob, start, end) {
   return crc;
 }
 
-// ../openHybrid-ti2/node_modules/fit-file-parser/dist/helper.js
+// node_modules/fit-file-parser/dist/helper.js
 function mapDataIntoLap(inputLaps, lapKey, data) {
   const laps = [...inputLaps];
   let index = 0;
@@ -11113,7 +11113,7 @@ function mapDataIntoSession(inputSessions, laps) {
   return sessions;
 }
 
-// ../openHybrid-ti2/node_modules/fit-file-parser/dist/fit-encoder.js
+// node_modules/fit-file-parser/dist/fit-encoder.js
 var BIGINT_ZERO = BigInt(0);
 var BIGINT_EIGHT = BigInt(8);
 var BIGINT_BYTE_MASK = BigInt(255);
@@ -11142,7 +11142,7 @@ var FitBaseType;
   FitBaseType2[FitBaseType2["Uint64z"] = 144] = "Uint64z";
 })(FitBaseType || (FitBaseType = {}));
 
-// ../openHybrid-ti2/node_modules/fit-file-parser/dist/fit-parser.js
+// node_modules/fit-file-parser/dist/fit-parser.js
 var FitParser = class {
   constructor(options = {}) {
     this.options = {

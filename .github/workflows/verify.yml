@@ -44,6 +44,32 @@ jobs:
           docs_only=$(node scripts/classify-changes.mjs "$BASE_SHA" "$HEAD_SHA")
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
 
+  # Privacy is non-negotiable and never skipped as docs-only: documentation,
+  # evidence, generated JSON, screenshots, generators and new commit/tag
+  # metadata are all public artifacts.
+  privacy:
+    name: Privacy audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '20'
+
+      - name: Audit repository files, publication history, tags and metadata
+        env:
+          PRIVACY_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PRIVACY_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PRIVACY_TAG_REF: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: node scripts/privacy-check.mjs
+
   # Fast, non-browser gates run once. They do not need Chromium, so keeping them
   # out of the browser shards removes a repeated install from every runner.
   web-static:
@@ -204,7 +230,7 @@ jobs:
   required:
     name: Required verification
     if: always()
-    needs: [classify, web-static, browser, android]
+    needs: [classify, privacy, web-static, browser, android]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -231,6 +257,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           CLASSIFY_RESULT: ${{ needs.classify.result }}
           CLASSIFY_DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
+          PRIVACY_RESULT: ${{ needs.privacy.result }}
           STATIC_RESULT: ${{ needs.web-static.result }}
           BROWSER_RESULT: ${{ needs.browser.result }}
           ANDROID_RESULT: ${{ needs.android.result }}

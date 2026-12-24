@@ -22,10 +22,18 @@ Requirements: Node.js 20.19+ or 22.12+ (Node 20–22), npm, and (for Android) JD
 
 ```bash
 npm ci
-npm run verify          # static gates + Node tests + smoke
+npm run privacy:setup   # repo-local project identity + pre-commit/commit-msg/pre-push hooks
+npm run privacy:setup:check
+npm run verify          # privacy + static gates + Node tests + smoke
 npm run browser:verify  # 88 real-Chromium checks
 npm run preflight       # verify + full browser suite
 ```
+
+Before any push to a public remote, the local hooks must be installed and clean.
+They scan staged content, commit messages, every intermediate commit's tree and
+metadata, annotated tags, release notes and publication artifacts; see
+[`docs/PRIVACY_PUBLICATION.md`](docs/PRIVACY_PUBLICATION.md). Never bypass hooks
+with `--no-verify`.
 
 Android checks:
 

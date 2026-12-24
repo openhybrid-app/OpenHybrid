@@ -78,6 +78,7 @@ function runAggregate(repo, env, files = []) {
       HEAD_SHA: repo.docsHead,
       CLASSIFY_RESULT: 'success',
       CLASSIFY_DOCS_ONLY: 'true',
+      PRIVACY_RESULT: 'success',
       STATIC_RESULT: 'success',
       BROWSER_RESULT: 'skipped',
       ANDROID_RESULT: 'skipped',
@@ -105,6 +106,19 @@ test('a docs-only diff fails when the classifier disagrees', () => {
     const result = runAggregate(repo, { CLASSIFY_DOCS_ONLY: 'false' });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /did not report docs-only/);
+  } finally { rmSync(repo.dir, { recursive: true, force: true }); }
+});
+
+test('the privacy audit must pass even for a proven docs-only change set', () => {
+  const repo = makeRepo();
+  try {
+    const missing = runAggregate(repo, { PRIVACY_RESULT: '' });
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /privacy audit did not pass/);
+
+    const failed = runAggregate(repo, { PRIVACY_RESULT: 'failure' });
+    assert.equal(failed.status, 1);
+    assert.match(failed.stderr, /privacy audit did not pass \(failure\)/);
   } finally { rmSync(repo.dir, { recursive: true, force: true }); }
 });
 

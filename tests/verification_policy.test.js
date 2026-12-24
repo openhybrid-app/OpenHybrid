@@ -14,6 +14,7 @@ const docsOnly = {
   classifyResult: 'success',
   classifyDocsOnly: 'true',
   recomputedDocsOnly: true,
+  privacyResult: 'success',
   staticResult: 'success',
   browserResult: 'skipped',
   androidResult: 'skipped',
@@ -24,6 +25,7 @@ const full = {
   classifyResult: 'success',
   classifyDocsOnly: 'false',
   recomputedDocsOnly: false,
+  privacyResult: 'success',
   staticResult: 'success',
   browserResult: 'success',
   androidResult: 'success',
@@ -53,6 +55,14 @@ test('a docs-only recomputation is refused when the classifier disagreed or fail
 test('docs-only is invalid outside a pull request', () => {
   const errors = requiredVerificationErrors({ ...docsOnly, eventName: 'workflow_call' }).join('\n');
   assert.match(errors, /only valid for a pull request/);
+});
+
+test('the privacy audit fails closed even for docs-only and full runs', () => {
+  for (const base of [docsOnly, full]) {
+    for (const value of ['', 'skipped', 'failure', 'cancelled']) {
+      assert.match(requiredVerificationErrors({ ...base, privacyResult: value }).join('\n'), /privacy audit did not pass/);
+    }
+  }
 });
 
 test('a docs-only run that did not actually skip the suites is refused', () => {

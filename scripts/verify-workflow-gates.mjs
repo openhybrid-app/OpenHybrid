@@ -27,7 +27,7 @@ export function validateWorkflowSources({ verify, release, packageJson }) {
   const verifyScript = pkg.scripts?.verify || '';
   const browserScript = pkg.scripts?.['browser:verify'] || '';
   const reportScript = pkg.scripts?.['browser:reports'] || '';
-  for (const required of ['typecheck', 'version:check', 'build-id:check', 'precache:check', 'workflow:check', 'npm test', 'smoke']) {
+  for (const required of ['privacy:check', 'typecheck', 'version:check', 'build-id:check', 'precache:check', 'workflow:check', 'npm test', 'smoke']) {
     if (!verifyScript.includes(required)) errors.push(`npm run verify must include ${required}`);
   }
   if (!browserScript.includes('scripts/run-browser-checks.mjs')) {
@@ -64,6 +64,20 @@ export function validateWorkflowSources({ verify, release, packageJson }) {
   requireText(errors, classify, /scripts\/classify-changes\.mjs/,
     'the classifier must use the canonical change-classification script');
   requireText(errors, classify, /docs_only=\$\{?docs_only\}?/, 'the classifier must expose docs_only');
+
+  // The privacy audit is independent of the docs-only classification. It runs
+  // on every PR and on release verification, auditing all commit/tree/tag
+  // metadata, messages, generated files and screenshot metadata.
+  const privacy = jobBlock(verify, 'privacy');
+  requireText(errors, privacy, /name:\s*Privacy audit\s*$/m, 'verify.yml must define the Privacy audit job');
+  requireText(errors, privacy, /fetch-depth:\s*0/, 'the privacy audit must fetch full history');
+  requireText(errors, privacy, /fetch-tags:\s*true/, 'the privacy audit must fetch annotated tags');
+  requireText(errors, privacy, /scripts\/privacy-check\.mjs/, 'the privacy audit must run the repository privacy checker');
+  requireText(errors, privacy, /PRIVACY_BASE_SHA:\s*\$\{\{\s*github\.event\.pull_request\.base\.sha\s*\}\}/,
+    'the privacy audit must use the exact PR base');
+  requireText(errors, privacy, /PRIVACY_HEAD_SHA:\s*\$\{\{\s*github\.event\.pull_request\.head\.sha\s*\}\}/,
+    'the privacy audit must use the exact PR head');
+  requireText(errors, privacy, /PRIVACY_TAG_REF:/, 'the privacy audit must audit release tag metadata');
 
   // Static verification runs once, without Chromium. It must keep every JS gate
   // `npm run verify` owns, including type, precache, workflow and unit tests.
@@ -111,14 +125,14 @@ export function validateWorkflowSources({ verify, release, packageJson }) {
   // fail-closed policy and validates every browser report on a full run.
   const required = jobBlock(verify, 'required');
   requireText(errors, required, /name:\s*Required verification\s*$/m, 'the aggregate job must be named Required verification');
-  requireText(errors, required, /if:\s*always\(\)\s*\n\s*needs:\s*\[classify,\s*web-static,\s*browser,\s*android\]/,
+  requireText(errors, required, /if:\s*always\(\)\s*\n\s*needs:\s*\[classify,\s*privacy,\s*web-static,\s*browser,\s*android\]/,
     'the aggregate must run even when a dependency fails and include every suite');
   requireText(errors, required, /fetch-depth:\s*0/, 'the aggregate must recompute the classification from full history');
   requireText(errors, required, /actions\/download-artifact@/, 'the aggregate job must download every shard report');
   requireText(errors, required, browserCondition, 'the aggregate must not require report artifacts for a proven docs-only run');
   requireText(errors, required, /scripts\/verify-required-results\.mjs/,
     'the aggregate must run the fail-closed required-results policy');
-  for (const result of ['CLASSIFY_RESULT', 'STATIC_RESULT', 'BROWSER_RESULT', 'ANDROID_RESULT']) {
+  for (const result of ['CLASSIFY_RESULT', 'PRIVACY_RESULT', 'STATIC_RESULT', 'BROWSER_RESULT', 'ANDROID_RESULT']) {
     requireText(errors, required, new RegExp(`${result}:`), `the aggregate must consume ${result}`);
   }
   requireText(errors, required, /PR_HEAD_SHA:/, 'the aggregate must bind the result to the exact PR head');
@@ -155,6 +169,8 @@ export function validateWorkflowSources({ verify, release, packageJson }) {
   requireText(errors, guard, /tag \$TAG has no release notes/, 'the guard must require concise user-facing release notes in the annotated tag');
   requireText(errors, guard, /OPENHYBRID_PUBLIC_RELEASE_ENABLED/, 'publication must fail closed unless the repository publication variable is enabled');
   requireText(errors, guard, /public GitHub Release publication is disabled/, 'the guard must explain the disabled publication state');
+  requireText(errors, guard, /scripts\/privacy-check\.mjs --tag/, 'the guard must audit annotated tag metadata and messages');
+  requireText(errors, guard, /--release-notes/, 'the guard must audit tag release notes');
 
   const releaseVerify = jobBlock(release, 'verify');
   const build = jobBlock(release, 'build');
@@ -208,6 +224,10 @@ export function validateWorkflowSources({ verify, release, packageJson }) {
     'the guard must capture the annotated tag object identity');
   requireText(errors, build, /scripts\/verify-android-release\.mjs/,
     'the release must verify application ID, version metadata and signing certificates');
+  requireText(errors, build, /scripts\/privacy-check\.mjs.*--artifact/s,
+    'the release must audit publication artifacts before upload/publication');
+  requireText(errors, build, /scripts\/privacy-check\.mjs --tag "\$TAG" --release-notes/,
+    'publication must revalidate tag and release-note privacy immediately before release creation');
   requireText(errors, build, /--bundletool/, 'the release must validate the AAB manifest with bundletool');
   requireText(errors, build, /bundletool-all-\$\{version\}\.jar/,
     'the release must download the trusted bundletool');
