@@ -3015,3 +3015,68 @@ programme; draft branches only, no merge/deploy/tag.*
   seeds three synthetic environments plus schedule/substitution preferences
   inside the existing isolated demo namespace. No new backend, account,
   analytics, external AI or location dependency.
+
+## Phase 4B — daily coaching correctness contracts (0.39.0; merged PR #25)
+
+- **One effective day.** `js/coaching/effective-day.js` (`resolveEffectiveDay`)
+  is pure and read-only: it resolves programme week, effective blueprint,
+  retained week overrides, stamped moves/skips/rotation, cross-week move
+  targets, one-offs, carryover, hybrid component split, manual/activity history,
+  adapted/return/deload metadata and completion for a calendar date. It never
+  writes state, schedule, programme or history.
+- **One day decision.** `js/brain/day-verdict.js` (`resolveDayDisposition`)
+  composes effective items → focus/next action → programme context → coaching
+  constraints → mode/advice/progression policy. Precedence is historical/future
+  → active/carryover one-off/in-progress → rest/moved/skipped → deload →
+  ease-back → recover → baseline-building → train/done. Home, Today card,
+  dashboard model, morning briefing, coach Q&A, notification/reminder planning,
+  Train landing, cockpit status, weekly review, strength insight and week strip
+  consume the shared decision instead of re-deriving precedence from weekday
+  templates or a single day boolean.
+- **Baseline and deload truth.** Insufficient dated load history (`hasLoad`)
+  cannot be bypassed by recent RPE entries; readiness copy describes recovery
+  evidence only. `resolveProgramPhase`/`isDeloadLabel` is the single phase truth
+  for label, explicit flag, applied `deloadApplied` and custom classifier;
+  conditional "Deload if…" rules never trigger. Progression, diagnostics,
+  adaptive progression (`plannedDeload`), stall list, insights, Hybrid Score
+  and risk copy agree; prescribed deload workouts still train.
+- **Flexible-day and review truth.** Moved-away/skipped days are rest, not
+  missed workouts; moved-in days count at their destination date; retained
+  overrides/rotation/hybrid components remain separate; adapted/return flags
+  carry into guidance without stacked contradictory reductions. Weekly-review
+  planned-day adherence resolves through EffectiveDay (skips excluded, moved-in
+  counted, overrides respected). Schema remains v23 with no new persisted field.
+  Dismissal remains a pure post-computation presentation filter, not storage.
+- **Tests:** `effective_day`, `effective_day_phase3`, `coaching_disposition`,
+  `deload_consistency`, `phase4b_regressions` plus preserved Phase 3 and data
+  safety suites.
+
+## Studio 2.0 — design system and responsive shell contracts (0.39.0; PR #26)
+
+- **One visual layer.** `css/studio-2.css` loads after legacy Studio/adaptive
+  stylesheets and is precached via `scripts/gen-precache.mjs`/`sw.js`; it uses
+  semantic tokens (`var()`/`color-mix`), one inline SVG icon family
+  (`js/ui/icons.js`) and existing components. No runtime framework, dependency,
+  font, network resource or stored field is added; the only interactive state is
+  the ephemeral sidebar-collapse class.
+- **One DOM, one state.** Mobile bottom navigation becomes a tablet rail and
+  desktop persistent sidebar (with Settings category rail) using the same nodes
+  and routes. History and Library use desktop master-detail (list beside open
+  record/detail) and collapse to list → detail on narrow viewports. Resize,
+  rotation and zoom preserve typed workout inputs, cockpit session state,
+  filters, selection and open sheets without writing storage.
+- **Navigation registry and Back.** `js/navigation/destinations.js` remains the
+  single destination/intent registry (129 destinations, 524 action intents).
+  `analyticsBackDestination`/`analyticsBackLabel` define analytics Back
+  targets/labels; Recovery Trends declares its actual parent
+  `progress/recovery-metrics` and labels Back to All recovery metrics. Share
+  Studio observation covers `#shareStudio`, `.share-studio` and
+  `.actd-share-dialog`. Tap map/`tests/studio_2_inventory.test.js` guard the
+  registry.
+- **Accessibility and verification.** Targets ≥44×44 (48px preferred primary
+  actions), visible focus, keyboard/Escape/Back paths, state text alongside
+  colour, reduced motion, 320px–3440px and 200% zoom/text reflow with no
+  page-level horizontal overflow; anatomy SVG muscle shapes are documented
+  separately with adjacent ≥44px region buttons. Evidence:
+  `docs/design/studio-2.0/` (inventory, components, interactions, responsive,
+  accessibility, gallery, verification and raw logs).

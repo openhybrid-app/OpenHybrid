@@ -7,12 +7,13 @@ public OpenHybrid repository.*
   (public, AGPL-3.0-only).
 - **Production web:** <https://openhybrid.app> (Cloudflare Worker `openhybrid`;
   `www` redirects to the apex).
-- **Current baseline:** package public release **0.38.0** (Phase 3 Adaptive
-  Planning & Workout Flexibility public beta; production web and Android public
-  beta), schema **v23**, Android `androidVersionCode` **1656**, package
+- **Current baseline:** package public release **0.39.0** (Daily Coaching
+  Correctness & Studio 2.0 public beta; production web and Android public
+  beta), schema **v23**, Android `androidVersionCode` **1659**, package
   `app.openhybrid.android`. Production web at <https://openhybrid.app> runs
-  **0.38.0**. The 0.37.1 release (`v0.37.1`, versionCode 1655), 0.37.0 release
-  (`v0.37.0`, versionCode 1654) and earlier public releases remain preserved.
+  **0.39.0**. The 0.38.0 release (`v0.38.0`, versionCode 1656), 0.37.1 release
+  (`v0.37.1`, versionCode 1655), 0.37.0 release (`v0.37.0`, versionCode 1654)
+  and earlier public releases remain preserved.
 - Historical repositories are private maintainer archives; never target them
   for new development. Operational, CI and release details live in
   [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).

@@ -44,12 +44,29 @@
   verification waits for the scheduled reload rather than racing a fixed
   timeout (restore data-safety verified; no defect found). Tap map is clean:
   61/61 origins, 431 controls probed, 0 defects.
-- **Candidate verification:** `npm run verify` passed with **4,574 Node tests**,
+- **Published:** PR #26 rebase-merged on protected `main` as
+  `3b16fe763897f6e899492e2533acfb58cc3ad2e6` (tree parity
+  `1ebf4280d5e9f25a9d9a6d9dd8d4a46922c7fcf9` with candidate head `1e6400f0`;
+  Phase 4B PR #25 merged at `ce839593`); annotated tag `v0.39.0`. Production
+  web at <https://openhybrid.app> deployed 24 December 2026 as Cloudflare
+  Worker `006386f0-1587-456f-b5a5-b0ecc0a6522b` (message/tag
+  `repo-3b16fe76`; previous `fca03915-08a9-426c-b266-e59e94c6bcf2` preserved
+  for rollback). GitHub pre-release **OpenHybrid 0.39.0 — Daily Coaching
+  Correctness & Studio 2.0** publishes `OpenHybrid-0.39.0.apk` (`4,607,222`
+  bytes; SHA-256
+  `d4ced325a3faa1dbf0166a7794a35feacd7df673b869062dbfbd0ecaf54a73c1`) and
+  `SHA256SUMS.txt`; private AAB retained. Production verification passed 29
+  web assertions, 12 installed-PWA upgrade assertions, 27 release acceptance
+  assertions, 81 demo assertions and 60 Phase 3 assertions.
+- **Verification:** `npm run verify` passed with **4,574 Node tests**,
   build `bc550779f037b`, cache `openhybrid-v122-merge-h96727c5454dc`; Android
   Gradle tests/lint/release build passed with Garmin Personal API and project
   certificate `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`
-  (0.39.0 / versionCode `1659`, targetSdk 36, non-debuggable). Signed candidate
-  APK `4,607,222` bytes (SHA-256
+  (0.39.0 / versionCode `1659`, targetSdk 36, non-debuggable); connected
+  instrumentation passed 21 executed tests with 0 failures (3 design-skipped
+  seed/restart phases), and a signed public 0.38.0 → 0.39.0 in-place emulator
+  upgrade preserved app-private/SharedPreferences markers with 0 fatal logcat
+  exceptions. Signed candidate APK `4,607,222` bytes (SHA-256
   `d4ced325a3faa1dbf0166a7794a35feacd7df673b869062dbfbd0ecaf54a73c1`);
   private AAB retained, never published. See
   [`docs/release-notes/0.39.0.md`](docs/release-notes/0.39.0.md).

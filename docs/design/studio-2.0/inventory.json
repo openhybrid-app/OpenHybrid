@@ -1,8 +1,8 @@
 {
   "generatedBy": "scripts/studio-2-inventory.mjs",
   "baseline": {
-    "version": "0.38.2",
-    "androidVersionCode": 1658,
+    "version": "0.38.0",
+    "androidVersionCode": 1656,
     "schemaVersion": 23,
     "candidateVersion": "0.39.0",
     "candidateVersionCode": 1659

@@ -1,91 +1,104 @@
 # openHybrid — maintainer handoff
 
-*Current baseline snapshot: 23 December 2026.*
+*Current baseline snapshot: 24 December 2026.*
 
-## Current baseline · 0.38.0 (versionCode 1656) · 24 December 2026
+## Current baseline · 0.39.0 (versionCode 1659) · 24 December 2026
 
 **Merged, deployed, tagged and publicly released.** Public `main` at
-`e4b2689ababd048aa3fd688b799a137d19ff9bb8` (PR #22 squash; exact tree parity
-with approved head `8f7b2ee41493634cb68e0bdccf2c5d8c8cac21ef`, tree
-`c3717de5a8d2127e4229667096dc3a03aab3fc91`; parent `4f40c871`). Public version
-**0.38.0**, Android `versionCode` **1656**, schema **v23** unchanged, internal
-build **`bc14e7c4b9ac0`**, service-worker cache
-**`openhybrid-v122-merge-h2cf91fa01dd3`**.
+`3b16fe763897f6e899492e2533acfb58cc3ad2e6` (PR #26 rebase merge; exact tree
+parity with approved candidate head `1e6400f07031e0f273c7e2e67c84d4849075301a`,
+tree `1ebf4280d5e9f25a9d9a6d9dd8d4a46922c7fcf9`; parent `ce839593` from merged
+Phase 4B PR #25). Public version **0.39.0**, Android `versionCode` **1659**,
+schema **v23** unchanged, internal build **`bc550779f037b`**, service-worker
+cache **`openhybrid-v122-merge-h96727c5454dc`**.
 
-- **Phase 3 — Adaptive Planning & Workout Flexibility:** local-first,
-  deterministic, offline capabilities on schema v23 with additive settings
-  (`schedulePreferences`, `substitutions`), additive equipment-profile fields
-  and optional session metadata only. Adaptive scheduling and missed-session
-  previews with individual edits/Undo; multiple maintained training
-  environments (gym switch temporary/persistent, completed-set
-  `equipmentProfileId` stamp, no GPS); ranked exercise substitutions with
-  honest differences and own-history/starting-load guidance (never automatic
-  source-load transfer); fit-to-time adaptation (15/20/30/45/60/custom minutes)
-  with before/after previews, priority/pin protection, honest refusal and
-  `adapted` session records through completion/status/history; optional
-  keep-useful-changes scopes in finish review; deterministic offline quick
-  builder; optional return-after-a-break guidance using shared thresholds and
-  dated app-origin evidence. No automatic rescheduling, progression change or
-  history rewrite; ordinary daily logging flow unchanged.
-- **Production web:** <https://openhybrid.app> runs **0.38.0** from Cloudflare
-  Worker version `fca03915-08a9-426c-b266-e59e94c6bcf2` (deployed 24 Dec 2026
-  from `main@e4b2689a`, tag `repo-e4b2689a`). Previous Worker `4cc86a31-d65e-4b9f-9960-9e56b6dcad72`
-  (0.37.1) and earlier versions remain preserved in Cloudflare deployment
-  history for rollback.
-- **Interactive demo:** `/demo` exposes three maintained synthetic gyms
-  (`Demo community gym`, `Home garage`, `Hotel gym`), schedule preferences,
-  substitution preferences, quick builder, fit-to-time, swap and finish-keep
-  surfaces while retaining strict per-tab storage isolation and blocked native
-  services/backups/GPS/external requests.
-- **Production verification:** strict CSP/security headers on `/` and `/demo`,
-  no Cloudflare Web Analytics beacon, canonical `/index.html` and `/demo/`
-  redirects, complete served-runtime parity (555/555 files byte-identical to
-  the staged merged root), service worker active and offline reload, fresh boot
-  with zero errors/external requests, installed 0.37.1 → 0.38.0 PWA upgrade
-  preserving profile/history/settings/Health-off/layout/markers with offline
-  reload, 29 web verification assertions, 60 production Phase 3 feature
-  assertions (including ordinary logging/completion), 81 interactive demo
-  assertions, 134 Phase 2 regression assertions, and 20 live production
-  screenshots (dark/light, 390px/320px and 200% text) inspected with zero
-  overflow, errors or external requests.
-- **Static/browser verification:** clean-worktree `npm ci` + `npm run verify`
-  passed typecheck/version/build-id/precache/workflow/theme guards,
-  **4,495 Node tests (0 fail, 0 skip)** and smoke (`e4b2689a`). Local full
-  real-Chromium inventory passed **91/91 checks in 1,135.3 s** (concurrency 3,
-  one automatic contrast-audit timeout retry). Production-equivalent rehearsal
-  passed 40 assertions; contrast audit passed 1,562 text runs (0 P0/P1/P2);
-  performance baseline passed; tap map reached 61/61 origins with the same two
-  pre-existing D3 rows unchanged and no new defects. Exact-head GitHub required
-  checks on PR #22 (`8f7b2ee4`) all passed; post-merge `main` Security scanning
-  passed.
-- **Android verification and release:** Gradle 9.1.0 / JDK 21 unit tests and
-  lint passed; connected instrumentation on API 36 emulator reported 21 test
-  cases (18 passed, 3 design-skipped seed/restart phases, 0 failed/errors);
-  signed release APK/AAB built with Garmin Personal API bridge and passed
-  `verify-android-release.mjs --require-garmin-personal`; signed public 0.37.1
-  APK → signed 0.38.0 APK in-place upgrade preserved app-private markers and
-  cold-launched with zero fatal logcat exceptions. Current GitHub pre-release
-  **OpenHybrid 0.38.0 — Adaptive Planning & Workout Flexibility**
-  (<https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.38.0>)
-  publishes only `OpenHybrid-0.38.0.apk` (`4,555,480` bytes; SHA-256
-  `9af5c85b0ff8fa1a842d6f6c7dc0053a6e7941e0bd5db13a93910794d9d1d984`) and
-  `SHA256SUMS.txt`; certificate
-  `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`. The AAB
-  (`5,546,703` bytes; SHA-256
-  `a5fd7a10dda38ced484e8acf32c1b20266789b9d5d14387403bf52b33d381c3a`) is
-  retained privately and never published. Tag-triggered Action publication
-  remains fail-closed (run failed at the disabled-publication guard, as with
-  previous betas); local owner-authorised publication used the pre-built
-  verified signed artifact.
-- **Preserved public releases:** `v0.37.1` (`OpenHybrid-0.37.1.apk`, checksum
-  `7f32b3c3…`), `v0.37.0` (`OpenHybrid-0.37.0.apk`, checksum `5c0bba3a…`),
-  `v0.36.1`, `v0.36.0`, `v0.35.0` and `v0.34.0` tags, release notes, APKs and
-  checksums remain unchanged. The v0.37.1 tag/commit remains
-  `5ee1097db638eae914f01b707a54bd48fbb79a94` and v0.37.0 remains
-  `5a3c17b83ac2ce7e716390b79b8581d07f9b892c`.
-- **Release docs/public presentation:** `README.md`, `CHANGELOG.md`,
-  `docs/release-notes/0.38.0.md`, deployment/handoff/roadmap/versioning/demo
-  docs and the public production-screenshot gallery updated for 0.38.0.
+- **Daily Coaching Correctness (Phase 4B, PR #25 merged as `ce839593`):** one
+  pure read-only EffectiveDay resolver and shared DayDisposition feed Home,
+  Today card, morning briefing, notifications, coach Q&A, Train
+  landing/cockpit, Weekly Review, strength insights and week strip. Insufficient
+  load baseline cannot be bypassed by recent RPE entries; deload, rest, skipped,
+  moved, done, in-progress, one-off, ease-back and recover states suppress
+  push/primed/PR/high-intensity copy; `resolveProgramPhase` is the single deload
+  truth across progression, diagnostics, adaptive evaluation, stall list,
+  insights, Hybrid Score and risk; adapted/return context and hybrid components
+  stay truthful; weekly review resolves overrides/skips/moves per date. Schema
+  stays v23 with no persisted fields or migration.
+- **Studio 2.0:** semantic token/typography/spacing/flat-surface layer
+  (`css/studio-2.css`), one inline SVG icon family replacing emoji controls,
+  responsive bottom nav → tablet rail → persistent desktop sidebar with
+  collapsible rail, Settings category rail, phone/tablet/desktop Home and coach
+  surfaces, active workout exercise rail/logging/right Session Overview,
+  History and Exercise Library desktop master-detail, onboarding/mandatory sex
+  gate/shared sheets/dialogs, ≥44px targets, focus/keyboard/Back/Escape paths,
+  reduced motion and 320px–3440px/200% text reflow. No new runtime framework,
+  font, network resource, backend or stored field.
+- **Final-review fixes:** Recovery Trends declares and labels its actual parent
+  `progress/recovery-metrics`; Share Studio observation covers both
+  `.share-studio` and `.actd-share-dialog`; backup-import restore verification
+  waits for the real scheduled document reload (no restore data-safety defect
+  found); set-row browser check waits for Home hydration after reload before
+  cockpit entry (fixing a race observed once in CI). Regression coverage added
+  for the navigation/selector contracts; tap map reports 0 defects.
+- **Protected merge and checks:** PR #25 merged at `ce839593`; PR #26 passed
+  exact-head Privacy audit, Web static verification, Android verification,
+  three real-Chromium browser shards (91 checks), CodeQL/Analyze JavaScript,
+  Semgrep, dependency review and Required verification before rebase merge at
+  `3b16fe76`. Post-merge `main` Security scanning passed. Commits retain the
+  OpenHybrid author identity; GitHub's rebase merge records its own committer
+  attribution and `main` history was not rewritten. Tag-triggered release
+  workflow failed closed at the disabled-publication guard as expected.
+- **Static/browser verification:** clean release-worktree `npm ci` +
+  `npm run verify` passed **4,574 Node tests (0 fail, 0 skip)** and smoke;
+  local real-Chromium tap map 61/61 origins, 431 probed, 0 defects; backup-import
+  browser check PASS; set-row browser check PASS; Studio 2.0 gallery/responsive
+  matrix/contrast/performance/resize/phase3 rehearsal evidence under
+  `docs/design/studio-2.0/`.
+- **Production web:** Cloudflare Worker version
+  `006386f0-1587-456f-b5a5-b0ecc0a6522b` deployed 24 Dec 2026 from
+  `main@3b16fe763897f6e899492e2533acfb58cc3ad2e6` (message/tag
+  `repo-3b16fe76`). Previous Worker `fca03915-08a9-426c-b266-e59e94c6bcf2`
+  (0.38.0) and earlier versions remain preserved for rollback. Production
+  verification passed 29 web assertions (strict CSP/security headers, no
+  Cloudflare Web Analytics beacon or external scripts, canonical redirects,
+  manifest/build/cache identity, 557/560 staged asset parity with zero
+  mismatches), 12 installed 0.38.0 → 0.39.0 PWA upgrade assertions (profile,
+  five weeks of training, recovery/body records, settings/layout/Health-off
+  preferences and marker preserved, plus offline reload), 27 release
+  acceptance assertions (320–1920px shells with 0 overflow, active-workout
+  typed input continuity, backup Replace + Restore previous import backup,
+  offline profile reload, `/demo` offline/responsive/zero external requests),
+  81 demo isolation assertions and 60 Phase 3 feature/regression assertions.
+- **Android verification and release:** Gradle clean unit tests/lint/release
+  builds passed (JDK 21) with Garmin Personal API compiled; connected
+  instrumentation completed 21 executed tests with 0 failures (3 design-skipped
+  seed/restart phases); `verify-android-release.mjs --require-garmin-personal`
+  verified `app.openhybrid.android` 0.39.0/1659, targetSdk 36, non-debuggable,
+  certificate
+  `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`,
+  compiled Garmin/AndroidKeyStore markers and embedded web runtime; signed
+  public 0.38.0 → 0.39.0 emulator upgrade preserved app-private file and
+  SharedPreferences markers and cold-launched with 0 fatal exceptions. Current
+  GitHub pre-release
+  **OpenHybrid 0.39.0 — Daily Coaching Correctness & Studio 2.0**
+  (<https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.39.0>)
+  publishes only `OpenHybrid-0.39.0.apk` (`4,607,222` bytes; SHA-256
+  `d4ced325a3faa1dbf0166a7794a35feacd7df673b869062dbfbd0ecaf54a73c1`) and
+  `SHA256SUMS.txt`; private AAB (`5,598,682` bytes; SHA-256
+  `2b3c92d470227d6456d7f26026db48c195024b5fe9f04b1e8e7a9b3f5577cdf7`) is
+  retained privately and never published. Anonymous download was verified
+  against the checksum and release verifier. Annotated tag `v0.39.0` on `main`
+  at `3b16fe763897f6e899492e2533acfb58cc3ad2e6` (tag object
+  `83ba83cf0b8ca615a7072d143f0ae2dbff58c7c8`, tagger OpenHybrid).
+- **Preserved public releases:** `v0.38.0` (`OpenHybrid-0.38.0.apk`, checksum
+  `9af5c85b…`), `v0.37.1` (`7f32b3c3…`), `v0.37.0` (`5c0bba3a…`), `v0.36.1`,
+  `v0.36.0`, `v0.35.0` and `v0.34.0` tags, release notes, APKs and checksums
+  remain unchanged. The 0.38.1 privacy remediation (1657) was a platform/CI
+  release with no app-version bump; no intermediate 0.38.2 release was
+  published.
+- **Release documentation:** `README.md`, `CHANGELOG.md`,
+  `docs/release-notes/0.39.0.md`, deployment/handoff/roadmap/versioning/demo/
+  design docs and the refreshed public 0.39.0 screenshot gallery updated in the
+  release closeout documentation PR.
 - **Open owner/device gates:** physical Pixel 8 Pro acceptance, live Garmin
   Connect/Health Connect validation, legal/privacy review before any store
   submission. Cloudflare Web Analytics remains disabled and production `/` and
@@ -98,16 +111,16 @@ build **`bc14e7c4b9ac0`**, service-worker cache
   AGPL-3.0-only) is the sole authoritative development source.
 - **Production web app:** <https://openhybrid.app> (Cloudflare Worker
   `openhybrid` custom domain; `www` redirects to the apex). Current snapshot:
-  **0.38.0**, schema **v23**, build **`bc14e7c4b9ac0`**, service-worker cache
-  **`openhybrid-v122-merge-h2cf91fa01dd3`**, Worker version
-  `fca03915-08a9-426c-b266-e59e94c6bcf2` (deployed 24 Dec 2026 from
-  `main@e4b2689ababd048aa3fd688b799a137d19ff9bb8`, tag `repo-e4b2689a`).
-- **Current source baseline (`main`):** `package.json` version **0.38.0**,
-  explicit Android `androidVersionCode` **1656** (migration floor **1646**;
-  never decrease). Release commit `e4b2689a…` carries tag `v0.38.0`; preserved
-  release commits `5ee1097d…` (`v0.37.1`), `5a3c17b8…` (`v0.37.0`) and earlier
-  `v0.36.1`, `v0.36.0`, `v0.35.0` and `v0.34.0` tags remain unchanged. Schema
-  is **v23**.
+  **0.39.0**, schema **v23**, build **`bc550779f037b`**, service-worker cache
+  **`openhybrid-v122-merge-h96727c5454dc`**, Worker version
+  `006386f0-1587-456f-b5a5-b0ecc0a6522b` (deployed 24 Dec 2026 from
+  `main@3b16fe763897f6e899492e2533acfb58cc3ad2e6`, tag `repo-3b16fe76`).
+- **Current source baseline (`main`):** `package.json` version **0.39.0**,
+  explicit Android `androidVersionCode` **1659** (migration floor **1646**;
+  never decrease). Release commit `3b16fe76…` carries tag `v0.39.0`; preserved
+  release commits `e4b2689a…` (`v0.38.0`), `5ee1097d…` (`v0.37.1`),
+  `5a3c17b8…` (`v0.37.0`) and earlier `v0.36.1`, `v0.36.0`, `v0.35.0` and
+  `v0.34.0` tags remain unchanged. Schema is **v23**.
 - **Android identity:** `app.openhybrid.android`, project signing certificate
   SHA-256 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
   Keystore/passwords and recovery archives are held privately outside the
@@ -118,12 +131,13 @@ build **`bc14e7c4b9ac0`**, service-worker cache
 
 ## Current product and stable surfaces
 
-- **Released 0.38.0 (public beta):** Phase 3 Adaptive Planning & Workout
-  Flexibility on top of the preserved Phase 2 Personalisation & Everyday
-  Training and 0.37.1 layout hotfix. Existing local-first surfaces remain:
-  Settings 4.0, Workout Experience 3.0, Plans 3.0, native GPS/FIT/Health
-  Connect, optional Android Garmin Connect Personal API build flag, local
-  backup/restore and optional encrypted WebDAV backup.
+- **Released 0.39.0 (public beta):** Daily Coaching Correctness (Phase 4B) +
+  Studio 2.0 on top of the preserved Phase 3 Adaptive Planning & Workout
+  Flexibility, Phase 2 Personalisation & Everyday Training and 0.37.1 layout
+  hotfix. Existing local-first surfaces remain: Settings 4.0, Workout
+  Experience 3.0, Plans 3.0, native GPS/FIT/Health Connect, optional Android
+  Garmin Connect Personal API build flag, local backup/restore and optional
+  encrypted WebDAV backup.
 - Public surfaces include 91 real-Chromium product checks, 524 declared
   navigation intents, 58 built-in programmes, 5,718 exercises (163 reviewed core
   + 5,555 imported, 185 reviewed instruction sets) and schema v23 additive
@@ -135,14 +149,21 @@ build **`bc14e7c4b9ac0`**, service-worker cache
 
 - Public repository with protected `main`; required checks: `Required
   verification`, `Analyze JavaScript`/`CodeQL`, `Semgrep security scan`,
-  `dependency-review`. Exact-head checks must be green; squash merge only,
-  linear history, no force pushes/deletions or admin bypass.
+  `dependency-review`. Exact-head checks must be green; linear history, no
+  force pushes/deletions or admin bypass. Squash is the normal public merge
+  method; for the 0.39.0 release the maintainer temporarily enabled rebase
+  merge to preserve the OpenHybrid author identity, then restored the
+  repository setting (`allow_merge_commit=false`, `allow_squash_merge=true`,
+  `allow_rebase_merge=false`). GitHub records its own committer attribution on
+  rebased commits.
 - Also enabled: Dependabot alerts/security updates, secret scanning and push
   protection, private vulnerability reporting; workflow permissions are
   read-only and no signing secrets are stored in GitHub Actions.
 - Local gates: `npm run verify` (static, Node tests, smoke), `npm run
   browser:verify` (91 checks), `npm run preflight`, Android Gradle
-  tests/lint/assemble and emulator instrumentation.
+  tests/lint/assemble and emulator instrumentation. Privacy gates run in
+  `npm run verify` and exact-head CI; never bypass pre-commit/commit-msg/pre-push
+  hooks.
 - **Production web deployment is manual**, from a clean checkout of a verified
   `main` commit using authenticated `wrangler deploy --name openhybrid` with a
   source message/tag. Pushing/merging does not auto-deploy Cloudflare. Preserve
@@ -150,14 +171,16 @@ build **`bc14e7c4b9ac0`**, service-worker cache
   origin. Keep the previous Worker version for rollback. Full procedures,
   rollback and security gates are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
   and [`docs/versioning.md`](docs/versioning.md).
-- **Public Android beta published:** current GitHub pre-release `v0.38.0`
-  ships signed Garmin-enabled `OpenHybrid-0.38.0.apk` and `SHA256SUMS.txt`;
-  private AAB retained. `v0.37.1`, `v0.37.0` and earlier `v0.36.1`–`v0.34.0`
-  releases/assets remain preserved unchanged with their release notes. No Play
-  Store listing exists. Publication used locally built, independently verified
-  signed artifacts; no signing secrets are stored in Actions and tag-triggered
-  publication remains fail-closed unless explicitly enabled with secrets.
-  Release notes: [`docs/release-notes/0.38.0.md`](docs/release-notes/0.38.0.md),
+- **Public Android beta published:** current GitHub pre-release `v0.39.0`
+  ships signed Garmin-enabled `OpenHybrid-0.39.0.apk` and `SHA256SUMS.txt`;
+  private AAB retained. `v0.38.0`, `v0.37.1`, `v0.37.0` and earlier
+  `v0.36.1`–`v0.34.0` releases/assets remain preserved unchanged with their
+  release notes. No Play Store listing exists. Publication used locally built,
+  independently verified signed artifacts; no signing secrets are stored in
+  Actions and tag-triggered publication remains fail-closed unless explicitly
+  enabled with secrets. Release notes:
+  [`docs/release-notes/0.39.0.md`](docs/release-notes/0.39.0.md),
+  [`docs/release-notes/0.38.0.md`](docs/release-notes/0.38.0.md),
   [`docs/release-notes/0.37.1.md`](docs/release-notes/0.37.1.md) and
   [`docs/release-notes/0.37.0.md`](docs/release-notes/0.37.0.md).
 
@@ -172,6 +195,9 @@ build **`bc14e7c4b9ac0`**, service-worker cache
 - User data is exportable via validated JSON/CSV/FIT and encrypted backups;
   project recovery archives, signing material and private migration evidence
   remain outside the public repository.
+- Historical privacy exposure in old public GitHub objects/legacy metadata
+  remains tracked privately; `main` history was not rewritten during this
+  release and no GitHub Support contact was made.
 
 ## Remaining human gates
 
@@ -179,7 +205,7 @@ build **`bc14e7c4b9ac0`**, service-worker cache
   completed):** cutout/keyboard/accessibility, native Back/focus,
   notification/lock-screen/OEM behaviour, pause/force-stop continuity, Live
   Updates chip/fallback, background GPS, Health Connect permission matrix,
-  export/import and automatic backup folders for the published 0.38.0 APK.
+  export/import and automatic backup folders for the published 0.39.0 APK.
 - **Post-release live Garmin/Health Connect validation** with owner-provided
   key and accounts; no Garmin endorsement or completed legal review is implied.
 - Legal/policy review of `docs/legal/` drafts before any store listing.
@@ -192,5 +218,6 @@ build **`bc14e7c4b9ac0`**, service-worker cache
   mailto and copy fallback on the physical Pixel.
 - Store publication remains paused; future store distribution, signing-secret
   automation and release workflow enablement require separate owner approval.
-  See `ACCEPTANCE_CRITERIA.md`, `docs/DEPLOYMENT.md` and `docs/android-*`
+  Do not start Phase 4C or self-hosting without explicit maintainer scope. See
+  `ACCEPTANCE_CRITERIA.md`, `docs/DEPLOYMENT.md` and `docs/android-*`
   checklists.
