@@ -2,14 +2,19 @@
 // =============================================================================
 // GIT PUBLICATION PRIVACY CHECKS (scripts/lib/privacy-git.mjs)
 //
-// Reads staged/tree/commit/tag objects and metadata without printing values.
+// Mandatory Git operations fail closed: errors resolving ranges, changed paths,
+// trees, blobs, tags or publication objects raise PrivacyInspectionError rather
+// than becoming empty successful scans. Legitimate empty results are only
+// returned when Git exits successfully with empty output.
 // =============================================================================
 import { execFileSync } from 'node:child_process';
 import {
-  filenameFindings, scanPathBuffer, scanText, validatePublicationIdentity,
+  PrivacyInspectionError, scanPathBuffer, scanText, validatePublicationIdentity,
 } from './privacy-scan.mjs';
 
-/** @param {string} root @param {string[]} args @param {{ input?: string | Buffer, binary?: boolean, allowFailure?: boolean, maxBuffer?: number }} [options] */
+export { PrivacyInspectionError };
+
+/** @param {string} root @param {string[]} args @param {{ input?: string | Buffer, binary?: boolean, maxBuffer?: number }} [options] */
 export function git(root, args, options = {}) {
   const result = execFileSync('git', args, {
     cwd: root,
@@ -18,17 +23,28 @@ export function git(root, args, options = {}) {
     stdio: ['pipe', 'pipe', 'pipe'],
     maxBuffer: options.maxBuffer || 128 * 1024 * 1024,
   });
-  if (options.binary) return result;
+  if (options.binary) return /** @type {Buffer} */ (result);
   return String(result);
 }
 
-/** @param {string} root @param {string} branch @param {string} remote */
-function gitTry(root, args) {
-  try { return git(root, args); } catch { return ''; }
+/**
+ * Run a mandatory Git inspection operation; any failure throws fail-closed.
+ * @param {string} root
+ * @param {string[]} args
+ * @param {string} rule
+ * @param {{ input?: string | Buffer, binary?: boolean, maxBuffer?: number }} [options]
+ */
+export function inspectGit(root, args, rule, options = {}) {
+  try {
+    return git(root, args, options);
+  } catch {
+    throw new PrivacyInspectionError(rule);
+  }
 }
 
 /**
- * Batch-read Git blobs.
+ * Batch-read Git blobs; any missing object, non-blob or malformed response
+ * fails closed.
  * @param {string} root
  * @param {string[]} shas
  * @returns {Map<string, Buffer>}
@@ -38,18 +54,20 @@ export function readGitBlobs(root, shas) {
   /** @type {Map<string, Buffer>} */
   const out = new Map();
   if (unique.length === 0) return out;
-  const data = /** @type {Buffer} */ (git(root, ['cat-file', '--batch'], {
+  const data = /** @type {Buffer} */ (inspectGit(root, ['cat-file', '--batch'], 'blob-read-failed', {
     input: unique.join('\n') + '\n', binary: true, maxBuffer: 256 * 1024 * 1024,
   }));
   let offset = 0;
   for (const sha of unique) {
     const newline = data.indexOf(0x0a, offset);
-    if (newline < 0) break;
+    if (newline < 0) throw new PrivacyInspectionError('blob-read-failed');
     const header = data.toString('utf8', offset, newline).split(' ');
     offset = newline + 1;
-    if (header[1] === 'missing') continue;
-    const size = Number.parseInt(header[2] || '0', 10);
-    if (!Number.isFinite(size) || size < 0 || offset + size > data.length) break;
+    if (header[1] !== 'blob') throw new PrivacyInspectionError('blob-read-failed');
+    const size = Number.parseInt(header[2] || '', 10);
+    if (!Number.isFinite(size) || size < 0 || offset + size > data.length) {
+      throw new PrivacyInspectionError('blob-read-failed');
+    }
     out.set(sha, data.subarray(offset, offset + size));
     offset += size + 1;
   }
@@ -58,14 +76,15 @@ export function readGitBlobs(root, shas) {
 
 /** @param {string} root @param {string} commit */
 export function listTree(root, commit) {
-  const raw = git(root, ['ls-tree', '-r', '-z', commit]);
+  const raw = inspectGit(root, ['ls-tree', '-r', '-z', commit], 'tree-read-failed');
   const entries = [];
   for (const record of raw.split('\0')) {
     if (!record) continue;
     const tab = record.indexOf('\t');
-    if (tab < 0) continue;
+    if (tab < 0) throw new PrivacyInspectionError('tree-read-failed');
     const meta = record.slice(0, tab).split(' ');
     const path = record.slice(tab + 1);
+    if (meta.length < 3 || !path) throw new PrivacyInspectionError('tree-read-failed');
     if (meta[1] !== 'blob') continue;
     entries.push({ mode: meta[0], sha: meta[2], path });
   }
@@ -74,13 +93,16 @@ export function listTree(root, commit) {
 
 /** @param {string} root @param {string} commit */
 export function changedPaths(root, commit) {
-  const raw = gitTry(root, ['diff-tree', '--root', '-m', '--no-commit-id', '--name-only', '-r', '-z', commit]);
+  const raw = inspectGit(
+    root, ['diff-tree', '--root', '-m', '--no-commit-id', '--name-only', '-r', '-z', commit],
+    'changed-path-enumeration-failed',
+  );
   return [...new Set(raw.split('\0').filter(Boolean))].sort();
 }
 
 /** @param {string} root @param {string} commit */
 function commitMetadata(root, commit) {
-  const raw = git(root, ['show', '-s', '--format=%an%x00%ae%x00%cn%x00%ce%x00%B', commit]);
+  const raw = inspectGit(root, ['show', '-s', '--format=%an%x00%ae%x00%cn%x00%ce%x00%B', commit], 'commit-metadata-read-failed');
   const parts = raw.split('\0');
   const [an = '', ae = '', cn = '', ce = ''] = parts;
   const message = parts.slice(4).join('\0');
@@ -91,7 +113,6 @@ function commitMetadata(root, commit) {
  * @param {string} root
  * @param {string} commit
  * @param {{ personalTokens?: string[] }} [options]
- * @returns {Array<{kind:'commit', commit:string, rule:string, path?:string, line?:number, field?:string, entry?:string}>}
  */
 export function scanCommit(root, commit, options = {}) {
   /** @type {any[]} */
@@ -115,7 +136,7 @@ export function scanCommit(root, commit, options = {}) {
   const blobs = readGitBlobs(root, relevant.map((entry) => entry.sha));
   for (const entry of relevant) {
     const buffer = blobs.get(entry.sha);
-    if (!buffer) continue;
+    if (!buffer) throw new PrivacyInspectionError('blob-read-failed');
     for (const finding of scanPathBuffer(buffer, entry.path, options)) {
       findings.push({
         kind: 'commit', commit, path: entry.path, rule: finding.rule,
@@ -146,7 +167,11 @@ export function scanCommits(root, commits, options = {}) {
  * @param {{ personalTokens?: string[] }} options
  */
 export function scanCommitRange(root, base, head, options = {}) {
-  const raw = gitTry(root, ['rev-list', '--reverse', `${base}..${head}`]);
+  const SHA_RE = /^[0-9a-f]{40}$/;
+  if (!SHA_RE.test(base) || !SHA_RE.test(head)) {
+    throw new PrivacyInspectionError('commit-range-resolution-failed');
+  }
+  const raw = inspectGit(root, ['rev-list', '--reverse', `${base}..${head}`], 'commit-range-resolution-failed');
   const commits = raw.split('\n').map((line) => line.trim()).filter(Boolean);
   return scanCommits(root, commits, options);
 }
@@ -157,17 +182,24 @@ export function scanCommitRange(root, base, head, options = {}) {
  * @param {{ personalTokens?: string[] }} [options]
  */
 export function scanTag(root, refOrSha, options = {}) {
-  const resolved = gitTry(root, ['rev-parse', '--verify', refOrSha]).trim();
-  /** @type {any[]} */
-  const findings = [];
-  if (!resolved) return { findings, targetCommit: '', annotated: false };
-  const targetCommit = gitTry(root, ['rev-parse', '--verify', `${refOrSha}^{commit}`]).trim();
-  const type = gitTry(root, ['cat-file', '-t', resolved]).trim();
-  if (type !== 'tag') return { findings, targetCommit, annotated: false };
-  const raw = git(root, ['cat-file', 'tag', resolved]);
+  const resolved = inspectGit(root, ['rev-parse', '--verify', refOrSha], 'tag-resolution-failed').trim();
+  if (!resolved) throw new PrivacyInspectionError('tag-resolution-failed');
+  const type = inspectGit(root, ['cat-file', '-t', resolved], 'tag-read-failed').trim();
+  if (type === 'commit') return { findings: [], targetCommit: resolved, annotated: false };
+  if (type !== 'tag') throw new PrivacyInspectionError('unsupported-tag-object-type');
+
+  const raw = inspectGit(root, ['cat-file', 'tag', resolved], 'tag-read-failed');
   const split = raw.indexOf('\n\n');
   const headers = split >= 0 ? raw.slice(0, split) : raw;
   const message = split >= 0 ? raw.slice(split + 2) : '';
+  const targetType = /^type (.+)$/m.exec(headers)?.[1]?.trim() || '';
+  const targetCommit = /^object ([0-9a-f]{40})$/m.exec(headers)?.[1]?.trim() || '';
+  if (!targetCommit || targetType !== 'commit') throw new PrivacyInspectionError('unsupported-tag-target-type');
+  const targetFound = inspectGit(root, ['cat-file', '-t', targetCommit], 'tag-target-resolution-failed').trim();
+  if (targetFound !== 'commit') throw new PrivacyInspectionError('tag-target-resolution-failed');
+
+  /** @type {any[]} */
+  const findings = [];
   const tagger = /^tagger (.+) <([^<>]+)> \d+ [+-]\d{4}$/m.exec(headers);
   if (!tagger) {
     findings.push({ kind: 'tag', ref: refOrSha, field: 'tagger', rule: 'unparseable-tagger-metadata' });
@@ -184,19 +216,20 @@ export function scanTag(root, refOrSha, options = {}) {
 
 /**
  * Scan the index (what a commit would contain), reading blob content from Git
- * rather than the working tree.
+ * rather than the working tree. Missing staged blobs fail closed.
  * @param {string} root
  * @param {{ personalTokens?: string[] }} [options]
  */
 export function scanStaged(root, options = {}) {
-  const raw = git(root, ['ls-files', '--stage', '-z']);
+  const raw = inspectGit(root, ['ls-files', '--stage', '-z'], 'staged-index-read-failed');
   const entries = [];
   for (const record of raw.split('\0')) {
     if (!record) continue;
     const tab = record.indexOf('\t');
-    if (tab < 0) continue;
+    if (tab < 0) throw new PrivacyInspectionError('staged-index-read-failed');
     const [mode, sha, stage] = record.slice(0, tab).split(' ');
     const path = record.slice(tab + 1);
+    if (!mode || !sha || !path) throw new PrivacyInspectionError('staged-index-read-failed');
     if (mode === '160000') continue;
     entries.push({ mode, sha, stage, path });
   }
@@ -205,7 +238,7 @@ export function scanStaged(root, options = {}) {
   const findings = [];
   for (const entry of entries) {
     const buffer = blobs.get(entry.sha);
-    if (!buffer) continue;
+    if (!buffer) throw new PrivacyInspectionError('blob-read-failed');
     for (const finding of scanPathBuffer(buffer, entry.path, options)) {
       findings.push({
         kind: 'staged', path: entry.path, rule: finding.rule,
@@ -222,7 +255,9 @@ export function scanStaged(root, options = {}) {
  * @param {{ personalTokens?: string[] }} [options]
  */
 export function checkConfiguredIdentity(root, options = {}) {
-  const configured = (key) => gitTry(root, ['config', '--get', key]).trim();
+  const configured = (key) => {
+    try { return git(root, ['config', '--get', key]).trim(); } catch { return ''; }
+  };
   const authorName = process.env.GIT_AUTHOR_NAME || configured('user.name');
   const authorEmail = process.env.GIT_AUTHOR_EMAIL || configured('user.email');
   const committerName = process.env.GIT_COMMITTER_NAME || configured('user.name');
@@ -240,6 +275,8 @@ export function checkConfiguredIdentity(root, options = {}) {
 
 /**
  * Resolve commit/tag updates announced on stdin to a pre-push hook.
+ * Every non-deletion ref update is inspected or explicitly rejected. Unresolvable
+ * or unsupported publication objects fail closed.
  * @param {string} root
  * @param {string} remoteName
  * @param {string} stdinText
@@ -250,41 +287,76 @@ export function scanPrePush(root, remoteName, stdinText, options = {}) {
   const commitSet = new Set();
   /** @type {Array<{ref:string, sha:string}>} */
   const tags = [];
+  /** @type {any[]} */
+  const findings = [];
   const remotePattern = remoteName || 'origin';
-  for (const line of stdinText.split('\n')) {
-    if (!line.trim()) continue;
-    const [localRef, localSha, _remoteRef, remoteSha] = line.trim().split(/\s+/);
-    if (!localRef || !localSha || /^0+$/.test(localSha)) continue;
-    if (localRef.startsWith('refs/tags/')) {
-      tags.push({ ref: localRef, sha: localSha });
-      const type = gitTry(root, ['cat-file', '-t', localSha]).trim();
-      const commit = type === 'tag'
-        ? gitTry(root, ['rev-parse', '--verify', `${localSha}^{commit}`]).trim()
-        : (type === 'commit' ? localSha : '');
-      if (commit) {
-        const newCommits = gitTry(root, ['rev-list', commit, '--not', `--remotes=${remotePattern}`]);
-        for (const sha of newCommits.split('\n')) if (sha.trim()) commitSet.add(sha.trim());
-      }
+  let deletions = 0;
+  const SHA_RE = /^[0-9a-f]{40}$/;
+  const ZERO_RE = /^0{40}$/;
+
+  for (const rawLine of stdinText.split('\n')) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const fields = line.split(/\s+/);
+    if (fields.length !== 4) {
+      findings.push({ kind: 'ref', rule: 'malformed-pre-push-update' });
       continue;
     }
-    if (!localRef.startsWith('refs/heads/')) continue;
-    if (remoteSha && !/^0+$/.test(remoteSha) && remoteSha !== localSha) {
-      const range = gitTry(root, ['rev-list', `${remoteSha}..${localSha}`]);
-      if (range.trim()) {
-        for (const sha of range.split('\n')) if (sha.trim()) commitSet.add(sha.trim());
+    const [_localRef, localSha, remoteRef, remoteSha] = fields;
+    if (!remoteRef || !remoteRef.startsWith('refs/')) {
+      findings.push({ kind: 'ref', rule: 'invalid-pre-push-ref' });
+      continue;
+    }
+    if (ZERO_RE.test(localSha)) {
+      deletions += 1;
+      continue;
+    }
+    if (!SHA_RE.test(localSha) || !SHA_RE.test(remoteSha)) {
+      findings.push({ kind: 'ref', rule: 'invalid-pre-push-object-id' });
+      continue;
+    }
+    if (!remoteRef.startsWith('refs/heads/') && !remoteRef.startsWith('refs/tags/')) {
+      findings.push({ kind: 'ref', rule: 'unsupported-publication-ref' });
+      continue;
+    }
+    for (const finding of scanText(remoteRef, options)) {
+      findings.push({ kind: 'ref', rule: `publication-ref-${finding.rule}` });
+    }
+
+    if (remoteRef.startsWith('refs/heads/')) {
+      const type = inspectGit(root, ['cat-file', '-t', localSha], 'publication-object-resolution-failed').trim();
+      if (type !== 'commit') {
+        findings.push({ kind: 'ref', rule: 'unsupported-publication-object-type' });
         continue;
       }
+      let raw = '';
+      if (!ZERO_RE.test(remoteSha)) {
+        const remoteType = inspectGit(root, ['cat-file', '-t', remoteSha], 'publication-object-resolution-failed').trim();
+        if (remoteType !== 'commit') {
+          findings.push({ kind: 'ref', rule: 'unsupported-remote-object-type' });
+          continue;
+        }
+        raw = inspectGit(root, ['rev-list', `${remoteSha}..${localSha}`], 'commit-range-resolution-failed');
+      } else {
+        raw = inspectGit(root, ['rev-list', localSha, '--not', `--remotes=${remotePattern}`], 'commit-range-resolution-failed');
+      }
+      for (const sha of raw.split('\n')) if (sha.trim()) commitSet.add(sha.trim());
+      continue;
     }
-    const excluded = gitTry(root, ['rev-list', localSha, '--not', `--remotes=${remotePattern}`]);
-    for (const sha of excluded.split('\n')) if (sha.trim()) commitSet.add(sha.trim());
+
+    // refs/tags/*
+    const tag = scanTag(root, localSha, options);
+    tags.push({ ref: remoteRef, sha: localSha });
+    for (const finding of tag.findings) findings.push({ ...finding, ref: remoteRef });
+    const raw = inspectGit(root, ['rev-list', tag.targetCommit, '--not', `--remotes=${remotePattern}`], 'commit-range-resolution-failed');
+    for (const sha of raw.split('\n')) if (sha.trim()) commitSet.add(sha.trim());
   }
+
   const commits = scanCommits(root, [...commitSet], options);
-  /** @type {any[]} */
-  const findings = [...commits.findings];
-  for (const tag of tags) {
-    for (const finding of scanTag(root, tag.sha, options).findings) {
-      findings.push({ ...finding, ref: tag.ref });
-    }
-  }
-  return { commitCount: commits.commitCount, tagCount: tags.length, findings };
+  return {
+    commitCount: commits.commitCount,
+    tagCount: tags.length,
+    deletionCount: deletions,
+    findings: [...commits.findings, ...findings],
+  };
 }

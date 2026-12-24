@@ -70,6 +70,16 @@ const GITHUB_TOKEN_RE = /\b(?:ghp_[A-Za-z0-9]{30,}|gho_[A-Za-z0-9]{30,}|github_p
  * @typedef {{ rule: string, line?: number, entry?: string }} PrivacyFinding
  */
 
+/** Fail-closed inspection error (never carries matched values). */
+export class PrivacyInspectionError extends Error {
+  /** @param {string} rule */
+  constructor(rule) {
+    super(`privacy inspection failed: ${rule}`);
+    this.name = 'PrivacyInspectionError';
+    this.rule = rule;
+  }
+}
+
 /** @param {string[]} values */
 function normalizeTokens(values = []) {
   const out = new Set();
@@ -268,8 +278,15 @@ export function scanPathBuffer(buffer, file, options = {}) {
  */
 export function scanPathOnDisk(root, file, options = {}) {
   const full = path.resolve(root, file);
-  if (!existsSync(full) || !statSync(full).isFile()) return [];
-  return scanPathBuffer(readFileSync(full), file, options);
+  if (!existsSync(full) || !statSync(full).isFile()) {
+    throw new PrivacyInspectionError('repository-file-resolution-failed');
+  }
+  try {
+    return scanPathBuffer(readFileSync(full), file, options);
+  } catch (error) {
+    if (error instanceof PrivacyInspectionError) throw error;
+    throw new PrivacyInspectionError('repository-file-read-failed');
+  }
 }
 
 /** @param {string} root @param {{ includeUntracked?: boolean }} [options] */
@@ -279,7 +296,9 @@ export function listRepoFiles(root, options = {}) {
   let out = '';
   try {
     out = execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
-  } catch { return []; }
+  } catch {
+    throw new PrivacyInspectionError('repository-file-listing-failed');
+  }
   return [...new Set(out.split('\0').filter(Boolean))].sort();
 }
 
@@ -475,7 +494,13 @@ export function validatePublicationIdentity(identity, role, options = {}) {
 /** @param {string} file @param {{ personalTokens?: string[] }} [options] */
 export function scanReleaseNotes(file, options = {}) {
   const label = path.basename(file) || 'release-notes.txt';
-  const findings = scanPathBuffer(readFileSync(file), label, options);
+  let buffer;
+  try {
+    buffer = readFileSync(file);
+  } catch {
+    throw new PrivacyInspectionError('release-notes-read-failed');
+  }
+  const findings = scanPathBuffer(buffer, label, options);
   return findings.map((finding) => ({ ...finding, label }));
 }
 
