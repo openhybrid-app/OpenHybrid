@@ -1,16 +1,16 @@
 {
   "generatedFrom": "js/navigation/destinations.js",
-  "baseCommit": "2ec21376c4e55dc8bc4756ee48a6ed254dbc1d3f",
+  "baseCommit": "ac3ebd78f73e81efc28f1182b812028be49222d8",
   "counts": {
-    "total": 129,
+    "total": 133,
     "status": {
-      "live": 114,
+      "live": 118,
       "orphan": 11,
       "alias": 4
     },
     "kind": {
       "tab": 4,
-      "screen": 70,
+      "screen": 74,
       "face": 5,
       "sheet": 50
     }
@@ -18,7 +18,7 @@
   "liveBreakdown": {
     "tabs": 4,
     "faces": 5,
-    "screens": 55,
+    "screens": 59,
     "sheets": 50
   },
   "orphans": [
@@ -61,7 +61,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M2",
       "acceptanceTest": "scripts/home-today-browser-check.mjs; scripts/v7-home-train-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Implemented/preserved — Studio 3.0 M2 Home tokens, compact layout, readiness/metrics/section preferences; existing calculations intact",
       "outstandingRisk": "Visual/layout change only; verify Back, focus return, module gate and 44px targets after implementation."
     },
     {
@@ -81,7 +81,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M2",
       "acceptanceTest": "scripts/train-landing-browser-check.mjs; scripts/v7-home-train-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Implemented/preserved — Studio 3.0 M2/M3 shell, active-session autosave, completion dedupe and existing logger modes intact",
       "outstandingRisk": "Visual/layout change only; verify Back, focus return, module gate and 44px targets after implementation."
     },
     {
@@ -101,7 +101,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M2",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -121,7 +121,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M2",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Visual/layout change only; verify Back, focus return, module gate and 44px targets after implementation."
     },
     {
@@ -141,7 +141,7 @@
       "disposition": "Extend entry point (add Appearance & Personalisation row)",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -161,7 +161,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -181,7 +181,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -201,7 +201,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -221,7 +221,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/connected-services-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -241,7 +241,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -261,7 +261,7 @@
       "disposition": "Preserve existing destination; link to new Appearance entry",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -281,7 +281,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -301,7 +301,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -321,7 +321,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M2",
       "acceptanceTest": "scripts/train-landing-browser-check.mjs; scripts/v7-home-train-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Implemented/preserved — Studio 3.0 M2/M3 shell, active-session autosave, completion dedupe and existing logger modes intact",
       "outstandingRisk": "Visual/layout change only; verify Back, focus return, module gate and 44px targets after implementation."
     },
     {
@@ -341,7 +341,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/library-browser-check.mjs; scripts/exercise-detail-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Visual/layout change only; verify Back, focus return, module gate and 44px targets after implementation."
     },
     {
@@ -361,7 +361,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/library-browser-check.mjs; scripts/exercise-detail-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Visual/layout change only; verify Back, focus return, module gate and 44px targets after implementation."
     },
     {
@@ -381,7 +381,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "scripts/set-row-browser-check.mjs; scripts/finish-review-browser-check.mjs; scripts/superset-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Implemented/preserved — Studio 3.0 M2/M3 shell, active-session autosave, completion dedupe and existing logger modes intact",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -401,7 +401,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -421,7 +421,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -441,7 +441,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -461,7 +461,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -481,7 +481,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -501,7 +501,7 @@
       "disposition": "Preserve orphan (ratchet; not promoted or removed)",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved orphan — ratchet count unchanged at 11",
       "outstandingRisk": "Do not silently revive or delete; orphan ratchet stays at 11 until separately approved."
     },
     {
@@ -521,7 +521,7 @@
       "disposition": "Preserve orphan (ratchet; not promoted or removed)",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved orphan — ratchet count unchanged at 11",
       "outstandingRisk": "Do not silently revive or delete; orphan ratchet stays at 11 until separately approved."
     },
     {
@@ -541,7 +541,7 @@
       "disposition": "Preserve orphan (ratchet; not promoted or removed)",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved orphan — ratchet count unchanged at 11",
       "outstandingRisk": "Do not silently revive or delete; orphan ratchet stays at 11 until separately approved."
     },
     {
@@ -561,7 +561,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -581,7 +581,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -601,7 +601,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -621,7 +621,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -641,7 +641,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -661,7 +661,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -681,7 +681,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -701,7 +701,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -721,7 +721,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -741,7 +741,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Recovery/readiness estimates must keep source labels, confidence and missing-data states."
     },
     {
@@ -761,7 +761,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Recovery/readiness estimates must keep source labels, confidence and missing-data states."
     },
     {
@@ -781,7 +781,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Recovery/readiness estimates must keep source labels, confidence and missing-data states."
     },
     {
@@ -801,7 +801,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Recovery/readiness estimates must keep source labels, confidence and missing-data states."
     },
     {
@@ -821,7 +821,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Recovery/readiness estimates must keep source labels, confidence and missing-data states."
     },
     {
@@ -841,7 +841,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -861,7 +861,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -881,7 +881,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -901,7 +901,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -921,7 +921,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -941,7 +941,7 @@
       "disposition": "Preserve orphan (ratchet; not promoted or removed)",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved orphan — ratchet count unchanged at 11",
       "outstandingRisk": "Do not silently revive or delete; orphan ratchet stays at 11 until separately approved."
     },
     {
@@ -961,7 +961,7 @@
       "disposition": "Preserve alias exactly",
       "milestone": "M5",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved alias — canonical route and Back contract unchanged",
       "outstandingRisk": "Back/deep-link targets must stay on the canonical destination."
     },
     {
@@ -981,7 +981,7 @@
       "disposition": "Preserve alias exactly",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved alias — canonical route and Back contract unchanged",
       "outstandingRisk": "Back/deep-link targets must stay on the canonical destination."
     },
     {
@@ -1001,7 +1001,7 @@
       "disposition": "Preserve orphan (ratchet; not promoted or removed)",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved orphan — ratchet count unchanged at 11",
       "outstandingRisk": "Do not silently revive or delete; orphan ratchet stays at 11 until separately approved."
     },
     {
@@ -1021,7 +1021,7 @@
       "disposition": "Preserve orphan (ratchet; not promoted or removed)",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved orphan — ratchet count unchanged at 11",
       "outstandingRisk": "Do not silently revive or delete; orphan ratchet stays at 11 until separately approved."
     },
     {
@@ -1041,7 +1041,7 @@
       "disposition": "Preserve alias exactly",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved alias — canonical route and Back contract unchanged",
       "outstandingRisk": "Back/deep-link targets must stay on the canonical destination."
     },
     {
@@ -1061,7 +1061,7 @@
       "disposition": "Preserve alias exactly",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved alias — canonical route and Back contract unchanged",
       "outstandingRisk": "Back/deep-link targets must stay on the canonical destination."
     },
     {
@@ -1081,7 +1081,7 @@
       "disposition": "Preserve orphan (ratchet; not promoted or removed)",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved orphan — ratchet count unchanged at 11",
       "outstandingRisk": "Do not silently revive or delete; orphan ratchet stays at 11 until separately approved."
     },
     {
@@ -1101,7 +1101,7 @@
       "disposition": "Preserve orphan (ratchet; not promoted or removed)",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved orphan — ratchet count unchanged at 11",
       "outstandingRisk": "Do not silently revive or delete; orphan ratchet stays at 11 until separately approved."
     },
     {
@@ -1121,7 +1121,7 @@
       "disposition": "Preserve orphan (ratchet; not promoted or removed)",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved orphan — ratchet count unchanged at 11",
       "outstandingRisk": "Do not silently revive or delete; orphan ratchet stays at 11 until separately approved."
     },
     {
@@ -1141,7 +1141,7 @@
       "disposition": "Preserve orphan (ratchet; not promoted or removed)",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved orphan — ratchet count unchanged at 11",
       "outstandingRisk": "Do not silently revive or delete; orphan ratchet stays at 11 until separately approved."
     },
     {
@@ -1161,7 +1161,7 @@
       "disposition": "Preserve orphan (ratchet; not promoted or removed)",
       "milestone": "M4",
       "acceptanceTest": "scripts/progress-hub-browser-check.mjs; scripts/analytics checks; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Preserved orphan — ratchet count unchanged at 11",
       "outstandingRisk": "Do not silently revive or delete; orphan ratchet stays at 11 until separately approved."
     },
     {
@@ -1181,7 +1181,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1201,7 +1201,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1221,7 +1221,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1241,7 +1241,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1261,7 +1261,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1281,7 +1281,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1301,7 +1301,87 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
+      "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
+    },
+    {
+      "id": "settings/appearance",
+      "kind": "screen",
+      "status": "live",
+      "label": "Appearance & Personalisation",
+      "purpose": "Appearance & Personalisation",
+      "owner": "js/settings/render.js",
+      "parent": "settings/personalisation",
+      "module": null,
+      "navigationPaths": "#/settings/appearance; Back → settings/personalisation",
+      "dataDependencies": "appState.settings (registry/store) + profile fields + appState.ui/modules + backup/restore metadata",
+      "moduleGates": "none",
+      "deepLinkRequirements": "Hash link #/settings/appearance must resolve and Back to settings/personalisation",
+      "studioEquivalent": "appearance",
+      "disposition": "Preserve existing settings destination; visual shell only",
+      "milestone": "M6",
+      "acceptanceTest": "scripts/studio3-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
+      "implementationStatus": "Implemented — Studio 3.0 M6 production surface, browser-verified with persistence and reduced-motion checks",
+      "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
+    },
+    {
+      "id": "settings/appearance/home",
+      "kind": "screen",
+      "status": "live",
+      "label": "Customise Home",
+      "purpose": "Customise Home",
+      "owner": "js/studio3/appearance-page.js",
+      "parent": "settings/appearance",
+      "module": null,
+      "navigationPaths": "#/settings/appearance/home; Back → settings/appearance",
+      "dataDependencies": "appState.settings (registry/store) + profile fields + appState.ui/modules + backup/restore metadata",
+      "moduleGates": "none",
+      "deepLinkRequirements": "Hash link #/settings/appearance/home must resolve and Back to settings/appearance",
+      "studioEquivalent": "home-customise",
+      "disposition": "Preserve existing settings destination; visual shell only",
+      "milestone": "M6",
+      "acceptanceTest": "scripts/studio3-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
+      "implementationStatus": "Implemented — Studio 3.0 M6 production surface, browser-verified with persistence and reduced-motion checks",
+      "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
+    },
+    {
+      "id": "settings/appearance/icons",
+      "kind": "screen",
+      "status": "live",
+      "label": "App icon",
+      "purpose": "App icon",
+      "owner": "js/studio3/appearance-page.js",
+      "parent": "settings/appearance",
+      "module": null,
+      "navigationPaths": "#/settings/appearance/icons; Back → settings/appearance",
+      "dataDependencies": "appState.settings (registry/store) + profile fields + appState.ui/modules + backup/restore metadata",
+      "moduleGates": "none",
+      "deepLinkRequirements": "Hash link #/settings/appearance/icons must resolve and Back to settings/appearance",
+      "studioEquivalent": "icons",
+      "disposition": "Preserve existing settings destination; visual shell only",
+      "milestone": "M6",
+      "acceptanceTest": "scripts/studio3-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
+      "implementationStatus": "Implemented — preference page, icon previews and Android alias bridge; physical Pixel 8 Pro launcher acceptance outstanding",
+      "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
+    },
+    {
+      "id": "settings/appearance/seasons",
+      "kind": "screen",
+      "status": "live",
+      "label": "Seasonal themes",
+      "purpose": "Seasonal themes",
+      "owner": "js/studio3/appearance-page.js",
+      "parent": "settings/appearance",
+      "module": null,
+      "navigationPaths": "#/settings/appearance/seasons; Back → settings/appearance",
+      "dataDependencies": "appState.settings (registry/store) + profile fields + appState.ui/modules + backup/restore metadata",
+      "moduleGates": "none",
+      "deepLinkRequirements": "Hash link #/settings/appearance/seasons must resolve and Back to settings/appearance",
+      "studioEquivalent": "seasons",
+      "disposition": "Preserve existing settings destination; visual shell only",
+      "milestone": "M6",
+      "acceptanceTest": "scripts/studio3-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
+      "implementationStatus": "Implemented — Studio 3.0 M6 production surface, browser-verified with persistence and reduced-motion checks",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1321,7 +1401,7 @@
       "disposition": "Preserve existing destination; link to new Appearance entry",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1341,7 +1421,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1361,7 +1441,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/connected-services-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1381,7 +1461,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/connected-services-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1401,7 +1481,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/connected-services-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1421,7 +1501,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/connected-services-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1441,7 +1521,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/connected-services-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1461,7 +1541,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/backup-import-browser-check.mjs; scripts/backup-resilience-browser-check.mjs; scripts/m1-rollback-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1481,7 +1561,7 @@
       "disposition": "Preserve existing settings destination; visual shell only",
       "milestone": "M6",
       "acceptanceTest": "scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved",
       "outstandingRisk": "Existing stored settings/profile fields must remain compatible; additive migration + backup/restore required."
     },
     {
@@ -1501,7 +1581,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/plans-3-browser-check.mjs; scripts/program-editor-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4 visual theme and preserved program editor/calendar/progression behavior",
       "outstandingRisk": "Programme edits must preserve existing program/history data, validation, schedule and progression semantics."
     },
     {
@@ -1521,7 +1601,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/plans-3-browser-check.mjs; scripts/program-editor-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4 visual theme and preserved program editor/calendar/progression behavior",
       "outstandingRisk": "Programme edits must preserve existing program/history data, validation, schedule and progression semantics."
     },
     {
@@ -1541,7 +1621,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/plans-3-browser-check.mjs; scripts/program-editor-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4 visual theme and preserved program editor/calendar/progression behavior",
       "outstandingRisk": "Programme edits must preserve existing program/history data, validation, schedule and progression semantics."
     },
     {
@@ -1561,7 +1641,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/plans-3-browser-check.mjs; scripts/program-editor-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4 visual theme and preserved program editor/calendar/progression behavior",
       "outstandingRisk": "Programme edits must preserve existing program/history data, validation, schedule and progression semantics."
     },
     {
@@ -1581,7 +1661,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/plans-3-browser-check.mjs; scripts/program-editor-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — Studio 3.0 M4 visual theme and preserved program editor/calendar/progression behavior",
       "outstandingRisk": "Programme edits must preserve existing program/history data, validation, schedule and progression semantics."
     },
     {
@@ -1601,7 +1681,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/history-browser-check.mjs; scripts/activity-history-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Visual/layout change only; verify Back, focus return, module gate and 44px targets after implementation."
     },
     {
@@ -1621,7 +1701,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/history-browser-check.mjs; scripts/activity-history-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Visual/layout change only; verify Back, focus return, module gate and 44px targets after implementation."
     },
     {
@@ -1641,7 +1721,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/history-browser-check.mjs; scripts/activity-history-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Visual/layout change only; verify Back, focus return, module gate and 44px targets after implementation."
     },
     {
@@ -1661,7 +1741,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/history-browser-check.mjs; scripts/activity-history-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Visual/layout change only; verify Back, focus return, module gate and 44px targets after implementation."
     },
     {
@@ -1681,7 +1761,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1701,7 +1781,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "scripts/set-row-browser-check.mjs; scripts/finish-review-browser-check.mjs; scripts/superset-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1721,7 +1801,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "scripts/set-row-browser-check.mjs; scripts/finish-review-browser-check.mjs; scripts/superset-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1741,7 +1821,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "scripts/set-row-browser-check.mjs; scripts/finish-review-browser-check.mjs; scripts/superset-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1761,7 +1841,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "scripts/set-row-browser-check.mjs; scripts/finish-review-browser-check.mjs; scripts/superset-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1781,7 +1861,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "scripts/set-row-browser-check.mjs; scripts/finish-review-browser-check.mjs; scripts/superset-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1801,7 +1881,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "scripts/set-row-browser-check.mjs; scripts/finish-review-browser-check.mjs; scripts/superset-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1821,7 +1901,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "scripts/set-row-browser-check.mjs; scripts/finish-review-browser-check.mjs; scripts/superset-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1841,7 +1921,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1861,7 +1941,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/measures-browser-check.mjs; scripts/photo-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1881,7 +1961,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/measures-browser-check.mjs; scripts/photo-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1901,7 +1981,7 @@
       "disposition": "Preserve route during transition; replace sheet with Home customise after approval",
       "milestone": "M6",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1921,7 +2001,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M2",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1941,7 +2021,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M6",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1961,7 +2041,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -1981,7 +2061,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Period/metric semantics and estimate labels must stay identical; no competing production calculation engine."
     },
     {
@@ -2001,7 +2081,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2021,7 +2101,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2041,7 +2121,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2061,7 +2141,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "scripts/set-row-browser-check.mjs; scripts/finish-review-browser-check.mjs; scripts/superset-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2081,7 +2161,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/plans-3-browser-check.mjs; scripts/program-editor-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2101,7 +2181,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "scripts/plans-3-browser-check.mjs; scripts/program-editor-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2121,7 +2201,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2141,7 +2221,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/library-browser-check.mjs; scripts/exercise-detail-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2161,7 +2241,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M2",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2181,7 +2261,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2201,7 +2281,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2221,7 +2301,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2241,7 +2321,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/active-run-browser-check.mjs; scripts/share-studio-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2261,7 +2341,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "scripts/set-row-browser-check.mjs; scripts/finish-review-browser-check.mjs; scripts/superset-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2281,7 +2361,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M6",
       "acceptanceTest": "scripts/backup-import-browser-check.mjs; scripts/backup-resilience-browser-check.mjs; scripts/m1-rollback-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2301,7 +2381,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2321,7 +2401,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "scripts/active-run-browser-check.mjs; scripts/share-studio-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2341,7 +2421,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "scripts/set-row-browser-check.mjs; scripts/finish-review-browser-check.mjs; scripts/superset-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2361,7 +2441,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2381,7 +2461,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M2",
       "acceptanceTest": "scripts/onboarding-restore-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2401,7 +2481,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2421,7 +2501,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "scripts/set-row-browser-check.mjs; scripts/finish-review-browser-check.mjs; scripts/superset-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2441,7 +2521,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M6",
       "acceptanceTest": "scripts/active-run-browser-check.mjs; scripts/share-studio-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2461,7 +2541,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M3",
       "acceptanceTest": "scripts/set-row-browser-check.mjs; scripts/finish-review-browser-check.mjs; scripts/superset-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2481,7 +2561,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M2",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2501,7 +2581,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2521,7 +2601,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M4",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2541,7 +2621,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M6",
       "acceptanceTest": "scripts/backup-import-browser-check.mjs; scripts/backup-resilience-browser-check.mjs; scripts/m1-rollback-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2561,7 +2641,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M6",
       "acceptanceTest": "scripts/backup-import-browser-check.mjs; scripts/backup-resilience-browser-check.mjs; scripts/m1-rollback-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2581,7 +2661,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M6",
       "acceptanceTest": "scripts/backup-import-browser-check.mjs; scripts/backup-resilience-browser-check.mjs; scripts/m1-rollback-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2601,7 +2681,7 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M6",
       "acceptanceTest": "scripts/backup-import-browser-check.mjs; scripts/backup-resilience-browser-check.mjs; scripts/m1-rollback-browser-check.mjs; tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     },
     {
@@ -2621,54 +2701,11 @@
       "disposition": "Implement in place under Studio 3.0 shell/tokens; no capability removed",
       "milestone": "M5",
       "acceptanceTest": "tests/destination_registry.test.js; scripts/tap-map-browser-check.mjs",
-      "implementationStatus": "Not started — authorised implementation pending staged milestone",
+      "implementationStatus": "Live — existing production behavior preserved under Studio 3.0 theme integration",
       "outstandingRisk": "Active-session data safety, durable autosave/resume, RIR auto-completion dedupe and Undo must be preserved."
     }
   ],
-  "proposed": [
-    {
-      "id": "settings/appearance",
-      "parent": "settings",
-      "milestone": "M6",
-      "mapping": "appearance",
-      "notes": "Appearance & Personalisation: Follow system/Light/Dark/AMOLED, 12 accents + custom, neutral/tinted surfaces, links to Home customise, app icon and seasonal themes. Additive route; no existing route renamed."
-    },
-    {
-      "id": "settings/appearance/home",
-      "parent": "settings/appearance",
-      "milestone": "M6",
-      "mapping": "home-customise",
-      "notes": "Readiness mode, preferred performance metrics, reorder/hide optional sections with accessible buttons, restore defaults. Old customize sheet retained during transition."
-    },
-    {
-      "id": "settings/appearance/icons",
-      "parent": "settings/appearance",
-      "milestone": "M6",
-      "mapping": "icons",
-      "notes": "Device-local launcher icon selection. Requires Android activity-alias implementation (ANDROID_ICON_FEASIBILITY.md); never changes automatically."
-    },
-    {
-      "id": "settings/appearance/seasons",
-      "parent": "settings/appearance",
-      "milestone": "M6",
-      "mapping": "seasons",
-      "notes": "Optional seasonal themes: Off default, Automatic/Always on, Preview, accent override, intensity, animations, show during workouts, restore. Additive preference namespace only."
-    },
-    {
-      "id": "sheet/custom-colour",
-      "parent": "settings/appearance",
-      "milestone": "M6",
-      "mapping": "custom colour sheet",
-      "notes": "Custom HEX/colour picker/recent/reset/apply/cancel."
-    },
-    {
-      "id": "sheet/icon-confirm",
-      "parent": "settings/appearance/icons",
-      "milestone": "M6",
-      "mapping": "icon confirm dialog",
-      "notes": "Confirmation before changing launcher icon; blocked/deferred during active workout/GPS."
-    }
-  ],
+  "proposed": [],
   "prototypeScreens": {
     "phaseB": 23,
     "phaseB1": 27,

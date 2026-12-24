@@ -7,7 +7,7 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 ## Current delivery view
 
 The current production release is **0.39.0** (Daily Coaching Correctness &
-Studio 2.0 public beta), schema v23, with local-first training data, 91
+Studio 2.0 public beta), schema v23, with local-first training data, 92
 real-Chromium product checks, 524 declared navigation intents and a staged
 production allowlist. No stable 1.0 acceptance is claimed.
 
@@ -29,7 +29,7 @@ stabilized the set-row reload hydration wait. Evidence:
 `docs/release-notes/0.39.0.md`; verified by `npm run verify` (4,574 Node
 tests), tap map 61/61 origins with 0 defects, backup-import/set-row browser
 checks, Studio gallery/matrix/contrast/performance/resize/phase3 rehearsal,
-91 real-Chromium checks and all exact-head CI/security gates. Production
+92 real-Chromium checks and all exact-head CI/security gates. Production
 acceptance passed 29 web assertions (557/560 asset parity, zero mismatches),
 12 installed 0.38.0 → 0.39.0 PWA upgrade assertions, 27 release acceptance
 assertions, 81 demo isolation assertions and 60 Phase 3 feature/regression
