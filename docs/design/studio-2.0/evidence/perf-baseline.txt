@@ -1,29 +1,29 @@
 
-> openhybrid@0.38.2 perf:baseline
+> openhybrid@0.39.0 perf:baseline
 > node scripts/performance-baseline.mjs
 
 Measuring. Wall-clock is REPORTED for same-machine comparison; only the
 structural facts below are asserted. See the header for why.
 
   new athlete (1 week)
-    first paint   152ms   DOMContentLoaded 386ms
-    start  cold   512ms   warm 447ms
-    nav    train 102ms · progress 73ms · plans 62ms
-    open workout   146ms   filter 155 exercises 24ms
-    dom 1928 nodes · active view 381 · cockpit 1357 · heap 41.5MB
+    first paint   176ms   DOMContentLoaded 536ms
+    start  cold   707ms   warm 401ms
+    nav    train 126ms · progress 98ms · plans 87ms
+    open workout   115ms   filter 155 exercises 30ms
+    dom 1932 nodes · active view 385 · cockpit 1357 · heap 41.6MB
 
   5 years of history
-    first paint    96ms   DOMContentLoaded 446ms
-    start  cold   499ms   warm 489ms
-    nav    train 1202ms · progress 186ms · plans 111ms
-    open workout   642ms   filter 155 exercises 36ms
-    dom 1621 nodes · active view 74 · cockpit 1271 · heap 48.2MB
+    first paint   116ms   DOMContentLoaded 418ms
+    start  cold   472ms   warm 528ms
+    nav    train 1162ms · progress 187ms · plans 115ms
+    open workout   632ms   filter 155 exercises 18ms
+    dom 1621 nodes · active view 74 · cockpit 1271 · heap 48.8MB
 
   5 years, fully offline
-    first paint   108ms   DOMContentLoaded 602ms
-    start  cold   664ms   warm 485ms
-    nav    train 1382ms · progress 182ms · plans 111ms
-    open workout   638ms   filter 155 exercises 30ms
+    first paint   100ms   DOMContentLoaded 493ms
+    start  cold   540ms   warm 535ms
+    nav    train 529ms · progress 1046ms · plans 124ms
+    open workout   627ms   filter 155 exercises 19ms
     dom 1621 nodes · active view 74 · cockpit 1271 · heap 48.7MB
   ok · manifest launch (online) boots at the canonical root and retains training
   ok · legacy launch (online) boots at the canonical root and retains training
@@ -66,9 +66,9 @@ structural facts below are asserted. See the header for why.
   ok · installed client upgrades with consistent modules and intact training
 
   ── asserted ──
-  ok · first paint not render-blocked (online: 96ms, budget 3000ms)
-  ok · first paint not render-blocked (offline: 108ms, budget 3000ms)
-  ok · DOM bounded as history grows (381 → 74 nodes, 0.19×)
+  ok · first paint not render-blocked (online: 116ms, budget 3000ms)
+  ok · first paint not render-blocked (offline: 100ms, budget 3000ms)
+  ok · DOM bounded as history grows (385 → 74 nodes, 0.19×)
   ok · renders fully offline (74 nodes in the active view)
 
 Performance baseline passed.

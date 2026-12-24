@@ -1,15 +1,17 @@
 # Studio 2.0 — private visual refinement candidate
 
 **Status:** private review candidate on branch `opencode/studio-2.0` (draft PR,
-not merged, deployed, tagged or published). Studio 2.0 candidate is **0.38.2 /
-Android versionCode 1658 / schema v23**, stacked on the Phase 4B candidate
-(**0.38.1 / versionCode 1657 / schema v23**: code `29300709`, evidence/docs
-commit `4647b2e8`, draft PR #25). Studio 2.0 changes presentation only and
+not merged, deployed, tagged or published). Studio 2.0 candidate is **0.39.0 /
+Android versionCode 1659 / schema v23**, stacked on the reconciled Phase 4B
+candidate (**0.38.2 / versionCode 1658 / schema v23**, draft PR #25, which sits
+above the merged privacy remediation **0.38.1 / versionCode 1657**). Studio 2.0
+changes presentation only and
 preserves Phase 3/4A/4B behaviour, data ownership, schema, offline operation and
 calculation models.
 
-- **Baseline UI commit:** `4647b2e8` (clean 4B tree; before screenshots were
-  captured from a clean local 4B checkout before any Studio 2.0 files existed).
+- **Baseline UI commit:** `8ba39cc3` (reconciled Phase 4B tree; the before
+  screenshots were captured from the clean local 4B checkout `4647b2e8`, whose
+  UI is identical).
 - **Visual work:** `opencode/studio-2.0`, stacked on
   `opencode/phase4b-daily-coaching-correctness`; draft PR targets the 4B branch
   so its diff is reviewable independently of Phase 4B.
@@ -103,16 +105,32 @@ See [RESPONSIVE.md](RESPONSIVE.md) for full detail. Highlights:
 See [VERIFICATION.md](VERIFICATION.md) for commands, exact results and raw
 artifacts. In brief:
 
-- `npm run verify`: **4,556 tests passed** (privacy, typecheck, version,
-  build-id, precache, workflow, theme guards, unit tests, smoke).
-- `npm run browser:verify` (via `preflight`): **90/91 checks passed** in the 1,919.4s full run; the single `backup-import-browser-check` failure was a test reload-timing race (`Execution context was destroyed`) and **passed standalone on the same tree**. See `VERIFICATION.md` and `evidence/`.
-- `npm run contrast:audit`: PASS (1,562 measured text runs; 0 P0/P1/P2).
-- `npm run tap:map -- --required`: 61/61 origins reached, 431 controls probed, 2 D3 defects — both reproduced identically on the 4B baseline targeted runs (pre-existing; no new Studio 2.0 route regression).
-- Studio 2.0 gallery: **67 matched before/after scenes, 0 failures/overflow**; sub-44px rectangular controls **27 → 0**; 88 anatomy SVG region observations tracked separately.
-- Responsive matrix: **353 records, 29 viewport/zoom entries × 8 surfaces + 200% text, 0 failures, 0px overflow, 0 small rectangular targets**; resize continuity check PASS (typed workout input survives rotation/resize; master-detail/collapse/sheet continuity).
-- `npm run perf:baseline`: PASS — first paint 96ms online / 108ms offline (budget 3000ms), bounded DOM (74 active nodes), full offline render and update integrity (`evidence/perf-baseline.txt`).
-- `npm run phase3:rehearsal`: PASS — production headers/redirects, offline PWA/demo, 0.37.1 upgrade path and 320px/200% planned/routine/empty workouts (`evidence/phase3-rehearsal.txt`).
-- `npm run preflight` (pre-remediation capture): verify PASS (4,550 tests), browser suite 90/91 with the one timing-race flake documented above and passing standalone; draft candidate remains private/unmerged (no claim of 91/91 in a single local preflight run). Clean-head `npm run verify` after privacy remediation passes 4,556 tests.
+- `npm run verify`: **PASS — 4,572 tests passed** on the reconciled candidate
+  (privacy, typecheck, version `0.39.0`/versionCode `1659`, build-id, precache,
+  workflow, theme guards, unit tests, smoke). Full log:
+  `evidence/verify-final.txt`.
+- Focused real-browser checks rerun after the visual corrective pass: Home/Today,
+  V7 Home/Train, core ergonomics, Progress hub, Settings/Settings components,
+  History, Activity history, C2 observation, Program editor, Phase 2
+  experiences, UX1 active workout, and the 91-check required PR CI browser
+  shards on the exact head. Logs/results are in `VERIFICATION.md`.
+- `npm run contrast:audit`: PASS (1,517 measured text runs; 0 P0/P1/P2).
+- `npm run tap:map -- --required`: 61/61 origins reached, 431 controls probed, 2
+  D3 defects — both pre-existing on the 4B baseline (no new Studio 2.0 route
+  regression).
+- Studio 2.0 gallery: **67 matched before/after scenes, 0 failures/overflow**;
+  refreshed rendered PNGs inspected, including corrected tablet Home,
+  mobile/desktop cockpit and desktop/mobile Home.
+- Responsive matrix: **353 records, 29 viewport/zoom entries × 8 surfaces +
+  200% text, 0 failures, 0px overflow, 0 small rectangular targets**; resize
+  continuity check PASS (typed workout input survives rotation/resize;
+  master-detail/collapse/sheet continuity).
+- `npm run perf:baseline`: PASS — first paint 116ms online / 100ms offline
+  (budget 3000ms), bounded DOM (74 active nodes), full offline render and
+  update integrity (`evidence/perf-baseline.txt`).
+- `npm run phase3:rehearsal`: PASS — production headers/redirects, offline
+  PWA/demo, 0.37.1 upgrade path and 320px/200% planned/routine/empty workouts
+  (`evidence/phase3-rehearsal.txt`).
 
 Signed Android APK / physical-device acceptance: **not available / not
 performed** (see limitations in [ACCESSIBILITY.md](ACCESSIBILITY.md)).

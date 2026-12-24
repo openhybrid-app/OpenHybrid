@@ -1,5 +1,5 @@
 
-> openhybrid@0.38.2 phase3:rehearsal
+> openhybrid@0.39.0 phase3:rehearsal
 > node scripts/phase3-release-rehearsal.mjs
 
   ok · staged root ships css/adaptive.css
@@ -32,11 +32,11 @@
   ok · schedule sheet renders for pre-upgrade data
   ok · upgrade rehearsal emitted no page errors (none)
   ok · planned 320px/200%: active sticky controls are visible
-  ok · planned 320px/200%: pause/fit/finish controls are 44px+ and inside the viewport ([{"action":"toggle-workout-pause","h":44,"right":125.53125},{"action":"open-fit-time-sheet","h":44,"right":183.5},{"action":"open-finish-modal","h":44,"right":295}])
+  ok · planned 320px/200%: pause/fit/finish controls are 44px+ and inside the viewport ([{"action":"toggle-workout-pause","h":44,"right":151.40625},{"action":"open-fit-time-sheet","h":44,"right":201.40625},{"action":"open-finish-modal","h":44,"right":294}])
   ok · planned 320px/200%: no horizontal overflow
   ok · planned 320px/200%: no page errors (none)
   ok · routine 320px/200%: active sticky controls are visible
-  ok · routine 320px/200%: pause/fit/finish controls are 44px+ and inside the viewport ([{"action":"toggle-workout-pause","h":44,"right":125.53125},{"action":"open-fit-time-sheet","h":44,"right":183.5},{"action":"open-finish-modal","h":44,"right":295}])
+  ok · routine 320px/200%: pause/fit/finish controls are 44px+ and inside the viewport ([{"action":"toggle-workout-pause","h":44,"right":151.40625},{"action":"open-fit-time-sheet","h":44,"right":201.40625},{"action":"open-finish-modal","h":44,"right":294}])
   ok · routine 320px/200%: no horizontal overflow
   ok · routine 320px/200%: no page errors (none)
   ok · empty 320px/200%: empty workout has no horizontal overflow

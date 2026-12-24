@@ -5,8 +5,8 @@
 ```bash
 # after candidate (current tree)
 node scripts/studio-2-capture.mjs --label=after
-# before baseline (clean 4B main worktree at 4647b2e8)
-# set OPENHYBRID_BASELINE to a clean local 4B checkout at commit 4647b2e8
+# before baseline (clean reconciled 4B main worktree at 8ba39cc3)
+# set OPENHYBRID_BASELINE to a clean local reconciled 4B checkout at commit 8ba39cc3
 node scripts/studio-2-capture.mjs --root="$OPENHYBRID_BASELINE" --out=docs/design/studio-2.0/screenshots/before --label=before
 # responsive matrix + extension screenshots
 node scripts/studio-2-capture.mjs --matrix --label=after
@@ -14,7 +14,7 @@ node scripts/studio-2-capture.mjs --matrix --label=after
 node scripts/studio-2-gallery-readme.mjs
 ```
 
-All sessions use the fictional deterministic fixture in `scripts/lib/synthetic-athlete.mjs` (never real athlete data), reduced motion, isolated browser contexts, and fixed clock `2026-11-30T09:00+11:00`. Before images come from the clean 4B baseline commit (`4647b2e8`, same UI as `29300709`); after images come from the Studio 2.0 working candidate. `before/manifest.json` and `after/manifest.json` record viewport, theme, measured page/screen overflow, sub-44px target list, active overlay, shell geometry and page errors.
+All sessions use the fictional deterministic fixture in `scripts/lib/synthetic-athlete.mjs` (never real athlete data), reduced motion, isolated browser contexts, and fixed clock `2026-11-30T09:00+11:00`. Before images come from the clean 4B baseline commit (`8ba39cc3`, UI identical to the earlier 4B baseline `4647b2e8`); after images come from the Studio 2.0 working candidate. `before/manifest.json` and `after/manifest.json` record viewport, theme, measured page/screen overflow, sub-44px target list, active overlay, shell geometry and page errors.
 
 **Scenes:** 67 after captures (67 matched before captures); **failures:** after 0, before 0.
 

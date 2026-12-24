@@ -1,5 +1,4 @@
-
-> openhybrid@0.38.2 tap:map
+> openhybrid@0.39.0 tap:map
 > node scripts/tap-map-browser-check.mjs --required
 
 tap map: 61/61 origins reached · 431 probed · 126 declared · 2 defects

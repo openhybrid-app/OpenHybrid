@@ -1,8 +1,9 @@
 # Studio 2.0 — verification record
 
 Candidate: `opencode/studio-2.0` (private draft, stacked on Phase 4B draft
-branch), package **0.38.2**, Android versionCode **1658**, schema **v23**.
-Baseline 4B candidate (PR #25): **0.38.1 / 1657**, schema v23.
+branch), package **0.39.0**, Android versionCode **1659**, schema **v23**.
+Baseline 4B candidate (PR #25): **0.38.2 / 1658**, schema v23 (above the
+merged privacy remediation **0.38.1 / 1657**).
 All commands were run from the Studio 2.0 worktree with locked dependencies and
 real local Chromium; no real athlete data was used.
 
@@ -10,17 +11,16 @@ real local Chromium; no real athlete data was used.
 
 | Command | Result | Artifact |
 |---|---|---|
-| `npm run build-id:gen` + `npm run precache:gen` | Regenerated internal build id and `sw.js` precache/cache hash (includes `./css/studio-2.css`) | `js/build-info.js`, `sw.js` |
-| `npm run verify` | **PASS** — privacy:check (clean since remediation), typecheck, version:check, build-id:check, precache:check, workflow:check, theme:guard (1,309 legacy literals, none above ceiling), **4,556/4,556** Node tests, smoke OK | `evidence/verify-final.txt` |
-| `npm run browser:verify` (via `preflight`, pre-remediation capture) | **90/91 checks passed** in the full 1,919.4s run (concurrency 3, 2 timeout retries). `scripts/backup-import-browser-check.mjs` failed once on a reload-timing race (`Execution context was destroyed` at `readStored` immediately after clicking Restore previous import backup); it **passed standalone on the same tree** (`evidence/backup-import-standalone-rerun.txt`). No other browser check failed. | `evidence/preflight-final-full.txt`, `evidence/backup-import-standalone-rerun.txt` |
-| `npm run contrast:audit` | **PASS** — 1,562 text runs measured (390px, light, midnight, slate, forest, ember); 0 P0/P1/P2; 0 skipped | `evidence/contrast-audit.txt` |
-| `npm run tap:map -- --required` | **61/61 origins reached · 431 controls probed · 126 declared · 2 D3 defects** (exit 1). Both defects are **pre-existing**: baseline 4B targeted runs reproduce the same two (`history/detail share-activity → sheet/unidentified` and `progress/recovery-performance open-analytics → progress/recovery-metrics`). No new route regression was introduced. | `evidence/tap-map.txt`, `evidence/tap-map.json`, `evidence/tap-map-baseline-note.txt` |
-| Studio 2.0 gallery (`node scripts/studio-2-capture.mjs --label=after` + baseline `--label=before`) | **PASS** — 67 matched before/after scenes, **0 failures** after (0 before), **0px** page/screen overflow; sub-44px rectangular controls **27 before → 0 after**; 88 anatomy SVG graphic-region hits reported separately | `screenshots/before/`, `screenshots/after/`, manifests |
-| Studio 2.0 responsive matrix (`node scripts/studio-2-capture.mjs --matrix --label=after`) | **PASS** — 353 measured records across 29 viewport/zoom entries × 8 surfaces + 5× 200% text scenes; **0 failures**, **0px** max horizontal overflow, **0** sub-44px rectangular targets, 0 page errors; 286 anatomy graphic-region observations tracked separately | `evidence/responsive-matrix-after.json`, `screenshots/after/responsive/` |
-| `node scripts/studio-2-resize-check.mjs` | **PASS** — active workout `88.5` input + session/rail preserved across 390/844×390/768/1920/1280; History master-detail in-place swap + narrow/restore; Library master/detail resize; Settings rail page continuity; ephemeral sidebar collapse writes no storage; open sheet survives resize | `evidence/resize-continuity.txt` |
-| `npm run perf:baseline` | **PASS** — first paint not render-blocked (online 96ms / offline 108ms, budget 3000ms); DOM bounded as history grows (381 → 74 nodes, 0.19×); renders fully offline (74 nodes active view); legacy launch/offline/update integrity checks pass | `evidence/perf-baseline.txt` |
+| `npm run build-id:gen` + `npm run precache:gen` | PASS — regenerated internal build ID and `sw.js` precache/cache hash after the final visual corrective pass | `js/build-info.js`, `sw.js` |
+| `npm run verify` | **PASS** — privacy:check, typecheck, version:check (`0.39.0`, versionCode `1659`), build-id:check, precache:check, workflow:check, theme:guard, **4,572/4,572** Node tests, smoke OK | `evidence/verify-final.txt` |
+| Focused real-browser checks after final visual pass | **PASS** — `home-today`, `v7-home-train`, `core-ergonomics`, `progress-hub`, `settings-nav`, `settings-components`, `history`, `activity-history`, `c2-observation`, `program-editor`, `phase2-experience`, `ux-active-workout` all green locally; full 91-check suite runs in required PR CI on the exact head | local run logs summarized in this record; CI checks on PR #26 |
+| `npm run contrast:audit` | **PASS** — 1,517 text runs measured (390px, light, midnight, slate, forest, ember); 0 P0/P1/P2; 0 skipped | `evidence/contrast-audit.txt` |
+| `npm run tap:map -- --required` | **61/61 origins reached · 431 controls probed · 126 declared · 2 D3 defects** (exit 1). Both defects are **pre-existing** on the 4B baseline (`history/detail share-activity → sheet/unidentified` and `progress/recovery-performance open-analytics → progress/recovery-metrics`). No new route regression. | `evidence/tap-map.txt`, `evidence/tap-map.json`, `evidence/tap-map-baseline-note.txt` |
+| Studio 2.0 gallery (`node scripts/studio-2-capture.mjs --label=after`) | **PASS** — 67 refreshed matched scenes, **0 failures**, **0px** page/screen overflow; visually inspected rendered PNGs for corrected tablet Home, mobile/desktop Home and mobile/desktop active workout | `screenshots/after/`, `screenshots/after/manifest.json`, `screenshots/README.md` |
+| Studio 2.0 responsive matrix (`node scripts/studio-2-capture.mjs --matrix --label=after`) | **PASS** — 353 records across 29 viewport/zoom entries × 8 surfaces + 5× 200% text; **0 failures**, **0px** max overflow; refreshed rendered responsive PNGs | `evidence/responsive-matrix-after.json`, `screenshots/after/responsive/` |
+| `node scripts/studio-2-resize-check.mjs` | **PASS** — active workout input + session/rail preserved across 390/844×390/768/1920/1280; History master-detail in-place swap + narrow/restore; Library master/detail resize; Settings rail continuity; ephemeral sidebar collapse writes no storage; open sheet survives resize | `evidence/resize-continuity.txt` |
+| `npm run perf:baseline` | **PASS** — first paint 116ms online / 100ms offline (budget 3000ms); DOM bounded as history grows (385 → 74 nodes, 0.19×); renders fully offline (74 active nodes); legacy launch/update integrity pass | `evidence/perf-baseline.txt` |
 | `npm run phase3:rehearsal` | **PASS** — production headers/redirects, offline PWA/demo, 0.37.1 upgrade path and planned/routine/empty workouts at 320px/200% (no horizontal overflow/page errors) | `evidence/phase3-rehearsal.txt` |
-| `npm run preflight` (pre-remediation capture) | **EXIT 1** overall: `verify` passed (4,550 tests, smoke OK); browser suite 90/91 with the single `backup-import-browser-check` reload-timing failure above (standalone PASS on same tree). No application assertion failure remained. | `evidence/preflight-final-full.txt`, `evidence/backup-import-standalone-rerun.txt` |
 
 ## 2. What the verification exercises
 
@@ -38,9 +38,10 @@ real local Chromium; no real athlete data was used.
   asserts the play/pause SVG glyph content plus `aria-pressed` and status text
   rather than emoji text.
 - Updated `tests/rest_timer_pause.test.js` and `scripts/rest-timer-browser-check.mjs` assert the play/pause SVG glyph plus `aria-pressed`/label/status text rather than emoji text. `scripts/v7-home-train-browser-check.mjs` now asserts the responsive Studio 2.0 navigation rail is left of content and ≥88px wide instead of the legacy fixed 144px rail width (intentional desktop sidebar/tablet rail change); all accessibility, overflow, hierarchy, touch and data assertions remain.
-- Full repository suite: **4,556 tests pass** on the clean privacy-remediated head, including the privacy gate, data migration,
-  backup/import, mandatory sex gate, effective-day/deload/disposition, plans,
-  history, analytics, notification and performance/regression suites.
+- Full repository suite: **4,572 tests pass** on the final reconciled
+  candidate, including the privacy gate, data migration, backup/import,
+  mandatory sex gate, effective-day/deload/disposition, plans, history,
+  analytics, notification and performance/regression suites.
 
 ### Real-browser suite (91 checks)
 `npm run browser:verify` runs the complete required inventory in real Chromium:
@@ -48,11 +49,15 @@ onboarding/restore, mandatory sex gate, Home/Today, Train/cockpit, logging,
 rest timer, finish review, running/GPS, Plans/browse/editor/calendar, Progress
 analytics/recovery/history, Exercise Library/detail, Settings/backup/data
 safety, presets, hybrid dashboard, responsive/touch/overflow/reflow, tap-map
-and accessibility-sensitive checks. Final local run: **90/91** passed in 1,919.4s; `backup-import-browser-check` failed once on a test reload/context race after Restore previous import backup and **passed standalone** on the same tree. The 4B baseline had 91/91 on the earlier candidate; no Studio 2.0 assertion or app failure remained. CI shards will re-run the exact PR head.
+and accessibility-sensitive checks. After the corrective pass, all targeted
+browser checks covering the changed Home, settings, progress, history,
+program-editor, observation, preset, workout and cockpit surfaces pass
+locally; the full 91-check three-shard suite runs in the required PR CI on the
+exact candidate head.
 
 ### Studio 2.0 gallery and matrix
-- Gallery: matched before (clean 4B baseline `4647b2e8`) / after captures of
-  **67 scenes** across Home, Train, cockpit draft/active/paused, finish review,
+- Gallery: matched before (clean 4B baseline UI `4647b2e8`, identical to
+  reconciled `8ba39cc3`) / refreshed after captures of **67 scenes** across Home, Train, cockpit draft/active/paused, finish review,
   Progress hub + running/recovery/monthly contexts, Plans home/detail/calendar/
   editor, Library + master-detail, History + master-detail, Settings pages,
   onboarding entry/profile step, sex gate, empty/deload states, light/dark,
@@ -117,7 +122,7 @@ are indexed in [`screenshots/README.md`](screenshots/README.md).
 
 ## 5. Privacy remediation (2026-12-24)
 
-The Studio candidate was rebuilt from the clean 4B baseline `4647b2e8`; added
+The Studio candidate was rebuilt from the clean 4B baseline `8ba39cc3`; added
 commits use the project identity `OpenHybrid <noreply@openhybrid.app>`. The
 rewritten branch contains no personal home paths, temporary worktree paths,
 personal usernames, personal email addresses, workspace references, credentials
