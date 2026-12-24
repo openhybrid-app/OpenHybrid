@@ -149,8 +149,8 @@ jobs:
           OPENHYBRID_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: npm run browser:verify -- --shard=${SHARD}/3 --report=browser-reports/shard-${SHARD}-attempt-${RUN_ATTEMPT}.json
 
-      - name: Upload shard report
-        if: always()
+      - name: Upload successful shard report
+        if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           # Attempt in the name keeps a rerun's report separate from the failed
@@ -158,9 +158,19 @@ jobs:
           # shard and validates run/head/PR-head/inventory provenance.
           name: browser-report-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
           path: browser-reports/shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}.json
-          # Keep failed shard diagnostics for 3 days; successful routine
-          # reports only need to survive the aggregate job and a short audit.
-          retention-days: ${{ failure() && 3 || 1 }}
+          # Successful routine reports only need to survive the aggregate job
+          # and a short audit window.
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Upload failed shard report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: browser-report-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: browser-reports/shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}.json
+          # Failed shard diagnostics stay available for 3 days.
+          retention-days: 3
           if-no-files-found: error
 
   android:

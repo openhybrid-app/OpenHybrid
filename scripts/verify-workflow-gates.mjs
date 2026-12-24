@@ -19,6 +19,23 @@ function requireText(errors, source, pattern, message) {
   if (!pattern.test(source)) errors.push(message);
 }
 
+function stepBlock(source, name) {
+  const lines = source.split(/\r?\n/);
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const start = lines.findIndex((line) => new RegExp(`^\\s+- name:\\s*${escaped}\\s*$`).test(line));
+  if (start < 0) return '';
+  const indent = (lines[start].match(/^\s*/) || [''])[0].length;
+  let end = lines.length;
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (!line.trim()) continue;
+    const currentIndent = (line.match(/^\s*/) || [''])[0].length;
+    if (currentIndent < indent) { end = index; break; }
+    if (currentIndent === indent && /^\s*- /.test(line)) { end = index; break; }
+  }
+  return lines.slice(start, end).join('\n');
+}
+
 export function validateWorkflowSources({ verify, release, codeql, packageJson }) {
   const errors = [];
   let pkg = {};
@@ -105,8 +122,25 @@ export function validateWorkflowSources({ verify, release, codeql, packageJson }
     'browser report artifacts must be scoped to run id and attempt');
   requireText(errors, browser, /browser-reports\/shard-\$\{SHARD\}-attempt-\$\{RUN_ATTEMPT\}\.json/,
     'browser reports must use an attempt-scoped filename');
-  requireText(errors, browser, /retention-days:\s*\$\{\{\s*failure\(\)\s*&&\s*3\s*\|\|\s*1\s*\}\}/,
-    'browser shard reports must retain failed runs for 3 days and successful runs for 1 day');
+  const browserSuccess = stepBlock(browser, 'Upload successful shard report');
+  requireText(errors, browserSuccess, /if:\s*success\(\)/, 'browser shards must upload their successful report');
+  requireText(errors, browserSuccess, /actions\/upload-artifact@/, 'successful browser reports must use upload-artifact');
+  requireText(errors, browserSuccess, /name:\s*browser-report-\$\{\{\s*github\.run_id\s*\}\}-\$\{\{\s*github\.run_attempt\s*\}\}-\$\{\{\s*matrix\.shard\s*\}\}/,
+    'successful browser reports must be scoped to run id and attempt');
+  requireText(errors, browserSuccess, /path:\s*browser-reports\/shard-\$\{\{\s*matrix\.shard\s*\}\}-attempt-\$\{\{\s*github\.run_attempt\s*\}\}\.json/,
+    'successful browser reports must use an attempt-scoped filename');
+  requireText(errors, browserSuccess, /retention-days:\s*1\s*\n\s+if-no-files-found:\s*error/,
+    'browser shard reports must retain successful runs for 1 day');
+
+  const browserFailure = stepBlock(browser, 'Upload failed shard report');
+  requireText(errors, browserFailure, /if:\s*failure\(\)/, 'browser shards must upload their failed report for diagnostics');
+  requireText(errors, browserFailure, /actions\/upload-artifact@/, 'failed browser reports must use upload-artifact');
+  requireText(errors, browserFailure, /name:\s*browser-report-\$\{\{\s*github\.run_id\s*\}\}-\$\{\{\s*github\.run_attempt\s*\}\}-\$\{\{\s*matrix\.shard\s*\}\}/,
+    'failed browser reports must be scoped to run id and attempt');
+  requireText(errors, browserFailure, /path:\s*browser-reports\/shard-\$\{\{\s*matrix\.shard\s*\}\}-attempt-\$\{\{\s*github\.run_attempt\s*\}\}\.json/,
+    'failed browser reports must use an attempt-scoped filename');
+  requireText(errors, browserFailure, /retention-days:\s*3\s*\n\s+if-no-files-found:\s*error/,
+    'browser shard reports must retain failed runs for 3 days');
 
   // Browser and Android are skipped ONLY for a successfully classified
   // documentation-only PR. Any other state, including a failed classifier,
@@ -122,9 +156,12 @@ export function validateWorkflowSources({ verify, release, codeql, packageJson }
   requireText(errors, android, /testDebugUnitTest/, 'Android verification must run JVM tests');
   requireText(errors, android, /lintDebug/, 'Android verification must run lint');
   requireText(errors, android, /assembleDebug/, 'Android verification must assemble a debug APK');
-  requireText(errors, android, /- name:\s*Upload failed Android diagnostics\s*\n\s+if:\s*failure\(\)\s*\n\s+uses:\s*actions\/upload-artifact@/,
-    'Android verification must upload temporary failure diagnostics only');
-  requireText(errors, android, /retention-days:\s*3\s*\n\s+if-no-files-found:\s*warn/,
+  const androidDiagnostics = stepBlock(android, 'Upload failed Android diagnostics');
+  requireText(errors, androidDiagnostics, /if:\s*failure\(\)/, 'Android verification must upload temporary failure diagnostics only');
+  requireText(errors, androidDiagnostics, /actions\/upload-artifact@/, 'Android verification diagnostics must use upload-artifact');
+  requireText(errors, androidDiagnostics, /name:\s*android-verification-\$\{\{\s*github\.run_id\s*\}\}-\$\{\{\s*github\.run_attempt\s*\}\}/,
+    'Android verification diagnostics must be scoped to run id and attempt');
+  requireText(errors, androidDiagnostics, /retention-days:\s*3\s*\n\s+if-no-files-found:\s*warn/,
     'Android verification diagnostics must be retained for 3 days');
 
   // ONE authoritative aggregate. It recomputes the classification, applies the
@@ -258,18 +295,31 @@ export function validateWorkflowSources({ verify, release, codeql, packageJson }
   requireText(errors, build, /publish=false/, 'a build-only run must state that no release was published');
   requireText(errors, build, /not private distribution/,
     'build-only artifacts must be documented as a non-private distribution channel');
-  requireText(errors, build, /- name:\s*Upload candidate release assets[\s\S]*?\n\s+if:\s*needs\.guard\.outputs\.publish != 'true'\s*\n\s+uses:\s*actions\/upload-artifact@/,
-    'release candidate artifacts must upload only for build-only runs');
-  requireText(errors, build, /name:\s*openhybrid-\$\{\{\s*needs\.guard\.outputs\.version_name\s*\}\}-\$\{\{\s*github\.run_id\s*\}\}[\s\S]*?retention-days:\s*7\s*\n\s+if-no-files-found:\s*error/,
-    'release candidate artifacts must be retained for 7 days');
-  requireText(errors, build, /- name:\s*Upload failed release recovery assets[\s\S]*?\n\s+if:\s*failure\(\)\s*&&\s*needs\.guard\.outputs\.publish == 'true'[\s\S]*?retention-days:\s*7\s*\n\s+if-no-files-found:\s*warn/,
+  const candidateUpload = stepBlock(build, 'Upload candidate release assets');
+  requireText(errors, candidateUpload, /if:\s*needs\.guard\.outputs\.publish != 'true'/, 'release candidate artifacts must upload only for build-only runs');
+  requireText(errors, candidateUpload, /actions\/upload-artifact@/, 'release candidate artifacts must use upload-artifact');
+  requireText(errors, candidateUpload, /name:\s*openhybrid-\$\{\{\s*needs\.guard\.outputs\.version_name\s*\}\}-\$\{\{\s*github\.run_id\s*\}\}/,
+    'release candidate artifacts must use the candidate artifact name');
+  requireText(errors, candidateUpload, /retention-days:\s*7\s*\n\s+if-no-files-found:\s*error/, 'release candidate artifacts must be retained for 7 days');
+
+  const recoveryUpload = stepBlock(build, 'Upload failed release recovery assets');
+  requireText(errors, recoveryUpload, /if:\s*failure\(\)\s*&&\s*needs\.guard\.outputs\.publish == 'true'/,
     'failed publication must preserve recovery assets for 7 days');
+  requireText(errors, recoveryUpload, /actions\/upload-artifact@/, 'failed publication recovery must use upload-artifact');
+  requireText(errors, recoveryUpload, /retention-days:\s*7\s*\n\s+if-no-files-found:\s*warn/,
+    'failed publication recovery assets must be retained for 7 days');
 
   // Security scan reports and release artifacts must follow the short-lived
   // retention policy; long-lived deliverables belong in GitHub Releases.
   requireText(errors, codeql, /name:\s*Semgrep security scan/, 'Semgrep security scanning must remain required');
-  requireText(errors, codeql, /name:\s*semgrep-security-scan[\s\S]*?retention-days:\s*\$\{\{\s*failure\(\)\s*&&\s*3\s*\|\|\s*1\s*\}\}/,
-    'Semgrep reports must retain failed scans for 3 days and successful scans for 1 day');
+  const semgrepSuccess = stepBlock(codeql, 'Save successful scan report');
+  requireText(errors, semgrepSuccess, /if:\s*success\(\)/, 'Semgrep reports must upload successful scans');
+  requireText(errors, semgrepSuccess, /name:\s*semgrep-security-scan/, 'Semgrep successful reports must keep the report artifact name');
+  requireText(errors, semgrepSuccess, /retention-days:\s*1\s*\n\s+if-no-files-found:\s*warn/, 'Semgrep reports must retain successful scans for 1 day');
+  const semgrepFailure = stepBlock(codeql, 'Save failed scan report');
+  requireText(errors, semgrepFailure, /if:\s*failure\(\)/, 'Semgrep reports must upload failed scans for diagnostics');
+  requireText(errors, semgrepFailure, /name:\s*semgrep-security-scan/, 'Semgrep failed reports must keep the report artifact name');
+  requireText(errors, semgrepFailure, /retention-days:\s*3\s*\n\s+if-no-files-found:\s*warn/, 'Semgrep reports must retain failed scans for 3 days');
   for (const [label, source] of [['verify', verify], ['release', release], ['codeql', codeql]]) {
     if (/retention-days:\s*(?:30|60|90)\b/.test(source)) {
       errors.push(`${label} workflow artifact retention must follow the short-lived retention policy`);

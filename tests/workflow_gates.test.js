@@ -48,8 +48,8 @@ test('failure injection: a skipped browser installation/report/check is rejected
   assert.match(validateWorkflowSources(noReport).join('\n'), /verifiable report/);
 
   const noAttempt = { ...sources, verify: sources.verify
-    .replace('browser-report-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}', 'browser-report-${{ matrix.shard }}')
-    .replace('shard-${SHARD}-attempt-${RUN_ATTEMPT}.json', 'shard-${SHARD}.json') };
+    .replaceAll('browser-report-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}', 'browser-report-${{ matrix.shard }}')
+    .replaceAll('shard-${SHARD}-attempt-${RUN_ATTEMPT}.json', 'shard-${SHARD}.json') };
   assert.match(validateWorkflowSources(noAttempt).join('\n'), /run id and attempt/);
   assert.match(validateWorkflowSources(noAttempt).join('\n'), /attempt-scoped filename/);
 });
@@ -304,10 +304,16 @@ test('failure injection: build-only, identity, revalidation and pre-release cont
 
 test('failure injection: short-lived artifact retention policy cannot regress', () => {
   const longBrowser = { ...sources, verify: sources.verify.replace(
-    'retention-days: ${{ failure() && 3 || 1 }}',
+    'retention-days: 1',
     'retention-days: 90',
   ) };
-  assert.match(validateWorkflowSources(longBrowser).join('\n'), /browser shard reports/);
+  assert.match(validateWorkflowSources(longBrowser).join('\n'), /successful runs for 1 day/);
+
+  const unconditionalBrowserFailure = { ...sources, verify: sources.verify.replace(
+    '      - name: Upload failed shard report\n        if: failure()',
+    '      - name: Upload failed shard report\n        if: always()',
+  ) };
+  assert.match(validateWorkflowSources(unconditionalBrowserFailure).join('\n'), /failed report for diagnostics/);
 
   const noAndroidDiagnostics = { ...sources, verify: sources.verify.replace(
     '      - name: Upload failed Android diagnostics\n        if: failure()',
@@ -315,11 +321,14 @@ test('failure injection: short-lived artifact retention policy cannot regress', 
   ) };
   assert.match(validateWorkflowSources(noAndroidDiagnostics).join('\n'), /temporary failure diagnostics only/);
 
-  const longAndroid = { ...sources, verify: sources.verify.replace('retention-days: 3', 'retention-days: 30') };
+  const longAndroid = { ...sources, verify: sources.verify.replace(
+    '          retention-days: 3\n          if-no-files-found: warn',
+    '          retention-days: 30\n          if-no-files-found: warn',
+  ) };
   assert.match(validateWorkflowSources(longAndroid).join('\n'), /Android verification diagnostics must be retained for 3 days/);
 
   const longSemgrep = { ...sources, codeql: sources.codeql.replace(
-    'retention-days: ${{ failure() && 3 || 1 }}',
+    'retention-days: 1',
     'retention-days: 90',
   ) };
   assert.match(validateWorkflowSources(longSemgrep).join('\n'), /Semgrep reports/);
