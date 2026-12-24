@@ -1,11 +1,50 @@
-# Studio 3.0 — Phase A design exploration + Phase B consolidated B+ review
+# Studio 3.0 — Phase A exploration, Phase B consolidated B+, Phase B.1 refinement
 
-**Status:** Phase A delivered; **Phase B consolidated OpenHybrid Performance
-(B+) prototype and evidence delivered for independent owner review**. No Phase
-4C implementation, merge, deployment, tag or release has been performed.
-Production remains OpenHybrid **0.39.0**.
+**Status:** Phase A delivered; Phase B consolidated OpenHybrid Performance (B+)
+prototype/evidence preserved; **Phase B.1 refinement, personalisation, app icon
+picker, seasonal themes and curated evidence delivered for owner approval**. No
+production runtime, schema, manifest, merge, deployment, tag, release or Phase
+4C work has been performed. Production remains OpenHybrid **0.39.0**.
 
-## Phase B — OpenHybrid Performance (B+) quick links
+## Phase B.1 — refinement + personalisation (current review package)
+
+1. **[phase-b.1/DELIVERY_REPORT.md](phase-b.1/DELIVERY_REPORT.md)** — what
+   changed in Home/Active/Progress/Plans/editor, personalisation, icon picker,
+   seasonal themes, verification summary, defects/limits, critique and owner
+   decisions.
+2. **[phase-b.1/GALLERY.md](phase-b.1/GALLERY.md)** — owner-friendly visual
+   index: 0.39.0 → Phase B → Phase B.1 comparisons, 27-screen overview, accent
+   and extreme custom colour galleries, 9-icon gallery, seasonal before/after,
+   logger 320/keyboard, Home states and desktop/tablet.
+3. **[phase-b.1/DESIGN_SPEC.md](phase-b.1/DESIGN_SPEC.md)**,
+   **[PERSONALISATION_SPEC.md](phase-b.1/PERSONALISATION_SPEC.md)**,
+   **[SEASONAL_ARCHITECTURE.md](phase-b.1/SEASONAL_ARCHITECTURE.md)** — B.1
+   design, preferences/token derivation, custom colour, Home customisation and
+   seasonal architecture.
+4. **[phase-b.1/ANDROID_ICON_FEASIBILITY.md](phase-b.1/ANDROID_ICON_FEASIBILITY.md)**
+   — production feasibility only (activity aliases, component switching,
+   fallback, shortcuts, upgrades, deep links, notifications, GPS/workout
+   interruption); **no production manifest changes**.
+5. **[phase-b.1/DESTINATION_REGISTER.md](phase-b.1/DESTINATION_REGISTER.md)** —
+   every production destination mapped; reconciled **129 total = 114 live
+   (4 tabs, 5 faces, 55 screens, 50 sheets) + 11 orphan + 4 alias**; Phase B
+   was 23 screens (the 24 in the Phase B parity audit was an error); B.1 is
+   27 (5 core + 22 extended).
+6. **[phase-b.1/VERIFICATION.md](phase-b.1/VERIFICATION.md)**,
+   **[PHYSICAL_ACCEPTANCE.md](phase-b.1/PHYSICAL_ACCEPTANCE.md)**,
+   **[ROADMAP.md](phase-b.1/ROADMAP.md)** — exact coverage/risk matrix, physical
+   Android checklist for Pixel 8 Pro/others, updated M1–M7 roadmap.
+7. **Phase B.1 evidence (curated):** `phase-b.1/screenshots/` (132 PNGs),
+   `phase-b.1/sheets/` (16 sheets), `phase-b.1/evidence/manifest.json`; ≈16.47 MB.
+   Baseline and Phase B evidence below are preserved and not modified.
+8. **Reproduce:** `node scripts/studio3p1-capture.mjs`,
+   `node scripts/studio3p1-verify.mjs`, `node scripts/studio3p1-register.mjs`.
+   Prototype: `node prototype/studio3/serve.mjs` and select B+ Teal/Blue; new
+   screens are under **More screens**, and URL params include `appearance`,
+   `accent`, `custom`, `surface`, `season`, `seasonMode`, `seasonOverride`,
+   `seasonIntensity`, `icon`, `keyboard`, `today`.
+
+## Phase B — OpenHybrid Performance (B+) preserved quick links
 
 1. **[phase-b/DELIVERY_REPORT.md](phase-b/DELIVERY_REPORT.md)** — consolidated
    decisions, strongest elements from A/B/C, Teal vs Blue recommendation,

@@ -362,7 +362,7 @@
     return '<div class="pf-page pf-settings">' +
       PF.pageHead(ui, { title: 'Settings', sub: 'Preferences, data and connected apps.' }) +
       '<div class="pf-settings-grid">' +
-        '<section class="pf-card pf-settings-group"><div class="pf-card__head"><p class="pf-eyebrow">Account & profile</p></div>' + row('user', 'Profile editor', 'Name, sex, units and goals', 'profile') + row('users', 'Connected apps', 'Health Connect, Garmin and imports', 'connected') + row('database', 'Backup & restore', 'Encrypted backups, restore and export', 'backup') + '</section>' +
+        '<section class="pf-card pf-settings-group"><div class="pf-card__head"><h2>Appearance &amp; profile</h2></div>' + row('palette', 'Appearance & Personalisation', 'Theme, accent, app icon, seasons and Home layout', 'appearance') + row('user', 'Profile editor', 'Name, sex, units and goals', 'profile') + row('users', 'Connected apps', 'Health Connect, Garmin and imports', 'connected') + row('database', 'Backup & restore', 'Encrypted backups, restore and export', 'backup') + '</section>' +
         '<section class="pf-card pf-settings-group"><div class="pf-card__head"><p class="pf-eyebrow">Training preferences</p></div>' +
           '<div class="pf-settingline"><div><strong>Units</strong><small>Weight and distance display</small></div><div class="pf-seg pf-seg--compact" role="group" aria-label="Units"><button type="button" data-pf-action="setting-units" data-value="kg" aria-pressed="' + (s.units === 'kg') + '">kg</button><button type="button" data-pf-action="setting-units" data-value="lbs" aria-pressed="' + (s.units === 'lbs') + '">lbs</button></div></div>' +
           '<div class="pf-settingline"><div><strong>Week starts on</strong><small>Used by calendars and weekly totals</small></div><label class="pf-inline-select"><select data-pf-change="setting-select" data-key="weekStart" aria-label="Week starts on">' + ['Monday', 'Sunday'].map((v) => '<option' + (s.weekStart === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>' + icon('chevronDown') + '</label></div>' +
@@ -383,7 +383,7 @@
   PF.ACTIONS['setting-select'] = function (ui, el) { const key = el.dataset.key; ui.mem.settings[key] = key === 'defaultRIR' ? Number(el.value) : el.value; PF.toast(ui, 'Setting saved'); };
   PF.ACTIONS['setting-toggle'] = function (ui, el) { ui.mem.settings[el.dataset.key] = el.checked; PF.toast(ui, (el.checked ? 'Enabled ' : 'Disabled ') + el.dataset.key.replace(/([A-Z])/g, ' $1').toLowerCase()); };
   PF.ACTIONS['setting-theme'] = function (ui, el) { const theme = el.dataset.value; ui.mem.settings.theme = theme; ui.setTheme(theme); };
-  PF.ACTIONS['about-open'] = function (ui) { PF.openSheet(ui, { eyebrow: 'About', title: 'openHybrid', body: '<p>OpenHybrid is a local-first hybrid strength and running trainer. Production baseline: 0.39.0. This screen is a Studio 3.0 Phase B design prototype.</p><div class="pf-info-grid"><div><span>Licence</span><strong>AGPL-3.0-only</strong></div><div><span>Data location</span><strong>On this device</strong></div><div><span>Account</span><strong>None</strong></div><div><span>Telemetry</span><strong>None</strong></div></div><p class="pf-footnote">Third-party notices and licence texts are available from Settings → About in the shipped app.</p>', footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Close</button>' }); };
+  PF.ACTIONS['about-open'] = function (ui) { PF.openSheet(ui, { eyebrow: 'About', title: 'openHybrid', body: '<p>OpenHybrid is a local-first hybrid strength and running trainer. Production baseline: 0.39.0. This screen is a Studio 3.0 Phase B.1 design prototype.</p><div class="pf-info-grid"><div><span>Licence</span><strong>AGPL-3.0-only</strong></div><div><span>Data location</span><strong>On this device</strong></div><div><span>Account</span><strong>None</strong></div><div><span>Telemetry</span><strong>None</strong></div></div><p class="pf-footnote">Third-party notices and licence texts are available from Settings → About in the shipped app.</p>', footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Close</button>' }); };
   PF.ACTIONS['danger-reset-open'] = function (ui) { PF.openDialog(ui, { title: 'Reset all local data?', message: 'This permanently removes your training history, programmes, body measurements and preferences from this device. Exported backups are not affected. This cannot be undone.', confirmLabel: 'Reset local data', cancelLabel: 'Cancel', tone: 'danger', onConfirm: () => { PF.toast(ui, 'Local reset confirmed (prototype only)', 'danger'); } }); };
 
   PF.SCREENS.profile = function profileScreen(ui) {
@@ -598,6 +598,7 @@
     ].map((r) => '<li class="pf-finish-ex"><div><strong>' + esc(r.name) + (r.detail.includes('PR') ? ' <em class="pf-prbadge">' + icon('award') + 'PR</em>' : '') + '</strong><small>' + esc(r.sets) + ' · ' + esc(r.detail) + '</small></div><span>' + esc(r.est) + '</span></li>').join('');
     const content = '<div class="pf-finish-page">' +
       '<header class="pf-focusbar"><button type="button" class="pf-iconbtn" data-pf-nav="home" aria-label="Back to Home">' + icon('close') + '</button><div class="pf-focusbar__title"><strong>Workout review</strong><span>Monday, 30 November · 17:30</span></div><div class="pf-focusbar__actions"><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-nav="share" aria-label="Share workout">' + icon('share') + '</button></div></header>' +
+      (ui.seasonId ? '<div class="pf-season-celebration pf-season-celebration--' + ui.seasonId + '" role="status">' + PF.seasonSvg(ui.seasonId, 'ornament') + '<span>' + (ui.seasonId === 'christmas' ? 'Session complete — festive cheer from OpenHybrid.' : ui.seasonId === 'halloween' ? 'Session complete — happy Halloween training.' : ui.seasonId === 'newyear' ? 'Session complete — a strong start to the year.' : ui.seasonId === 'easter' ? 'Session complete — enjoy the spring reset.' : 'Session complete — happy birthday!') + '</span></div>' : '') +
       '<main class="pf-finish-main">' +
         '<div class="pf-finish-head"><span class="pf-finish-check">' + icon('check') + '</span><div><p class="pf-eyebrow">Upper Strength · Week 5 · Build</p><h1>Workout complete</h1><p class="pf-sub">All planned working sets are logged and saved as a completed session.</p></div></div>' +
         '<div class="pf-finish-stats"><div class="pf-stat"><span class="pf-stat__label">Duration</span><strong class="pf-stat__value">55:12</strong></div><div class="pf-stat"><span class="pf-stat__label">Working sets</span><strong class="pf-stat__value">10 / 10</strong></div><div class="pf-stat"><span class="pf-stat__label">Volume</span><strong class="pf-stat__value">4,102 kg</strong></div><div class="pf-stat"><span class="pf-stat__label">Personal records</span><strong class="pf-stat__value">1</strong></div></div>' +
@@ -611,7 +612,7 @@
     return { content, shell: { topbar: false, dock: false } };
   };
   PF.ACTIONS['finish-mood'] = function (ui, el) { ui.mem.finishMood = el.dataset.mood; ui.draw('[data-pf-action="finish-mood"][data-mood="' + el.dataset.mood + '"]'); };
-  PF.ACTIONS['finish-save'] = function (ui) { ui.navigate('home'); PF.toast(ui, 'Workout saved to History'); };
+  PF.ACTIONS['finish-save'] = function (ui) { ui.mem.active = null; ui.navigate('home'); PF.toast(ui, 'Workout saved to History', 'success', { label: 'Undo', onSelect: () => { ui.navigate('finish'); PF.toast(ui, 'Save undone — review restored'); } }); };
   PF.ACTIONS['finish-discard'] = function (ui) {
     PF.openDialog(ui, { title: 'Discard this workout?', message: 'The completed sets from this session will not be saved to History. Your programme stays unchanged. This cannot be undone.', confirmLabel: 'Discard workout', cancelLabel: 'Keep reviewing', tone: 'danger', onConfirm: () => { PF.closeOverlays(ui); PF.toast(ui, 'Workout discarded (prototype)', 'danger'); ui.navigate('home'); } });
   };
@@ -662,40 +663,99 @@
       p.state = p.end < currentWeek ? 'done' : (p.start <= currentWeek && currentWeek <= p.end ? 'current' : 'upcoming');
     });
     program.weeks = Math.max(1, cursor - 1);
+    if (program.currentWeek) program.currentWeek = Math.min(program.currentWeek, program.weeks);
     return program;
   };
+  function editorCurrentWeek(ui, p) {
+    if (p.id === 'hybrid-16') return 8;
+    if (ui.mem.editor.mode === 'new') return 1;
+    return Math.min(p.currentWeek || 5, p.weeks || 5);
+  }
+  function editorPhaseTimeline(p, currentWeek) {
+    return Array.from({ length: p.weeks }, (_, i) => {
+      const w = i + 1;
+      const ph = p.phases.find((x) => w >= x.start && w <= x.end);
+      const st = w < currentWeek ? 'done' : w === currentWeek ? 'current' : 'upcoming';
+      return '<li class="pf-tlnode pf-tlnode--' + st + (ph && ph.name === 'Deload' ? ' is-deload' : '') + '"><span class="pf-tlnode__dot">' + (st === 'done' ? icon('check') : ph && ph.name === 'Deload' ? icon('layers') : w) + '</span><small>W' + w + '</small></li>';
+    }).join('');
+  }
+  function selectedRoutine(ui, p) {
+    if (!p.routines || !p.routines.length) return null;
+    if (!ui.mem.editor.routineId) return null;
+    return p.routines.find((r) => r.id === ui.mem.editor.routineId) || null;
+  }
   PF.SCREENS['program-editor'] = function programEditor(ui) {
     const e = ui.mem.editor;
-    const p = e.program || PF.reflowProgram(JSON.parse(JSON.stringify(PF.programs[ui.mem.programId] || PF.programs['hybrid-8'])), 5);
-    if (!p.phases.every((ph) => ph.duration)) PF.reflowProgram(p, p.id === 'hybrid-16' ? 8 : 5);
+    const p = PF.ensureProgramMeta(e.program || JSON.parse(JSON.stringify(PF.ensureProgramMeta(currentProgram(ui)))));
+    e.program = p;
+    if (!p.phases.every((ph) => ph.duration)) PF.reflowProgram(p, p.id === 'hybrid-16' ? 8 : (e.mode === 'new' ? 1 : (p.currentWeek || 5)));
     const isNew = e.mode === 'new';
-    const currentWeek = p.id === 'hybrid-16' ? 8 : (isNew ? 1 : 5);
+    const currentWeek = editorCurrentWeek(ui, p);
     PF.reflowProgram(p, currentWeek);
     const tab = e.tab || 'phases';
     let body = '';
     if (tab === 'phases') {
-      const phaseRows = p.phases.map((ph, i) => '<div class="pf-editor-phase"><div class="pf-editor-phase__num">' + String(i + 1).padStart(2, '0') + '</div><div class="pf-editor-phase__fields"><label class="pf-field pf-field--inline"><span class="pf-sr-only">Phase ' + (i + 1) + ' name</span><input type="text" value="' + esc(ph.name) + '" data-pf-change="editor-phase-name" data-index="' + i + '" aria-label="Phase ' + (i + 1) + ' name"></label><div class="pf-editor-phase__meta"><span class="pf-chip pf-chip--sm' + (ph.name === 'Deload' ? ' pf-chip--warning' : ph.state === 'current' ? ' pf-chip--accent' : '') + '">' + esc(ph.state) + '</span><small>Weeks ' + ph.start + '–' + ph.end + ' · ' + ph.duration + ' week' + (ph.duration === 1 ? '' : 's') + '</small></div></div><div class="pf-stepper"><button type="button" data-pf-action="editor-weeks-dec" data-index="' + i + '" aria-label="Remove one week from ' + esc(ph.name) + '">' + icon('minus') + '</button><span>' + ph.duration + ' wk</span><button type="button" data-pf-action="editor-weeks-inc" data-index="' + i + '" aria-label="Add one week to ' + esc(ph.name) + '">' + icon('plus') + '</button></div>' + (p.phases.length > 1 ? '<button type="button" class="pf-iconbtn pf-remove" data-pf-action="editor-phase-remove" data-index="' + i + '" aria-label="Remove ' + esc(ph.name) + ' phase">' + icon('trash') + '</button>' : '') + '</div>').join('');
-      body = '<div class="pf-editor-grid"><section class="pf-card"><div class="pf-card__head"><div><p class="pf-eyebrow">Program details</p><h2>Phases & duration</h2></div><span class="pf-chip pf-chip--sm">' + p.weeks + ' weeks</span></div><div class="pf-form-grid pf-form-grid--two"><label class="pf-field"><span>Program name</span><input type="text" value="' + esc(p.name) + '" data-pf-input="editor-name"></label><label class="pf-field"><span>Goal</span><input type="text" value="' + esc(p.goal) + '" data-pf-input="editor-goal"></label></div><div class="pf-editor-phases">' + phaseRows + '</div><button type="button" class="pf-btn pf-btn--ghost" data-pf-action="editor-phase-add">' + icon('plus') + 'Add phase</button></section>' +
-        '<aside class="pf-card pf-editor-preview"><div class="pf-card__head"><div><p class="pf-eyebrow">Timeline preview</p><p class="pf-card__sub">' + esc(p.name) + ' · ' + p.weeks + ' weeks</p></div><span class="pf-chip pf-chip--sm pf-chip--accent">Week ' + Math.min(currentWeek, p.weeks) + '</span></div><div class="pf-timeline-scroll' + (p.weeks > 8 ? ' is-long' : '') + '"><div class="pf-timeline" style="--weeks:' + p.weeks + '"><div class="pf-timeline__rail"><span style="width:' + ((Math.min(currentWeek, p.weeks) - 1) / Math.max(1, p.weeks - 1) * 100) + '%"></span></div><ol class="pf-timeline__weeks">' + Array.from({ length: p.weeks }, (_, i) => { const w = i + 1; const ph = p.phases.find((x) => w >= x.start && w <= x.end); const st = w < currentWeek ? 'done' : w === currentWeek ? 'current' : 'upcoming'; return '<li class="pf-tlnode pf-tlnode--' + st + (ph && ph.name === 'Deload' ? ' is-deload' : '') + '"><span class="pf-tlnode__dot">' + (st === 'done' ? icon('check') : ph && ph.name === 'Deload' ? icon('layers') : w) + '</span><small>W' + w + '</small></li>'; }).join('') + '</ol></div></div><div class="pf-phases">' + p.phases.map((ph) => '<span class="pf-phase' + (ph.state === 'current' ? ' is-current' : ph.name === 'Deload' ? ' is-deload' : '') + '"><strong>' + esc(ph.name) + '</strong><em>W' + ph.start + (ph.end !== ph.start ? '–' + ph.end : '') + '</em></span>').join('') + '</div><p class="pf-card__note">Phase names wrap rather than break mid-word. The timeline scrolls inside the card for long programs.</p></aside></div>';
+      const phaseRows = p.phases.map((ph, i) => '<div class="pf-editor-phase"><div class="pf-editor-phase__num">' + String(i + 1).padStart(2, '0') + '</div><div class="pf-editor-phase__fields"><label class="pf-field pf-field--inline"><span class="pf-sr-only">Phase ' + (i + 1) + ' name</span><input type="text" value="' + esc(ph.name) + '" data-pf-change="editor-phase-name" data-index="' + i + '" aria-label="Phase ' + (i + 1) + ' name"></label><div class="pf-editor-phase__meta"><span class="pf-chip pf-chip--sm' + (ph.name === 'Deload' ? ' pf-chip--warning' : ph.state === 'current' ? ' pf-chip--accent' : '') + '">' + esc(ph.state) + '</span><small>Weeks ' + ph.start + '–' + ph.end + '</small></div></div><div class="pf-stepper"><button type="button" data-pf-action="editor-weeks-dec" data-index="' + i + '" aria-label="Remove one week from ' + esc(ph.name) + '">' + icon('minus') + '</button><span>' + ph.duration + ' wk</span><button type="button" data-pf-action="editor-weeks-inc" data-index="' + i + '" aria-label="Add one week to ' + esc(ph.name) + '">' + icon('plus') + '</button></div>' + (p.phases.length > 1 ? '<button type="button" class="pf-iconbtn pf-remove" data-pf-action="editor-phase-remove" data-index="' + i + '" aria-label="Remove ' + esc(ph.name) + ' phase">' + icon('trash') + '</button>' : '') + '</div>').join('');
+      body = '<div class="pf-editor-grid"><section class="pf-card pf-editor-main"><div class="pf-card__head"><div><h2>Programme details</h2><p class="pf-card__sub">Name, duration, blocks and phases</p></div><span class="pf-chip pf-chip--sm">' + p.weeks + ' weeks</span></div>' +
+        '<div class="pf-form-grid pf-form-grid--two"><label class="pf-field"><span>Programme name</span><input type="text" value="' + esc(p.name) + '" data-pf-input="editor-name"></label><label class="pf-field"><span>Goal</span><input type="text" value="' + esc(p.goal) + '" data-pf-input="editor-goal"></label></div>' +
+        '<label class="pf-field"><span>Description</span><textarea rows="2" data-pf-input="editor-description" placeholder="What is this programme for?">' + esc(p.description || '') + '</textarea></label>' +
+        '<div class="pf-settingline pf-editor-duration"><div><strong>Total duration</strong><small>Adjusts the final phase; all phase lengths can be edited below</small></div><div class="pf-stepper"><button type="button" data-pf-action="editor-total-dec" aria-label="Remove one week from programme">' + icon('minus') + '</button><span>' + p.weeks + ' wk</span><button type="button" data-pf-action="editor-total-inc" aria-label="Add one week to programme">' + icon('plus') + '</button></div></div>' +
+        '<div class="pf-editor-section-head"><h3>Blocks &amp; phases</h3><span class="pf-card__sub">Variable lengths supported</span></div>' +
+        '<div class="pf-editor-phases">' + phaseRows + '</div>' +
+        '<button type="button" class="pf-btn pf-btn--ghost" data-pf-action="editor-phase-add">' + icon('plus') + 'Add phase</button></section>' +
+        '<aside class="pf-card pf-editor-preview"><div class="pf-card__head"><div><h2>Timeline preview</h2><p class="pf-card__sub">' + esc(p.name) + ' · ' + p.weeks + ' weeks</p></div><span class="pf-chip pf-chip--sm pf-chip--accent">Week ' + Math.min(currentWeek, p.weeks) + '</span></div><div class="pf-timeline-scroll' + (p.weeks > 8 ? ' is-long' : '') + '"><div class="pf-timeline" style="--weeks:' + p.weeks + '"><div class="pf-timeline__rail"><span style="width:' + ((Math.min(currentWeek, p.weeks) - 1) / Math.max(1, p.weeks - 1) * 100) + '%"></span></div><ol class="pf-timeline__weeks">' + editorPhaseTimeline(p, currentWeek) + '</ol></div></div><div class="pf-phases">' + p.phases.map((ph) => '<span class="pf-phase' + (ph.state === 'current' ? ' is-current' : ph.name === 'Deload' ? ' is-deload' : '') + '"><strong>' + esc(ph.name) + '</strong><em>W' + ph.start + (ph.end !== ph.start ? '–' + ph.end : '') + '</em></span>').join('') + '</div></aside></div>';
     } else if (tab === 'schedule') {
       const defaults = { mon: 'Upper Strength', tue: 'Lower Strength', wed: 'Recovery', thu: 'Push + Easy Run', fri: 'Recovery', sat: 'Long Run', sun: 'Rest' };
       const sched = Object.assign({}, defaults, p.schedule || {});
-      const options = ['Upper Strength', 'Lower Strength', 'Push + Easy Run', 'Long Run', 'Recovery', 'Rest'];
-      body = '<section class="pf-card"><div class="pf-card__head"><div><p class="pf-eyebrow">Weekly template</p><h2>Repeatable week</h2></div><span class="pf-chip pf-chip--sm">Scheduled from your phases</span></div><div class="pf-editor-week">' + Object.entries(defaults).map(([dow, fallback]) => {
-        const dayLabel = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }[dow];
-        const val = sched[dow] || fallback;
-        const disc = val.includes('Run') ? (val === 'Push + Easy Run' ? 'conditioning' : 'running') : val === 'Recovery' ? 'recovery' : val === 'Rest' ? 'rest' : 'strength';
-        return '<div class="pf-editor-day"><span class="pf-editor-day__disc pf-disc-icon ' + PF.disc(disc).cls + '">' + icon(PF.disc(disc).icon) + '</span><div><strong>' + dayLabel + '</strong><small>' + (val === 'Rest' || val === 'Recovery' ? 'Recovery day' : 'Planned session') + '</small></div><label class="pf-inline-select"><span class="pf-sr-only">' + dayLabel + ' session</span><select data-pf-change="editor-schedule" data-day="' + dow + '" aria-label="' + dayLabel + ' session">' + options.map((o) => '<option' + (o === val ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>' + icon('chevronDown') + '</label></div>';
-      }).join('') + '</div><p class="pf-card__note">Changes apply when you save the program. Existing completed history is never rewritten.</p></section>';
+      const routineNames = (p.routines || []).map((r) => r.title);
+      const baseOptions = ['Upper Strength', 'Lower Strength', 'Push + Easy Run', 'Long Run', 'Recovery', 'Rest', 'Rest day'];
+      const options = Array.from(new Set(baseOptions.concat(routineNames)));
+      const dayLabels = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
+      body = '<section class="pf-card pf-editor-main"><div class="pf-card__head"><div><h2>Weekly schedule</h2><p class="pf-card__sub">Repeatable week · applies across the programme</p></div><button type="button" class="pf-btn pf-btn--ghost pf-btn--sm" data-pf-action="editor-tab" data-tab="routines">' + icon('list') + 'Manage routines</button></div><div class="pf-editor-week">' + Object.keys(defaults).map((dow) => {
+        const val = sched[dow] || defaults[dow];
+        const vals = options.includes(val) ? options : options.concat([val]);
+        const disc = val.includes('Run') ? (val === 'Push + Easy Run' ? 'conditioning' : 'running') : val === 'Recovery' ? 'recovery' : (val === 'Rest' || val === 'Rest day') ? 'rest' : 'strength';
+        return '<div class="pf-editor-day"><span class="pf-editor-day__disc pf-disc-icon ' + PF.disc(disc).cls + '">' + icon(PF.disc(disc).icon) + '</span><div><strong>' + dayLabels[dow] + '</strong><small>' + ((val === 'Rest' || val === 'Rest day' || val === 'Recovery') ? 'Recovery day' : 'Scheduled session') + '</small></div><label class="pf-inline-select"><span class="pf-sr-only">' + dayLabels[dow] + ' session</span><select data-pf-change="editor-schedule" data-day="' + dow + '" aria-label="' + dayLabels[dow] + ' session">' + vals.map((o) => '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>' + icon('chevronDown') + '</label><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="editor-open-routine" data-session="' + esc(val) + '" aria-label="Edit ' + dayLabels[dow] + ' routine" title="Edit routine">' + icon('edit') + '</button></div>';
+      }).join('') + '</div><p class="pf-card__note">Assign any routine to a weekday. Editing a routine updates every weekday that uses it. Completed history is never rewritten.</p></section>';
+    } else if (tab === 'routines') {
+      if (!e.routineId && p.routines.length) e.routineId = p.routines[0].id;
+      const sel = selectedRoutine(ui, p);
+      const rows = p.routines.map((r, i) => '<li class="pf-editor-routine' + (sel && r.id === sel.id ? ' is-selected' : '') + '"><button type="button" class="pf-editor-routine__main" data-pf-action="routine-select" data-routine="' + r.id + '" aria-pressed="' + !!(sel && r.id === sel.id) + '"><span class="pf-disc-icon ' + PF.disc(r.discipline).cls + '">' + icon(PF.disc(r.discipline).icon) + '</span><span><strong>' + esc(r.title) + '</strong><small>' + (r.exercises ? r.exercises.length : 0) + ' exercises · ' + esc((r.exercises || []).reduce((s, x) => s + (Number(x.sets) || 0), 0)) + ' sets</small></span></button><div class="pf-editor-routine__actions"><button type="button" class="pf-iconbtn pf-star' + (ui.mem.favouriteRoutines && ui.mem.favouriteRoutines[r.id] ? ' is-on' : '') + '" data-pf-action="editor-routine-fav" data-routine="' + r.id + '" aria-pressed="' + !!(ui.mem.favouriteRoutines && ui.mem.favouriteRoutines[r.id]) + '" aria-label="Favourite ' + esc(r.title) + '">' + icon('star') + '</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="editor-routine-up" data-index="' + i + '" aria-label="Move ' + esc(r.title) + ' up"' + (i === 0 ? ' disabled' : '') + '>' + icon('chevronUp') + '</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="editor-routine-down" data-index="' + i + '" aria-label="Move ' + esc(r.title) + ' down"' + (i === p.routines.length - 1 ? ' disabled' : '') + '>' + icon('chevronDown') + '</button></div></li>').join('');
+      let editorPanel = '<div class="pf-routine-editor pf-routine-editor--empty"><p class="pf-card__empty">Select a routine to edit its exercises, sets, effort targets, rest and supersets.</p><button type="button" class="pf-btn pf-btn--primary" data-pf-action="editor-routine-new">' + icon('plus') + 'Create routine</button></div>';
+      if (sel) {
+        const exRows = (sel.exercises || []).map((ex, idx) => '<li class="pf-routine-ex" data-ex-index="' + idx + '"><span class="pf-routine-ex__num">' + String(idx + 1).padStart(2, '0') + '</span><div class="pf-routine-ex__head"><strong>' + esc(ex.name) + '</strong><span class="pf-routine-ex__actions"><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="routine-ex-move" data-index="' + idx + '" data-dir="-1" aria-label="Move ' + esc(ex.name) + ' up"' + (idx === 0 ? ' disabled' : '') + '>' + icon('chevronUp') + '</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="routine-ex-move" data-index="' + idx + '" data-dir="1" aria-label="Move ' + esc(ex.name) + ' down"' + (idx === (sel.exercises || []).length - 1 ? ' disabled' : '') + '>' + icon('chevronDown') + '</button><button type="button" class="pf-iconbtn pf-remove" data-pf-action="routine-ex-remove" data-index="' + idx + '" aria-label="Remove ' + esc(ex.name) + '">' + icon('trash') + '</button></span></div><div class="pf-routine-ex__fields">' +
+          '<label class="pf-minifield"><span>Sets</span><input type="number" inputmode="numeric" min="1" max="12" step="1" value="' + (ex.sets || 3) + '" data-pf-change="routine-ex-field" data-index="' + idx + '" data-field="sets"></label>' +
+          '<label class="pf-minifield"><span>Reps</span><input type="number" inputmode="numeric" min="1" max="100" step="1" value="' + (ex.reps || 8) + '" data-pf-change="routine-ex-field" data-index="' + idx + '" data-field="reps"></label>' +
+          '<label class="pf-minifield"><span>Effort</span><select data-pf-change="routine-ex-field" data-index="' + idx + '" data-field="effortMode"><option value="rir"' + ((ex.effortMode || 'rir') === 'rir' ? ' selected' : '') + '>RIR</option><option value="rpe"' + (ex.effortMode === 'rpe' ? ' selected' : '') + '>RPE</option></select></label>' +
+          '<label class="pf-minifield"><span>' + ((ex.effortMode || 'rir') === 'rpe' ? 'RPE' : 'RIR') + ' target</span><input type="number" inputmode="numeric" min="0" max="10" step="1" value="' + (ex.rir == null ? 2 : ex.rir) + '" data-pf-change="routine-ex-field" data-index="' + idx + '" data-field="rir"></label>' +
+          '<label class="pf-minifield"><span>Rest (s)</span><input type="number" inputmode="numeric" min="0" max="600" step="15" value="' + (ex.rest || 90) + '" data-pf-change="routine-ex-field" data-index="' + idx + '" data-field="rest"></label>' +
+          '<label class="pf-minifield"><span>Superset</span><select data-pf-change="routine-ex-field" data-index="' + idx + '" data-field="superset"><option value="">None</option>' + ['A', 'B', 'C', 'D'].map((g) => '<option value="' + g + '"' + (ex.superset === g ? ' selected' : '') + '>' + g + '</option>').join('') + '</select></label>' +
+          '<label class="pf-minifield pf-minifield--wide"><span>Tempo</span><input type="text" placeholder="e.g. 3-1-1" value="' + esc(ex.tempo || '') + '" data-pf-change="routine-ex-field" data-index="' + idx + '" data-field="tempo"></label>' +
+          '<label class="pf-minifield pf-minifield--wide"><span>Substitute</span><input type="text" placeholder="Alternative movement" value="' + esc(ex.substitute || '') + '" data-pf-change="routine-ex-field" data-index="' + idx + '" data-field="substitute"></label>' +
+        '</div></li>').join('');
+        editorPanel = '<div class="pf-routine-editor"><div class="pf-card__head"><div><p class="pf-eyebrow">Editing routine</p><h2>' + esc(sel.title) + '</h2></div><div class="pf-routine-editor__head-actions"><button type="button" class="pf-btn pf-btn--ghost pf-btn--sm" data-pf-action="editor-routine-duplicate" data-routine="' + sel.id + '">' + icon('copy') + 'Duplicate</button><button type="button" class="pf-btn pf-btn--ghost pf-btn--sm" data-pf-action="routine-done">Done</button></div></div>' +
+          '<label class="pf-field"><span>Routine name</span><input type="text" value="' + esc(sel.title) + '" data-pf-input="routine-name" data-routine="' + sel.id + '"></label>' +
+          '<div class="pf-form-grid pf-form-grid--two"><label class="pf-field"><span>Focus</span><select data-pf-change="routine-discipline" data-routine="' + sel.id + '">' + ['strength', 'running', 'conditioning', 'mobility'].map((d) => '<option value="' + d + '"' + (sel.discipline === d ? ' selected' : '') + '>' + d[0].toUpperCase() + d.slice(1) + '</option>').join('') + '</select></label><label class="pf-field"><span>Description</span><input type="text" value="' + esc(sel.description || '') + '" data-pf-input="routine-description" data-routine="' + sel.id + '"></label></div>' +
+          '<div class="pf-routine-ex-list">' + (exRows || '<p class="pf-card__empty">No exercises yet. Add the first movement below.</p>') + '</div>' +
+          '<div class="pf-inline-actions"><button type="button" class="pf-btn pf-btn--tonal" data-pf-action="routine-add-exercise" data-routine="' + sel.id + '">' + icon('plus') + 'Add exercise</button><button type="button" class="pf-btn pf-btn--ghost pf-btn--danger-ghost" data-pf-action="routine-remove" data-routine="' + sel.id + '">' + icon('trash') + 'Remove routine</button></div>' +
+          '<p class="pf-footnote">' + (sel.exercises || []).length + ' exercises · ' + esc(sel.progression || 'Routine-level progression uses the programme rule by default.') + '</p></div>';
+      }
+      body = '<div class="pf-routines-layout"><section class="pf-card pf-routine-master"><div class="pf-card__head"><div><h2>Routines</h2><p class="pf-card__sub">' + p.routines.length + ' reusable routines</p></div><button type="button" class="pf-btn pf-btn--tonal pf-btn--sm" data-pf-action="editor-routine-new">' + icon('plus') + 'New routine</button></div><ul class="pf-editor-routines">' + rows + '</ul></section>' + editorPanel + '</div>';
     } else {
-      const order = ui.mem.routinesOrder || ROUTINES.map((r) => r.id);
-      const routines = order.map((id) => ROUTINES.find((r) => r.id === id)).filter(Boolean);
-      const rows = routines.map((r, i) => '<li class="pf-editor-routine"><span class="pf-disc-icon ' + PF.disc(r.discipline).cls + '">' + icon(PF.disc(r.discipline).icon) + '</span><div><strong>' + esc(r.title) + '</strong><small>' + esc(r.meta) + '</small></div><div class="pf-editor-routine__actions"><button type="button" class="pf-iconbtn pf-star' + (ui.mem.favouriteRoutines && ui.mem.favouriteRoutines[r.id] ? ' is-on' : '') + '" data-pf-action="editor-routine-fav" data-routine="' + r.id + '" aria-pressed="' + !!(ui.mem.favouriteRoutines && ui.mem.favouriteRoutines[r.id]) + '" aria-label="Toggle favourite ' + esc(r.title) + '">' + icon('star') + '</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="editor-routine-up" data-index="' + i + '" aria-label="Move ' + esc(r.title) + ' up"' + (i === 0 ? ' disabled' : '') + '>' + icon('chevronUp') + '</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="editor-routine-down" data-index="' + i + '" aria-label="Move ' + esc(r.title) + ' down"' + (i === routines.length - 1 ? ' disabled' : '') + '>' + icon('chevronDown') + '</button></div></li>').join('');
-      body = '<section class="pf-card"><div class="pf-card__head"><div><p class="pf-eyebrow">Routines</p><h2>Manage routines</h2></div><button type="button" class="pf-btn pf-btn--tonal pf-btn--sm" data-pf-action="editor-routine-new">' + icon('plus') + 'Create routine</button></div><ul class="pf-editor-routines">' + rows + '</ul><p class="pf-card__note">Reorder routines, switch favourites, and open a routine to edit exercises in the full app.</p></section>';
+      const prog = p.progression || {};
+      const modes = [['double', 'Double progression'], ['linear', 'Linear load'], ['percent', 'Percentage'], ['rpe', 'RPE-led'], ['custom', 'Custom']];
+      const deloadModes = [['both', 'Reduce load & sets'], ['load', 'Reduce load only'], ['sets', 'Reduce sets only']];
+      body = '<section class="pf-card pf-editor-main"><div class="pf-card__head"><div><h2>Progression &amp; deloads</h2><p class="pf-card__sub">Default rule applied when a routine does not override it</p></div></div>' +
+        '<div class="pf-form-grid pf-form-grid--two"><label class="pf-field"><span>Progression rule</span><select data-pf-change="progression-field" data-field="mode">' + modes.map(([v, l]) => '<option value="' + v + '"' + ((prog.mode || 'double') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="pf-field"><span>Load increment (kg)</span><input type="number" step="0.5" min="0.5" inputmode="decimal" value="' + (prog.loadStep == null ? 2.5 : prog.loadStep) + '" data-pf-change="progression-field" data-field="loadStep"></label></div>' +
+        '<label class="pf-field"><span>Rule description</span><input type="text" value="' + esc(prog.rule || '') + '" data-pf-input="progression-rule"></label>' +
+        '<div class="pf-form-grid pf-form-grid--two"><label class="pf-field"><span>Deload every (weeks)</span><input type="number" min="0" max="12" step="1" value="' + (prog.deloadEvery == null ? 4 : prog.deloadEvery) + '" data-pf-change="progression-field" data-field="deloadEvery"></label><label class="pf-field"><span>Deload load reduction (%)</span><input type="number" min="0" max="60" step="5" value="' + (prog.deloadDrop == null ? 40 : prog.deloadDrop) + '" data-pf-change="progression-field" data-field="deloadDrop"></label><label class="pf-field"><span>Sets removed in deload</span><input type="number" min="0" max="4" step="1" value="' + (prog.deloadSets == null ? 2 : prog.deloadSets) + '" data-pf-change="progression-field" data-field="deloadSets"></label><label class="pf-field"><span>Deload behaviour</span><select data-pf-change="progression-field" data-field="deloadMode">' + deloadModes.map(([v, l]) => '<option value="' + v + '"' + ((prog.deloadMode || 'both') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>' +
+        '<div class="pf-insight-box"><strong>What happens each block</strong><p>' + esc(prog.rule || 'Add load when all sets reach the top of the rep range at target RIR.') + ' Deload every ' + (prog.deloadEvery == null ? 4 : prog.deloadEvery) + ' weeks: reduce load by ' + (prog.deloadDrop == null ? 40 : prog.deloadDrop) + '% and remove ' + (prog.deloadSets == null ? 2 : prog.deloadSets) + ' sets.</p></div>' +
+        '<p class="pf-footnote">Changes apply when you save the programme. Deloads are planned phases — existing logged history is never edited.</p></section>';
     }
-    const content = '<div class="pf-page pf-editor">' +
-      PF.pageHead(ui, { eyebrow: isNew ? 'New program' : 'Program editor', title: isNew ? 'Create program' : 'Edit program', sub: (e.dirty ? 'Unsaved changes · ' : '') + esc(p.name) + ' · ' + p.weeks + ' weeks', back: { label: 'Plans', screen: 'plans' }, actions: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-action="editor-discard">Discard</button><button type="button" class="pf-btn pf-btn--primary" data-pf-action="editor-save">' + icon('save') + 'Save changes</button>' }) +
-      '<div class="pf-tabs pf-tabs--underline" role="tablist" aria-label="Program editor sections">' + [['phases', 'Phases'], ['schedule', 'Schedule'], ['routines', 'Routines']].map(([id, label]) => '<button type="button" role="tab" aria-selected="' + (tab === id) + '" data-pf-action="editor-tab" data-tab="' + id + '">' + label + '</button>').join('') + '</div>' +
+    const tabs = [['phases', 'Programme'], ['schedule', 'Schedule'], ['routines', 'Routines'], ['progression', 'Progression']].map(([id, label]) => '<button type="button" role="tab" aria-selected="' + (tab === id) + '" data-pf-action="editor-tab" data-tab="' + id + '">' + label + '</button>').join('');
+    const content = '<div class="pf-page pf-editor pf-editor--b1">' +
+      PF.pageHead(ui, { eyebrow: isNew ? 'New programme' : 'Programme editor', title: isNew ? 'Create programme' : 'Edit programme', sub: (e.dirty ? 'Unsaved changes · ' : '') + esc(p.name) + ' · ' + p.weeks + ' weeks', back: { label: 'Plans', screen: 'plans' }, actions: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-action="editor-discard">Discard</button><button type="button" class="pf-btn pf-btn--primary" data-pf-action="editor-save">' + icon('save') + 'Save changes</button>' }) +
+      '<div class="pf-tabs pf-tabs--underline" role="tablist" aria-label="Programme editor sections">' + tabs + '</div>' +
       body +
     '</div>';
     return { content, shell: { topbar: false, dock: true } };
@@ -703,27 +763,111 @@
   PF.ACTIONS['editor-tab'] = function (ui, el) { ui.mem.editor.tab = el.dataset.tab; ui.draw('[data-pf-action="editor-tab"][data-tab="' + el.dataset.tab + '"]'); };
   PF.ACTIONS['editor-name'] = function (ui, el) { ui.mem.editor.program.name = el.value; ui.mem.editor.dirty = true; };
   PF.ACTIONS['editor-goal'] = function (ui, el) { ui.mem.editor.program.goal = el.value; ui.mem.editor.dirty = true; };
-  PF.ACTIONS['editor-phase-name'] = function (ui, el) { const p = ui.mem.editor.program; const idx = Number(el.dataset.index); if (p.phases[idx]) p.phases[idx].name = el.value; ui.mem.editor.dirty = true; ui.draw('[data-pf-change="editor-phase-name"][data-index="' + idx + '"]'); };
-  PF.ACTIONS['editor-weeks-inc'] = function (ui, el) { const p = ui.mem.editor.program; const ph = p.phases[Number(el.dataset.index)]; if (ph) { ph.duration = Math.min(16, (ph.duration || (ph.end - ph.start + 1)) + 1); PF.reflowProgram(p, p.id === 'hybrid-16' ? 8 : 5); ui.mem.editor.dirty = true; ui.draw('[data-pf-action="editor-weeks-inc"][data-index="' + el.dataset.index + '"]'); } };
-  PF.ACTIONS['editor-weeks-dec'] = function (ui, el) { const p = ui.mem.editor.program; const ph = p.phases[Number(el.dataset.index)]; if (ph) { ph.duration = Math.max(1, (ph.duration || (ph.end - ph.start + 1)) - 1); PF.reflowProgram(p, p.id === 'hybrid-16' ? 8 : 5); ui.mem.editor.dirty = true; ui.draw('[data-pf-action="editor-weeks-dec"][data-index="' + el.dataset.index + '"]'); } };
-  PF.ACTIONS['editor-phase-add'] = function (ui) { const p = ui.mem.editor.program; p.phases.push({ name: 'Custom phase', duration: 1, state: 'upcoming', detail: 'Custom phase — describe the focus for this block.' }); PF.reflowProgram(p, p.id === 'hybrid-16' ? 8 : (ui.mem.editor.mode === 'new' ? 1 : 5)); ui.mem.editor.dirty = true; ui.draw('[data-pf-action="editor-phase-add"]'); PF.toast(ui, 'Custom phase added'); };
-  PF.ACTIONS['editor-phase-remove'] = function (ui, el) { const p = ui.mem.editor.program; if (p.phases.length <= 1) return; p.phases.splice(Number(el.dataset.index), 1); PF.reflowProgram(p, p.id === 'hybrid-16' ? 8 : (ui.mem.editor.mode === 'new' ? 1 : 5)); ui.mem.editor.dirty = true; ui.draw(); PF.toast(ui, 'Phase removed'); };
+  PF.ACTIONS['editor-description'] = function (ui, el) { ui.mem.editor.program.description = el.value; ui.mem.editor.dirty = true; };
+  PF.ACTIONS['editor-phase-name'] = function (ui, el) { const p = ui.mem.editor.program; const idx = Number(el.dataset.index); if (p.phases[idx]) p.phases[idx].name = el.value; ui.mem.editor.dirty = true; };
+  PF.ACTIONS['editor-phase-add'] = function (ui) { const p = ui.mem.editor.program; p.phases.push({ name: 'Custom phase', duration: 1, state: 'upcoming', detail: 'Custom phase — describe the focus for this block.' }); PF.reflowProgram(p, editorCurrentWeek(ui, p)); ui.mem.editor.dirty = true; ui.draw('[data-pf-action="editor-phase-add"]'); PF.toast(ui, 'Custom phase added'); };
+  PF.ACTIONS['editor-phase-remove'] = function (ui, el) { const p = ui.mem.editor.program; if (p.phases.length <= 1) return; p.phases.splice(Number(el.dataset.index), 1); PF.reflowProgram(p, editorCurrentWeek(ui, p)); ui.mem.editor.dirty = true; ui.draw(); PF.toast(ui, 'Phase removed'); };
+  PF.ACTIONS['editor-weeks-inc'] = function (ui, el) { const p = ui.mem.editor.program; const ph = p.phases[Number(el.dataset.index)]; if (ph) { ph.duration = Math.min(52, (ph.duration || (ph.end - ph.start + 1)) + 1); PF.reflowProgram(p, editorCurrentWeek(ui, p)); ui.mem.editor.dirty = true; ui.draw('[data-pf-action="editor-weeks-inc"][data-index="' + el.dataset.index + '"]'); } };
+  PF.ACTIONS['editor-weeks-dec'] = function (ui, el) { const p = ui.mem.editor.program; const ph = p.phases[Number(el.dataset.index)]; if (ph) { ph.duration = Math.max(1, (ph.duration || (ph.end - ph.start + 1)) - 1); PF.reflowProgram(p, editorCurrentWeek(ui, p)); ui.mem.editor.dirty = true; ui.draw('[data-pf-action="editor-weeks-dec"][data-index="' + el.dataset.index + '"]'); } };
+  PF.ACTIONS['editor-total-inc'] = function (ui) { const p = ui.mem.editor.program; const ph = p.phases[p.phases.length - 1]; if (!ph || p.weeks >= 52) return; ph.duration = (ph.duration || (ph.end - ph.start + 1)) + 1; PF.reflowProgram(p, editorCurrentWeek(ui, p)); ui.mem.editor.dirty = true; ui.draw('[data-pf-action="editor-total-inc"]'); };
+  PF.ACTIONS['editor-total-dec'] = function (ui) { const p = ui.mem.editor.program; const ph = p.phases[p.phases.length - 1]; if (!ph || p.weeks <= p.phases.length) return; ph.duration = Math.max(1, (ph.duration || (ph.end - ph.start + 1)) - 1); PF.reflowProgram(p, editorCurrentWeek(ui, p)); ui.mem.editor.dirty = true; ui.draw('[data-pf-action="editor-total-dec"]'); };
   PF.ACTIONS['editor-schedule'] = function (ui, el) { const p = ui.mem.editor.program; p.schedule = p.schedule || {}; p.schedule[el.dataset.day] = el.value; ui.mem.editor.dirty = true; ui.draw('[data-pf-change="editor-schedule"][data-day="' + el.dataset.day + '"]'); PF.toast(ui, 'Schedule updated'); };
+  PF.ACTIONS['editor-open-routine'] = function (ui, el) {
+    const p = ui.mem.editor.program;
+    const wanted = el.dataset.session;
+    const found = (p.routines || []).find((r) => r.title === wanted);
+    if (!found) { PF.toast(ui, wanted + ' is a recovery/rest entry — no routine to edit'); return; }
+    ui.mem.editor.tab = 'routines'; ui.mem.editor.routineId = found.id; ui.draw();
+  };
   PF.ACTIONS['editor-routine-fav'] = function (ui, el) { ui.mem.favouriteRoutines = ui.mem.favouriteRoutines || { upper: true, lower: true, 'push-run': false, 'long-run': true, lunch: false }; ui.mem.favouriteRoutines[el.dataset.routine] = !ui.mem.favouriteRoutines[el.dataset.routine]; ui.draw('[data-pf-action="editor-routine-fav"][data-routine="' + el.dataset.routine + '"]'); };
-  PF.ACTIONS['editor-routine-up'] = function (ui, el) { const i = Number(el.dataset.index); const order = ui.mem.routinesOrder || ROUTINES.map((r) => r.id); if (i <= 0) return; [order[i - 1], order[i]] = [order[i], order[i - 1]]; ui.mem.routinesOrder = order; ui.mem.editor.dirty = true; ui.draw('[data-pf-action="editor-routine-up"][data-index="' + (i - 1) + '"]'); };
-  PF.ACTIONS['editor-routine-down'] = function (ui, el) { const i = Number(el.dataset.index); const order = ui.mem.routinesOrder || ROUTINES.map((r) => r.id); if (i >= order.length - 1) return; [order[i + 1], order[i]] = [order[i], order[i + 1]]; ui.mem.routinesOrder = order; ui.mem.editor.dirty = true; ui.draw('[data-pf-action="editor-routine-down"][data-index="' + (i + 1) + '"]'); };
-  PF.ACTIONS['editor-routine-new'] = function (ui) { PF.openSheet(ui, { eyebrow: 'New routine', title: 'Create routine', body: '<p>Give the routine a name and optional focus. You can add exercises next.</p><label class="pf-field"><span>Routine name</span><input type="text" placeholder="e.g. Saturday Accessories"></label><label class="pf-field"><span>Primary focus</span><select><option>Strength</option><option>Running</option><option>Conditioning</option><option>Mobility</option></select></label>', footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Cancel</button><button type="button" class="pf-btn pf-btn--primary" data-pf-action="simple-save-toast" data-message="Routine created (prototype)">Create routine</button>' }); };
+  PF.ACTIONS['editor-routine-up'] = function (ui, el) { const p = ui.mem.editor.program; const i = Number(el.dataset.index); if (i <= 0) return; const arr = p.routines; [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; ui.mem.editor.dirty = true; ui.draw('[data-pf-action="editor-routine-up"][data-index="' + (i - 1) + '"]'); };
+  PF.ACTIONS['editor-routine-down'] = function (ui, el) { const p = ui.mem.editor.program; const i = Number(el.dataset.index); if (i >= p.routines.length - 1) return; const arr = p.routines; [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; ui.mem.editor.dirty = true; ui.draw('[data-pf-action="editor-routine-down"][data-index="' + (i + 1) + '"]'); };
+  PF.ACTIONS['routine-select'] = function (ui, el) { ui.mem.editor.routineId = el.dataset.routine; ui.draw('[data-pf-action="routine-select"][data-routine="' + el.dataset.routine + '"]'); };
+  PF.ACTIONS['routine-done'] = function (ui) { ui.mem.editor.routineId = null; ui.draw(); };
+  PF.ACTIONS['editor-routine-new'] = function (ui) {
+    const p = ui.mem.editor.program;
+    PF.openSheet(ui, { eyebrow: 'New routine', title: 'Create routine', body: '<p class="pf-sheet-lede">Name the routine, then add exercises and set targets. It is saved with the programme when you press Save changes.</p><label class="pf-field"><span>Routine name</span><input type="text" data-pf-routine-new-name placeholder="e.g. Saturday Accessories"></label><label class="pf-field"><span>Focus</span><select data-pf-routine-new-disc><option value="strength">Strength</option><option value="running">Running</option><option value="conditioning">Conditioning</option><option value="mobility">Mobility</option></select></label>', footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Cancel</button><button type="button" class="pf-btn pf-btn--primary" data-pf-action="routine-new-save">Create routine</button>' });
+    void p;
+  };
+  PF.ACTIONS['routine-new-save'] = function (ui) {
+    const layer = ui.overlays[ui.overlays.length - 1];
+    const nameEl = layer && layer.querySelector('[data-pf-routine-new-name]'); const discEl = layer && layer.querySelector('[data-pf-routine-new-disc]');
+    const name = (nameEl && nameEl.value.trim()) || 'New routine';
+    const id = 'routine-' + Date.now();
+    const p = ui.mem.editor.program;
+    p.routines = p.routines || [];
+    p.routines.push({ id, title: name, discipline: discEl ? discEl.value : 'strength', description: '', meta: '0 exercises', last: 'New routine', exercises: [], progression: 'Uses programme progression rule' });
+    ui.mem.editor.routineId = id; ui.mem.editor.dirty = true;
+    PF.closeOverlays(ui); ui.draw('[data-pf-action="routine-select"][data-routine="' + id + '"]'); PF.toast(ui, name + ' created');
+  };
+  PF.ACTIONS['editor-routine-duplicate'] = function (ui, el) {
+    const p = ui.mem.editor.program;
+    const src = (p.routines || []).find((r) => r.id === el.dataset.routine);
+    if (!src) return;
+    const copy = JSON.parse(JSON.stringify(src)); copy.id = 'routine-' + Date.now(); copy.title = src.title + ' (copy)';
+    p.routines.push(copy); ui.mem.editor.routineId = copy.id; ui.mem.editor.dirty = true;
+    ui.draw('[data-pf-action="editor-routine-duplicate"]'); PF.toast(ui, 'Routine duplicated');
+  };
+  PF.ACTIONS['routine-remove'] = function (ui, el) {
+    const p = ui.mem.editor.program;
+    const r = (p.routines || []).find((x) => x.id === el.dataset.routine);
+    if (!r || p.routines.length <= 1) { PF.toast(ui, 'Keep at least one routine in the programme', 'error'); return; }
+    PF.openDialog(ui, { title: 'Remove ' + r.title + '?', message: 'The routine is removed from this programme draft. You can still Discard before saving to restore it.', confirmLabel: 'Remove routine', cancelLabel: 'Keep routine', tone: 'danger', onConfirm: () => { p.routines = p.routines.filter((x) => x.id !== r.id); ui.mem.editor.routineId = p.routines.length ? p.routines[0].id : null; ui.mem.editor.dirty = true; ui.draw(); PF.toast(ui, 'Routine removed'); } });
+  };
+  PF.ACTIONS['routine-name'] = function (ui, el) { const p = ui.mem.editor.program; const r = (p.routines || []).find((x) => x.id === el.dataset.routine); if (r) { r.title = el.value; ui.mem.editor.dirty = true; } };
+  PF.ACTIONS['routine-description'] = function (ui, el) { const p = ui.mem.editor.program; const r = (p.routines || []).find((x) => x.id === el.dataset.routine); if (r) { r.description = el.value; ui.mem.editor.dirty = true; } };
+  PF.ACTIONS['routine-discipline'] = function (ui, el) { const p = ui.mem.editor.program; const r = (p.routines || []).find((x) => x.id === el.dataset.routine); if (r) { r.discipline = el.value; ui.mem.editor.dirty = true; ui.draw('[data-pf-change="routine-discipline"][data-routine="' + el.dataset.routine + '"]'); } };
+  PF.ACTIONS['routine-add-exercise'] = function (ui) {
+    const list = PD.exercises || [];
+    PF.openSheet(ui, { eyebrow: 'Exercise picker', title: 'Add exercise', body: '<p class="pf-sheet-lede">Choose a movement. Sets, reps, effort and rest defaults can be edited after adding.</p><label class="pf-search pf-search--field">' + icon('search') + '<input type="search" data-pf-picker-search placeholder="Search exercises" aria-label="Search exercises"></label><div class="pf-option-list pf-picker-list">' + list.map((ex) => '<button type="button" class="pf-option" data-pf-action="routine-exercise-pick" data-ex-id="' + ex.id + '"><span class="pf-exercise-avatar">' + icon(ex.category === 'Mobility' ? 'body' : 'dumbbell') + '</span><div><strong>' + esc(ex.name) + '</strong><span>' + esc(ex.muscle) + ' · ' + esc(ex.equipment) + '</span></div></button>').join('') + '</div>', footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Cancel</button>', onMount: (layer) => { const input = layer.querySelector('[data-pf-picker-search]'); if (input) input.addEventListener('input', () => { const q = input.value.trim().toLowerCase(); layer.querySelectorAll('.pf-picker-list .pf-option').forEach((btn) => { const t = (btn.textContent || '').toLowerCase(); btn.hidden = q && !t.includes(q); }); }); } });
+  };
+  PF.ACTIONS['routine-exercise-pick'] = function (ui, el) {
+    const p = ui.mem.editor.program;
+    const r = selectedRoutine(ui, p) || (p.routines && p.routines[0]);
+    if (!r) return;
+    const ex = (PD.exercises || []).find((x) => x.id === el.dataset.exId);
+    if (!ex) return;
+    r.exercises = r.exercises || [];
+    r.exercises.push({ id: ex.id, name: ex.name, sets: 3, reps: 8, effortMode: 'rir', rir: 2, rest: 90, superset: '', tempo: '', note: '', substitute: '' });
+    ui.mem.editor.dirty = true;
+    PF.closeOverlays(ui); ui.draw('[data-pf-action="routine-add-exercise"]'); PF.toast(ui, ex.name + ' added to ' + r.title);
+  };
+  PF.ACTIONS['routine-ex-field'] = function (ui, el) {
+    const p = ui.mem.editor.program;
+    const r = selectedRoutine(ui, p);
+    if (!r) return;
+    const idx = Number(el.dataset.index); const ex = r.exercises && r.exercises[idx];
+    if (!ex) return;
+    const field = el.dataset.field;
+    if (['sets', 'reps', 'rir', 'rest'].includes(field)) ex[field] = Math.max(0, Math.round(Number(el.value) || 0));
+    else ex[field] = el.value;
+    ui.mem.editor.dirty = true;
+    if (field === 'effortMode') ui.draw('[data-pf-change="routine-ex-field"][data-index="' + idx + '"][data-field="effortMode"]');
+  };
+  PF.ACTIONS['routine-ex-move'] = function (ui, el) { const p = ui.mem.editor.program; const r = selectedRoutine(ui, p); if (!r) return; const i = Number(el.dataset.index); const j = i + (Number(el.dataset.dir) || 0); if (j < 0 || j >= r.exercises.length) return; [r.exercises[i], r.exercises[j]] = [r.exercises[j], r.exercises[i]]; ui.mem.editor.dirty = true; ui.draw('[data-pf-action="routine-ex-move"][data-index="' + i + '"][data-dir="' + el.dataset.dir + '"]'); };
+  PF.ACTIONS['routine-ex-remove'] = function (ui, el) { const p = ui.mem.editor.program; const r = selectedRoutine(ui, p); if (!r) return; const i = Number(el.dataset.index); r.exercises.splice(i, 1); ui.mem.editor.dirty = true; ui.draw('[data-pf-action="routine-add-exercise"]'); PF.toast(ui, 'Exercise removed'); };
+  PF.ACTIONS['progression-field'] = function (ui, el) {
+    const p = ui.mem.editor.program; p.progression = p.progression || {};
+    const f = el.dataset.field;
+    if (['loadStep', 'deloadEvery', 'deloadDrop', 'deloadSets'].includes(f)) p.progression[f] = Math.max(0, Number(el.value) || 0);
+    else p.progression[f] = el.value;
+    ui.mem.editor.dirty = true;
+    if (f === 'mode' || f === 'deloadMode') ui.draw('[data-pf-change="progression-field"][data-field="' + f + '"]');
+  };
+  PF.ACTIONS['progression-rule'] = function (ui, el) { const p = ui.mem.editor.program; p.progression = p.progression || {}; p.progression.rule = el.value; ui.mem.editor.dirty = true; };
   PF.ACTIONS['editor-discard'] = function (ui) {
     if (!ui.mem.editor.dirty) { ui.navigate('plans'); return; }
-    PF.openDialog(ui, { title: 'Discard unsaved changes?', message: 'Your edits to this program have not been saved. Discarding leaves the active program unchanged.', confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', tone: 'danger', onConfirm: () => { PF.closeOverlays(ui); ui.mem.editor.dirty = false; ui.navigate('plans'); } });
+    PF.openDialog(ui, { title: 'Discard unsaved changes?', message: 'Your edits to this programme have not been saved. Discarding leaves the active programme unchanged.', confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', tone: 'danger', onConfirm: () => { PF.closeOverlays(ui); ui.mem.editor.dirty = false; ui.navigate('plans'); } });
   };
   PF.ACTIONS['editor-save'] = function (ui) {
     const p = ui.mem.editor.program;
-    if (!p.name.trim()) { PF.toast(ui, 'Add a program name before saving', 'error'); return; }
-    PF.reflowProgram(p, p.id === 'hybrid-16' ? 8 : 5);
+    if (!String(p.name || '').trim()) { PF.toast(ui, 'Add a programme name before saving', 'error'); return; }
+    PF.ensureProgramMeta(p);
+    PF.reflowProgram(p, editorCurrentWeek(ui, p));
     p.id = p.id === 'custom-new' ? 'custom-' + Date.now() : p.id;
-    p.currentWeek = p.id === 'hybrid-16' ? 8 : (ui.mem.editor.mode === 'new' ? 1 : 5);
+    p.currentWeek = Math.min(p.currentWeek || (p.id === 'hybrid-16' ? 8 : (ui.mem.editor.mode === 'new' ? 1 : 5)), p.weeks);
     p.phases.forEach((ph) => { ph.detail = ph.detail || 'Custom phase — describe the focus for this block.'; });
+    p.length = p.weeks + '-week programme';
     PF.programs[p.id] = JSON.parse(JSON.stringify(p));
     ui.mem.programId = p.id;
     ui.mem.editor.dirty = false;

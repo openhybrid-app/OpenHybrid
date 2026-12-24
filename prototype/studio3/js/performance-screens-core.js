@@ -31,152 +31,173 @@
   // ═════════════════════════════════════════════════════════════════════════
   // HOME
   // ═════════════════════════════════════════════════════════════════════════
+  function readinessSummaryText(r) {
+    if (!r) return 'No readiness data yet';
+    const rec = r.recommendation || r.summary || '';
+    return rec.replace(/\.$/, '');
+  }
+  function homeActiveCard(ui, act) {
+    const total = act.sessionTotalSets || act.exercises.reduce((sum, ex) => sum + (ex.def.setsTarget || 0), 0);
+    const done = act.exercises.reduce((sum, ex) => sum + ex.logged.filter(Boolean).length, 0);
+    const cur = act.exercises[act.activeIndex] || act.exercises[0];
+    const allDone = done >= total;
+    const paused = !!act.paused;
+    return '<section class="pf-card pf-home-active-card" aria-labelledby="pf-home-active-title">' +
+      '<div class="pf-home-active-card__head"><div><p class="pf-eyebrow">Active workout' + (paused ? ' · paused' : '') + '</p><h2 id="pf-home-active-title">' + esc(ui.scenario.today.title === 'No workout planned yet' ? 'Strength workout' : ui.scenario.today.title) + '</h2></div><span class="pf-chip pf-chip--accent">' + done + ' / ' + total + ' sets</span></div>' +
+      '<p class="pf-home-active-card__meta">' + icon('clock') + '<span>' + PF.fmtTime(act.elapsed, true) + '</span><span aria-hidden="true">·</span><span>' + (allDone ? 'All working sets logged' : 'Current: ' + esc(cur.def.short) + ' · set ' + (Math.min(cur.def.setsTarget, cur.logged.filter(Boolean).length + 1))) + '</span></p>' +
+      '<div class="pf-progressline" role="progressbar" aria-label="Active workout progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + (total ? Math.round(done / total * 100) : 0) + '"><span style="width:' + (total ? Math.round(done / total * 100) : 0) + '%"></span></div>' +
+      '<div class="pf-home-active-card__actions">' +
+        '<button type="button" class="pf-btn pf-btn--primary pf-btn--lg" data-pf-action="' + (allDone ? 'finish-workout' : 'resume-workout') + '">' + icon(allDone ? 'check' : 'play') + (allDone ? 'Review &amp; finish' : (paused ? 'Resume workout' : 'Continue workout')) + '</button>' +
+        '<button type="button" class="pf-btn pf-btn--ghost" data-pf-action="active-discard-home">' + icon('trash') + 'Discard draft</button>' +
+      '</div>' +
+      '<p class="pf-footnote">' + icon('shield') + ' Draft saved on this device. Leaving the screen will not lose logged sets.</p>' +
+    '</section>';
+  }
   PF.SCREENS.home = function home(ui) {
     const sc = ui.scenario;
+    const homePrefs = ui.mem.prefs.home || PF.DEFAULT_PREFS.home;
+    const readinessMode = homePrefs.readinessMode || 'auto';
+    const hidden = homePrefs.hidden || [];
+    const order = (homePrefs.sections && homePrefs.sections.length ? homePrefs.sections : PF.DEFAULT_PREFS.home.sections).filter((id) => !hidden.includes(id));
     const ready = sc.readiness;
-    const week = homeDayList(sc);
+    const week = sc.week || [];
     const today = sc.today;
+    const readyAvailable = sc.readinessAvailable && ready;
+    const hasActive = !!(ui.mem.active && !ui.mem.active.finished);
     const checkinDone = ui.mem.checkin.completed && !sc.empty;
-
-    const readyCard = sc.readinessAvailable && ready ? (function () {
-      const loadPct = Math.max(0, Math.min(100, ready.load));
-      const trendBars = ready.trend.map((v, i) => '<span class="' + (i === ready.trend.length - 1 ? 'is-now' : '') + '" style="height:' + Math.max(18, Math.round(((v - 60) / 40) * 100)) + '%"></span>').join('');
-      return '<section class="pf-card pf-ready pf-area-ready" aria-labelledby="pf-ready-title">' +
-        '<div class="pf-card__head"><div><p class="pf-eyebrow">Recovery & readiness</p><h2 id="pf-ready-title">Readiness</h2></div>' + PF.chip(ready.label, 'pf-chip--good', 'heartPulse') + '</div>' +
-        '<div class="pf-ready-body">' +
-          '<div class="pf-arc-wrap">' + PF.arcGauge(ready.score) + '<div class="pf-arc-center"><strong>' + ready.score + '</strong><span>out of 100</span></div></div>' +
-          '<div class="pf-ready-detail">' +
-            '<dl class="pf-ready-metrics">' +
-              '<div><dt>HRV</dt><dd>' + ready.hrv + ' <small>ms</small></dd><em>' + esc(ready.hrvDelta) + '</em></div>' +
-              '<div><dt>Resting HR</dt><dd>' + ready.rhr + ' <small>bpm</small></dd><em>' + esc(ready.rhrDelta) + '</em></div>' +
-              '<div><dt>Sleep</dt><dd>' + esc(ready.sleep) + '</dd><em>' + esc(ready.sleepDelta) + '</em></div>' +
-              '<div><dt>Training load</dt><dd>' + ready.load + '% <small>' + esc(ready.loadLabel) + '</small></dd><em>7-day</em></div>' +
-            '</dl>' +
-            '<div class="pf-loadbar" role="img" aria-label="Training load ' + ready.load + ' percent, ' + esc(ready.loadLabel) + '"><span class="pf-loadbar__zone" style="left:60%;width:15%"></span><span class="pf-loadbar__marker" style="left:' + loadPct + '%"></span></div>' +
-            '<p class="pf-ready-rec">' + icon('spark') + '<span>' + esc(ready.recommendation) + '</span></p>' +
+    const greeting = scenarioGreeting(ui, sc);
+    const readinessEnabled = readyAvailable || sc.noWearable || sc.empty;
+    const readinessHtml = !readinessEnabled ? '' : (readyAvailable ? (function () {
+      const recTone = ready.score < 55 ? 'is-low' : ready.score < 75 ? 'is-mid' : 'is-good';
+      const interpretation = readinessSummaryText(ready);
+      return '<section class="pf-card pf-readiness-card pf-readiness-card--' + readinessMode + ' ' + recTone + '" data-readiness="' + readinessMode + '" aria-labelledby="pf-ready-title">' +
+        '<div class="pf-readiness-summary">' +
+          '<div class="pf-readiness-score" aria-label="Readiness ' + ready.score + ' out of 100, ' + esc(ready.label) + '"><strong>' + ready.score + '</strong><span class="pf-readiness-score__label"><i class="pf-readiness-dot" aria-hidden="true"></i>' + esc(ready.label) + '</span></div>' +
+          '<div class="pf-readiness-copy"><h2 id="pf-ready-title" class="pf-sr-only">Readiness summary</h2><p class="pf-readiness-line">' + esc(interpretation) + '</p>' +
+            '<div class="pf-readiness-links"><button type="button" class="pf-textbtn" data-pf-action="readiness-why">Why this?</button><button type="button" class="pf-textbtn" data-pf-nav="recovery">Recovery ' + icon('chevronRight') + '</button></div>' +
           '</div>' +
         '</div>' +
-        '<div class="pf-ready-foot">' +
-          '<div class="pf-ready-trend"><span class="pf-eyebrow">7-day readiness</span><div class="pf-ready-bars" role="img" aria-label="Readiness over the last 7 days: ' + ready.trend.join(', ') + '">' + trendBars + '</div></div>' +
-          '<div class="pf-ready-actions">' +
-            '<button type="button" class="pf-textbtn" data-pf-action="readiness-why">Why this?</button>' +
-            '<button type="button" class="pf-textbtn" data-pf-nav="recovery">Recovery details</button>' +
-            '<button type="button" class="pf-textbtn" data-pf-nav="checkin">' + (checkinDone ? icon('checkCircle') + ' Check-in done' : 'Daily check-in') + '</button>' +
-          '</div>' +
+        '<div class="pf-readiness-metrics" aria-label="Readiness metrics">' +
+          '<div><span>HRV</span><strong>' + ready.hrv + ' <small>ms</small></strong><em>' + esc(ready.hrvDelta) + '</em></div>' +
+          '<div><span>Resting HR</span><strong>' + ready.rhr + ' <small>bpm</small></strong><em>' + esc(ready.rhrDelta) + '</em></div>' +
+          '<div><span>Sleep</span><strong>' + esc(ready.sleep) + '</strong><em>' + esc(ready.sleepDelta) + '</em></div>' +
+          '<div><span>Load</span><strong>' + ready.load + '% <small>' + esc(ready.loadLabel) + '</small></strong><em>7-day</em></div>' +
         '</div>' +
       '</section>';
-    })() : '<section class="pf-card pf-ready pf-area-ready" aria-labelledby="pf-ready-title">' +
-      '<div class="pf-card__head"><div><p class="pf-eyebrow">Recovery & readiness</p><h2 id="pf-ready-title">Readiness</h2></div>' + PF.chip('No data yet', 'pf-chip--muted', 'infoCircle') + '</div>' +
-      '<div class="pf-ready-empty">' +
-        '<div class="pf-arc-wrap pf-arc-wrap--empty"><div class="pf-arc-empty"><strong>—</strong><span>No score</span></div></div>' +
-        '<div><h3>No readiness data yet</h3><p>Connect Health Connect or complete a daily check-in to see readiness. Nothing is estimated until there is real data to show.</p>' +
-          '<div class="pf-ready-actions"><button type="button" class="pf-btn pf-btn--tonal" data-pf-nav="connected">' + icon('heartPulse') + 'Connect health data</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-nav="checkin">Daily check-in</button></div></div>' +
+    })() : '<section class="pf-card pf-readiness-card pf-readiness-card--empty ' + (sc.empty ? 'is-new' : 'is-nowearable') + '" aria-labelledby="pf-ready-title">' +
+      '<div class="pf-readiness-summary">' +
+        '<div class="pf-readiness-score pf-readiness-score--empty"><strong>—</strong><span class="pf-readiness-score__label">' + (sc.empty ? 'No check-in' : 'No wearable') + '</span></div>' +
+        '<div class="pf-readiness-copy"><h2 id="pf-ready-title" class="pf-readiness-title">' + (sc.empty ? 'Start with how you feel' : 'No wearable data') + '</h2><p class="pf-readiness-line">' + (sc.empty ? 'Complete a check-in or connect health data. Nothing is estimated.' : 'Add recovery context when you connect, or check in. Today’s workout is ready without it.') + '</p><div class="pf-readiness-links"><button type="button" class="pf-textbtn" data-pf-nav="connected">Connect</button><button type="button" class="pf-textbtn" data-pf-nav="checkin">Daily check-in</button></div></div>' +
       '</div>' +
-    '</section>';
+    '</section>');
 
-    let todayBody = '';
-    if (today.restDay) {
-      todayBody = '<div class="pf-today-rest">' +
-        '<span class="pf-today-rest__icon">' + icon(today.title === 'No workout planned yet' ? 'calendar' : 'moon') + '</span>' +
-        '<h3>' + (today.empty ? 'Choose how to begin' : 'Take the day easy') + '</h3>' +
-        '<p>' + esc(today.intro) + '</p>' +
-        (today.next ? '<p class="pf-today-rest__next">' + icon('arrowRight') + esc(today.next) + '</p>' : '') +
-        '<div class="pf-today-actions">' +
-          (today.empty
-            ? '<button type="button" class="pf-btn pf-btn--primary" data-pf-nav="plans">' + icon('layers') + 'Browse programs</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-nav="train">' + icon('play') + 'Quick start</button>'
-            : '<button type="button" class="pf-btn pf-btn--primary" data-pf-nav="plans">' + icon('calendar') + '' + esc(today.nextAction || 'View plan') + '</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-action="start-today" data-kind="recovery">' + icon('heartPulse') + 'Easy recovery</button>') +
-        '</div></div>';
-    } else {
-      const exRows = today.exercises.map((ex) => '<li><div><strong>' + esc(ex.name) + '</strong><small>Last ' + esc(ex.previousLabel || (ex.previous + ' kg × ' + ex.repsTarget)) + '</small></div><span>' + ex.setsTarget + ' × ' + ex.repsTarget + '<small>' + ex.suggested + ' kg · RIR ' + ex.rir + '</small></span></li>').join('');
-      todayBody = '<p class="pf-today-context">' + (sc.empty ? 'Nothing scheduled yet' : 'Synthetic Hybrid Build · Week ' + sc.weekNum + ' · ' + esc(sc.phase)) + '</p>' +
-        '<div class="pf-today-meta"><span>' + icon('clock') + esc(today.duration) + '</span><span>' + icon('list') + today.sets + ' working sets</span>' + (today.volume ? '<span>' + icon('chart') + esc(today.volume) + ' planned</span>' : '') + '</div>' +
-        '<ul class="pf-today-ex">' + exRows + '</ul>' +
-        '<div class="pf-today-actions">' +
-          '<button type="button" class="pf-btn pf-btn--primary pf-btn--grow" data-pf-action="start-today" data-kind="' + esc(today.discipline || 'strength') + '">' + icon('play') + esc(today.cta || 'Start workout') + '</button>' +
-          '<button type="button" class="pf-btn pf-btn--ghost" data-pf-action="preview-today">' + icon('eye') + 'Preview</button>' +
-          '<button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="today-menu" aria-label="Workout actions">' + icon('more') + '</button>' +
-        '</div>';
+    let todayHtml = '';
+    if (!hasActive) {
+      if (today.restDay && !today.empty) {
+        todayHtml = '<section class="pf-card pf-today pf-today--b1 pf-today--rest" aria-labelledby="pf-today-title">' +
+          '<div class="pf-today-head"><div><p class="pf-eyebrow">' + (today.kicker ? esc(today.kicker) : 'Today') + '</p><h2 id="pf-today-title">' + esc(today.title) + '</h2></div><span class="pf-disc-tag ' + PF.disc(today.discipline).cls + '">' + PF.icon(PF.disc(today.discipline).icon) + esc(PF.disc(today.discipline).label) + '</span></div>' +
+          '<p class="pf-today-intro">' + esc(today.intro) + '</p>' +
+          (today.next ? '<p class="pf-today-next">' + icon('arrowRight') + esc(today.next) + '</p>' : '') +
+          '<div class="pf-today-actions"><button type="button" class="pf-btn pf-btn--primary" data-pf-nav="plans">' + icon('calendar') + esc(today.nextAction || 'View plan') + '</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-nav="recovery">' + icon('heartPulse') + 'Recovery</button></div>' +
+        '</section>';
+      } else if (today.empty) {
+        todayHtml = '<section class="pf-card pf-today pf-today--b1 pf-today--empty" aria-labelledby="pf-today-title">' +
+          '<div class="pf-today-head"><div><p class="pf-eyebrow">Getting started</p><h2 id="pf-today-title">No workout planned yet</h2></div></div>' +
+          '<p class="pf-today-intro">Pick a structured program, or start with one exercise and set your baseline. Nothing is estimated before you train.</p>' +
+          '<div class="pf-today-actions"><button type="button" class="pf-btn pf-btn--primary pf-btn--lg" data-pf-nav="plans">' + icon('layers') + 'Browse programs</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-action="start-empty-active">' + icon('play') + 'Start one exercise</button></div>' +
+        '</section>';
+      } else if (today.completed) {
+        todayHtml = '<section class="pf-card pf-today pf-today--b1 pf-today--completed" aria-labelledby="pf-today-title">' +
+          '<div class="pf-today-head"><div><p class="pf-eyebrow">' + esc(today.kicker || 'Completed today') + '</p><h2 id="pf-today-title">' + esc(today.title) + '</h2></div><span class="pf-chip pf-chip--good">' + icon('checkCircle') + 'Completed</span></div>' +
+          '<p class="pf-today-intro">' + esc(today.intro) + '</p>' +
+          '<div class="pf-today-actions"><button type="button" class="pf-btn pf-btn--primary pf-btn--lg" data-pf-nav="history">' + icon('history') + 'Review session</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-nav="train">' + icon('plus') + 'Log another workout</button></div>' +
+        '</section>';
+      } else {
+        const exList = (today.exercises || []).slice(0, 3).map((ex) => esc(ex.short || ex.name)).join(' · ');
+        const startLabel = sc.lowReadiness ? 'Start lighter session' : (today.cta || 'Start workout');
+        todayHtml = '<section class="pf-card pf-today pf-today--b1" aria-labelledby="pf-today-title">' +
+          '<div class="pf-today-head"><div><p class="pf-eyebrow">Today' + (today.time ? ' · ' + esc(today.time) : '') + '</p><h2 id="pf-today-title">' + esc(today.title) + '</h2></div><span class="pf-disc-tag ' + PF.disc(today.discipline).cls + '">' + PF.icon(PF.disc(today.discipline).icon) + esc(today.kicker || PF.disc(today.discipline).label) + '</span></div>' +
+          '<p class="pf-today-meta">' + esc(today.duration || '') + (today.sets ? ' · ' + today.sets + ' working sets' : '') + (today.volume ? ' · ' + esc(today.volume) : '') + '</p>' +
+          (exList ? '<p class="pf-today-intro">' + exList + '</p>' : '') +
+          (sc.lowReadiness || sc.incomplete ? '<p class="pf-today-flag">' + icon(sc.incomplete ? 'alert' : 'heartPulse') + '<span>' + esc(sc.incomplete ? 'Programme needs details before the next block' : 'Low readiness — keep effort easy and stop early if needed') + '</span></p>' : '') +
+          '<div class="pf-today-actions"><button type="button" class="pf-btn pf-btn--primary pf-btn--lg pf-btn--grow" data-pf-action="start-today" data-kind="' + esc(today.discipline || 'strength') + '">' + icon('play') + esc(startLabel) + '</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="preview-today" aria-label="Preview workout">' + icon('eye') + '</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="today-menu" aria-label="Workout actions">' + icon('more') + '</button></div>' +
+        '</section>';
+      }
     }
 
-    const todayCard = '<section class="pf-card pf-today pf-area-today" aria-labelledby="pf-today-title">' +
-      '<div class="pf-card__head"><div><p class="pf-eyebrow">Today' + (today.time ? ' · ' + esc(today.time) : '') + '</p><h2 id="pf-today-title">' + esc(today.title) + '</h2></div>' +
-        '<span class="pf-disc-tag ' + PF.disc(today.discipline).cls + '">' + PF.icon(PF.disc(today.discipline).icon) + esc(today.kicker || PF.disc(today.discipline).label) + '</span></div>' +
-      todayBody +
-      '</section>';
+    const weekHtml = !week.length ? '' : '<section class="pf-card pf-week pf-week--b1" aria-labelledby="pf-week-title">' +
+      '<div class="pf-card__head"><div><h2 id="pf-week-title">This week</h2><p class="pf-card__sub">' + esc(sc.weekLabel || '') + '</p></div><button type="button" class="pf-linkbtn" data-pf-nav="plans">Open plan ' + icon('chevronRight') + '</button></div>' +
+      '<div class="pf-week-strip">' + week.map((d) => {
+        const status = d.status || (d.isToday ? 'today' : 'upcoming');
+        const statusLabel = status === 'today' ? 'Today' : status === 'completed' ? 'Done' : status === 'missed' || status === 'skipped' ? 'Missed' : status === 'moved' ? 'Moved' : status === 'rest' ? 'Rest' : status === 'recovery' ? 'Recovery' : 'Planned';
+        const rawShort = d.short || d.title || '';
+        const shortLabel = /Push/.test(rawShort) ? 'Hybrid' : rawShort;
+        return '<button type="button" class="pf-daytile pf-daytile--' + esc(status) + ' ' + PF.disc(d.discipline || d.type).cls + '" data-pf-action="home-day" data-day="' + esc(d.iso) + '" aria-label="' + esc(d.dow + ' ' + d.num + ', ' + d.title + ', ' + statusLabel) + '">' +
+          '<span class="pf-daytile__dow">' + esc(d.dow) + '</span><span class="pf-daytile__num">' + esc(d.num) + '</span><span class="pf-daytile__bar" aria-hidden="true"></span><span class="pf-daytile__title">' + esc(shortLabel) + '</span><span class="pf-daytile__status">' + PF.statusIcon(status) + '<em>' + statusLabel + '</em></span></button>';
+      }).join('') + '</div>' +
+    '</section>';
 
-    const dayTiles = week.map((d) => {
-      const status = d.status || (d.isToday ? 'today' : 'upcoming');
-      const statusLabel = status === 'today' ? 'Today' : status === 'completed' ? 'Completed' : status === 'missed' || status === 'skipped' ? 'Missed' : status === 'moved' ? 'Moved' : status === 'rest' ? 'Rest' : status === 'recovery' ? 'Recovery' : 'Scheduled';
-      return '<button type="button" class="pf-daytile pf-daytile--' + esc(status) + ' ' + PF.disc(d.discipline || d.type).cls + '" data-pf-action="home-day" data-day="' + esc(d.iso) + '" aria-label="' + esc(d.dow + ' ' + d.num + ', ' + d.title + ', ' + statusLabel) + '">' +
-        '<span class="pf-daytile__dow">' + esc(d.dow) + '</span>' +
-        '<span class="pf-daytile__num">' + esc(d.num) + '</span>' +
-        '<span class="pf-daytile__bar" aria-hidden="true"></span>' +
-        '<span class="pf-daytile__title">' + esc(d.short || d.title) + '</span>' +
-        '<span class="pf-daytile__status">' + PF.statusIcon(status) + '<em>' + statusLabel + '</em></span>' +
-      '</button>';
-    }).join('');
-    const weekLegend = '<div class="pf-week-legend" aria-label="Calendar state key"><span>' + icon('checkCircle') + 'Done</span><span>' + icon('alert') + 'Missed</span><span>' + icon('swap') + 'Moved</span><span>' + icon('heartPulse') + 'Recovery</span><span>' + icon('moon') + 'Rest</span></div>';
-    const weekCard = '<section class="pf-card pf-week pf-area-week" aria-labelledby="pf-week-title">' +
-      '<div class="pf-card__head"><div><p class="pf-eyebrow" id="pf-week-title">Weekly training calendar</p><p class="pf-card__sub">' + esc(sc.weekLabel) + '</p></div><button type="button" class="pf-linkbtn" data-pf-nav="plans">Open plan ' + icon('chevronRight') + '</button></div>' +
-      '<div class="pf-week-strip">' + dayTiles + '</div>' + weekLegend +
-      '</section>';
+    const c = sc.coach;
+    const coachAction = sc.empty ? 'data-pf-action="coach-action" data-kind="programs"' : sc.incomplete ? 'data-pf-action="open-program-editor"' : sc.missed ? 'data-pf-action="coach-action" data-kind="missed"' : sc.completedToday ? 'data-pf-nav="recovery"' : 'data-pf-action="coach-action" data-kind="why"';
+    const coachHtml = !c ? '' : '<section class="pf-coach pf-coach--b1" aria-labelledby="pf-coach-title">' +
+      '<p class="pf-eyebrow pf-coach__eyebrow">' + icon('spark') + 'Coaching · ' + esc(c.tag) + '</p>' +
+      '<h2 id="pf-coach-title">' + esc(c.title) + '</h2>' +
+      '<p>' + esc(c.body) + '</p>' +
+      '<button type="button" class="pf-linkbtn" ' + coachAction + '>' + esc(c.action) + ' ' + icon('chevronRight') + '</button>' +
+    '</section>';
 
-    const coach = sc.coach;
-    const coachAction = sc.empty ? 'data-pf-action="coach-action" data-kind="programs"' : (sc.missed ? 'data-pf-action="coach-action" data-kind="missed"' : 'data-pf-action="coach-action" data-kind="why"');
-    const coachCard = '<section class="pf-card pf-coach pf-area-coach" aria-labelledby="pf-coach-title">' +
-      '<div class="pf-card__head"><div class="pf-coach__title">' + icon('spark') + '<h2 id="pf-coach-title">Coaching</h2></div>' + PF.chip(coach.tag, 'pf-chip--accent', '') + '</div>' +
-      '<h3>' + esc(coach.title) + '</h3>' +
-      '<p>' + esc(coach.body.length > 190 ? coach.body.slice(0, 185).trim() + '…' : coach.body) + '</p>' +
-      '<button type="button" class="pf-textbtn pf-textbtn--accent" ' + coachAction + '>' + esc(coach.action) + ' ' + icon('arrowRight') + '</button>' +
-      '</section>';
+    const recoveryHtml = !readyAvailable && !checkinDone ? '' : '<section class="pf-recovery-details pf-recovery-details--b1" aria-labelledby="pf-recovery-details-title">' +
+      '<div class="pf-recovery-details__head"><h2 id="pf-recovery-details-title">Recovery details</h2><button type="button" class="pf-linkbtn" data-pf-nav="recovery">Recovery ' + icon('chevronRight') + '</button></div>' +
+      '<div class="pf-recovery-details__grid">' +
+        '<div><span>HRV</span><strong>' + (ready ? ready.hrv + ' ms' : '—') + '</strong></div>' +
+        '<div><span>Resting HR</span><strong>' + (ready ? ready.rhr + ' bpm' : '—') + '</strong></div>' +
+        '<div><span>Sleep</span><strong>' + (ready ? esc(ready.sleep) : '—') + '</strong></div>' +
+        '<div><span>Training load</span><strong>' + (ready ? ready.load + '%' : '—') + '</strong></div>' +
+      '</div>' +
+      '<div class="pf-recovery-details__links"><button type="button" class="pf-textbtn" data-pf-nav="recovery">' + icon('heartPulse') + 'Open recovery</button><button type="button" class="pf-textbtn" data-pf-nav="checkin">' + icon('edit') + 'Daily check-in' + (checkinDone ? ' · logged' : '') + '</button></div>' +
+    '</section>';
 
-    let perfCard = '';
+    let perfHtml = '';
     if (sc.performance) {
       const p = sc.performance;
-      const sparkVolume = [15.8, 16.4, 17.2, 18.6];
-      const sparkRunning = [16.2, 17.6, 18.0, 18.4];
-      perfCard = '<section class="pf-card pf-perf pf-area-perf" aria-labelledby="pf-perf-title">' +
-        '<div class="pf-card__head"><div><p class="pf-eyebrow" id="pf-perf-title">Weekly performance</p><p class="pf-card__sub">' + (sc.returning ? 'Last 4 weeks before your break' : 'Latest 4 weeks') + '</p></div><button type="button" class="pf-linkbtn" data-pf-nav="progress">All analytics ' + icon('chevronRight') + '</button></div>' +
-        '<div class="pf-perf-grid">' +
-          '<button type="button" class="pf-perf-item" data-pf-action="progress-metric" data-metric="volume"><span>Strength volume</span><strong>' + esc(p.volume) + '</strong><small>' + esc(p.volumeDelta) + '</small>' + PF.sparkline(p.volume === '—' ? [0, 0, 0, 0] : sparkVolume, { className: 'pf-spark pf-c-strength', label: 'Weekly strength volume' }) + '</button>' +
-          '<button type="button" class="pf-perf-item" data-pf-action="progress-metric" data-metric="strength"><span>Sessions</span><strong>' + esc(p.sessions) + '</strong><small>' + esc(p.sessionsNote) + '</small>' + PF.sparkline(p.sessions === '0 / 2' ? [0, 0, 0, 0] : [4, 4, 3, 4], { className: 'pf-spark pf-c-strength', label: 'Sessions completed' }) + '</button>' +
-          '<button type="button" class="pf-perf-item" data-pf-action="progress-metric" data-metric="running"><span>Running</span><strong>' + esc(p.running) + '</strong><small>' + esc(p.runningDelta) + '</small>' + PF.sparkline(p.running === '—' ? [0, 0, 0, 0] : sparkRunning, { className: 'pf-spark pf-c-running', label: 'Weekly running distance' }) + '</button>' +
-          '<button type="button" class="pf-perf-item" data-pf-action="progress-metric" data-metric="load"><span>Training load</span><strong>' + esc(p.load) + '</strong><small>' + esc(p.loadNote) + '</small>' + PF.sparkline(p.load === '—' ? [0, 0, 0, 0] : [62, 70, 74, 68], { className: 'pf-spark pf-c-conditioning', label: 'Training load trend' }) + '</button>' +
-        '</div>' +
+      const metricDefs = {
+        volume: { label: 'Strength volume', value: p.volume, note: p.volumeDelta, spark: p.volume === '—' ? [0, 0, 0, 0] : [15.8, 16.4, 17.2, 18.6], cls: 'pf-c-strength' },
+        sessions: { label: 'Sessions', value: p.sessions, note: p.sessionsNote, spark: p.sessions === '0 / 2' ? [0, 0, 0, 0] : [4, 4, 3, 4], cls: 'pf-c-strength' },
+        running: { label: 'Running', value: p.running, note: p.runningDelta, spark: p.running === '—' ? [0, 0, 0, 0] : [16.2, 17.6, 18.0, 18.4], cls: 'pf-c-running' },
+        load: { label: 'Training load', value: p.load, note: p.loadNote, spark: p.load === '—' ? [0, 0, 0, 0] : [62, 70, 74, 68], cls: 'pf-c-conditioning' },
+        readiness: { label: 'Avg readiness', value: ready ? String(ready.score) : '—', note: ready ? ready.label : 'No data', spark: ready ? ready.trend : [0, 0, 0, 0], cls: 'pf-c-recovery' },
+        bodyweight: { label: 'Bodyweight', value: '80.6 kg', note: '−0.3 kg · 4 weeks', spark: [81.4, 81.0, 80.8, 80.6], cls: 'pf-c-accent' },
+      };
+      const chosen = (homePrefs.metrics && homePrefs.metrics.length ? homePrefs.metrics : PF.DEFAULT_PREFS.home.metrics).map((id) => [id, metricDefs[id]]).filter((x) => x[1]);
+      perfHtml = '<section class="pf-card pf-perf pf-perf--b1" aria-labelledby="pf-perf-title">' +
+        '<div class="pf-card__head"><div><h2 id="pf-perf-title">Performance</h2><p class="pf-card__sub">' + (sc.returning ? 'Last 4 weeks before your break' : 'Latest 4 weeks') + '</p></div><button type="button" class="pf-linkbtn" data-pf-nav="progress">Progress ' + icon('chevronRight') + '</button></div>' +
+        '<div class="pf-perf-grid">' + chosen.map(([id, m]) => '<button type="button" class="pf-perf-item" data-pf-action="progress-metric" data-metric="' + id + '"><span>' + esc(m.label) + '</span><strong>' + esc(m.value) + '</strong><small>' + esc(m.note) + '</small>' + PF.sparkline(m.spark, { className: 'pf-spark ' + m.cls, label: m.label + ' trend' }) + '</button>').join('') + '</div>' +
       '</section>';
     } else {
-      perfCard = '<section class="pf-card pf-perf pf-area-perf" aria-labelledby="pf-perf-title">' +
-        '<div class="pf-card__head"><div><p class="pf-eyebrow" id="pf-perf-title">Weekly performance</p></div></div>' +
-        PF.emptyState({ icon: 'chart', title: 'No training history yet', body: 'Complete your first workout and your weekly volume, sessions, running and load will appear here. Nothing is estimated yet.', action: '<button type="button" class="pf-btn pf-btn--tonal" data-pf-nav="train">Start a workout</button>' }) +
-      '</section>';
+      perfHtml = '<section class="pf-card pf-perf pf-perf--b1" aria-labelledby="pf-perf-title"><div class="pf-card__head"><h2 id="pf-perf-title">Performance</h2></div>' + PF.emptyState({ icon: 'chart', title: 'No training history yet', body: 'Complete a workout to see measured performance trends here. Nothing is estimated yet.', action: '<button type="button" class="pf-btn pf-btn--tonal" data-pf-nav="train">Start a workout</button>' }, ui) + '</section>';
     }
 
     const recentRows = (sc.recent || []).slice(0, 3).map((r) => {
       const dis = PF.disc(r.discipline);
-      return '<li class="pf-recent-row"><span class="pf-disc-icon ' + dis.cls + '">' + icon(dis.icon) + '</span>' +
-        '<div class="pf-recent-row__main"><strong>' + esc(r.title) + (r.pr ? ' <span class="pf-prbadge">' + icon('award') + (r.prLabel ? esc(r.prLabel) : 'PR') + '</span>' : '') + '</strong><small>' + esc(r.dateLabel) + ' · ' + r.stats.map((s) => esc(s.value)).join(' · ') + '</small></div>' +
-        (r.status === 'Missed' ? PF.chip('Missed', 'pf-chip--warning', 'alert') : '<span class="pf-recent-row__chev">' + icon('chevronRight') + '</span>') + '</li>';
+      return '<li class="pf-recent-row"><span class="pf-disc-icon ' + dis.cls + '">' + icon(dis.icon) + '</span><div class="pf-recent-row__main"><strong>' + esc(r.title) + (r.pr ? ' <span class="pf-prbadge">' + icon('award') + (r.prLabel ? esc(r.prLabel) : 'PR') + '</span>' : '') + '</strong><small>' + esc(r.dateLabel) + ' · ' + r.stats.map((st) => esc(st.value)).join(' · ') + '</small></div>' + (r.status === 'Missed' ? PF.chip('Missed', 'pf-chip--warning', 'alert') : '<span class="pf-recent-row__chev">' + icon('chevronRight') + '</span>') + '</li>';
     }).join('');
-    const recordRows = (sc.records || []).map((r) => '<li class="pf-record-row"><span class="pf-record-icon">' + icon('award') + '</span><div><strong>' + esc(r.exercise) + '</strong><small>' + esc(r.best) + (r.est ? ' · est. 1RM ' + esc(r.est) : '') + '</small></div><em>' + esc(r.date) + '</em></li>').join('');
-    const recentCard = '<section class="pf-card pf-recent pf-area-recent" aria-labelledby="pf-recent-title">' +
-      '<div class="pf-card__head"><div><p class="pf-eyebrow" id="pf-recent-title">Recent activity & records</p></div><button type="button" class="pf-linkbtn" data-pf-nav="history">History ' + icon('chevronRight') + '</button></div>' +
-      (recentRows ? '<ul class="pf-recent-list">' + recentRows + '</ul>' : '<p class="pf-card__empty">No activity logged yet. Your completed sessions will appear here.</p>') +
-      '<div class="pf-subsection"><div class="pf-subsection__head"><span>Recent personal records</span><button type="button" class="pf-linkbtn" data-pf-nav="progress">Progress ' + icon('chevronRight') + '</button></div>' +
-        (recordRows ? '<ul class="pf-record-list">' + recordRows + '</ul>' : '<p class="pf-card__empty">Records will appear as you train.</p>') +
-      '</div>' +
+    const recordRows = (sc.records || []).slice(0, 2).map((r) => '<li class="pf-record-row"><span class="pf-record-icon">' + icon('award') + '</span><div><strong>' + esc(r.exercise) + '</strong><small>' + esc(r.best) + (r.est ? ' · est. 1RM ' + esc(r.est) : '') + '</small></div><em>' + esc(r.date) + '</em></li>').join('');
+    const recentHtml = '<section class="pf-card pf-recent pf-recent--b1" aria-labelledby="pf-recent-title">' +
+      '<div class="pf-card__head"><h2 id="pf-recent-title">Recent activity</h2><button type="button" class="pf-linkbtn" data-pf-nav="history">History ' + icon('chevronRight') + '</button></div>' +
+      (recentRows ? '<ul class="pf-recent-list">' + recentRows + '</ul>' : '<p class="pf-card__empty">No activity logged yet. Completed sessions will appear here.</p>') +
+      (recordRows ? '<div class="pf-subsection"><div class="pf-subsection__head"><span>Recent records</span><button type="button" class="pf-linkbtn" data-pf-nav="progress">Progress ' + icon('chevronRight') + '</button></div><ul class="pf-record-list">' + recordRows + '</ul></div>' : '') +
     '</section>';
 
-    return '<div class="pf-page pf-home">' +
-      '<header class="pf-home-head">' +
-        '<div class="pf-home-head__text"><p class="pf-eyebrow">' + esc(sc.dateLabel) + '</p><h1>' + scenarioGreeting(ui, sc) + '</h1><p class="pf-sub">' + weekContext(sc) + '</p></div>' +
-        '<div class="pf-home-head__meta">' + stateChip(sc) +
-          '<button type="button" class="pf-btn pf-btn--tonal pf-home-checkin" data-pf-nav="checkin">' + icon(checkinDone ? 'checkCircle' : 'edit') + (checkinDone ? 'Check-in done' : 'Daily check-in') + '</button>' +
-        '</div>' +
-      '</header>' +
-      (sc.missed ? '<div class="pf-banner pf-banner--warning" role="status">' + icon('alert') + '<div><strong>One missed session this week.</strong><span>Saturday’s Long Run was not logged. Move it or skip it without stacking extra load.</span></div><button type="button" class="pf-textbtn" data-pf-action="coach-action" data-kind="missed">Reschedule</button></div>' : '') +
-      (sc.returning ? '<div class="pf-banner pf-banner--info" role="status">' + icon('rotate') + '<div><strong>Returning after a 3-week break.</strong><span>Start at about 70% of previous load for two sessions before returning to full working weights.</span></div></div>' : '') +
-      '<div class="pf-home-grid">' + readyCard + todayCard + weekCard + coachCard + perfCard + recentCard + '</div>' +
-      '<footer class="pf-home-foot"><span>' + esc(PD.symptomNote) + '</span><button type="button" class="pf-textbtn" data-pf-nav="onboarding">Onboarding & restore preview</button></footer>' +
+    const blocks = { week: weekHtml, coaching: coachHtml, recovery: recoveryHtml, performance: perfHtml, recent: recentHtml };
+    const optionalHtml = order.map((id) => blocks[id] || '').join('');
+
+    return '<div class="pf-page pf-home pf-home--b1">' +
+      '<header class="pf-home-head pf-home-head--b1"><div class="pf-home-head__text"><p class="pf-eyebrow pf-home-date">' + esc(sc.dateLabel) + '</p><h1>' + greeting + '</h1></div></header>' +
+      (hasActive ? homeActiveCard(ui, ui.mem.active) : '') +
+      readinessHtml +
+      todayHtml +
+      '<div class="pf-home-blocks">' + optionalHtml + '</div>' +
+      '<footer class="pf-home-foot"><span>Synthetic prototype data · local only</span><button type="button" class="pf-linkbtn" data-pf-nav="home-customise">' + icon('sliders') + 'Customise Home</button></footer>' +
     '</div>';
   };
 
@@ -197,13 +218,17 @@
     ui.mem.active = null;
     ui.navigate('active');
   };
+  PF.ACTIONS['resume-workout'] = function (ui) { ui.navigate('active'); };
+  PF.ACTIONS['active-discard-home'] = function (ui) {
+    PF.openDialog(ui, { title: 'Discard active workout draft?', message: 'Logged sets from this in-progress session will be removed from this device. Planned sessions are unchanged. This cannot be undone.', confirmLabel: 'Discard draft', cancelLabel: 'Keep draft', tone: 'danger', icon: 'trash', onConfirm: () => { ui.mem.active = null; ui.draw(); PF.toast(ui, 'Workout draft discarded', 'danger'); } });
+  };
   PF.ACTIONS['preview-today'] = function (ui) {
     const today = ui.scenario.today;
     const rows = (today.exercises || []).map((ex) => '<li class="pf-sheet-ex"><div><strong>' + esc(ex.name) + '</strong><small>' + ex.setsTarget + ' × ' + ex.repsTarget + ' @ RIR ' + ex.rir + ' · last ' + esc(ex.previousLabel || '') + '</small></div><span>' + ex.suggested + ' kg</span></li>').join('');
     PF.openSheet(ui, {
       eyebrow: (today.time ? 'Today · ' + today.time : 'Today') + ' · ' + today.kicker, title: today.title,
       body: '<p>' + esc(today.intro) + '</p>' + (rows ? '<ul class="pf-sheet-exlist">' + rows + '</ul>' : '') + '<p class="pf-footnote">' + esc(today.duration || '') + (today.sets ? ' · ' + today.sets + ' working sets' : '') + '</p>',
-      footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Close</button>' + (today.restDay ? '' : '<button type="button" class="pf-btn pf-btn--primary" data-pf-action="start-today" data-kind="' + esc(today.discipline) + '">' + icon('play') + 'Start workout</button>'),
+      footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Close</button>' + (today.restDay || today.completed || today.empty ? '' : '<button type="button" class="pf-btn pf-btn--primary" data-pf-action="start-today" data-kind="' + esc(today.discipline) + '">' + icon('play') + 'Start workout</button>'),
     });
   };
   PF.ACTIONS['today-menu'] = function (ui) {
@@ -241,11 +266,6 @@
       footer: '<button type="button" class="pf-btn pf-btn--primary" data-pf-close>Got it</button>',
       onMount: (layer) => { layer.querySelector('[data-pf-close].pf-btn')?.focus(); },
     });
-  };
-  PF.ACTIONS['progress-metric'] = function (ui, el) {
-    const metric = el.dataset.metric;
-    if (metric) { ui.mem.progress.metric = metric === 'load' ? 'load' : metric; ui.mem.progress.period = '4W'; }
-    ui.navigate('progress');
   };
   PF.openScheduleSheet = function (ui, opts) {
     const o = opts || {};
@@ -441,9 +461,12 @@
       id: ex.id || ex.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       name: ex.name, short: ex.short || ex.name.replace(/^Barbell |^Dumbbell /, ''),
       muscle: ex.muscle || 'Strength', group: ex.group || '', effortMode: ex.effortMode || 'rir',
-      bodyweight: !!ex.bodyweight, unilateral: !!ex.unilateral, supersetRole: ex.supersetRole || '', group: ex.group || '',
+      bodyweight: !!ex.bodyweight, bodyweightMode: ex.bodyweightMode || 'added', unilateral: !!ex.unilateral,
+      supersetRole: ex.supersetRole || '', timed: !!ex.timed, unit: ex.unit || '',
+      dropSetIndex: ex.dropSetIndex == null ? null : ex.dropSetIndex, dropWeight: ex.dropWeight == null ? null : ex.dropWeight, dropReps: ex.dropReps || null,
+      amrapIndex: ex.amrapIndex == null ? null : ex.amrapIndex, tempo: ex.tempo || '',
       setsTarget: ex.setsTarget || 3, repsTarget: ex.repsTarget || 5, rir: ex.rir == null ? 2 : ex.rir,
-      rest: ex.restSeconds || 120, suggested: ex.suggested == null ? 0 : ex.suggested,
+      rest: ex.restSeconds || ex.rest || 120, suggested: ex.suggested == null ? 0 : ex.suggested,
       previous: ex.previous == null ? ex.suggested : ex.previous, previousLabel: ex.previousLabel || '',
       setup: ex.setup || 'Set up with a stable base and a braced trunk.', cues: ex.cues || ['Move with control.', 'Stop the set if technique changes.'],
       safety: ex.safety || 'Use a spotter or safeties for heavy working sets.', coach: ex.coach || 'Keep the target effort honest and stop when form changes.',
@@ -455,20 +478,32 @@
     const sc = ui.scenario;
     const todayEx = (sc.today.exercises && sc.today.exercises.length ? sc.today.exercises : D.exercises);
     const baseDefs = todayEx.map((ex) => cloneDef(ex, {}));
-    if (scenario === 'normal' || scenario === 'paused' || scenario === 'completed' || scenario === 'edited' || scenario === 'focus') {
-      baseDefs.forEach((d, i) => { d.effortMode = 'rir'; if (i === 0) d.warmup = [{ label: 'Warm-up', weight: Math.round(d.suggested * 0.5), reps: 8, done: true }]; });
+    if (['normal', 'paused', 'completed', 'edited', 'focus', 'tempo'].includes(scenario)) {
+      baseDefs.forEach((d, i) => {
+        d.effortMode = 'rir';
+        if (i === 0) d.warmup = d.warmup || [{ label: 'Warm-up', weight: Math.round((d.suggested || 40) * 0.5), reps: 8, done: true }];
+        if (scenario === 'tempo') d.tempo = i === 0 ? '3-1-1' : '2-0-1';
+      });
       return baseDefs;
     }
-    if (scenario === 'long') {
-      const extra = [
+    if (scenario === 'long' || scenario === 'long12') {
+      const extras = [
         cloneDef({ name: 'Incline Dumbbell Press', short: 'Incline Press', setsTarget: 4, repsTarget: 10, rir: 2, restSeconds: 90, suggested: 30, previous: 30, previousLabel: '30 kg × 10 × 3', muscle: 'Chest · Shoulders' }, {}),
         cloneDef({ name: 'Lateral Raise', short: 'Lateral Raise', setsTarget: 3, repsTarget: 12, rir: 2, restSeconds: 60, suggested: 12, previous: 12, previousLabel: '12 kg × 12 × 3', muscle: 'Shoulders' }, {}),
         cloneDef({ name: 'Cable Triceps Pushdown', short: 'Triceps Pushdown', setsTarget: 3, repsTarget: 12, rir: 2, restSeconds: 60, suggested: 25, previous: 25, previousLabel: '25 kg × 12 × 3', muscle: 'Triceps' }, {}),
         cloneDef({ name: 'Pull-up', short: 'Pull-up', setsTarget: 3, repsTarget: 8, rir: 2, restSeconds: 120, suggested: 0, previous: 0, previousLabel: '8 reps · bodyweight', muscle: 'Back · Biceps', bodyweight: true }, {}),
         cloneDef({ name: 'Walking Lunge', short: 'Walking Lunge', setsTarget: 3, repsTarget: 10, rir: 2, restSeconds: 90, suggested: 22.5, previous: 22.5, previousLabel: '22.5 kg × 10 × 3', muscle: 'Quadriceps · Glutes', unilateral: true }, {}),
       ];
+      if (scenario === 'long12') {
+        extras.push(
+          cloneDef({ name: 'Single-Arm Dumbbell Row with Bench Support', short: 'Supported Single-Arm Row', setsTarget: 3, repsTarget: 10, rir: 2, restSeconds: 90, suggested: 32, previous: 30, previousLabel: '30 kg × 10 each side', muscle: 'Back · Biceps', unilateral: true }, {}),
+          cloneDef({ name: 'Romanian Deadlift with Pause', short: 'Paused Romanian Deadlift', setsTarget: 3, repsTarget: 8, rir: 2, restSeconds: 90, suggested: 72.5, previous: 70, previousLabel: '70 kg × 8 × 3', muscle: 'Hamstrings · Glutes', tempo: '2-0-2' }, {}),
+          cloneDef({ name: 'Face Pull with External Rotation', short: 'Face Pull', setsTarget: 3, repsTarget: 15, rir: 2, restSeconds: 60, suggested: 22.5, previous: 22.5, previousLabel: '22.5 kg × 15 × 3', muscle: 'Rear delts · Rotator cuff' }, {}),
+          cloneDef({ name: 'Single-Leg Standing Calf Raise', short: 'Single-Leg Calf Raise', setsTarget: 3, repsTarget: 12, rir: 2, restSeconds: 60, suggested: 12, previous: 12, previousLabel: '12 kg × 12 each side', muscle: 'Calves', unilateral: true }, {}),
+        );
+      }
       const defs = baseDefs.map((d, i) => Object.assign({}, d, { setsTarget: i === 0 ? 5 : i === 1 ? 4 : 4, warmup: i === 0 ? [{ label: 'Warm-up', weight: 40, reps: 8, done: true }] : null }));
-      return defs.concat(extra);
+      return defs.concat(extras);
     }
     if (scenario === 'superset') {
       return [
@@ -480,7 +515,7 @@
     }
     if (scenario === 'unilateral') {
       return [
-        cloneDef({ name: 'Single-Arm Dumbbell Row', short: '1-Arm Row', setsTarget: 3, repsTarget: 10, rir: 2, restSeconds: 90, suggested: 32, previous: 30, previousLabel: '30 kg × 10 each side', muscle: 'Back · Biceps', unilateral: true, setup: 'Support one hand on the bench and keep the spine neutral.', cues: ['Pull the dumbbell toward the hip.', 'Keep the torso square to the floor.'], coach: 'Complete both sides before resting. Keep the same load on each side.' }, {}),
+        cloneDef({ name: 'Single-Arm Dumbbell Row', short: '1-Arm Row', setsTarget: 3, repsTarget: 10, rir: 2, restSeconds: 90, suggested: 32, previous: 30, previousLabel: '30 kg × 10 each side', muscle: 'Back · Biceps', unilateral: true, setup: 'Support one hand on the bench and keep the spine neutral.', cues: ['Pull the dumbbell toward the hip.', 'Keep the torso square to the floor.'], coach: 'Complete each side independently; rest after both sides are done. Keep the same load on each side.' }, {}),
         cloneDef({ name: 'Walking Lunge', short: 'Walking Lunge', setsTarget: 3, repsTarget: 10, rir: 2, restSeconds: 90, suggested: 22.5, previous: 22.5, previousLabel: '22.5 kg × 10 each side', muscle: 'Quadriceps · Glutes', unilateral: true }, {}),
         cloneDef({ name: 'Single-Leg Romanian Deadlift', short: 'Single-Leg RDL', setsTarget: 3, repsTarget: 8, rir: 2, restSeconds: 75, suggested: 16, previous: 16, previousLabel: '16 kg × 8 each side', muscle: 'Hamstrings · Glutes', unilateral: true }, {}),
       ];
@@ -492,8 +527,30 @@
         cloneDef({ name: 'Walking Lunge', short: 'Walking Lunge', setsTarget: 3, repsTarget: 10, rir: 2, restSeconds: 90, suggested: 0, previous: 0, previousLabel: '10 reps per side · bodyweight', muscle: 'Quadriceps · Glutes', bodyweight: true, unilateral: true }, {}),
       ];
     }
+    if (scenario === 'assisted') {
+      return [
+        cloneDef({ name: 'Assisted Pull-up', short: 'Assisted Pull-up', setsTarget: 3, repsTarget: 6, rir: 2, restSeconds: 120, suggested: 15, previous: 20, previousLabel: 'Assisted −20 kg × 6 × 3', muscle: 'Back · Biceps', bodyweight: true, bodyweightMode: 'assisted', coach: 'Lower assistance over time; stop with 2 reps in reserve.' }, {}),
+        cloneDef({ name: 'Push-up', short: 'Push-up', setsTarget: 3, repsTarget: 10, rir: 2, restSeconds: 75, suggested: 0, previous: 0, previousLabel: '10 reps · bodyweight', muscle: 'Chest · Triceps', bodyweight: true }, {}),
+      ];
+    }
+    if (scenario === 'timed') {
+      return [
+        cloneDef({ name: 'Hollow Body Hold', short: 'Hollow Hold', setsTarget: 3, repsTarget: 45, rir: 2, restSeconds: 60, suggested: 0, previous: 0, previousLabel: '45 s × 3', muscle: 'Core', bodyweight: true, timed: true, unit: 'sec', setup: 'Lower back stays pressed toward the floor.', cues: ['Lift shoulders and legs just off the floor.', 'Exhale as you reach long.'], coach: 'Keep breathing steadily; stop the hold when the lower back lifts.' }, {}),
+        cloneDef({ name: 'Side Plank', short: 'Side Plank', setsTarget: 3, repsTarget: 30, rir: 2, restSeconds: 45, suggested: 0, previous: 0, previousLabel: '30 s each side × 3', muscle: 'Core · Obliques', bodyweight: true, timed: true, unit: 'sec', unilateral: true }, {}),
+      ];
+    }
     if (scenario === 'rpe') {
       return baseDefs.map((d, i) => Object.assign({}, d, { effortMode: i === 0 ? 'rpe' : i === 1 ? 'optional' : 'rir', rir: i === 0 ? 8 : d.rir, warmup: i === 0 ? [{ label: 'Warm-up', weight: 40, reps: 8, done: true }] : null }));
+    }
+    if (scenario === 'drop') {
+      return baseDefs.map((d, i) => {
+        if (i !== 0) return d;
+        const w = Math.max(0, Math.round((d.suggested || 60) * 0.8 * 2) / 2);
+        return cloneDef(d, { setsTarget: 4, dropSetIndex: 3, dropWeight: w, dropReps: 10, rir: 2, warmup: [{ label: 'Warm-up', weight: 40, reps: 8, done: true }] });
+      });
+    }
+    if (scenario === 'amrap') {
+      return baseDefs.map((d, i) => i === 0 ? cloneDef(d, { amrapIndex: d.setsTarget - 1, rir: 1, warmup: [{ label: 'Warm-up', weight: 40, reps: 8, done: true }] }) : d);
     }
     return baseDefs;
   }
@@ -513,6 +570,80 @@
     if (mode === 'optional') return value === null || value === 'null' ? '—' : 'RIR ' + value;
     return 'RIR ' + value;
   }
+  function activeSetComplete(ex, set) {
+    if (!set) return false;
+    if (ex.def.unilateral) return !!(set.sidesDone && set.sidesDone.L && set.sidesDone.R);
+    return true;
+  }
+  function activePendingSide(ex, idx) {
+    const set = ex.logged[idx];
+    if (!set || !set.sidesDone) return 'L';
+    if (!set.sidesDone.L) return 'L';
+    if (!set.sidesDone.R) return 'R';
+    return 'L';
+  }
+  function activeLoggedCount(ex) { return ex.logged.filter((set) => activeSetComplete(ex, set)).length; }
+  function activeSyncCount(ex) { ex.completed = activeLoggedCount(ex); return ex.completed; }
+  function activeNextSetIndex(ex, from) {
+    for (let i = from; i < ex.def.setsTarget; i += 1) {
+      if (!activeSetComplete(ex, ex.logged[i]) && !ex.skipped.includes(i)) return i;
+    }
+    return ex.def.setsTarget;
+  }
+  function activeCurrentSetIndex(ex) { return activeNextSetIndex(ex, 0); }
+  function activeExerciseComplete(ex) { return activeNextSetIndex(ex, 0) >= ex.def.setsTarget; }
+  function activeAllDone(act) { return act.exercises.every((ex) => activeExerciseComplete(ex)); }
+  function activeTotalCompleted(act) { return act.exercises.reduce((s, ex) => s + activeLoggedCount(ex), 0); }
+  function activeVolume(act) {
+    return act.exercises.reduce((sum, ex) => sum + ex.logged.reduce((s, set) => {
+      if (!set) return s;
+      if (ex.def.timed) return s;
+      if (ex.def.bodyweight && ex.def.bodyweightMode === 'assisted') return s;
+      if (set.sides) {
+        const done = set.sidesDone || { L: true, R: true };
+        if (done.L) s += (set.sides.lw || 0) * (set.sides.lr || 0);
+        if (done.R) s += (set.sides.rw || 0) * (set.sides.rr || 0);
+        return s;
+      }
+      return s + (set.w || 0) * (set.r || 0);
+    }, 0), 0);
+  }
+  function activeNextIncomplete(act, from) {
+    const cur = act.exercises[from];
+    if (cur && cur.def.group && cur.def.group.startsWith('Superset')) {
+      for (let step = 1; step <= act.exercises.length; step += 1) {
+        const idx = (from + step) % act.exercises.length;
+        if (act.exercises[idx].def.group === cur.def.group && !activeExerciseComplete(act.exercises[idx])) return idx;
+      }
+    }
+    for (let step = 1; step <= act.exercises.length; step += 1) {
+      const idx = (from + step) % act.exercises.length;
+      if (!activeExerciseComplete(act.exercises[idx])) return idx;
+    }
+    return from;
+  }
+  function weightDisplay(def, weight, reps) {
+    if (def.timed) return reps + ' s';
+    if (def.bodyweight && def.bodyweightMode === 'assisted') return 'BW − ' + weight + ' kg';
+    if (def.bodyweight) return Number(weight) ? 'BW + ' + weight + ' kg' : 'BW';
+    return weight + ' kg';
+  }
+  function suggestedPair(def, idx) {
+    const isDrop = def.dropSetIndex === idx;
+    const isAmrap = def.amrapIndex === idx;
+    const w = isDrop && def.dropWeight != null ? def.dropWeight : def.suggested;
+    const r = isDrop && def.dropReps != null ? def.dropReps : def.repsTarget;
+    return { w, r, isDrop, isAmrap, text: weightDisplay(def, w, r) + ' × ' + (def.timed ? r + ' s' : r + (isAmrap ? '+' : '')) };
+  }
+  function makeLoggedSet(def, opts) {
+    const o = opts || {};
+    const effort = o.effort === undefined ? effortDefault(def) : o.effort;
+    if (def.unilateral) {
+      const easy = o.values || { lw: def.suggested, lr: def.repsTarget, rw: def.suggested, rr: def.repsTarget };
+      return { w: 0, r: 0, effort, sides: { lw: easy.lw, lr: easy.lr, rw: easy.rw, rr: easy.rr }, sidesDone: o.sidesDone || { L: true, R: true }, drop: !!o.drop, amrap: !!o.amrap, timed: !!def.timed, edited: !!o.edited };
+    }
+    return { w: o.w == null ? (def.timed ? 0 : def.suggested) : o.w, r: o.r == null ? def.repsTarget : o.r, effort, drop: !!o.drop, amrap: !!o.amrap, timed: !!def.timed, edited: !!o.edited };
+  }
   function activeDefaultState(ui, scenario) {
     const defs = buildActiveDefs(ui, scenario);
     const exercises = defs.map((def) => ({
@@ -531,31 +662,48 @@
     };
     if (scenario === 'completed') {
       exercises.forEach((ex) => {
-        for (let i = 0; i < ex.def.setsTarget; i += 1) {
-          ex.logged[i] = { w: ex.def.suggested, r: ex.def.repsTarget, effort: effortDefault(ex.def), sides: ex.def.unilateral ? { lw: ex.def.suggested, rw: ex.def.suggested, lr: ex.def.repsTarget, rr: ex.def.repsTarget } : null };
-        }
-        ex.completed = ex.def.setsTarget;
+        for (let i = 0; i < ex.def.setsTarget; i += 1) ex.logged[i] = makeLoggedSet(ex.def, { w: ex.def.suggested, r: ex.def.repsTarget });
+        activeSyncCount(ex);
       });
       state.elapsed = 3312; state.rest = 0; state.resting = false; state.finished = true; state.pr = true;
     } else if (scenario === 'edited') {
-      first.logged[0] = { w: first.def.suggested, r: first.def.repsTarget, effort: effortDefault(first.def), sides: first.def.unilateral ? { lw: first.def.suggested, rw: first.def.suggested, lr: first.def.repsTarget, rr: first.def.repsTarget } : null, edited: true };
-      first.completed = 1; first.edited = [0];
-      if (first.def.setsTarget > 1) first.skipped = [1];
+      first.logged[0] = makeLoggedSet(first.def, { edited: true });
+      activeSyncCount(first); first.edited = [0]; if (first.def.setsTarget > 1) first.skipped = [1];
       state.rest = 114; state.resting = true;
     } else if (scenario === 'paused') {
       state.paused = true; state.resting = false; state.rest = 0;
-      first.completed = 0;
-    } else {
-      // one completed working set at open, rest running — same realistic mid-session state as Phase A
-      first.logged[0] = { w: first.def.suggested, r: first.def.repsTarget, effort: effortDefault(first.def), sides: first.def.unilateral ? { lw: first.def.suggested, rw: first.def.suggested, lr: first.def.repsTarget, rr: first.def.repsTarget } : null };
-      first.completed = 1;
-      if (scenario === 'superset') { state.activeIndex = 0; }
+    } else if (scenario === 'unilateral') {
+      first.logged[0] = makeLoggedSet(first.def, { sidesDone: { L: true, R: false } });
+      activeSyncCount(first);
+      state.rest = 0; state.resting = false;
+    } else if (scenario === 'drop') {
+      for (let i = 0; i < Math.min(3, first.def.setsTarget - 1); i += 1) first.logged[i] = makeLoggedSet(first.def, { w: first.def.suggested, r: first.def.repsTarget });
+      activeSyncCount(first);
+      const dropIdx = activeCurrentSetIndex(first);
+      if (dropIdx < first.def.setsTarget && first.def.dropWeight != null) { first.weight = first.def.dropWeight; first.reps = first.def.dropReps || 10; }
+      state.rest = 90; state.resting = true;
+    } else if (scenario === 'amrap') {
+      const idx = first.def.amrapIndex == null ? first.def.setsTarget - 1 : first.def.amrapIndex;
+      for (let i = 0; i < idx; i += 1) first.logged[i] = makeLoggedSet(first.def, { w: first.def.suggested, r: first.def.repsTarget });
+      activeSyncCount(first); first.reps = first.def.repsTarget;
+      state.rest = 60; state.resting = true;
+    } else if (scenario === 'assisted') {
+      first.logged[0] = makeLoggedSet(first.def, { w: first.def.previous, r: first.def.repsTarget });
+      activeSyncCount(first); first.weight = first.def.suggested; first.reps = first.def.repsTarget;
       state.rest = 102; state.resting = true;
-      if (first.def.warmup) { /* warm-up already done in definition */ }
+    } else if (scenario === 'timed') {
+      first.logged[0] = makeLoggedSet(first.def, { w: 0, r: first.def.repsTarget });
+      activeSyncCount(first); first.reps = first.def.repsTarget;
+      state.rest = 60; state.resting = true;
+    } else {
+      if (first.def.unilateral) first.logged[0] = makeLoggedSet(first.def, { w: first.def.suggested, r: first.def.repsTarget });
+      else first.logged[0] = makeLoggedSet(first.def, { w: first.def.suggested, r: first.def.repsTarget });
+      activeSyncCount(first);
+      state.rest = 102; state.resting = true;
     }
     const cur = exercises[state.activeIndex];
     state.restTotal = cur.def.rest;
-    if (scenario !== 'paused' && scenario !== 'completed') state.rest = scenario === 'edited' ? 114 : 102;
+    if (scenario !== 'paused' && scenario !== 'completed' && scenario !== 'unilateral') state.rest = state.rest || 102;
     return state;
   }
   PF.initActiveState = function (ui) {
@@ -567,57 +715,24 @@
   PF.initFinishState = function (ui) {
     if (!ui.mem.active) ui.mem.active = activeDefaultState(ui, 'normal');
   };
-  function activeLoggedCount(ex) { return ex.logged.filter(Boolean).length; }
-  function activeSyncCount(ex) { ex.completed = activeLoggedCount(ex); return ex.completed; }
-  function activeNextSetIndex(ex, from) {
-    for (let i = from; i < ex.def.setsTarget; i += 1) {
-      if (!ex.logged[i] && !ex.skipped.includes(i)) return i;
-    }
-    return ex.def.setsTarget;
-  }
-  function activeCurrentSetIndex(ex) {
-    const idx = activeNextSetIndex(ex, 0);
-    return idx >= ex.def.setsTarget ? ex.def.setsTarget : idx;
-  }
-  function activeExerciseComplete(ex) { return activeNextSetIndex(ex, 0) >= ex.def.setsTarget; }
-  function activeAllDone(act) { return act.exercises.every((ex) => activeExerciseComplete(ex)); }
-  function activeTotalCompleted(act) { return act.exercises.reduce((s, ex) => s + activeLoggedCount(ex), 0); }
-  function activeVolume(act) {
-    return act.exercises.reduce((sum, ex) => sum + ex.logged.reduce((s, set) => {
-      if (!set) return s;
-      if (set.sides) return s + (set.sides.lw * set.sides.lr + set.sides.rw * set.sides.rr);
-      return s + (set.w || 0) * (set.r || 0);
-    }, 0), 0);
-  }
-  function activeNextIncomplete(act, from) {
-    const cur = act.exercises[from];
-    if (cur.def.group && cur.def.group.startsWith('Superset')) {
-      for (let step = 1; step <= act.exercises.length; step += 1) {
-        const idx = (from + step) % act.exercises.length;
-        const ex = act.exercises[idx];
-        if (ex.def.group === cur.def.group && !activeExerciseComplete(ex)) return idx;
-      }
-    }
-    for (let step = 1; step <= act.exercises.length; step += 1) {
-      const idx = (from + step) % act.exercises.length;
-      if (!activeExerciseComplete(act.exercises[idx])) return idx;
-    }
-    return from;
-  }
-  function activeLogButtonLabel(act, ex) {
-    const setIdx = activeCurrentSetIndex(ex);
-    if (ex.def.unilateral) return 'Log set ' + (setIdx + 1) + ' · both sides';
-    if (ex.def.bodyweight) return 'Log set ' + (setIdx + 1) + ' · bodyweight' + (Number(ex.weight) > 0 ? ' + ' + ex.weight + ' kg' : '');
-    return 'Log set ' + (setIdx + 1) + ' · ' + ex.weight + ' kg × ' + ex.reps;
-  }
-  function activeUpdateLogDetail(ui, el) {
+  function activeUpdateLogDetail(ui) {
     const act = ui.mem.active;
     if (!act) return;
     const ex = act.exercises[act.activeIndex];
+    const idx = activeCurrentSetIndex(ex);
     const btn = ui.app.querySelector('[data-pf-action="active-log"] .pf-logbtn__detail');
-    if (btn) {
-      btn.textContent = ex.def.unilateral ? (ex.leftWeight + ' × ' + ex.leftReps + ' / ' + ex.rightWeight + ' × ' + ex.rightReps) : (ex.def.bodyweight ? (Number(ex.weight) ? '+' + ex.weight + ' kg × ' : 'BW × ') + ex.reps : ex.weight + ' kg × ' + ex.reps);
+    if (!btn) return;
+    const def = ex.def;
+    const effort = effortShort(def.effortMode, ex.effort);
+    if (def.timed) { btn.textContent = ex.reps + ' s · ' + effort; return; }
+    if (def.unilateral) {
+      const side = activePendingSide(ex, idx);
+      btn.textContent = side === 'L' ? ex.leftWeight + ' kg × ' + ex.leftReps + ' · ' + effort + ' (Left)' : ex.rightWeight + ' kg × ' + ex.rightReps + ' · ' + effort + ' (Right)';
+      return;
     }
+    if (def.bodyweight && def.bodyweightMode === 'assisted') { btn.textContent = 'BW − ' + ex.weight + ' kg × ' + ex.reps + ' · ' + effort; return; }
+    if (def.bodyweight) { btn.textContent = weightDisplay(def, ex.weight, ex.reps) + ' × ' + ex.reps + ' · ' + effort; return; }
+    btn.textContent = ex.weight + ' kg × ' + ex.reps + ' · ' + effort;
   }
   function updateActiveRestDom(ui) {
     const act = ui.mem.active;
@@ -633,7 +748,6 @@
       ring.setAttribute('stroke-dasharray', (Math.max(0, Math.min(1, act.rest / act.restTotal)) * c).toFixed(1) + ' ' + c.toFixed(1));
     }
   }
-
   PF.activeFloating = function (ui) {
     const act = ui.mem.active;
     if (!act) return '';
@@ -654,6 +768,20 @@
       '</div>' +
     '</div>';
   };
+  function activeUndoSnapshot(act) {
+    return JSON.parse(JSON.stringify({ activeIndex: act.activeIndex, exercises: act.exercises, rest: act.rest, restTotal: act.restTotal, resting: act.resting, elapsed: act.elapsed }));
+  }
+  function applyUndoSnapshot(ui, snapshot) {
+    const act = ui.mem.active;
+    if (!act || !snapshot) return;
+    act.activeIndex = snapshot.activeIndex;
+    act.exercises = snapshot.exercises;
+    act.rest = snapshot.rest; act.restTotal = snapshot.restTotal; act.resting = snapshot.resting;
+    act.elapsed = snapshot.elapsed;
+  }
+  function activeToastUndo(ui, message, snapshot) {
+    PF.toast(ui, message, 'success', { label: 'Undo', onSelect: () => { applyUndoSnapshot(ui, snapshot); ui.draw('[data-pf-action="active-log"], [data-pf-action="edit-set"]'); PF.toast(ui, 'Change undone'); } });
+  }
 
   PF.SCREENS.active = function active(ui) {
     const act = ui.mem.active;
@@ -680,39 +808,64 @@
       return '<button type="button" class="pf-effort__opt" data-pf-action="active-effort" data-value="' + (o.value === null ? 'null' : o.value) + '" aria-pressed="' + selected + '" aria-label="' + esc(o.aria) + '">' + esc(o.label) + '</button>';
     }).join('');
     const effortLabel = effortTitle(effortMode, ex.effort);
+    const exComplete = activeExerciseComplete(ex);
+    const nextIncompleteIdx = !allDone ? activeNextIncomplete(act, act.activeIndex) : act.activeIndex;
+    const pendingSide = def.unilateral ? activePendingSide(ex, currentSetIdx) : null;
+    const curPair = suggestedPair(def, currentSetIdx);
+    const isTimed = !!def.timed;
 
     let fields;
-    if (def.unilateral) {
+    if (isTimed) {
+      fields = '<div class="pf-setfields pf-setfields--single">' +
+        '<label class="pf-bigfield"><span class="pf-bigfield__label">Duration</span><span class="pf-bigfield__line"><input class="pf-biginput" type="number" inputmode="numeric" step="1" min="0" value="' + ex.reps + '" data-pf-input="active-input" data-field="reps" aria-label="Hold duration in seconds"><small>sec</small></span></label>' +
+      '</div>';
+    } else if (def.unilateral) {
       fields = '<div class="pf-unilateral-grid">' +
-        [['Left', 'leftWeight', 'leftReps'], ['Right', 'rightWeight', 'rightReps']].map(([side, wKey, rKey]) =>
-          '<fieldset class="pf-sidegroup"><legend>' + side + '</legend>' +
+        [['Left', 'leftWeight', 'leftReps', 'L'], ['Right', 'rightWeight', 'rightReps', 'R']].map(([side, wKey, rKey, code]) => {
+          const partialSet = ex.logged[currentSetIdx];
+          const state = partialSet && partialSet.sidesDone && def.unilateral ? (partialSet.sidesDone[code] ? 'Done' : (pendingSide === code ? 'Next' : 'Pending')) : (pendingSide === code ? 'Next' : '');
+          return '<fieldset class="pf-sidegroup' + (pendingSide === code ? ' is-next' : '') + (partialSet && partialSet.sidesDone && partialSet.sidesDone[code] ? ' is-done' : '') + '"><legend>' + side + (state ? ' <span class="pf-side-state">' + state + '</span>' : '') + '</legend>' +
             '<div class="pf-setfields">' +
               '<label class="pf-bigfield"><span class="pf-bigfield__label">Weight</span><span class="pf-bigfield__line"><input class="pf-biginput" type="number" inputmode="decimal" step="0.5" min="0" value="' + ex[wKey] + '" data-pf-input="active-input" data-field="' + wKey + '" aria-label="' + side + ' weight in kilograms"><small>kg</small></span></label>' +
               '<label class="pf-bigfield"><span class="pf-bigfield__label">Reps</span><span class="pf-bigfield__line"><input class="pf-biginput" type="number" inputmode="numeric" step="1" min="0" value="' + ex[rKey] + '" data-pf-input="active-input" data-field="' + rKey + '" aria-label="' + side + ' repetitions"><small>reps</small></span></label>' +
             '</div>' +
-          '</fieldset>').join('') +
+          '</fieldset>';
+        }).join('') +
       '</div>';
     } else {
+      const weightLabel = def.bodyweight ? (def.bodyweightMode === 'assisted' ? 'Assist' : 'Added load') : 'Weight';
+      const weightUnit = 'kg';
+      const repsLabel = curPair.isAmrap ? 'Reps · AMRAP' : (def.unit === 'sec' ? 'Seconds' : 'Reps');
+      const flag = curPair.isDrop ? ' <span class="pf-fieldflag">Drop</span>' : curPair.isAmrap ? ' <span class="pf-fieldflag">AMRAP</span>' : '';
       fields = '<div class="pf-setfields">' +
-        '<label class="pf-bigfield"><span class="pf-bigfield__label">' + (def.bodyweight ? 'Added load' : 'Weight') + '</span><span class="pf-bigfield__line"><input class="pf-biginput" type="number" inputmode="decimal" step="0.5" min="0" value="' + ex.weight + '" data-pf-input="active-input" data-field="weight" aria-label="' + (def.bodyweight ? 'Added load in kilograms' : 'Weight in kilograms') + '"><small>kg</small></span></label>' +
+        '<label class="pf-bigfield"><span class="pf-bigfield__label">' + weightLabel + (curPair.isDrop ? ' <span class="pf-fieldflag">Drop</span>' : '') + '</span><span class="pf-bigfield__line"><input class="pf-biginput" type="number" inputmode="decimal" step="0.5" min="0" value="' + ex.weight + '" data-pf-input="active-input" data-field="weight" aria-label="' + weightLabel + ' in kilograms"><small>' + weightUnit + '</small></span></label>' +
         '<span class="pf-setfields__divider" aria-hidden="true"></span>' +
-        '<label class="pf-bigfield"><span class="pf-bigfield__label">Reps</span><span class="pf-bigfield__line"><input class="pf-biginput" type="number" inputmode="numeric" step="1" min="0" value="' + ex.reps + '" data-pf-input="active-input" data-field="reps" aria-label="Repetitions"><small>reps</small></span></label>' +
+        '<label class="pf-bigfield"><span class="pf-bigfield__label">' + repsLabel + '</span><span class="pf-bigfield__line"><input class="pf-biginput" type="number" inputmode="numeric" step="1" min="0" value="' + ex.reps + '" data-pf-input="active-input" data-field="reps" aria-label="Repetitions"><small>reps</small></span></label>' +
       '</div>';
     }
 
-    const exComplete = activeExerciseComplete(ex);
-    const nextIncompleteIdx = !allDone ? activeNextIncomplete(act, act.activeIndex) : act.activeIndex;
-    const form = allDone ? '<div class="pf-active-complete"><span class="pf-complete-icon">' + icon('checkCircle') + '</span><div><h3>All working sets logged</h3><p>Every planned set for this session is saved in the session draft. Review your workout or keep editing before finishing.</p></div><button type="button" class="pf-btn pf-btn--primary" data-pf-action="finish-workout">' + icon('check') + 'Finish & review</button></div>' :
-      exComplete ? '<div class="pf-active-complete"><span class="pf-complete-icon">' + icon('checkCircle') + '</span><div><h3>Exercise complete</h3><p>' + esc(def.short) + ' has no remaining sets. Continue with the next exercise or edit a logged set in the history below.</p></div><button type="button" class="pf-btn pf-btn--primary" data-pf-action="active-ex" data-index="' + nextIncompleteIdx + '">' + icon('chevronRight') + 'Next exercise</button></div>' :
+    let prevCompleteIdx = -1;
+    for (let i = Math.min(currentSetIdx, def.setsTarget) - 1; i >= 0; i -= 1) {
+      if (activeSetComplete(ex, ex.logged[i])) { prevCompleteIdx = i; break; }
+    }
+    const tools = '<div class="pf-form-tools">' +
+      (prevCompleteIdx >= 0 && !curPair.isDrop ? '<button type="button" class="pf-textbtn" data-pf-action="repeat-previous-set">' + icon('reset') + 'Repeat set ' + (prevCompleteIdx + 1) + '</button>' : '') +
+      (!isTimed ? '<button type="button" class="pf-textbtn" data-pf-action="plate-calc-open">' + icon('sliders') + 'Plates</button>' : '') +
+      '<button type="button" class="pf-textbtn" data-pf-action="exercise-note-open">' + icon('edit') + (ex.note ? 'Edit exercise note' : 'Exercise note') + '</button>' +
+    '</div>';
+    const targetCompacts = '<p class="pf-target-compact">Prev ' + esc(def.previousLabel || '—') + ' · Target ' + esc(curPair.text) + ' · ' + esc(effortMode === 'rpe' ? 'RPE ' + effortDefault(def) : effortMode === 'optional' ? 'Effort optional' : 'RIR ' + def.rir) + '</p>';
+    const form = allDone ? '<div class="pf-active-complete"><span class="pf-complete-icon">' + icon('checkCircle') + '</span><div><h3>All working sets logged</h3><p>Review your session or keep editing before finishing.</p></div><button type="button" class="pf-btn pf-btn--primary" data-pf-action="finish-workout">' + icon('check') + 'Finish &amp; review</button></div>' :
+      exComplete ? '<div class="pf-active-complete"><span class="pf-complete-icon">' + icon('checkCircle') + '</span><div><h3>Exercise complete</h3><p>' + esc(def.short) + ' is complete. Continue or edit a logged set below.</p></div><button type="button" class="pf-btn pf-btn--primary" data-pf-action="active-ex" data-index="' + nextIncompleteIdx + '">' + icon('chevronRight') + 'Next exercise</button></div>' :
       '<form class="pf-setform" data-pf-submit="active-log" novalidate>' +
         fields +
+        tools +
         '<div class="pf-effort">' +
-          '<div class="pf-effort__head"><span class="pf-effort__label">' + (effortMode === 'rpe' ? 'RPE' : effortMode === 'optional' ? 'Effort (optional)' : 'RIR') + '</span><small>' + esc(effortLabel) + '</small></div>' +
+          '<div class="pf-effort__head"><span class="pf-effort__label">' + (effortMode === 'rpe' ? 'RPE' : effortMode === 'optional' ? 'Effort · optional' : 'RIR') + '</span><small>' + esc(effortLabel) + '</small></div>' +
           '<div class="pf-effort__opts pf-effort__opts--' + (effortMode === 'optional' ? 'six' : 'five') + '" role="group" aria-label="' + (effortMode === 'rpe' ? 'RPE' : 'RIR') + '">' + effortBtns + '</div>' +
         '</div>' +
         '<button type="submit" class="pf-logbtn" data-pf-action="active-log">' +
-          '<span class="pf-logbtn__main">' + icon('check') + 'Log set ' + (currentSetIdx + 1) + '</span>' +
-          '<span class="pf-logbtn__detail">' + esc(def.unilateral ? ex.leftWeight + ' × ' + ex.leftReps + ' / ' + ex.rightWeight + ' × ' + ex.rightReps : def.bodyweight ? (Number(ex.weight) ? '+' + ex.weight + ' kg × ' : 'BW × ') + ex.reps : ex.weight + ' kg × ' + ex.reps + ' · ' + effortShort(effortMode, ex.effort)) + '</span>' +
+          '<span class="pf-logbtn__main">' + icon('check') + (curPair.isDrop ? 'Log drop set ' : curPair.isAmrap ? 'Log AMRAP set ' : 'Log set ') + (currentSetIdx + 1) + (def.unilateral ? ' · ' + (pendingSide === 'L' ? 'Left' : 'Right') : '') + '</span>' +
+          '<span class="pf-logbtn__detail">' + esc(isTimed ? ex.reps + ' s · ' + effortShort(effortMode, ex.effort) : def.unilateral ? (pendingSide === 'L' ? ex.leftWeight + ' kg × ' + ex.leftReps : ex.rightWeight + ' kg × ' + ex.rightReps) + ' · ' + effortShort(effortMode, ex.effort) : def.bodyweight && def.bodyweightMode === 'assisted' ? 'BW − ' + ex.weight + ' kg × ' + ex.reps + ' · ' + effortShort(effortMode, ex.effort) : weightDisplay(def, ex.weight, ex.reps) + ' × ' + ex.reps + ' · ' + effortShort(effortMode, ex.effort)) + '</span>' +
         '</button>' +
       '</form>';
 
@@ -724,37 +877,54 @@
     }
     const nextSetIdx = activeNextSetIndex(ex, currentSetIdx + 1);
     for (let i = 0; i < def.setsTarget; i += 1) {
-      const doneSet = ex.logged[i];
-      const isDone = !!doneSet;
-      const isSkipped = !isDone && ex.skipped.includes(i);
-      const isCurrent = i === currentSetIdx && !isDone && !isSkipped && !allDone;
-      const isNext = !isDone && !isSkipped && i === nextSetIdx && !allDone;
-      if (isDone) {
-        const set = doneSet || { w: def.suggested, r: def.repsTarget, effort: effortDefault(def) };
+      const loggedSet = ex.logged[i];
+      const complete = activeSetComplete(ex, loggedSet);
+      const partial = !!loggedSet && !complete;
+      const isSkipped = !loggedSet && ex.skipped.includes(i);
+      const isCurrent = i === currentSetIdx && !allDone;
+      const isNext = !complete && !partial && !isSkipped && i === nextSetIdx && !allDone && !isCurrent;
+      const pair = suggestedPair(def, i);
+      const flag = pair.isDrop ? ' <span class="pf-fieldflag">Drop</span>' : pair.isAmrap ? ' <span class="pf-fieldflag">AMRAP</span>' : '';
+      if (complete) {
+        const set = loggedSet;
         const edited = set.edited || ex.edited.includes(i);
-        const weight = def.unilateral && set.sides ? set.sides.lw + ' / ' + set.sides.rw : def.bodyweight && !set.w ? 'BW' : set.w;
-        const reps = def.unilateral && set.sides ? set.sides.lr + ' / ' + set.sides.rr : set.r;
-        ledgerRows += '<tr class="pf-setrow pf-setrow--done"><th scope="row">' + (i + 1) + '</th><td>' + esc(weight) + (def.bodyweight && !set.w ? '' : ' kg') + '</td><td>' + esc(reps) + '</td><td>' + esc(effortShort(def.effortMode, set.effort)) + '</td><td><button type="button" class="pf-setstatus pf-setstatus--done" data-pf-action="edit-set" data-index="' + i + '" aria-label="Edit set ' + (i + 1) + '">' + icon('check') + (edited ? 'Edited' : 'Done') + icon('edit') + '</button></td></tr>';
+        let weight, reps;
+        if (def.unilateral && set.sides) {
+          weight = set.sides.lw + ' / ' + set.sides.rw + ' kg';
+          reps = set.sides.lr + ' / ' + set.sides.rr;
+        } else if (def.timed) {
+          weight = '—';
+          reps = set.r + ' s';
+        } else {
+          weight = weightDisplay(def, set.w, set.r);
+          reps = String(set.r) + (set.amrap ? '+' : '');
+        }
+        ledgerRows += '<tr class="pf-setrow pf-setrow--done"><th scope="row">' + (i + 1) + '</th><td>' + esc(weight) + '</td><td>' + esc(reps) + '</td><td>' + esc(effortShort(def.effortMode, set.effort)) + '</td><td><button type="button" class="pf-setstatus pf-setstatus--done" data-pf-action="edit-set" data-index="' + i + '" aria-label="Edit set ' + (i + 1) + '">' + icon('check') + (set.drop ? 'Drop' : set.amrap ? 'AMRAP' : edited ? 'Edited' : 'Done') + icon('edit') + '</button></td></tr>';
+      } else if (partial) {
+        const set = loggedSet;
+        const doneSide = set.sidesDone && set.sidesDone.L ? 'Left done' : 'Right done';
+        const lw = set.sides ? set.sides.lw : ex.leftWeight, rw = set.sides ? set.sides.rw : ex.rightWeight;
+        const lr = set.sides ? set.sides.lr : ex.leftReps, rr = set.sides ? set.sides.rr : ex.rightReps;
+        ledgerRows += '<tr class="pf-setrow pf-setrow--current"><th scope="row">' + (i + 1) + '</th><td>' + (set.sidesDone && set.sidesDone.L ? lw + ' / — kg' : '— / ' + rw + ' kg') + '</td><td>' + (set.sidesDone && set.sidesDone.L ? lr + ' / —' : '— / ' + rr) + '</td><td>' + esc(effortShort(def.effortMode, set.effort)) + '</td><td><button type="button" class="pf-setstatus pf-setstatus--done" data-pf-action="edit-set" data-index="' + i + '" aria-label="Edit set ' + (i + 1) + '">' + icon('check') + doneSide + icon('edit') + '</button></td></tr>';
       } else if (isSkipped) {
-        ledgerRows += '<tr class="pf-setrow pf-setrow--skipped"><th scope="row">' + (i + 1) + '</th><td>' + (def.bodyweight ? 'BW' : ex.weight + ' kg') + '</td><td>—</td><td>—</td><td><span class="pf-setstatus pf-setstatus--skipped">' + icon('skip') + 'Skipped</span></td></tr>';
+        ledgerRows += '<tr class="pf-setrow pf-setrow--skipped"><th scope="row">' + (i + 1) + '</th><td>—</td><td>—</td><td>—</td><td><span class="pf-setstatus pf-setstatus--skipped">' + icon('skip') + 'Skipped</span></td></tr>';
       } else {
         const status = isCurrent ? 'Current' : isNext ? 'Next' : 'Planned';
         const statusCls = isCurrent ? 'current' : isNext ? 'next' : 'planned';
-        const weightText = def.unilateral ? ex.leftWeight + ' / ' + ex.rightWeight : def.bodyweight ? (Number(ex.weight) ? '+' + ex.weight : 'BW') : ex.weight;
-        const weightUnit = def.bodyweight && !Number(ex.weight) ? '' : ' kg';
-        const repsText = def.unilateral ? ex.leftReps + ' / ' + ex.rightReps : ex.reps;
-        const effortText = effortShort(def.effortMode, ex.effort);
-        ledgerRows += '<tr class="pf-setrow pf-setrow--' + statusCls + '"><th scope="row">' + (i + 1) + '</th><td>' + esc(weightText) + weightUnit + '</td><td>' + esc(repsText) + '</td><td>' + esc(effortText) + '</td><td><span class="pf-setstatus pf-setstatus--' + statusCls + '">' + status + '</span></td></tr>';
+        const wText = isCurrent ? (def.timed ? '—' : weightDisplay(def, ex.weight, ex.reps)) : (def.timed ? '—' : weightDisplay(def, pair.w, pair.r));
+        const rText = isCurrent ? (def.timed ? ex.reps + ' s' : ex.reps + (pair.isAmrap ? '+' : '')) : (def.timed ? pair.r + ' s' : String(pair.r) + (pair.isAmrap ? '+' : ''));
+        const effortText = isCurrent ? effortShort(def.effortMode, ex.effort) : effortShort(def.effortMode, def.effortMode === 'optional' ? null : def.rir);
+        ledgerRows += '<tr class="pf-setrow pf-setrow--' + statusCls + '"><th scope="row">' + (i + 1) + '</th><td>' + esc(wText) + (isCurrent && pair.isDrop ? flag : (isNext && pair.isDrop ? flag : '')) + '</td><td>' + esc(rText) + '</td><td>' + esc(effortText) + '</td><td><span class="pf-setstatus pf-setstatus--' + statusCls + '">' + status + '</span></td></tr>';
       }
     }
 
     const sideStats = '<aside class="pf-active-side" aria-label="Session summary">' +
-      '<section class="pf-card pf-session-summary"><div class="pf-card__head"><div><p class="pf-eyebrow">Session</p><h2>' + esc(ui.scenario.today.title === 'No workout planned yet' ? 'Workout' : ui.scenario.today.title) + '</h2></div><span class="pf-chip pf-chip--sm">' + esc(ui.scenario.today.kicker) + '</span></div>' +
+      '<section class="pf-card pf-session-summary"><div class="pf-card__head"><div><h2>' + esc(ui.scenario.today.title === 'No workout planned yet' ? 'Workout' : ui.scenario.today.title) + '</h2></div><span class="pf-chip pf-chip--sm">' + esc(ui.scenario.today.kicker) + '</span></div>' +
         '<dl class="pf-summary-stats"><div><dt>Elapsed</dt><dd>' + PF.fmtTime(act.elapsed, true) + '</dd></div><div><dt>Working sets</dt><dd>' + totalDone + ' / ' + totalSets + '</dd></div><div><dt>Volume</dt><dd>' + Math.round(activeVolume(act)).toLocaleString('en-US') + ' kg</dd></div><div><dt>Current</dt><dd>' + esc(def.short) + '</dd></div></dl>' +
         '<div class="pf-progressline" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' +
       '</section>' +
-      '<section class="pf-card pf-active-queue"><p class="pf-eyebrow">Exercise queue</p><ol>' + act.exercises.map((item, idx) => '<li' + (idx === act.activeIndex ? ' class="is-current"' : '') + (activeExerciseComplete(item) ? ' class="is-done"' : '') + '><span>' + String(idx + 1).padStart(2, '0') + '</span><div><strong>' + esc((item.def.supersetRole ? item.def.supersetRole + ' · ' : '') + item.def.short) + '</strong><small>' + item.def.setsTarget + ' × ' + item.def.repsTarget + (item.def.bodyweight ? ' · bodyweight' : ' @ ' + item.def.suggested + ' kg') + '</small></div><em>' + activeLoggedCount(item) + '/' + item.def.setsTarget + '</em></li>').join('') + '</ol></section>' +
-      '<section class="pf-card pf-active-note"><p class="pf-eyebrow">Session note</p><p>' + (act.notes ? esc(act.notes) : 'No note added yet. Add how the session feels from the exercise menu.') + '</p></section>' +
+      '<section class="pf-card pf-active-queue"><p class="pf-eyebrow">Exercise queue</p><ol>' + act.exercises.map((item, idx) => '<li' + (idx === act.activeIndex ? ' class="is-current"' : '') + (activeExerciseComplete(item) ? ' class="is-done"' : '') + '><span>' + String(idx + 1).padStart(2, '0') + '</span><div><strong>' + esc((item.def.supersetRole ? item.def.supersetRole + ' · ' : '') + item.def.short) + '</strong><small>' + item.def.setsTarget + ' × ' + item.def.repsTarget + (item.def.timed ? ' s' : '') + (item.def.bodyweight ? ' · bodyweight' : ' @ ' + item.def.suggested + ' kg') + '</small></div><em>' + activeLoggedCount(item) + '/' + item.def.setsTarget + '</em></li>').join('') + '</ol></section>' +
+      '<section class="pf-card pf-active-note"><p class="pf-eyebrow">Session note</p><p>' + (act.notes ? esc(act.notes) : 'No note added yet.') + '</p></section>' +
     '</aside>';
 
     const content = '<div class="pf-active-page' + (isFocus ? ' is-focus-mode' : '') + (act.paused ? ' is-paused' : '') + '">' +
@@ -773,26 +943,35 @@
           '<span class="pf-activebar__sets">' + totalDone + ' / ' + totalSets + ' sets</span>' +
         '</div>' +
       '</header>' +
-      (act.paused ? '<div class="pf-paused-banner" role="status">' + icon('pause') + '<div><strong>Session paused</strong><span>Elapsed time and rest are frozen. Your logged sets are safe.</span></div><button type="button" class="pf-btn pf-btn--primary pf-btn--sm" data-pf-action="active-pause">' + icon('play') + 'Resume</button></div>' : '') +
+      (act.paused ? '<div class="pf-paused-banner" role="status">' + icon('pause') + '<div><strong>Session paused</strong><span>Elapsed time and rest are frozen. Logged sets are safe.</span></div><button type="button" class="pf-btn pf-btn--primary pf-btn--sm" data-pf-action="active-pause">' + icon('play') + 'Resume</button></div>' : '') +
       '<div class="pf-active-layout">' +
         '<div class="pf-exrail" role="group" aria-label="Exercises — ' + act.exercises.length + ' total">' + exerciseNav + '</div>' +
         '<main class="pf-logger" id="main-content">' +
           '<section class="pf-card pf-exercise-card" aria-labelledby="pf-ex-title">' +
             '<div class="pf-exhead">' +
               '<div><p class="pf-eyebrow">Exercise ' + (act.activeIndex + 1) + ' of ' + act.exercises.length + ' · ' + esc(def.muscle) + (def.group ? ' · ' + esc(def.group) : '') + '</p><h1 id="pf-ex-title">' + (def.supersetRole ? '<span class="pf-superset-tag">' + esc(def.supersetRole) + '</span> ' : '') + esc(def.name) + '</h1></div>' +
-              '<div class="pf-exhead__actions"><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="exercise-info" aria-label="Exercise information">' + icon('infoCircle') + '</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="active-menu" aria-label="Exercise options">' + icon('settings') + '</button></div>' +
+              '<div class="pf-exhead__actions"><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="exercise-info" aria-label="Exercise information">' + icon('infoCircle') + '</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="active-menu" aria-label="Exercise options">' + icon('more') + '</button></div>' +
             '</div>' +
+            (def.tempo || curPair.isDrop || curPair.isAmrap || def.bodyweight || def.timed || def.group ? '<div class="pf-exflags">' +
+              (def.tempo ? '<span class="pf-exflag">' + icon('timer') + 'Tempo ' + esc(def.tempo) + '</span>' : '') +
+              (curPair.isDrop ? '<span class="pf-exflag">' + icon('arrowDown') + 'Drop set · ' + (def.dropReps || 10) + ' reps</span>' : '') +
+              (curPair.isAmrap ? '<span class="pf-exflag">' + icon('trendUp') + 'AMRAP · min ' + def.repsTarget + '</span>' : '') +
+              (def.bodyweight ? '<span class="pf-exflag">' + icon('body') + (def.bodyweightMode === 'assisted' ? 'Assisted bodyweight' : 'Bodyweight') + '</span>' : '') +
+              (def.timed ? '<span class="pf-exflag">' + icon('timer') + 'Timed hold</span>' : '') +
+              (def.group ? '<span class="pf-exflag">' + icon('swap') + 'Superset · rest ' + PF.fmtTime(def.rest) + '</span>' : '') +
+            '</div>' : '') +
+            (ex.note ? '<p class="pf-exnote">' + icon('edit') + esc(ex.note) + '</p>' : '') +
             '<div class="pf-target-row">' +
-              '<div class="pf-target-item"><span>Previous</span><strong>' + esc(def.previousLabel || (def.previous + ' kg × ' + def.repsTarget)) + '</strong><small>' + (def.supersetRole ? 'Superset partner rests between sides' : 'Last completed session') + '</small></div>' +
-              '<div class="pf-target-item pf-target-item--suggest"><span>Suggested</span><strong>' + (def.bodyweight ? (Number(def.suggested) ? '+' + def.suggested + ' kg × ' : 'Bodyweight × ') : def.suggested + ' kg × ') + def.repsTarget + '</strong><small>' + (effortMode === 'rpe' ? 'RPE ' + effortDefault(def) : effortMode === 'optional' ? 'Effort optional' : 'RIR ' + def.rir) + (def.group ? ' · rest ' + PF.fmtTime(def.rest) : '') + '</small></div>' +
-            '</div>' +
+              '<div class="pf-target-item"><span>Previous</span><strong>' + esc(def.previousLabel || (def.previous + ' kg × ' + def.repsTarget)) + '</strong></div>' +
+              '<div class="pf-target-item pf-target-item--suggest"><span>' + (curPair.isDrop ? 'Drop target' : curPair.isAmrap ? 'AMRAP target' : 'Suggested') + '</span><strong>' + esc(curPair.text) + '</strong></div>' +
+            '</div>' + targetCompacts +
             form +
           '</section>' +
           '<section class="pf-card pf-ledger" aria-labelledby="pf-ledger-title">' +
-            '<div class="pf-card__head"><div><p class="pf-eyebrow" id="pf-ledger-title">Set history</p><p class="pf-card__sub">' + esc(def.name) + ' · ' + ex.completed + ' of ' + def.setsTarget + ' working sets</p></div><span class="pf-chip pf-chip--sm">' + (def.unilateral ? 'Per side' : def.bodyweight ? 'Bodyweight' : 'Loaded') + '</span></div>' +
-            '<div class="pf-table-wrap"><table class="pf-table pf-set-table"><caption class="pf-sr-only">' + esc(def.name) + ' sets for today</caption><thead><tr><th scope="col">Set</th><th scope="col">Weight</th><th scope="col">Reps</th><th scope="col">Effort</th><th scope="col">Status</th></tr></thead><tbody>' + ledgerRows + '</tbody></table></div>' +
+            '<div class="pf-card__head"><div><h2 id="pf-ledger-title">Set history</h2><p class="pf-card__sub">' + activeLoggedCount(ex) + ' of ' + def.setsTarget + ' sets complete</p></div></div>' +
+            '<div class="pf-table-wrap"><table class="pf-table pf-set-table"><caption class="pf-sr-only">' + esc(def.name) + ' sets for today</caption><thead><tr><th scope="col">Set</th><th scope="col">' + (def.timed ? 'Hold' : 'Weight') + '</th><th scope="col">' + (def.timed ? 'Time' : 'Reps') + '</th><th scope="col">Effort</th><th scope="col">Status</th></tr></thead><tbody>' + ledgerRows + '</tbody></table></div>' +
           '</section>' +
-          '<details class="pf-notes"><summary><span>' + icon('spark') + 'Coach note &amp; form cues</span><small>' + esc(def.muscle) + '</small>' + icon('chevronDown') + '</summary><div class="pf-notes__body"><blockquote>' + esc(def.coach) + '</blockquote><div class="pf-notes__cols"><div><p class="pf-eyebrow">Setup</p><p>' + esc(def.setup) + '</p></div><div><p class="pf-eyebrow">Execution cues</p><ul>' + def.cues.map((c) => '<li>' + esc(c) + '</li>').join('') + '</ul></div></div><p class="pf-notes__safety">' + icon('shield') + esc(def.safety) + '</p></div></details>' +
+          '<details class="pf-notes"><summary><span>' + icon('spark') + 'Coach note &amp; cues</span>' + icon('chevronDown') + '</summary><div class="pf-notes__body"><blockquote>' + esc(def.coach) + '</blockquote><div class="pf-notes__cols"><div><p class="pf-eyebrow">Setup</p><p>' + esc(def.setup) + '</p></div><div><p class="pf-eyebrow">Cues</p><ul>' + def.cues.map((c) => '<li>' + esc(c) + '</li>').join('') + '</ul></div></div><p class="pf-notes__safety">' + icon('shield') + esc(def.safety) + '</p></div></details>' +
         '</main>' +
         sideStats +
       '</div>' +
@@ -807,6 +986,9 @@
 
   PF.ACTIONS['active-ex'] = function (ui, el) {
     ui.mem.active.activeIndex = Number(el.dataset.index);
+    const ex = ui.mem.active.exercises[ui.mem.active.activeIndex];
+    const idx = activeCurrentSetIndex(ex);
+    if (ex.def.dropSetIndex === idx && ex.def.dropWeight != null && !ex.logged[idx]) { ex.weight = ex.def.dropWeight; ex.reps = ex.def.dropReps || 10; }
     ui.draw('[data-pf-action="active-ex"].is-active');
     scrollActiveTabIntoView(ui);
   };
@@ -814,9 +996,8 @@
     const act = ui.mem.active;
     if (!act) return;
     const ex = act.exercises[act.activeIndex];
-    const field = el.dataset.field;
-    ex[field] = el.value;
-    activeUpdateLogDetail(ui, el);
+    ex[el.dataset.field] = el.value;
+    activeUpdateLogDetail(ui);
   };
   PF.ACTIONS['active-effort'] = function (ui, el) {
     const act = ui.mem.active;
@@ -825,54 +1006,93 @@
     ex.effort = raw === 'null' ? null : Number(raw);
     ui.draw('[data-pf-action="active-effort"][data-value="' + raw + '"]');
   };
-  PF.ACTIONS['active-log'] = function (ui) {
+  PF.ACTIONS['repeat-previous-set'] = function (ui) {
+    const act = ui.mem.active;
+    const ex = act.exercises[act.activeIndex];
+    const idx = activeCurrentSetIndex(ex);
+    let prev = -1;
+    for (let i = Math.min(idx, ex.def.setsTarget) - 1; i >= 0; i -= 1) { if (activeSetComplete(ex, ex.logged[i])) { prev = i; break; } }
+    if (prev < 0) return;
+    const set = ex.logged[prev];
+    if (ex.def.unilateral && set.sides) { ex.leftWeight = set.sides.lw; ex.leftReps = set.sides.lr; ex.rightWeight = set.sides.rw; ex.rightReps = set.sides.rr; }
+    else if (ex.def.timed) { ex.reps = set.r; }
+    else { ex.weight = set.w; ex.reps = set.r; }
+    if (set.effort !== undefined) ex.effort = set.effort;
+    ui.draw('[data-pf-action="repeat-previous-set"]');
+    PF.toast(ui, 'Copied set ' + (prev + 1) + ' values');
+  };
+  PF.ACTIONS['active-log'] = function (ui, el, event) {
+    if (event && event.detail > 1) return;
     const act = ui.mem.active;
     if (!act) return;
     const ex = act.exercises[act.activeIndex];
     if (activeExerciseComplete(ex)) return;
     const idx = activeCurrentSetIndex(ex);
     if (idx >= ex.def.setsTarget) return;
+    const def = ex.def;
     const effortVal = ex.effort === null || ex.effort === 'null' ? null : Number(ex.effort);
-    if (ex.def.unilateral) {
-      const lw = Math.max(0, Number(ex.leftWeight) || 0), rw = Math.max(0, Number(ex.rightWeight) || 0);
-      const lr = Math.max(0, Math.round(Number(ex.leftReps) || ex.def.repsTarget)), rr = Math.max(0, Math.round(Number(ex.rightReps) || ex.def.repsTarget));
-      ex.logged[idx] = { w: 0, r: 0, effort: effortVal, sides: { lw, rw, lr, rr } };
-      ex.leftWeight = lw; ex.rightWeight = rw; ex.leftReps = lr; ex.rightReps = rr;
-    } else if (ex.def.bodyweight) {
+    const snapshot = activeUndoSnapshot(act);
+    const pair = suggestedPair(def, idx);
+    let message = 'Set ' + (idx + 1) + ' logged';
+    if (def.unilateral) {
+      const side = activePendingSide(ex, idx);
+      const set = ex.logged[idx] || { w: 0, r: 0, effort: effortVal, sides: { lw: Number(ex.leftWeight) || def.suggested, lr: Math.round(Number(ex.leftReps) || def.repsTarget), rw: Number(ex.rightWeight) || def.suggested, rr: Math.round(Number(ex.rightReps) || def.repsTarget) }, sidesDone: { L: false, R: false } };
+      set.sidesDone = set.sidesDone || { L: false, R: false };
+      if (side === 'L') { set.sides.lw = Math.max(0, Number(ex.leftWeight) || 0); set.sides.lr = Math.max(1, Math.round(Number(ex.leftReps) || def.repsTarget)); set.sidesDone.L = true; ex.leftWeight = set.sides.lw; ex.leftReps = set.sides.lr; }
+      else { set.sides.rw = Math.max(0, Number(ex.rightWeight) || 0); set.sides.rr = Math.max(1, Math.round(Number(ex.rightReps) || def.repsTarget)); set.sidesDone.R = true; ex.rightWeight = set.sides.rw; ex.rightReps = set.sides.rr; }
+      set.effort = effortVal;
+      ex.logged[idx] = set;
+      const complete = activeSetComplete(ex, set);
+      if (!complete) {
+        activeSyncCount(ex);
+        ui.draw('[data-pf-action="active-log"]');
+        activeToastUndo(ui, 'Set ' + (idx + 1) + ' · ' + side + ' logged — complete ' + (side === 'L' ? 'Right' : 'Left'), snapshot);
+        return;
+      }
+      message = 'Set ' + (idx + 1) + ' complete (both sides)';
+    } else if (def.timed) {
+      ex.reps = Math.max(1, Math.round(Number(ex.reps) || def.repsTarget));
+      ex.logged[idx] = { w: 0, r: ex.reps, effort: effortVal, timed: true, drop: !!pair.isDrop, amrap: !!pair.isAmrap };
+    } else if (def.bodyweight) {
       ex.weight = Math.max(0, Number(ex.weight) || 0);
-      ex.reps = Math.max(0, Math.round(Number(ex.reps) || ex.def.repsTarget));
-      ex.logged[idx] = { w: ex.weight, r: ex.reps, effort: effortVal };
+      ex.reps = Math.max(1, Math.round(Number(ex.reps) || def.repsTarget));
+      ex.logged[idx] = { w: ex.weight, r: ex.reps, effort: effortVal, drop: !!pair.isDrop, amrap: !!pair.isAmrap };
     } else {
-      ex.weight = Math.max(0, Number(ex.weight) || ex.def.suggested);
-      ex.reps = Math.max(0, Math.round(Number(ex.reps) || ex.def.repsTarget));
-      ex.logged[idx] = { w: ex.weight, r: ex.reps, effort: effortVal };
+      ex.weight = Math.max(0, Number(ex.weight) || def.suggested);
+      ex.reps = Math.max(1, Math.round(Number(ex.reps) || def.repsTarget));
+      ex.logged[idx] = { w: ex.weight, r: ex.reps, effort: effortVal, drop: !!pair.isDrop, amrap: !!pair.isAmrap };
     }
     activeSyncCount(ex);
     ex.skipped = ex.skipped.filter((s) => s !== idx);
-    act.rest = ex.def.rest; act.restTotal = ex.def.rest; act.resting = !activeAllDone(act);
     const nowExerciseComplete = activeExerciseComplete(ex);
-    let message = 'Set ' + (idx + 1) + ' logged · rest ' + PF.fmtTime(ex.def.rest);
+    act.rest = def.rest; act.restTotal = def.rest; act.resting = !activeAllDone(act);
     if (activeAllDone(act)) {
       ui.draw('[data-pf-action="finish-workout"]');
-      PF.toast(ui, 'All working sets logged — review and finish');
+      activeToastUndo(ui, 'All working sets logged — review and finish', snapshot);
       return;
     }
     if (nowExerciseComplete) {
       const next = activeNextIncomplete(act, act.activeIndex);
       if (next !== act.activeIndex) {
         act.activeIndex = next;
-        message = ex.def.short + ' complete — next: ' + act.exercises[next].def.short;
+        const nextEx = act.exercises[next];
+        const nidx = activeCurrentSetIndex(nextEx);
+        if (nextEx.def.dropSetIndex === nidx && nextEx.def.dropWeight != null && !nextEx.logged[nidx]) { nextEx.weight = nextEx.def.dropWeight; nextEx.reps = nextEx.def.dropReps || 10; }
+        message = ex.def.short + ' complete — next: ' + nextEx.def.short;
       }
-    } else if (ex.def.group && ex.def.group.startsWith('Superset')) {
-      const nextGroup = act.exercises.findIndex((item, i) => i !== act.activeIndex && item.def.group === ex.def.group && !activeExerciseComplete(item));
+    } else if (def.group && def.group.startsWith('Superset')) {
+      const nextGroup = act.exercises.findIndex((item, i) => i !== act.activeIndex && item.def.group === def.group && !activeExerciseComplete(item));
       if (nextGroup !== -1) {
         act.activeIndex = nextGroup;
         message = 'Set ' + (idx + 1) + ' logged · next: ' + act.exercises[nextGroup].def.short + ' (superset)';
       }
+    } else if (def.dropSetIndex === idx + 1 && def.dropWeight != null) {
+      ex.weight = def.dropWeight; ex.reps = def.dropReps || 10;
+      message = 'Working sets complete · drop set next';
     }
     ui.draw('[data-pf-action="active-log"]');
     scrollActiveTabIntoView(ui);
-    PF.toast(ui, message, 'success');
+    activeToastUndo(ui, message, snapshot);
   };
   function scrollActiveTabIntoView(ui) {
     const scroll = ui.app.querySelector('.pf-exrail');
@@ -891,7 +1111,7 @@
   };
   PF.ACTIONS['active-back'] = function (ui) {
     PF.openDialog(ui, {
-      title: 'Leave workout?', message: 'Your logged sets are saved as a session draft on this device. You can resume from Home or Train.', confirmLabel: 'Leave session', cancelLabel: 'Keep training', icon: 'chevronLeft',
+      title: 'Leave this workout?', message: 'Your draft and logged sets stay on this device. Home will offer Continue workout so nothing is lost.', confirmLabel: 'Leave & keep draft', cancelLabel: 'Keep training', icon: 'chevronLeft',
       onConfirm: () => ui.navigate('home'),
     });
   };
@@ -899,7 +1119,7 @@
     const act = ui.mem.active;
     if (activeAllDone(act)) { ui.navigate('finish'); return; }
     PF.openDialog(ui, {
-      title: 'Finish workout early?', message: 'You have logged ' + activeTotalCompleted(act) + ' of ' + act.sessionTotalSets + ' working sets. You can finish now and review, or keep training.', confirmLabel: 'Finish & review', cancelLabel: 'Keep going', icon: 'check',
+      title: 'Finish workout early?', message: 'You have completed ' + activeTotalCompleted(act) + ' of ' + act.sessionTotalSets + ' working sets. Finish now and review, or keep training.', confirmLabel: 'Finish & review', cancelLabel: 'Keep going', icon: 'check',
       onConfirm: () => ui.navigate('finish'),
     });
   };
@@ -912,8 +1132,8 @@
     const lib = PD.exercises.find((e) => e.name === ex.def.name);
     PF.openSheet(ui, {
       eyebrow: 'Exercise info · ' + ex.def.muscle, title: ex.def.name,
-      body: '<p>' + esc(ex.def.coach) + '</p><div class="pf-info-grid"><div><span>Last time</span><strong>' + esc(ex.def.previousLabel || '—') + '</strong></div><div><span>Suggested</span><strong>' + (ex.def.bodyweight ? 'Bodyweight' : ex.def.suggested + ' kg') + ' × ' + ex.def.repsTarget + '</strong></div><div><span>Rest</span><strong>' + PF.fmtTime(ex.def.rest) + '</strong></div><div><span>Equipment</span><strong>' + esc(lib ? lib.equipment : 'Standard gym') + '</strong></div></div><p class="pf-eyebrow">Setup</p><p>' + esc(ex.def.setup) + '</p><p class="pf-eyebrow">Cues</p><ul class="pf-bullet-list">' + ex.def.cues.map((c) => '<li>' + esc(c) + '</li>').join('') + '</ul><p class="pf-footnote">' + icon('shield') + ' ' + esc(ex.def.safety) + '</p>',
-      footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Close</button>' + (lib ? '<button type="button" class="pf-btn pf-btn--primary" data-pf-action="active-open-exercise" data-exercise="' + lib.id + '">Open exercise library page</button>' : ''),
+      body: '<p>' + esc(ex.def.coach) + '</p><div class="pf-info-grid"><div><span>Last time</span><strong>' + esc(ex.def.previousLabel || '—') + '</strong></div><div><span>Suggested</span><strong>' + esc(ex.def.bodyweight ? (ex.def.bodyweightMode === 'assisted' ? 'Assist ' + ex.def.suggested + ' kg' : 'Bodyweight') : ex.def.suggested + ' kg') + ' × ' + ex.def.repsTarget + '</strong></div><div><span>Rest</span><strong>' + PF.fmtTime(ex.def.rest) + '</strong></div><div><span>Equipment</span><strong>' + esc(lib ? lib.equipment : 'Standard gym') + '</strong></div></div><p class="pf-eyebrow">Setup</p><p>' + esc(ex.def.setup) + '</p><p class="pf-eyebrow">Cues</p><ul class="pf-bullet-list">' + ex.def.cues.map((c) => '<li>' + esc(c) + '</li>').join('') + '</ul><p class="pf-footnote">' + icon('shield') + ' ' + esc(ex.def.safety) + '</p>',
+      footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Close</button>' + (lib ? '<button type="button" class="pf-btn pf-btn--primary" data-pf-action="active-open-exercise" data-exercise="' + lib.id + '">Open guide</button>' : ''),
     });
   };
   PF.ACTIONS['active-open-exercise'] = function (ui, el) { PF.closeOverlays(ui); ui.mem.selectedExercise = el.dataset.exercise; ui.mem.librarySelected = el.dataset.exercise; ui.navigate('exercise-detail'); };
@@ -924,10 +1144,12 @@
       title: ex.def.name + ' options',
       items: [
         { label: act.focusMode ? 'Turn off Focus mode' : 'Focus mode', desc: act.focusMode ? 'Show exercise rail and session summary' : 'Hide navigation and session panels', icon: 'target', trailing: act.focusMode ? 'On' : 'Off', onSelect: () => { act.focusMode = !act.focusMode; ui.draw('[data-pf-action="active-menu"]'); PF.toast(ui, act.focusMode ? 'Focus mode on' : 'Focus mode off'); } },
-        { label: 'Rest timer duration', desc: 'Default ' + PF.fmtTime(ex.def.rest) + ' for this exercise', icon: 'timer', onSelect: () => PF.openSheet(ui, { eyebrow: 'Exercise settings', title: 'Rest timer', body: '<p>Adjust the default rest for this exercise. You can always add or subtract time during the session.</p><div class="pf-option-list">' + [60, 90, 120, 150, 180].map((sec) => '<button type="button" class="pf-option" data-pf-action="set-rest-duration" data-seconds="' + sec + '"><div><strong>' + PF.fmtTime(sec) + '</strong><span>' + (sec === 180 ? 'Long strength rest' : sec === 60 ? 'Accessory rest' : 'Standard rest') + '</span></div></button>').join('') + '</div>', footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Close</button>' }) },
-        { label: 'Swap exercise', desc: 'Choose a similar movement', icon: 'swap', onSelect: () => PF.openSheet(ui, { eyebrow: 'Swap exercise', title: 'Choose a replacement', body: '<p>Alternatives are ranked by movement pattern and equipment. This prototype previews the choice.</p><div class="pf-option-list">' + (ROUTINE_PREVIEW[ui.mem.selectedRoutine] || ROUTINE_PREVIEW.upper).slice(0, 3).map((r) => '<button type="button" class="pf-option" data-swap-ex="' + esc(r.name) + '"><div><strong>' + esc(r.name) + '</strong><span>' + esc(r.target) + '</span></div></button>').join('') + '</div>', footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Cancel</button>', onMount: (layer) => { layer.querySelectorAll('[data-swap-ex]').forEach((b) => b.addEventListener('click', () => { PF.closeOverlays(ui); PF.toast(ui, b.dataset.swapEx + ' would replace ' + ex.def.name + ' (prototype)'); })); } }) },
-        { label: 'Add session note', desc: act.notes ? 'Edit note' : 'How does the session feel?', icon: 'edit', onSelect: () => PF.openSheet(ui, { eyebrow: 'Session note', title: 'How is it going?', body: '<label class="pf-field"><span>Note</span><textarea rows="3" data-pf-note-input placeholder="Bar speed, energy, anything to remember…">' + esc(act.notes) + '</textarea></label>', footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Cancel</button><button type="button" class="pf-btn pf-btn--primary" data-pf-action="save-session-note">Save note</button>' }) },
-        { label: 'Finish later', desc: 'Save and return to Home', icon: 'save', onSelect: () => { PF.toast(ui, 'Session saved as draft'); ui.navigate('home'); } },
+        { label: ex.note ? 'Edit exercise note' : 'Exercise note', desc: 'Note kept with this exercise', icon: 'edit', onSelect: () => PF.openExerciseNote(ui) },
+        { label: 'Plate calculator', desc: 'Work out plates per side', icon: 'sliders', onSelect: () => PF.openPlateCalculator(ui) },
+        { label: 'Exercise substitution', desc: 'Swap for a similar movement', icon: 'swap', onSelect: () => PF.openSubstitution(ui) },
+        { label: 'Rest timer duration', desc: 'Default ' + PF.fmtTime(ex.def.rest) + ' for this exercise', icon: 'timer', onSelect: () => PF.openSheet(ui, { eyebrow: 'Exercise settings', title: 'Rest timer', body: '<div class="pf-option-list">' + [60, 90, 120, 150, 180].map((sec) => '<button type="button" class="pf-option" data-pf-action="set-rest-duration" data-seconds="' + sec + '"><div><strong>' + PF.fmtTime(sec) + '</strong><span>' + (sec === 180 ? 'Long strength rest' : sec === 60 ? 'Accessory rest' : 'Standard rest') + '</span></div></button>').join('') + '</div>', footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Close</button>' }) },
+        { label: 'Add session note', desc: act.notes ? 'Edit note' : 'How is the session going?', icon: 'edit', onSelect: () => PF.openSheet(ui, { eyebrow: 'Session note', title: 'Session note', body: '<label class="pf-field"><span>Note</span><textarea rows="3" data-pf-note-input placeholder="Bar speed, energy, anything to remember…">' + esc(act.notes) + '</textarea></label>', footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Cancel</button><button type="button" class="pf-btn pf-btn--primary" data-pf-action="save-session-note">Save note</button>' }) },
+        { label: 'Finish later', desc: 'Save draft and return to Home', icon: 'save', onSelect: () => { ui.navigate('home'); PF.toast(ui, 'Workout draft saved'); } },
       ],
     });
   };
@@ -944,17 +1166,102 @@
     ui.mem.active.notes = ta ? ta.value.trim() : '';
     PF.closeOverlays(ui); ui.draw('.pf-active-note'); PF.toast(ui, 'Session note saved');
   };
+  PF.openExerciseNote = function (ui) {
+    const ex = ui.mem.active.exercises[ui.mem.active.activeIndex];
+    PF.openSheet(ui, { eyebrow: 'Exercise note', title: ex.def.name, body: '<label class="pf-field"><span>Note</span><textarea rows="3" data-pf-exercise-note placeholder="Cue, setup or how this movement felt…">' + esc(ex.note || '') + '</textarea></label>', footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Cancel</button><button type="button" class="pf-btn pf-btn--primary" data-pf-action="save-exercise-note">Save note</button>' });
+  };
+  PF.ACTIONS['exercise-note-open'] = function (ui) { PF.openExerciseNote(ui); };
+  PF.ACTIONS['save-exercise-note'] = function (ui) {
+    const layer = ui.overlays[ui.overlays.length - 1];
+    const ta = layer ? layer.querySelector('[data-pf-exercise-note]') : null;
+    const ex = ui.mem.active.exercises[ui.mem.active.activeIndex];
+    ex.note = ta ? ta.value.trim() : '';
+    PF.closeOverlays(ui); ui.draw('[data-pf-action="exercise-note-open"]'); PF.toast(ui, ex.note ? 'Exercise note saved' : 'Exercise note cleared');
+  };
+  PF.plateBreakdown = function (target, bar) {
+    const plates = [25, 20, 15, 10, 5, 2.5, 1.25];
+    let perSide = Math.max(0, (Number(target) - Number(bar)) / 2);
+    const counts = {};
+    plates.forEach((p) => { const n = Math.floor((perSide + 1e-6) / p); if (n > 0) { counts[p] = n; perSide -= n * p; } });
+    return { counts, leftover: Math.round(perSide * 100) / 100, plates };
+  };
+  PF.plateResultHtml = function (target, bar) {
+    if (!Number.isFinite(Number(target)) || Number(target) <= 0) return '<p class="pf-card__empty">Enter a target weight to see the plate breakdown.</p>';
+    if (Number(target) < Number(bar)) return '<p class="pf-card__empty">Target is below the ' + bar + ' kg bar.</p>';
+    const b = PF.plateBreakdown(target, bar);
+    const list = b.plates.filter((p) => b.counts[p]).map((p) => '<li><strong>' + p + ' kg</strong><span>× ' + b.counts[p] + ' per side</span></li>').join('');
+    return '<p class="pf-plate-total">' + icon('dumbbell') + ' <strong>' + esc(String(target)) + ' kg</strong> total · ' + bar + ' kg bar · <strong>' + ((Number(target) - Number(bar)) / 2).toFixed(2).replace(/\.00$/, '') + ' kg</strong> per side</p>' +
+      (list ? '<ul class="pf-plate-list">' + list + '</ul>' : '<p class="pf-card__empty">No plates needed beyond the bar.</p>') +
+      (b.leftover > 0.001 ? '<p class="pf-footnote">Closest with available plates; ' + (b.leftover * 2).toFixed(2).replace(/\.00$/, '') + ' kg short of exact target.</p>' : '<p class="pf-footnote">Exact with available plates.</p>');
+  };
+  PF.openPlateCalculator = function (ui) {
+    const ex = ui.mem.active.exercises[ui.mem.active.activeIndex];
+    const startTarget = Number(ex.weight) || ex.def.suggested || 60;
+    const bar = 20;
+    ui._plateTarget = startTarget; ui._plateBar = bar;
+    PF.openSheet(ui, {
+      eyebrow: 'Plate calculator', title: 'Plates per side',
+      body: '<div class="pf-plate-calc"><label class="pf-field"><span>Target weight (kg)</span><input type="number" step="0.5" min="0" inputmode="decimal" data-pf-plate-target value="' + esc(String(startTarget)) + '" aria-label="Target weight in kilograms"></label><label class="pf-field"><span>Bar</span><select data-pf-plate-bar aria-label="Bar weight">' + [20, 15, 10].map((b) => '<option value="' + b + '"' + (b === bar ? ' selected' : '') + '>' + b + ' kg bar</option>').join('') + '</select></label><div class="pf-plate-result" id="pf-plate-result" aria-live="polite">' + PF.plateResultHtml(startTarget, bar) + '</div></div>',
+      footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Close</button><button type="button" class="pf-btn pf-btn--primary" data-pf-action="plate-use">Use this target</button>',
+      onMount: (layer) => {
+        const t = layer.querySelector('[data-pf-plate-target]'); const s = layer.querySelector('[data-pf-plate-bar]'); const out = layer.querySelector('#pf-plate-result');
+        const update = () => { ui._plateTarget = Math.max(0, Number(t.value) || 0); ui._plateBar = Number(s.value) || 20; out.innerHTML = PF.plateResultHtml(ui._plateTarget, ui._plateBar); };
+        if (t) t.addEventListener('input', update);
+        if (s) s.addEventListener('change', update);
+      },
+    });
+  };
+  PF.ACTIONS['plate-calc-open'] = function (ui) { PF.openPlateCalculator(ui); };
+  PF.ACTIONS['plate-use'] = function (ui) {
+    const ex = ui.mem.active.exercises[ui.mem.active.activeIndex];
+    if (Number(ui._plateTarget) > 0) { ex.weight = Math.round(Number(ui._plateTarget) * 2) / 2; }
+    PF.closeOverlays(ui); ui.draw('[data-pf-action="plate-calc-open"]'); PF.toast(ui, 'Weight set to ' + ex.weight + ' kg');
+  };
+  PF.openSubstitution = function (ui) {
+    const ex = ui.mem.active.exercises[ui.mem.active.activeIndex];
+    const options = [
+      { id: 'incline-dumbbell-press', name: 'Incline Dumbbell Press', short: 'Incline Press', muscle: 'Chest · Shoulders', suggested: 30, previous: 30, previousLabel: '30 kg × 10 × 3' },
+      { id: 'dumbbell-bench-press', name: 'Dumbbell Bench Press', short: 'DB Bench Press', muscle: 'Chest · Triceps', suggested: 32, previous: 32, previousLabel: '32 kg × 8 × 3' },
+      { id: 'chest-supported-row', name: 'Chest-Supported Row', short: 'Chest-Supported Row', muscle: 'Back · Biceps', suggested: 65, previous: 62.5, previousLabel: '62.5 kg × 8 × 3' },
+      { id: 'seated-dumbbell-press', name: 'Seated Dumbbell Press', short: 'Seated DB Press', muscle: 'Shoulders · Triceps', suggested: 20, previous: 20, previousLabel: '20 kg × 6 × 3' },
+    ].filter((o) => o.name !== ex.def.name);
+    PF.openSheet(ui, {
+      eyebrow: 'Exercise substitution', title: 'Replace ' + ex.def.name,
+      body: '<p class="pf-sheet-lede">Choose a similar movement. Logged sets for this exercise stay with the session draft.</p><div class="pf-option-list">' + options.slice(0, 4).map((o) => '<button type="button" class="pf-option" data-pf-action="swap-ex-choose" data-substitute="' + o.id + '"><div><strong>' + esc(o.name) + '</strong><span>' + esc(o.muscle) + ' · typical ' + o.suggested + ' kg × ' + (o.id.includes('row') ? 8 : 6) + '</span></div></button>').join('') + '</div>',
+      footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Cancel</button>',
+    });
+  };
+  PF.ACTIONS['swap-ex-choose'] = function (ui, el) {
+    const id = el.dataset.substitute;
+    const presets = {
+      'incline-dumbbell-press': { name: 'Incline Dumbbell Press', short: 'Incline Press', muscle: 'Chest · Shoulders', suggested: 30, previous: 30, previousLabel: '30 kg × 10 × 3' },
+      'dumbbell-bench-press': { name: 'Dumbbell Bench Press', short: 'DB Bench Press', muscle: 'Chest · Triceps', suggested: 32, previous: 32, previousLabel: '32 kg × 8 × 3' },
+      'chest-supported-row': { name: 'Chest-Supported Row', short: 'Chest-Supported Row', muscle: 'Back · Biceps', suggested: 65, previous: 62.5, previousLabel: '62.5 kg × 8 × 3' },
+      'seated-dumbbell-press': { name: 'Seated Dumbbell Press', short: 'Seated DB Press', muscle: 'Shoulders · Triceps', suggested: 20, previous: 20, previousLabel: '20 kg × 6 × 3' },
+    };
+    const sub = presets[id];
+    const ex = ui.mem.active.exercises[ui.mem.active.activeIndex];
+    if (!ex || !sub) return;
+    const snapshot = activeUndoSnapshot(ui.mem.active);
+    const oldName = ex.def.name;
+    ex.def = Object.assign({}, ex.def, sub, { unilateral: false, bodyweight: false, timed: false, dropSetIndex: null, amrapIndex: null, tempo: '' });
+    ex.weight = sub.suggested; ex.reps = ex.def.repsTarget; ex.note = 'Substituted for ' + oldName + '.';
+    PF.closeOverlays(ui); ui.draw('#pf-ex-title');
+    PF.toast(ui, 'Substituted with ' + sub.name, 'success', { label: 'Undo', onSelect: () => { applyUndoSnapshot(ui, snapshot); ui.draw('#pf-ex-title'); PF.toast(ui, 'Substitution undone'); } });
+  };
   PF.ACTIONS['edit-set'] = function (ui, el) {
     const act = ui.mem.active;
     const ex = act.exercises[act.activeIndex];
+    const def = ex.def;
     const idx = Number(el.dataset.index);
     const set = ex.logged[idx];
     if (!set) return;
-    const isUni = ex.def.unilateral && set.sides;
-    const body = '<p>Update the recorded values or skip this set. Changes stay local to this prototype.</p>' +
+    const isUni = def.unilateral && set.sides;
+    const body = '<p class="pf-sheet-lede">Update values or skip this set. Changes are reversible with Undo.</p>' +
       '<form class="pf-edit-setform" data-pf-submit="save-edited-set" data-index="' + idx + '">' +
-        (isUni ? '<div class="pf-edit-grid"><label class="pf-field"><span>Left weight (kg)</span><input type="number" step="0.5" data-edit-field="lw" value="' + set.sides.lw + '"></label><label class="pf-field"><span>Left reps</span><input type="number" data-edit-field="lr" value="' + set.sides.lr + '"></label><label class="pf-field"><span>Right weight (kg)</span><input type="number" step="0.5" data-edit-field="rw" value="' + set.sides.rw + '"></label><label class="pf-field"><span>Right reps</span><input type="number" data-edit-field="rr" value="' + set.sides.rr + '"></label></div>'
-          : '<div class="pf-edit-grid"><label class="pf-field"><span>Weight (kg)</span><input type="number" step="0.5" data-edit-field="w" value="' + set.w + '"></label><label class="pf-field"><span>Reps</span><input type="number" data-edit-field="r" value="' + set.r + '"></label></div>') +
+        (isUni ? '<div class="pf-edit-grid"><label class="pf-field"><span>Left weight (kg)</span><input type="number" step="0.5" inputmode="decimal" data-edit-field="lw" value="' + set.sides.lw + '"></label><label class="pf-field"><span>Left ' + (def.timed ? 'seconds' : 'reps') + '</span><input type="number" data-edit-field="lr" value="' + set.sides.lr + '"></label><label class="pf-field"><span>Right weight (kg)</span><input type="number" step="0.5" inputmode="decimal" data-edit-field="rw" value="' + set.sides.rw + '"></label><label class="pf-field"><span>Right ' + (def.timed ? 'seconds' : 'reps') + '</span><input type="number" data-edit-field="rr" value="' + set.sides.rr + '"></label></div>'
+          : (def.timed ? '<div class="pf-edit-grid"><label class="pf-field"><span>Duration (seconds)</span><input type="number" data-edit-field="r" value="' + set.r + '"></label></div>'
+            : '<div class="pf-edit-grid"><label class="pf-field"><span>' + (def.bodyweight ? (def.bodyweightMode === 'assisted' ? 'Assist (kg)' : 'Added load (kg)') : 'Weight (kg)') + '</span><input type="number" step="0.5" inputmode="decimal" data-edit-field="w" value="' + set.w + '"></label><label class="pf-field"><span>Reps</span><input type="number" data-edit-field="r" value="' + set.r + '"></label></div>')) +
         '<div class="pf-dialog__actions"><button type="button" class="pf-btn pf-btn--danger-ghost" data-pf-action="skip-set" data-index="' + idx + '">Skip set</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Cancel</button><button type="submit" class="pf-btn pf-btn--primary">Update set</button></div>' +
       '</form>';
     PF.openSheet(ui, { eyebrow: 'Set ' + (idx + 1), title: 'Edit recorded set', body, size: 'sm' });
@@ -965,22 +1272,27 @@
     const idx = Number(form.dataset.index);
     const set = ex.logged[idx];
     if (set) {
+      const snapshot = activeUndoSnapshot(act);
       const val = (name) => form.querySelector('[data-edit-field="' + name + '"]')?.value;
       if (set.sides) {
-        set.sides.lw = Math.max(0, Number(val('lw')) || set.sides.lw); set.sides.lr = Math.max(0, Math.round(Number(val('lr')) || set.sides.lr));
-        set.sides.rw = Math.max(0, Number(val('rw')) || set.sides.rw); set.sides.rr = Math.max(0, Math.round(Number(val('rr')) || set.sides.rr));
+        set.sides.lw = Math.max(0, Number(val('lw')) || set.sides.lw); set.sides.lr = Math.max(1, Math.round(Number(val('lr')) || set.sides.lr));
+        set.sides.rw = Math.max(0, Number(val('rw')) || set.sides.rw); set.sides.rr = Math.max(1, Math.round(Number(val('rr')) || set.sides.rr));
       } else {
-        set.w = Math.max(0, Number(val('w')) || set.w); set.r = Math.max(0, Math.round(Number(val('r')) || set.r));
+        set.r = Math.max(1, Math.round(Number(val('r')) || set.r));
+        if (!ex.def.timed) set.w = Math.max(0, Number(val('w')) || set.w);
       }
       set.edited = true;
       if (!ex.edited.includes(idx)) ex.edited.push(idx);
-      PF.closeOverlays(ui); ui.draw('[data-pf-action="edit-set"][data-index="' + idx + '"]'); PF.toast(ui, 'Set ' + (idx + 1) + ' updated');
+      activeSyncCount(ex);
+      PF.closeOverlays(ui); ui.draw('[data-pf-action="edit-set"][data-index="' + idx + '"]');
+      activeToastUndo(ui, 'Set ' + (idx + 1) + ' updated', snapshot);
     }
   };
   PF.ACTIONS['skip-set'] = function (ui, el) {
     const act = ui.mem.active;
     const ex = act.exercises[act.activeIndex];
     const idx = Number(el.dataset.index);
+    const snapshot = activeUndoSnapshot(act);
     PF.closeOverlays(ui);
     if (ex.logged[idx]) delete ex.logged[idx];
     if (!ex.skipped.includes(idx)) ex.skipped.push(idx);
@@ -990,89 +1302,199 @@
       if (next !== act.activeIndex) act.activeIndex = next;
     }
     act.resting = !activeAllDone(act) && act.rest > 0;
-    ui.draw(); PF.toast(ui, 'Set ' + (idx + 1) + ' marked as skipped');
+    ui.draw();
+    activeToastUndo(ui, 'Set ' + (idx + 1) + ' marked as skipped', snapshot);
   };
 
   // ═════════════════════════════════════════════════════════════════════════
   // PROGRESS
   // ═════════════════════════════════════════════════════════════════════════
   const METRICS = {
-    strength: { label: 'Strength', title: 'Bench Press · estimated 1RM', unit: 'kg', mode: 'abs', note: 'Estimated from top working sets with the Epley formula. An estimate, not a tested max.' },
-    volume: { label: 'Volume', title: 'Weekly strength volume', unit: 't', mode: 'pct', note: 'Total load × reps across completed working sets, in tonnes.' },
-    running: { label: 'Running', title: 'Weekly running distance', unit: 'km', mode: 'pct', note: 'Completed runs only; planned sessions are excluded.' },
-    bodyweight: { label: 'Bodyweight', title: 'Bodyweight trend', unit: 'kg', mode: 'abs', note: 'Logged morning readings. One reading is a point, not a trend.' },
-    load: { label: 'Load', title: 'Training load', unit: '%', mode: 'pct', note: 'Rolling training demand relative to recent capacity. A guide, not a medical measure.', local: [54, 58, 61, 59, 64, 66, 68, 64, 67, 70, 72, 68] },
-    conditioning: { label: 'Conditioning', title: 'Conditioning', empty: true },
+    strength: { label: 'Strength', title: 'Bench Press · estimated 1RM', shortTitle: 'Bench e1RM', unit: 'kg', mode: 'abs', note: 'Estimated from top working sets with the Epley formula. An estimate, not a tested max.' },
+    volume: { label: 'Volume', title: 'Weekly strength volume', shortTitle: 'Weekly volume', unit: 't', mode: 'pct', note: 'Total load × reps across completed working sets, in tonnes.' },
+    running: { label: 'Running', title: 'Weekly running distance', shortTitle: 'Running', unit: 'km', mode: 'pct', note: 'Completed outdoor and treadmill runs only; planned sessions are excluded.' },
+    recovery: { label: 'Recovery', title: 'Readiness average', shortTitle: 'Readiness', unit: '', mode: 'abs', note: 'Readiness is a training guide built from your own baseline. It is not a medical measurement.' },
+    load: { label: 'Training load', title: 'Training load', shortTitle: 'Load', unit: '%', mode: 'pct', note: 'Rolling training demand relative to recent capacity. A guide, not a medical measure.' },
+    bodyweight: { label: 'Bodyweight', title: 'Bodyweight trend', shortTitle: 'Bodyweight', unit: 'kg', mode: 'abs', note: 'Logged morning readings. One reading is a data point, not a trend.' },
+    conditioning: { label: 'Conditioning', title: 'Conditioning', shortTitle: 'Conditioning', empty: true },
   };
-  function progressPoints(metric, period) {
-    if (metric === 'load') {
-      const pts = D.progress.points('strength', period === 'Custom' ? '4W' : period);
-      const vals = METRICS.load.local.slice(-pts.length);
-      return pts.map((p, i) => ({ label: p.label, iso: p.iso, value: vals[i] }));
+  const PROGRESS_PERIODS = {
+    '7D': { label: '7 days', short: '7D' },
+    '30D': { label: '30 days', short: '30D' },
+    '3M': { label: '3 months', short: '3M' },
+    '1Y': { label: '1 year', short: '1Y' },
+    All: { label: 'All time', short: 'All' },
+    Custom: { label: 'Custom range', short: 'Custom' },
+    '4W': { label: '4 weeks', short: '4W', extra: true },
+    '12W': { label: '12 weeks', short: '12W', extra: true },
+    '6M': { label: '6 months', short: '6M', extra: true },
+  };
+  const PROGRESS_PERIOD_ORDER = ['7D', '30D', '3M', '1Y', 'All', 'Custom'];
+  function progressMetricValues(metricKey) {
+    if (metricKey === 'recovery') {
+      const base = PD.recovery.trend || [76, 77, 80, 78, 81, 83, 82];
+      return Array.from({ length: 52 }, (_, i) => {
+        const t = i / 51;
+        const tail = base[i % base.length];
+        return Number((72 + t * 8 + Math.sin(i * 0.55) * 2.1 + (tail - 80) * 0.35).toFixed(1));
+      });
     }
-    return D.progress.points(metric, period === 'Custom' ? '4W' : period);
+    if (metricKey === 'load') {
+      const base = [54, 58, 62, 48, 66, 70, 64, 72, 74, 62, 70, 76, 72, 68];
+      return Array.from({ length: 52 }, (_, i) => Number((50 + (i / 51) * 18 + Math.sin(i * 0.6) * 6 + (base[i % base.length] - 66) * 0.5).toFixed(1)));
+    }
+    const series = D.progress.series[metricKey] || D.progress.series.strength;
+    if (series.length >= 52) return series.slice(-52);
+    return Array.from({ length: 52 }, (_, i) => series[i % series.length]);
   }
-  function progressPrior(metric, period) {
-    if (metric === 'load') return null;
-    const count = D.progress.periods[period === 'Custom' ? '4W' : period] ? D.progress.periods[period === 'Custom' ? '4W' : period].count : 4;
-    const series = D.progress.series[metric];
-    if (!series || count * 2 > series.length) return null;
-    return series.slice(-count * 2, -count);
+  function progressLatest(metricKey, period, customRange) {
+    if (METRICS[metricKey] && METRICS[metricKey].empty) return '—';
+    const pts = progressSeriesFor(metricKey, period, customRange);
+    if (!pts.length) return '—';
+    const m = METRICS[metricKey] || METRICS.strength;
+    return m.format ? m.format(pts[pts.length - 1].value) : (Math.round(pts[pts.length - 1].value * 10) / 10) + (m.unit ? ' ' + m.unit : '');
+  }
+  function makeDateLabels(startIso, count, totalDays) {
+    const start = new Date(startIso + 'T12:00:00Z');
+    const out = [];
+    for (let i = 0; i < count; i += 1) {
+      const d = new Date(start.getTime());
+      d.setUTCDate(d.getUTCDate() + Math.round((totalDays * i) / Math.max(1, count - 1)));
+      out.push({ iso: d.toISOString().slice(0, 10), label: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) });
+    }
+    return out;
+  }
+  function interpolateTail(vals, count) {
+    const tail = vals.slice(-Math.min(6, vals.length));
+    if (!tail.length) return Array.from({ length: count }, () => 0);
+    if (count === 1) return [tail[tail.length - 1]];
+    return Array.from({ length: count }, (_, i) => {
+      const pos = (i / (count - 1)) * (tail.length - 1);
+      const lo = Math.floor(pos), hi = Math.min(tail.length - 1, Math.ceil(pos));
+      const frac = pos - lo;
+      return Number((tail[lo] + (tail[hi] - tail[lo]) * frac).toFixed(1));
+    });
+  }
+  function progressSeriesFor(metricKey, period, customRange) {
+    if (period === 'Custom') {
+      const range = customRange || { start: '2026-11-02', end: '2026-11-30' };
+      const start = new Date(range.start + 'T12:00:00Z'), end = new Date(range.end + 'T12:00:00Z');
+      const days = Math.max(1, Math.round((end - start) / 86400000) + 1);
+      const count = Math.max(3, Math.min(12, Math.round(days / 3) + 1));
+      const labels = makeDateLabels(range.start, count, Math.max(1, days - 1));
+      const vals = interpolateTail(progressMetricValues(metricKey), count);
+      return labels.map((d, i) => ({ label: d.label, iso: d.iso, value: vals[i] }));
+    }
+    const vals = progressMetricValues(metricKey);
+    const weekly = D.progress.points('strength', '1Y');
+    const labelsFromTail = (count) => weekly.slice(-count).map((p, i) => ({ label: p.label, iso: p.iso, value: vals[vals.length - count + i] }));
+    if (period === '7D') {
+      const count = 7;
+      const labels = makeDateLabels('2026-11-24', count, 6);
+      const iv = interpolateTail(vals, count);
+      return labels.map((d, i) => ({ label: d.label, iso: d.iso, value: iv[i] }));
+    }
+    if (period === '30D') {
+      const count = 10;
+      const labels = makeDateLabels('2026-11-01', count, 29);
+      const iv = interpolateTail(vals, count);
+      return labels.map((d, i) => ({ label: d.label, iso: d.iso, value: iv[i] }));
+    }
+    if (period === '3M') return labelsFromTail(13);
+    if (period === '1Y' || period === 'All') return labelsFromTail(52);
+    if (period === '4W') return labelsFromTail(4);
+    if (period === '12W') return labelsFromTail(12);
+    if (period === '6M') return labelsFromTail(26);
+    return labelsFromTail(4);
+  }
+  function progressPriorLast(metricKey, period) {
+    if (period === 'All' || period === 'Custom') return null;
+    const lookback = period === '7D' ? 1 : period === '30D' ? 4 : period === '3M' ? 13 : period === '4W' ? 4 : period === '12W' ? 12 : period === '6M' ? 26 : 52;
+    const vals = progressMetricValues(metricKey);
+    if (vals.length < lookback * 2) return null;
+    return vals[vals.length - lookback - 1];
+  }
+  function progressInterpretation(metricKey, periodLabel, diff, unit, period) {
+    const m = METRICS[metricKey] || METRICS.strength;
+    if (m.empty) return '';
+    const abs = Math.abs(diff);
+    const amount = m.mode === 'pct' ? Math.round(abs) + '%' : (unit === '' ? Math.round(abs) : abs.toFixed(1) + ' ' + unit);
+    const dir = diff > 0.05 ? 'up' : diff < -0.05 ? 'down' : 'steady';
+    if (dir === 'steady') return esc(m.shortTitle) + ' is steady over ' + esc(periodLabel) + '. Keep the current pattern and review again next week.';
+    const helpful = metricKey === 'bodyweight' ? (dir === 'down' ? 'The trend is gradual; keep protein and training consistent.' : 'Normal day-to-day fluctuation; watch the longer trend.') : metricKey === 'load' ? (dir === 'up' ? 'Training load is climbing; keep at least one easier day between key sessions.' : 'Load has eased — a useful window to recover and absorb training.') : metricKey === 'recovery' ? (dir === 'down' ? 'Recovery is trending lower; protect sleep and consider an easier session.' : 'Recovery is trending up; keep sessions at the planned effort.') : (dir === 'up' ? 'The trend supports the current block — keep effort honest and stop sets before form breaks.' : 'A dip worth checking against sleep, effort and recent missed sessions.');
+    void period;
+    return esc(m.shortTitle) + ' is ' + dir + ' ' + amount + ' over ' + esc(periodLabel) + '. ' + helpful;
   }
   PF.SCREENS.progress = function progress(ui) {
     const sc = ui.scenario;
     if (sc.empty) {
-      return '<div class="pf-page pf-progress">' + PF.pageHead(ui, { title: 'Progress', sub: 'Training trends, records and balance.' }) +
-        '<div class="pf-card pf-empty-page">' + PF.emptyState({ icon: 'chart', title: 'No training data yet', body: 'Log your first workout and Progress will show measured trends, records and balance here. Nothing is estimated or filled in before you train.', action: '<div class="pf-empty-actions"><button type="button" class="pf-btn pf-btn--primary" data-pf-nav="train">' + icon('play') + 'Start a workout</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-nav="plans">Browse programs</button></div>' }) + '</div></div>';
+      return '<div class="pf-page pf-progress pf-progress--b1">' + PF.pageHead(ui, { title: 'Progress', sub: 'Measured trends and training history.', actions: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-nav="history">' + icon('clock') + 'History</button>' }) +
+        '<div class="pf-card pf-empty-page">' + PF.emptyState({ icon: 'chart', title: 'No training data yet', body: 'Log your first workout and Progress will show measured trends, records and balance here. Nothing is estimated or shown before you train.', action: '<div class="pf-empty-actions"><button type="button" class="pf-btn pf-btn--primary" data-pf-nav="train">' + icon('play') + 'Start a workout</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-nav="plans">Browse programs</button></div>' }, ui) + '</div></div>';
     }
     const P = ui.mem.progress;
-    const period = P.period;
-    const metricKey = P.metric;
-    const metric = METRICS[metricKey] || METRICS.strength;
-    const periodLabel = period === 'Custom' ? (P.customRange ? P.customRange.label : 'Custom range') : D.progress.periods[period].label;
-    const pts = metric.empty ? [] : progressPoints(metricKey, period).map((p) => Object.assign({}, p));
-    if (metricKey === 'load' && P.period === 'Custom' && P.customRange) {
-      // keep labels for clarity
-    }
-    let chartHtml = '', chartHead = '', chartDelta = '', chartDeltaClass = 'pf-delta--good', compareText = '';
+    const period = PROGRESS_PERIODS[P.period] ? P.period : '30D';
+    const metricKey = METRICS[P.metric] ? P.metric : 'strength';
+    const metric = METRICS[metricKey];
+    const periodLabel = period === 'Custom' ? (P.customRange ? P.customRange.label : 'Custom range') : PROGRESS_PERIODS[period].label;
+    const pts = metric.empty ? [] : progressSeriesFor(metricKey, period, P.customRange);
+    const unit = metric.unit || '';
+    const fmtValue = metric.format || ((v) => unit === 't' ? v.toFixed(1) + ' t' : unit === 'kg' && metricKey === 'strength' ? v.toFixed(1) + ' kg' : unit === 'kg' ? v.toFixed(1) + ' kg' : unit ? Math.round(v) + ' ' + unit : String(Math.round(v)));
+    let chartTitle = metric.title, chartBody = '', chartMeta = '', plainInterpretation = '';
     if (metric.empty) {
-      chartHead = '<div><p class="pf-eyebrow">Conditioning · ' + esc(periodLabel) + '</p><h2>No conditioning sessions logged</h2></div>';
-      chartHtml = PF.emptyState({ icon: 'timer', title: 'Nothing logged here yet', body: 'No conditioning sessions were recorded in this period. Nothing has been estimated or filled in. When you log conditioning, its load and duration will appear here.', action: '<button type="button" class="pf-btn pf-btn--tonal" data-pf-action="progress-metric-set" data-metric="strength">Return to Strength</button>' });
+      chartMeta = '<div><h2 id="pf-chart-title">' + esc(metric.title) + '</h2><p class="pf-card__sub">' + esc(periodLabel) + '</p></div>';
+      chartBody = PF.emptyState({ icon: 'timer', title: 'No conditioning sessions logged', body: 'No conditioning sessions were recorded in this period. Nothing has been estimated or filled in. When you log conditioning, its duration and load will appear here.', action: '<button type="button" class="pf-btn pf-btn--tonal" data-pf-action="progress-metric-set" data-metric="strength">Back to Strength</button>' }, ui);
     } else {
       const first = pts[0].value, last = pts[pts.length - 1].value;
       const diff = last - first;
-      const delta = metric.mode === 'pct' ? (diff >= 0 ? '+' : '−') + Math.abs(Math.round((diff / first) * 100)) + '%' : (diff >= 0 ? '+' : '−') + Math.abs(diff).toFixed(1) + ' ' + metric.unit;
-      chartDelta = delta + ' over ' + periodLabel;
-      chartDeltaClass = diff >= 0 ? 'pf-delta--good' : 'pf-delta--neutral';
-      const prior = progressPrior(metricKey, period);
-      if (prior && prior.length) {
-        const prevLast = prior[prior.length - 1];
-        if (metric.mode === 'pct') compareText = (last >= prevLast ? '+' : '−') + Math.abs(((last - prevLast) / prevLast) * 100).toFixed(1) + '% vs prior period';
-        else compareText = (last >= prevLast ? '+' : '−') + Math.abs(last - prevLast).toFixed(1) + ' ' + metric.unit + ' vs prior period';
-      } else compareText = 'Prior period not available';
-      const fmtValue = metric.format || ((v) => v.toFixed(1) + ' ' + metric.unit);
-      const latest = fmtValue(last);
-      const sp = latest.indexOf(' ');
-      const big = sp > 0 ? latest.slice(0, sp) : latest;
-      const unit = sp > 0 ? latest.slice(sp + 1) : metric.unit;
-      const chartW = 620, chartH = 252;
-      const chart = PF.lineChart(pts, { width: chartW, height: chartH, className: 'pf-chart', label: metric.title + ', ' + periodLabel, format: (v) => metric.unit === 't' ? v.toFixed(1) : metric.unit === 'kg' && metricKey === 'strength' ? Math.round(v) : metric.unit === 'kg' ? v.toFixed(1) : Math.round(v), xLabels: 4, inspect: true, id: 'progress-chart' });
+      const delta = metric.mode === 'pct' ? (diff >= 0 ? '+' : '−') + Math.abs(Math.round((diff / first) * 100)) + '%' : (diff >= 0 ? '+' : '−') + Math.abs(diff).toFixed(1) + (unit ? ' ' + unit : ' pts');
+      const deltaClass = diff >= -0.05 ? 'pf-delta--good' : 'pf-delta--warning';
+      const priorLast = progressPriorLast(metricKey, period);
+      let compareText = 'Prior period not available';
+      if (priorLast != null) {
+        if (metric.mode === 'pct') compareText = (last >= priorLast ? '+' : '−') + Math.abs(((last - priorLast) / priorLast) * 100).toFixed(1) + '% vs prior period';
+        else compareText = (last >= priorLast ? '+' : '−') + Math.abs(last - priorLast).toFixed(1) + (unit ? ' ' + unit : ' pts') + ' vs prior period';
+      }
+      const latestText = fmtValue(last);
+      const sp = latestText.indexOf(' ');
+      const big = sp > 0 ? latestText.slice(0, sp) : latestText;
+      const smallUnit = sp > 0 ? latestText.slice(sp + 1) : '';
+      const chart = PF.lineChart(pts, { width: 680, height: 248, className: 'pf-chart', label: metric.title + ', ' + periodLabel, format: (v) => unit === 't' ? v.toFixed(1) : unit === 'kg' ? v.toFixed(1) : Math.round(v), xLabels: pts.length > 12 ? 5 : Math.min(5, pts.length), inspect: true, id: 'progress-chart' });
       const lastPoint = pts[pts.length - 1];
-      chartHead = '<div><p class="pf-eyebrow">' + esc(metric.title) + '</p><div class="pf-bigvalue"><strong>' + esc(big) + '</strong><span>' + esc(unit) + '</span></div></div>' +
-        '<div class="pf-chart-meta"><span class="pf-delta ' + chartDeltaClass + '">' + esc(chartDelta) + '</span><span class="pf-compare">' + esc(compareText) + '</span></div>';
-      chartHtml = '<div class="pf-chart-readout" data-pf-chart-readout aria-live="polite"><span class="pf-chart-readout__label">' + esc(lastPoint.label) + '</span><strong>' + esc(fmtValue(lastPoint.value)) + '</strong></div>' +
+      plainInterpretation = progressInterpretation(metricKey, periodLabel, diff, unit, period);
+      chartMeta = '<div class="pf-chart-titleblock"><h2 id="pf-chart-title">' + esc(chartTitle) + '</h2><div class="pf-bigvalue"><strong>' + esc(big) + '</strong>' + (smallUnit ? '<span>' + esc(smallUnit) + '</span>' : '') + '</div><div class="pf-chart-meta"><span class="pf-delta ' + deltaClass + '">' + esc(delta) + ' over ' + esc(periodLabel) + '</span><span class="pf-compare">' + esc(compareText) + '</span></div></div>';
+      chartBody = '<p class="pf-interpretation">' + plainInterpretation + '</p>' +
+        '<div class="pf-chart-readout" data-pf-chart-readout aria-live="polite"><span class="pf-chart-readout__label">' + esc(lastPoint.label) + '</span><strong>' + esc(fmtValue(lastPoint.value)) + '</strong></div>' +
         '<div class="pf-chart-wrap">' + chart + '</div>' +
         '<p class="pf-card__note">' + esc(metric.note) + '</p>';
-      void metricKey;
     }
-    const periodBtns = ['4W', '12W', '6M', '1Y', 'Custom'].map((p) => '<button type="button" class="pf-seg__btn" data-pf-action="progress-period" data-period="' + p + '" aria-pressed="' + (period === p) + '" aria-label="' + (p === 'Custom' ? 'Custom date range' : D.progress.periods[p].label) + '">' + p + '</button>').join('');
-    const metricBtns = Object.keys(METRICS).map((m) => '<button type="button" class="pf-metrictab" data-pf-action="progress-metric-set" data-metric="' + m + '" aria-pressed="' + (metricKey === m) + '">' + esc(METRICS[m].label) + '</button>').join('');
-    const tiles = [
-      { id: 'strength', label: 'Bench e1RM', value: '93.3 kg', delta: '+3.0 kg', note: 'over 4 weeks', spark: D.progress.points('strength', '4W').map((p) => p.value), color: 'pf-c-strength' },
-      { id: 'volume', label: 'Weekly volume', value: '18.6 t', delta: '+8%', note: 'vs prior 4 weeks', spark: D.progress.points('volume', '4W').map((p) => p.value), color: 'pf-c-strength' },
-      { id: 'running', label: 'Running', value: '18.4 km', delta: '+0.8 km', note: 'vs prior 4 weeks', spark: D.progress.points('running', '4W').map((p) => p.value), color: 'pf-c-running' },
-      { id: 'load', label: 'Training load', value: '68%', delta: '+2%', note: '7-day average', spark: [58, 62, 66, 70, 68, 66, 68], color: 'pf-c-conditioning' },
-    ].map((t) => '<button type="button" class="pf-stat pf-stat--click' + (metricKey === t.id ? ' is-active' : '') + '" data-pf-action="progress-metric-set" data-metric="' + t.id + '" aria-pressed="' + (metricKey === t.id) + '"><span class="pf-stat__label">' + esc(t.label) + '</span><strong class="pf-stat__value">' + esc(t.value) + '</strong><span class="pf-stat__foot"><em class="pf-delta pf-delta--good">' + esc(t.delta) + '</em><small>' + esc(t.note) + '</small></span>' + PF.sparkline(t.spark, { className: 'pf-spark ' + t.color, label: t.label + ' trend' }) + '</button>').join('');
+    const periodBtns = PROGRESS_PERIOD_ORDER.map((p) => '<button type="button" class="pf-seg__btn" data-pf-action="progress-period" data-period="' + p + '" aria-pressed="' + (period === p) + '" aria-label="' + (p === 'Custom' ? 'Custom date range' : PROGRESS_PERIODS[p].label) + '">' + p + '</button>').join('');
+    const metricKeys = Object.keys(METRICS);
+    const metricBtns = metricKeys.map((m) => {
+      const info = METRICS[m];
+      const latest = progressLatest(m, period, P.customRange);
+      return '<button type="button" class="pf-metrictab' + (metricKey === m ? ' is-active' : '') + '" data-pf-action="progress-metric-set" data-metric="' + m + '" aria-pressed="' + (metricKey === m) + '"><span>' + esc(info.label) + '</span><strong>' + esc(latest) + '</strong></button>';
+    }).join('');
+    const customNote = period === 'Custom' && P.customRange ? '<p class="pf-filter-note">' + icon('calendar') + 'Custom range: ' + esc(P.customRange.label) + ' <button type="button" class="pf-textbtn" data-pf-action="progress-period" data-period="Custom">Change</button></p>' : '';
+    const headline = '<div class="pf-progress-head">' +
+      '<div class="pf-progress-period" role="group" aria-label="Time period">' + '<span class="pf-toolbar-label">Period</span><div class="pf-seg pf-seg--period">' + periodBtns + '</div></div>' +
+      '<div class="pf-headline-metrics" role="group" aria-label="Headline metric">' + metricBtns + '</div>' +
+      customNote +
+    '</div>';
+    const noteForEmpty = metricKey === 'bodyweight' ? 'No bodyweight readings logged in this period.' : 'No readings in this period.';
+
+    const pinnedIds = (P.pinnedExercises && P.pinnedExercises.length ? P.pinnedExercises : ['barbell-bench-press', 'back-squat', 'overhead-press']);
+    const pinnedBtns = pinnedIds.map((id) => {
+      const ex = PD.exercises.find((e) => e.id === id);
+      if (!ex) return '';
+      const spark = id.includes('bench') ? D.progress.points('strength', '4W').map((p) => p.value) : id.includes('squat') ? [105, 108, 112, 116, 119.6] : [46, 48, 51, 53, 55.4];
+      return '<button type="button" class="pf-pinned-ex" data-pf-action="open-exercise" data-exercise="' + ex.id + '"><span><strong>' + esc(ex.name.replace(/^Barbell /, '')) + '</strong><small>' + esc(ex.best) + (ex.est !== '—' ? ' · est. ' + esc(ex.est) : '') + '</small></span>' + PF.sparkline(spark, { className: 'pf-spark pf-c-strength', label: ex.name + ' progression' }) + '</button>';
+    }).join('');
+    const supportItems = [
+      { label: 'Training load', value: '68%', note: '+2% · 7-day', metric: 'load' },
+      { label: 'Average readiness', value: '82', note: 'Primed · 7-day', metric: 'recovery' },
+      { label: 'Bodyweight', value: '80.6 kg', note: '−0.3 kg · 4 weeks', metric: 'bodyweight' },
+      { label: 'Sessions', value: '4 / 4', note: '100% last week', metric: 'volume' },
+    ].map((t) => '<button type="button" class="pf-support-item' + (metricKey === t.metric ? ' is-active' : '') + '" data-pf-action="progress-metric-set" data-metric="' + t.metric + '"><span>' + esc(t.label) + '</span><strong>' + esc(t.value) + '</strong><small>' + esc(t.note) + '</small></button>').join('');
 
     const muscle = D.progress.muscle;
     const muscleRows = muscle.map((m) => '<li><div class="pf-muscle-row"><span>' + esc(m.group) + '</span><span><strong>' + m.pct + '%</strong><small>' + m.sets + ' sets</small></span></div><div class="pf-muscle-track"><span style="width:' + m.pct + '%"></span></div></li>').join('');
@@ -1085,40 +1507,70 @@
     const runWeeks = endurance.weekly.slice(-8);
     const maxRun = Math.max.apply(null, runWeeks);
     const runBars = runWeeks.map((v) => '<span style="height:' + Math.round((v / maxRun) * 100) + '%" title="' + v.toFixed(1) + ' km"></span>').join('');
+    const recentActivity = PD.history.slice(0, 3).map((h) => '<li><button type="button" class="pf-minirow" data-pf-action="open-activity" data-activity="' + h.id + '"><span class="pf-disc-icon ' + PF.disc(h.discipline).cls + '">' + icon(PF.disc(h.discipline).icon) + '</span><span><strong>' + esc(h.title) + '</strong><small>' + esc(h.dateLabel) + ' · ' + h.stats.map((st) => esc(st.value)).join(' · ') + '</small></span>' + icon('chevronRight') + '</button></li>').join('');
+    const effortBars = [['RIR 2', 64], ['RIR 1', 22], ['RIR 0', 7], ['Optional / none', 7]].map(([label, pct]) => '<div class="pf-effort-row"><span>' + label + '</span><div class="pf-muscle-track"><span style="width:' + pct + '%"></span></div><strong>' + pct + '%</strong></div>').join('');
 
-    const body = '<div class="pf-progress-toolbar" role="group" aria-label="Analytics filters">' +
-        '<div class="pf-progress-toolbar__group"><span class="pf-toolbar-label">Period</span><div class="pf-seg" role="group" aria-label="Time period">' + periodBtns + '</div></div>' +
-        '<div class="pf-progress-toolbar__group pf-progress-toolbar__group--metrics"><span class="pf-toolbar-label">Metric</span><div class="pf-metrictabs" role="group" aria-label="Metric">' + metricBtns + '</div></div>' +
-      '</div>' +
-      (period === 'Custom' && P.customRange ? '<p class="pf-filter-note">' + icon('calendar') + 'Showing custom range: ' + esc(P.customRange.label) + ' <button type="button" class="pf-textbtn" data-pf-action="progress-custom">Change</button></p>' : '') +
-      '<div class="pf-stat-grid pf-stat-grid--4">' + tiles + '</div>' +
-      '<div class="pf-progress-grid">' +
-        '<section class="pf-card pf-chart-card" aria-labelledby="pf-chart-title"><div class="pf-card__head pf-chart-head">' + chartHead + '</div>' + chartHtml + '</section>' +
-        '<section class="pf-card pf-muscle-card" aria-labelledby="pf-muscle-title"><div class="pf-card__head"><div><p class="pf-eyebrow" id="pf-muscle-title">Muscle distribution</p><p class="pf-card__sub">' + D.progress.muscleSummary.sets + ' working sets · last 4 weeks</p></div><span class="pf-chip pf-chip--sm">Balance</span></div><div class="pf-body-map">' + PF.bodyMap(muscle) + '</div><ul class="pf-muscle-list">' + muscleRows + '</ul><p class="pf-card__note">' + esc(D.progress.muscleSummary.note) + '</p></section>' +
-        '<section class="pf-card pf-records-card" aria-labelledby="pf-records-title"><div class="pf-card__head"><div><p class="pf-eyebrow" id="pf-records-title">Personal records</p><p class="pf-card__sub">Best completed sets · estimates labelled</p></div><div class="pf-minitabs" role="group" aria-label="Record type"><button type="button" data-pf-action="records-group" data-group="strength" aria-pressed="' + (prGroup === 'strength') + '">Strength</button><button type="button" data-pf-action="records-group" data-group="running" aria-pressed="' + (prGroup === 'running') + '">Running</button></div></div><div class="pf-table-wrap"><table class="pf-table pf-pr-table"><thead><tr><th scope="col">Exercise</th><th scope="col">Best</th><th scope="col">Est. 1RM / pace</th><th scope="col">Date</th></tr></thead><tbody>' + prRows + '</tbody></table></div>' + (prGroup === 'strength' ? '<div class="pf-card__foot"><button type="button" class="pf-linkbtn" data-pf-action="open-exercise" data-exercise="barbell-bench-press">Open Bench Press analytics ' + icon('chevronRight') + '</button></div>' : '') + '</section>' +
-        '<section class="pf-card pf-endurance-card" aria-labelledby="pf-endurance-title"><div class="pf-card__head"><div><p class="pf-eyebrow" id="pf-endurance-title">Endurance</p><p class="pf-card__sub">Completed runs only</p></div><span class="pf-chip pf-chip--sm pf-c-running">Run</span></div><div class="pf-endurance-grid"><div><span>5K best</span><strong>' + endurance.best5k + '</strong></div><div><span>10K best</span><strong>' + endurance.best10k + '</strong></div><div><span>Longest</span><strong>' + endurance.longest + '</strong></div><div><span>Last 4 weeks</span><strong>' + endurance.distance + '</strong></div></div><div class="pf-runbars" role="img" aria-label="Weekly running distance, last 8 weeks: ' + runWeeks.join(', ') + ' kilometres">' + runBars + '</div><p class="pf-card__note">' + endurance.runs + ' runs · ' + endurance.avgPace + ' average · ' + esc(endurance.note) + '</p><p class="pf-card__note pf-card__note--muted">' + icon('infoCircle') + ' Conditioning this period: 0 sessions logged · not estimated.</p><div class="pf-card__foot"><button type="button" class="pf-linkbtn" data-pf-nav="history">Training history & comparisons ' + icon('chevronRight') + '</button></div></section>' +
+    const body = headline +
+      '<section class="pf-card pf-chart-card pf-chart-card--primary" aria-labelledby="pf-chart-title">' +
+        '<div class="pf-card__head pf-chart-head">' + chartMeta + '</div>' + chartBody +
+        '<div class="pf-pinned"><div class="pf-pinned__head"><span class="pf-toolbar-label">Pinned exercises</span><button type="button" class="pf-linkbtn" data-pf-action="open-exercise" data-exercise="barbell-bench-press">All exercises ' + icon('chevronRight') + '</button></div><div class="pf-pinned__list">' + pinnedBtns + '</div></div>' +
+      '</section>' +
+      '<div class="pf-support-grid" aria-label="Supporting metrics">' + supportItems + '</div>' +
+      '<div class="pf-progress-grid pf-progress-grid--b1">' +
+        '<section class="pf-card pf-muscle-card" aria-labelledby="pf-muscle-title"><div class="pf-card__head"><div><h2 id="pf-muscle-title">Muscle load</h2><p class="pf-card__sub">' + D.progress.muscleSummary.sets + ' working sets · last 4 weeks</p></div></div><div class="pf-body-map">' + PF.bodyMap(muscle) + '</div><ul class="pf-muscle-list">' + muscleRows + '</ul><p class="pf-card__note">' + esc(D.progress.muscleSummary.note) + '</p></section>' +
+        '<section class="pf-card pf-records-card" aria-labelledby="pf-records-title"><div class="pf-card__head"><div><h2 id="pf-records-title">Personal records</h2><p class="pf-card__sub">Best completed sets · estimates labelled</p></div><div class="pf-minitabs" role="group" aria-label="Record type"><button type="button" data-pf-action="records-group" data-group="strength" aria-pressed="' + (prGroup === 'strength') + '">Strength</button><button type="button" data-pf-action="records-group" data-group="running" aria-pressed="' + (prGroup === 'running') + '">Running</button></div></div><div class="pf-table-wrap"><table class="pf-table pf-pr-table"><thead><tr><th scope="col">Exercise</th><th scope="col">Best</th><th scope="col">Est. 1RM / pace</th><th scope="col">Date</th></tr></thead><tbody>' + prRows + '</tbody></table></div><div class="pf-card__foot"><button type="button" class="pf-linkbtn" data-pf-nav="history">Historical detail ' + icon('chevronRight') + '</button></div></section>' +
+        '<section class="pf-card pf-endurance-card" aria-labelledby="pf-endurance-title"><div class="pf-card__head"><div><h2 id="pf-endurance-title">Running performance</h2><p class="pf-card__sub">Completed runs only</p></div></div><div class="pf-endurance-grid"><div><span>5K best</span><strong>' + endurance.best5k + '</strong></div><div><span>10K best</span><strong>' + endurance.best10k + '</strong></div><div><span>Longest</span><strong>' + endurance.longest + '</strong></div><div><span>Last 4 weeks</span><strong>' + endurance.distance + '</strong></div></div><div class="pf-runbars" role="img" aria-label="Weekly running distance, last 8 weeks: ' + runWeeks.join(', ') + ' kilometres">' + runBars + '</div><p class="pf-card__note">' + endurance.runs + ' runs · ' + endurance.avgPace + ' average · ' + esc(endurance.note) + '</p><p class="pf-card__note pf-card__note--muted">' + icon('infoCircle') + ' Conditioning this period: 0 sessions logged · not estimated.</p></section>' +
+        '<section class="pf-card pf-tools-card" aria-labelledby="pf-tools-title"><div class="pf-card__head"><div><h2 id="pf-tools-title">Analytics &amp; history</h2><p class="pf-card__sub">Set effort, measurements, reviews and projections</p></div></div>' +
+          '<div class="pf-effort-summary"><p class="pf-eyebrow">Set effort · last 4 weeks</p>' + effortBars + '</div>' +
+          '<div class="pf-tool-links"><button type="button" class="pf-btn pf-btn--tonal pf-btn--sm" data-pf-action="analytics-sheet" data-tool="measurements">' + icon('chart') + 'Measurements</button><button type="button" class="pf-btn pf-btn--tonal pf-btn--sm" data-pf-action="analytics-sheet" data-tool="review">' + icon('calendar') + 'Weekly review</button><button type="button" class="pf-btn pf-btn--tonal pf-btn--sm" data-pf-action="analytics-sheet" data-tool="projections">' + icon('trendUp') + 'Projections</button><button type="button" class="pf-btn pf-btn--tonal pf-btn--sm" data-pf-action="analytics-sheet" data-tool="set-effort">' + icon('sliders') + 'Set effort</button></div>' +
+          '<div class="pf-recent-sessions"><p class="pf-eyebrow">Recent sessions</p><ul class="pf-minirow-list">' + recentActivity + '</ul></div>' +
+        '</section>' +
       '</div>';
 
-    return '<div class="pf-page pf-progress">' +
-      PF.pageHead(ui, { title: 'Progress', sub: 'Training trends, records and balance.', actions: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-nav="history">' + icon('clock') + 'History</button><button type="button" class="pf-btn pf-btn--ghost pf-hide-mobile" data-pf-nav="recovery">' + icon('heartPulse') + 'Recovery</button>' }) +
+    return '<div class="pf-page pf-progress pf-progress--b1">' +
+      PF.pageHead(ui, { title: 'Progress', sub: '', actions: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-nav="history">' + icon('clock') + 'History</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-nav="recovery">' + icon('heartPulse') + 'Recovery</button>' }) +
       (ui.athleteState === 'returning' ? '<div class="pf-banner pf-banner--info">' + icon('rotate') + '<div><strong>Trends include your pre-break history.</strong><span>Recent training volume is lower because you have just returned after three weeks away.</span></div></div>' : '') +
-      body +
+      (metricKey === 'bodyweight' && !metric.empty && pts.length === 0 ? '<div class="pf-card pf-empty-page">' + PF.emptyState({ icon: 'chart', title: 'No readings', body: noteForEmpty }, ui) + '</div>' : body) +
     '</div>';
   };
   PF.ACTIONS['progress-period'] = function (ui, el) {
     const p = el.dataset.period;
-    if (p === 'Custom') { PF.openCustomRange(ui); return; }
+    if (p === 'Custom') { if (ui.mem.progress.period === 'Custom' && ui.mem.progress.customRange) return; PF.openCustomRange(ui); return; }
+    if (!PROGRESS_PERIODS[p]) return;
     ui.mem.progress.period = p;
     ui.draw('[data-pf-action="progress-period"][data-period="' + p + '"]');
   };
-  PF.ACTIONS['progress-metric-set'] = function (ui, el) { ui.mem.progress.metric = el.dataset.metric; ui.draw('[data-pf-action="progress-metric-set"][data-metric="' + el.dataset.metric + '"]'); };
+  PF.ACTIONS['progress-metric-set'] = function (ui, el) {
+    const raw = el.dataset.metric;
+    const m = raw === 'sessions' ? 'volume' : raw === 'readiness' ? 'recovery' : raw;
+    if (!METRICS[m]) return;
+    ui.mem.progress.metric = m;
+    ui.draw('[data-pf-action="progress-metric-set"][data-metric="' + raw + '"]');
+  };
+  PF.ACTIONS['progress-metric'] = function (ui, el) {
+    const raw = el.dataset.metric;
+    ui.mem.progress.metric = raw === 'sessions' ? 'volume' : raw === 'readiness' ? 'recovery' : (METRICS[raw] ? raw : 'strength');
+    ui.mem.progress.period = '30D';
+    ui.navigate('progress');
+  };
   PF.ACTIONS['records-group'] = function (ui, el) { ui.mem.progress.recordsGroup = el.dataset.group; ui.draw('[data-pf-action="records-group"][data-group="' + el.dataset.group + '"]'); };
   PF.ACTIONS['progress-custom'] = function (ui) { PF.openCustomRange(ui); };
+  PF.ACTIONS['analytics-sheet'] = function (ui, el) {
+    const tool = el.dataset.tool;
+    const content = {
+      measurements: { eyebrow: 'Measurements', title: 'Body measurements', body: '<p>Locally logged values. A single measurement is a data point, not a trend.</p><div class="pf-info-grid"><div><span>Bodyweight</span><strong>80.6 kg</strong></div><div><span>Waist</span><strong>82 cm</strong></div><div><span>Chest</span><strong>102 cm</strong></div><div><span>Upper arm</span><strong>37 cm</strong></div></div><p class="pf-footnote">Synthetic readings for the Studio 3.0 prototype. Units follow your profile preference.</p>' },
+      review: { eyebrow: 'Review', title: 'Weekly review', body: '<div class="pf-insight-box"><strong>Week 4 · Build</strong><p>4 of 4 key sessions completed. Strength volume up 8% and running held at 18.4 km. One earlier missed session remains recorded; nothing was auto-filled.</p></div><ul class="pf-check-list"><li>' + icon('check') + 'Key sessions 4 / 4</li><li>' + icon('check') + 'Strength volume 18.6 t · +8%</li><li>' + icon('check') + 'Running 18.4 km · conversational effort held</li></ul>' },
+      projections: { eyebrow: 'Projections · Estimate', title: 'Where the current trend leads', body: '<p>If the last four weeks continue unchanged, estimated Bench Press 1RM could reach about <strong>96 kg</strong> in six weeks and weekly running distance about <strong>19.5 km</strong>.</p><div class="pf-info-grid"><div><span>Bench e1RM · 6 weeks</span><strong>≈ 96 kg</strong></div><div><span>Running · 6 weeks</span><strong>≈ 19.5 km / week</strong></div></div><p class="pf-footnote">A projection is an estimate from the current synthetic trend, not a promise or a medical prediction. Recovery, missed sessions and programme changes will move it.</p>' },
+      'set-effort': { eyebrow: 'Set effort', title: 'How hard sets are being taken', body: '<p>Effort is recorded relative to failure using reps in reserve (RIR). RIR 0 is valid and means the set reached failure.</p><div class="pf-effort-summary">' + effortBars + '</div><p class="pf-footnote">Optional effort sets are kept separate and never estimated from load.</p>' },
+    }[tool];
+    if (!content) return;
+    PF.openSheet(ui, { eyebrow: content.eyebrow, title: content.title, body: content.body, footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Close</button>' });
+  };
   PF.openCustomRange = function (ui) {
     const current = ui.mem.progress.customRange || { start: '2026-11-02', end: '2026-11-30' };
     PF.openSheet(ui, {
       eyebrow: 'Progress · Date range', title: 'Choose a custom range',
-      body: '<p>Compare any period after your first logged activity. Dates use your local calendar.</p><div class="pf-date-range"><label class="pf-field"><span>Start date</span><input type="date" data-pf-custom-start value="' + esc(current.start) + '" aria-label="Start date"></label><label class="pf-field"><span>End date</span><input type="date" data-pf-custom-end value="' + esc(current.end) + '" aria-label="End date"></label></div><p class="pf-footnote">This prototype previews the selected range using the latest 4 weeks of trend values.</p>',
+      body: '<p>Compare any period after your first logged activity. Dates use your local calendar.</p><div class="pf-date-range"><label class="pf-field"><span>Start date</span><input type="date" data-pf-custom-start value="' + esc(current.start) + '" aria-label="Start date"></label><label class="pf-field"><span>End date</span><input type="date" data-pf-custom-end value="' + esc(current.end) + '" aria-label="End date"></label></div><p class="pf-footnote">Prototype preview uses synthetic values mapped into the selected date range; no production calculation is changed.</p>',
       footer: '<button type="button" class="pf-btn pf-btn--ghost" data-pf-close>Cancel</button><button type="button" class="pf-btn pf-btn--primary" data-pf-action="apply-custom-range">Apply range</button>',
     });
   };
@@ -1154,29 +1606,40 @@
     }));
   }
   PF.planCells = planCells;
+  PF.ensureProgramMeta = function (program) {
+    const p = program;
+    if (!p.description) p.description = p.id === 'hybrid-16' ? 'Longer endurance build with a planned deload and race preparation.' : 'Balanced strength and aerobic base across the week.';
+    if (!p.progression) p.progression = { mode: 'double', rule: 'Add 2.5 kg when all sets reach the top of the rep range at target RIR', loadStep: 2.5, deloadEvery: 4, deloadDrop: 40, deloadSets: 2 };
+    if (!p.schedule) p.schedule = { mon: 'Upper Strength', tue: 'Lower Strength', wed: 'Recovery', thu: 'Push + Easy Run', fri: 'Recovery', sat: 'Long Run', sun: 'Rest' };
+    if (!Array.isArray(p.routines) || !p.routines.length) {
+      const lib = PD.routineLibrary || {};
+      p.routines = Object.keys(lib).slice(0, 4).map((k) => JSON.parse(JSON.stringify(lib[k])));
+    }
+    return p;
+  };
   PF.SCREENS.plans = function plans(ui) {
     const sc = ui.scenario;
     if (sc.empty) {
-      return '<div class="pf-page pf-plans">' + PF.pageHead(ui, { title: 'Plans', sub: 'Programs, calendar and scheduling.' }) +
-        '<div class="pf-card pf-empty-page">' + PF.emptyState({ icon: 'layers', title: 'No active program yet', body: 'Choose a structured program, create your own, or start with a single routine. You can change or pause a program at any time.', action: '<div class="pf-empty-actions"><button type="button" class="pf-btn pf-btn--primary" data-pf-action="open-discover-programs">' + icon('layers') + 'Discover programs</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-action="open-program-editor-new">' + icon('plus') + 'Create program</button></div>' }) + '</div></div>';
+      return '<div class="pf-page pf-plans pf-plans--b1">' + PF.pageHead(ui, { title: 'Plans', sub: '' }) +
+        '<div class="pf-card pf-empty-page">' + PF.emptyState({ icon: 'layers', title: 'No active programme yet', body: 'Choose a structured programme, create your own, or start with one routine. You can change or pause a programme at any time.', action: '<div class="pf-empty-actions"><button type="button" class="pf-btn pf-btn--primary" data-pf-action="open-discover-programs">' + icon('layers') + 'Discover programmes</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-action="open-program-editor-new">' + icon('plus') + 'Create programme</button></div>' }, ui) + '</div></div>';
     }
-    const program = currentProgram(ui);
+    const program = PF.ensureProgramMeta(currentProgram(ui));
     const cells = planCells(ui);
     const selected = cells.find((c) => c.iso === ui.mem.selectedDay) || cells[0];
     const view = ui.mem.planView || 'week';
-    const currentWeek = program.currentWeek;
+    const currentWeek = program.currentWeek || 1;
     const weeks = program.weeks;
-    const phaseNow = program.phases.find((p) => currentWeek >= p.start && currentWeek <= p.end) || program.phases[0];
+    const phases = program.phases && program.phases.length ? program.phases : [{ name: 'Build', start: 1, end: weeks, state: 'current', detail: 'Progressive training block.' }];
+    const phaseNow = phases.find((p) => currentWeek >= p.start && currentWeek <= p.end) || phases[0];
     const weekNodes = Array.from({ length: weeks }, (_, i) => {
       const w = i + 1;
-      const phase = program.phases.find((p) => w >= p.start && w <= p.end);
+      const phase = phases.find((p) => w >= p.start && w <= p.end);
       const state = w < currentWeek ? 'done' : w === currentWeek ? 'current' : 'upcoming';
       const isDeload = phase && phase.name === 'Deload';
-      return '<li class="pf-tlnode pf-tlnode--' + state + (isDeload && state !== 'current' ? ' pf-tlnode--deload' : '') + (phase && phase.name === 'Deload' ? ' is-deload' : '') + '" aria-label="Week ' + w + ', ' + esc(phase ? phase.name : '') + ', ' + state + '"><span class="pf-tlnode__dot">' + (state === 'done' ? icon('check') : isDeload ? icon('layers') : w) + '</span><small>W' + w + '</small></li>';
+      return '<li class="pf-tlnode pf-tlnode--' + state + (isDeload ? ' is-deload' : '') + '" aria-label="Week ' + w + ', ' + esc(phase ? phase.name : '') + ', ' + state + '"><span class="pf-tlnode__dot">' + (state === 'done' ? icon('check') : isDeload ? icon('layers') : w) + '</span><small>W' + w + '</small></li>';
     }).join('');
-    const phaseHtml = program.phases.map((p) => '<span class="pf-phase' + (p.state === 'current' ? ' is-current' : p.state === 'done' ? ' is-done' : '') + (p.name === 'Deload' ? ' is-deload' : '') + '"><strong>' + esc(p.name) + '</strong><em>W' + p.start + (p.end !== p.start ? '–' + p.end : '') + '</em></span>').join('');
-    const timelineFill = weeks > 1 ? ((currentWeek - 1) / (weeks - 1)) * 100 : 0;
-
+    const phaseHtml = phases.map((p) => '<span class="pf-phase' + (p.state === 'current' ? ' is-current' : p.state === 'done' ? ' is-done' : '') + (p.name === 'Deload' ? ' is-deload' : '') + '"><strong>' + esc(p.name) + '</strong><em>W' + p.start + (p.end !== p.start ? '–' + p.end : '') + '</em></span>').join('');
+    const timelineFill = weeks > 1 ? ((Math.min(currentWeek, weeks) - 1) / (weeks - 1)) * 100 : 0;
     const weekCells = cells.filter((c) => c.iso >= '2026-11-30' && c.iso <= '2026-12-06');
     const weekRows = weekCells.map((c) => {
       const isSel = c.iso === selected.iso;
@@ -1188,60 +1651,47 @@
       const dis = PF.disc(c.discipline);
       return '<button type="button" class="pf-monthcell' + (isSel ? ' is-selected' : '') + (c.isToday ? ' is-today' : '') + (!c.inMonth ? ' is-out' : '') + (c.moved ? ' is-moved' : '') + ' ' + dis.cls + '" data-pf-action="select-day" data-day="' + c.iso + '" aria-pressed="' + isSel + '" aria-label="' + esc(c.dow + ' ' + c.num + ' ' + c.title + (c.isToday ? ', today' : '') + (c.moved ? ', moved' : '')) + '"><span>' + c.num + '</span>' + (c.type !== 'rest' ? '<i aria-hidden="true"></i>' : '') + '</button>';
     }).join('');
-    const selectedLabel = new Date(selected.iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const selectedLabel = new Date(selected.iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
     const disSel = PF.disc(selected.discipline);
     const selectedBtn = selected.isToday && selected.type === 'strength'
       ? '<button type="button" class="pf-btn pf-btn--primary" data-pf-action="start-today" data-kind="strength">' + icon('play') + 'Start ' + esc(selected.title) + '</button>'
-      : selected.type === 'rest'
-        ? ''
-        : selected.type === 'recovery'
-          ? '<button type="button" class="pf-btn pf-btn--tonal" data-pf-nav="checkin">' + icon('heartPulse') + 'Open daily check-in</button>'
-          : '<button type="button" class="pf-btn pf-btn--tonal" data-pf-action="preview-day" data-day="' + selected.iso + '">' + icon('eye') + 'Session details</button>';
-    const programOptions = Object.values(PF.programs).map((p) => '<button type="button" class="pf-option' + (p.id === program.id ? ' is-selected' : '') + '" data-pf-action="switch-program" data-program="' + p.id + '"><span class="pf-option__indicator">' + (p.id === program.id ? icon('checkCircle') : '') + '</span><div><strong>' + esc(p.name) + '</strong><span>' + p.weeks + ' weeks · ' + esc(p.goal) + '</span></div></button>').join('');
-    const futureMilestones = program.phases.filter((p) => p.state !== 'done').map((p) => '<li><span class="pf-milestone__dot"></span><div><strong>' + esc(p.name) + (p.state === 'current' ? ' · in progress' : '') + '</strong><small>Weeks ' + p.start + (p.end !== p.start ? '–' + p.end : '') + ' · ' + esc(p.detail) + '</small></div></li>').join('');
+      : selected.type === 'rest' ? '' : selected.type === 'recovery'
+        ? '<button type="button" class="pf-btn pf-btn--tonal" data-pf-nav="checkin">' + icon('heartPulse') + 'Open daily check-in</button>'
+        : '<button type="button" class="pf-btn pf-btn--tonal" data-pf-action="preview-day" data-day="' + selected.iso + '">' + icon('eye') + 'Session details</button>';
+    const futureMilestones = phases.filter((p) => p.state !== 'done').map((p) => '<li><span class="pf-milestone__dot"></span><div><strong>' + esc(p.name) + (p.state === 'current' ? ' · now' : '') + '</strong><small>W' + p.start + (p.end !== p.start ? '–' + p.end : '') + ' · ' + esc(p.detail || '') + '</small></div></li>').join('');
     const adherence = D.plans.adhesions;
-
-    const programHead = '<section class="pf-program-head"><div class="pf-program-head__main"><div class="pf-program-head__icon">' + icon('layers') + '</div><div><p class="pf-eyebrow">Active program</p><h2>' + esc(program.name) + '</h2><p class="pf-sub">' + esc(program.goal) + ' · ' + program.weeks + ' weeks · Week ' + currentWeek + ' of ' + program.weeks + ' · ' + esc(phaseNow.name) + '</p></div></div><div class="pf-program-head__actions"><button type="button" class="pf-btn pf-btn--ghost pf-program-switch" data-pf-action="program-switch">' + icon('swap') + 'Switch program' + icon('chevronDown') + '</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-action="coach-action" data-kind="missed">' + icon('calendar') + 'Reschedule</button><button type="button" class="pf-btn pf-btn--primary" data-pf-action="open-program-editor">' + icon('edit') + 'Edit program</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="program-menu" aria-label="Program actions">' + icon('more') + '</button></div></section>';
-
-    return '<div class="pf-page pf-plans">' +
-      PF.pageHead(ui, { title: 'Plans', sub: 'Programs, calendar and scheduling.' }) +
-      programHead +
-      '<section class="pf-card pf-timeline-card" aria-labelledby="pf-timeline-title">' +
-        '<div class="pf-card__head"><div><p class="pf-eyebrow" id="pf-timeline-title">Program progression</p><p class="pf-card__sub">' + esc(program.name) + ' · ' + weeks + ' weeks' + (weeks > 8 ? ' · scroll the week strip' : '') + '</p></div><span class="pf-chip pf-chip--sm pf-chip--accent">Week ' + currentWeek + ' of ' + weeks + '</span></div>' +
-        '<div class="pf-timeline-scroll' + (weeks > 8 ? ' is-long' : '') + '"><div class="pf-timeline" style="--weeks:' + weeks + '">' +
-          '<div class="pf-timeline__rail"><span style="width:' + timelineFill + '%"></span></div>' +
-          '<ol class="pf-timeline__weeks">' + weekNodes + '</ol>' +
-        '</div></div>' +
-        '<div class="pf-phases">' + phaseHtml + '</div>' +
-        '<p class="pf-card__note"><strong>' + esc(phaseNow.name) + ':</strong> ' + esc(phaseNow.detail) + '</p>' +
+    return '<div class="pf-page pf-plans pf-plans--b1">' +
+      PF.pageHead(ui, { title: 'Plans', sub: '' }) +
+      '<section class="pf-card pf-program-overview" aria-labelledby="pf-program-title">' +
+        '<div class="pf-program-id"><div class="pf-program-id__icon">' + icon('layers') + '</div><div class="pf-program-id__text"><p class="pf-eyebrow">Active programme · Week ' + currentWeek + ' of ' + weeks + ' · ' + esc(phaseNow.name) + '</p><h2 id="pf-program-title">' + esc(program.name) + '</h2><p class="pf-card__sub">' + esc(program.goal) + ' · ' + weeks + ' weeks · ' + (program.routines ? program.routines.length : 0) + ' routines</p></div><div class="pf-program-id__actions"><button type="button" class="pf-btn pf-btn--primary" data-pf-action="open-program-editor">' + icon('edit') + 'Edit programme</button><button type="button" class="pf-btn pf-btn--ghost" data-pf-action="program-switch">' + icon('swap') + 'Switch</button><button type="button" class="pf-iconbtn pf-iconbtn--border" data-pf-action="program-menu" aria-label="Programme actions">' + icon('more') + '</button></div></div>' +
+        '<div class="pf-timeline-block">' +
+          '<div class="pf-timeline-head"><span class="pf-toolbar-label" id="pf-timeline-label">Progression timeline</span><span class="pf-timeline-hint">' + (weeks > 8 ? weeks + ' weeks · scroll →' : weeks + ' weeks · all visible') + '</span></div>' +
+          '<div class="pf-timeline-scroll' + (weeks > 8 ? ' is-long' : '') + '" tabindex="0" role="group" aria-label="Programme timeline, ' + weeks + ' weeks"><div class="pf-timeline" style="--weeks:' + weeks + '"><div class="pf-timeline__rail"><span style="width:' + timelineFill + '%"></span></div><ol class="pf-timeline__weeks">' + weekNodes + '</ol></div></div>' +
+          (weeks > 8 ? '<div class="pf-timeline-nav"><button type="button" class="pf-textbtn" data-pf-action="timeline-scroll" data-dir="-1">' + icon('chevronLeft') + 'Earlier weeks</button><button type="button" class="pf-textbtn" data-pf-action="timeline-scroll" data-dir="1">Later weeks' + icon('chevronRight') + '</button></div>' : '') +
+          '<div class="pf-phases">' + phaseHtml + '</div>' +
+          '<p class="pf-card__note"><strong>' + esc(phaseNow.name) + ':</strong> ' + esc(phaseNow.detail || '') + '</p>' +
+        '</div>' +
       '</section>' +
       '<div class="pf-plans-grid">' +
-        '<div class="pf-plans-main">' +
-          '<section class="pf-card pf-calcard" aria-labelledby="pf-cal-title">' +
-            '<div class="pf-card__head"><div><p class="pf-eyebrow" id="pf-cal-title">Schedule</p><h2>' + (view === 'month' ? 'December 2026' : 'Week of 30 November') + '</h2></div><div class="pf-seg pf-seg--compact" role="group" aria-label="Calendar view"><button type="button" class="pf-seg__btn" data-pf-action="plan-view" data-view="week" aria-pressed="' + (view === 'week') + '">Week</button><button type="button" class="pf-seg__btn" data-pf-action="plan-view" data-view="month" aria-pressed="' + (view === 'month') + '">Month</button></div></div>' +
+        '<div class="pf-plans-main"><section class="pf-card pf-calcard pf-calcard--b1" aria-labelledby="pf-cal-title">' +
+            '<div class="pf-card__head"><div><h2 id="pf-cal-title">Schedule</h2><p class="pf-card__sub">' + (view === 'month' ? 'December 2026' : 'Week of 30 November') + '</p></div><div class="pf-seg pf-seg--compact" role="group" aria-label="Calendar view"><button type="button" class="pf-seg__btn" data-pf-action="plan-view" data-view="week" aria-pressed="' + (view === 'week') + '">Week</button><button type="button" class="pf-seg__btn" data-pf-action="plan-view" data-view="month" aria-pressed="' + (view === 'month') + '">Month</button></div></div>' +
             (view === 'week'
               ? '<div class="pf-agenda" role="group" aria-label="Week of 30 November">' + weekRows + '</div>'
               : '<div class="pf-month-dows" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="pf-month-grid" role="group" aria-label="December 2026">' + monthCells + '</div><div class="pf-callegend"><span><i class="pf-c-strength"></i>Strength</span><span><i class="pf-c-running"></i>Running</span><span><i class="pf-c-conditioning"></i>Conditioning</span><span><i class="pf-c-recovery"></i>Recovery</span></div>') +
-          '</section>' +
-        '</div>' +
+          '</section></div>' +
         '<aside class="pf-plans-side">' +
-          '<section class="pf-card pf-selected-day" aria-live="polite">' +
-            '<div class="pf-card__head"><p class="pf-eyebrow">Selected · ' + esc(selectedLabel) + '</p><span class="pf-disc-icon ' + disSel.cls + '">' + icon(disSel.icon) + '</span></div>' +
-            '<h2>' + esc(selected.title) + '</h2>' +
-            '<p class="pf-selected-meta">' + esc(selected.meta) + (selected.isToday ? ' · Today' : '') + (selected.moved ? ' · Moved' : '') + '</p>' +
-            '<p class="pf-card__note">' + esc(selected.type === 'run' || selected.type === 'hybrid' ? 'Easy, conversational effort. Planned distance is a guide, not a test.' : selected.type === 'strength' ? 'Working sets use the RIR targets shown in the active workout.' : selected.type === 'recovery' ? 'Optional low-intensity movement and mobility.' : 'Full rest. Nothing to make up.') + '</p>' +
-            (selectedBtn ? '<div class="pf-selected-actions">' + selectedBtn + '</div>' : '') +
-          '</section>' +
-          '<section class="pf-card pf-adherence" aria-labelledby="pf-adherence-title">' +
-            '<div class="pf-card__head"><p class="pf-eyebrow" id="pf-adherence-title">Training adherence</p><span class="pf-chip pf-chip--sm pf-chip--good">' + icon('trendUp') + 'On track</span></div>' +
-            '<div class="pf-adherence__body"><div class="pf-adherence__ring">' + PF.ring(adherence.adherencePct, { size: 86, stroke: 8, className: 'pf-ring', label: 'Adherence ' + adherence.adherencePct + ' percent' }) + '<strong>' + adherence.adherencePct + '<small>%</small></strong></div><dl><div><dt>Key sessions</dt><dd>' + adherence.completed + ' / ' + adherence.total + '</dd></div><div><dt>Streak</dt><dd>' + (adherence.streakWeeks || adherence.streak || 0) + ' weeks</dd></div><div><dt>This week</dt><dd>' + sc.weekDone + ' / ' + Math.max(1, sc.weekTotal) + '</dd></div></dl></div>' +
-            '<p class="pf-card__note">' + esc(adherence.note) + '</p>' +
-          '</section>' +
-          '<section class="pf-card pf-milestones" aria-labelledby="pf-milestones-title"><div class="pf-card__head"><p class="pf-eyebrow" id="pf-milestones-title">Upcoming milestones</p></div><ul class="pf-milestone-list">' + futureMilestones + '</ul></section>' +
+          '<section class="pf-card pf-selected-day pf-selected-day--b1" aria-live="polite"><div class="pf-card__head"><div><p class="pf-eyebrow">Selected day</p><h3>' + esc(selectedLabel) + '</h3></div><span class="pf-disc-icon ' + disSel.cls + '">' + icon(disSel.icon) + '</span></div><h2>' + esc(selected.title) + '</h2><p class="pf-selected-meta">' + esc(selected.meta) + (selected.isToday ? ' · Today' : '') + (selected.moved ? ' · Moved' : '') + '</p><div class="pf-selected-actions">' + (selectedBtn || '') + '<button type="button" class="pf-btn pf-btn--ghost" data-pf-action="coach-action" data-kind="missed">' + icon('calendar') + 'Reschedule</button></div><button type="button" class="pf-linkbtn" data-pf-action="open-program-editor" data-tab="schedule">' + icon('sliders') + 'Edit weekly schedule</button></section>' +
+          '<section class="pf-card pf-plans-insight" aria-labelledby="pf-insight-title"><div class="pf-card__head"><div><p class="pf-eyebrow" id="pf-insight-title">Block progress</p></div><span class="pf-chip pf-chip--sm pf-chip--good">' + icon('trendUp') + 'On track</span></div><div class="pf-adherence__body"><div class="pf-adherence__ring">' + PF.ring(adherence.adherencePct, { size: 78, stroke: 7, className: 'pf-ring', label: 'Adherence ' + adherence.adherencePct + ' percent' }) + '<strong>' + adherence.adherencePct + '<small>%</small></strong></div><dl><div><dt>Key sessions</dt><dd>' + adherence.completed + ' / ' + adherence.total + '</dd></div><div><dt>Streak</dt><dd>' + (adherence.streakWeeks || 0) + ' weeks</dd></div><div><dt>This week</dt><dd>' + sc.weekDone + ' / ' + Math.max(1, sc.weekTotal) + '</dd></div></dl></div><div class="pf-plans-milestones"><p class="pf-eyebrow">Upcoming phases</p><ul class="pf-milestone-list">' + futureMilestones + '</ul></div></section>' +
         '</aside>' +
       '</div>' +
     '</div>';
   };
+  PF.ACTIONS['timeline-scroll'] = function (ui, el) {
+    const scroller = ui.app.querySelector('.pf-timeline-scroll');
+    const dir = Number(el.dataset.dir) || 1;
+    if (scroller) scroller.scrollBy({ left: dir * Math.max(120, scroller.clientWidth * 0.6), behavior: 'smooth' });
+  };
+
   PF.ACTIONS['plan-view'] = function (ui, el) { ui.mem.planView = el.dataset.view; ui.draw('[data-pf-action="plan-view"][data-view="' + el.dataset.view + '"]'); };
   PF.ACTIONS['select-day'] = function (ui, el) {
     ui.mem.selectedDay = el.dataset.day;
@@ -1269,12 +1719,15 @@
   };
   PF.ACTIONS['program-menu'] = function (ui) {
     PF.openMenu(ui, {
-      title: 'Program actions',
+      title: 'Programme actions',
       items: [
-        { label: 'Discover programs', desc: 'Browse structured programs', icon: 'compass', onSelect: () => PF.openDiscoverPrograms(ui) },
-        { label: 'Create new program', desc: 'Start from a blank program', icon: 'plusCircle', onSelect: () => PF.openProgramEditor(ui, 'new') },
-        { label: 'Manage routines', desc: 'Edit, reorder and favourite routines', icon: 'list', onSelect: () => PF.openProgramEditor(ui, 'edit', 'routines') },
-        { label: 'Pause program', desc: 'Keep history, stop scheduled sessions', icon: 'pause', onSelect: () => PF.openDialog(ui, { title: 'Pause this program?', message: 'Scheduled sessions will stop appearing on Home and Train. You can resume or choose another program at any time.', confirmLabel: 'Pause program', cancelLabel: 'Keep active', icon: 'pause', onConfirm: () => PF.toast(ui, 'Program paused (prototype)') }) },
+        { label: 'Edit phases & details', desc: 'Name, length, blocks and phases', icon: 'edit', onSelect: () => PF.openProgramEditor(ui, 'edit', 'phases') },
+        { label: 'Edit weekly schedule', desc: 'Assign routines to weekdays', icon: 'calendar', onSelect: () => PF.openProgramEditor(ui, 'edit', 'schedule') },
+        { label: 'Manage routines', desc: 'Edit exercises, sets, rest and supersets', icon: 'list', onSelect: () => PF.openProgramEditor(ui, 'edit', 'routines') },
+        { label: 'Progression & deloads', desc: 'Rules, load steps and deload behaviour', icon: 'trendUp', onSelect: () => PF.openProgramEditor(ui, 'edit', 'progression') },
+        { label: 'Discover programmes', desc: 'Browse structured programmes', icon: 'compass', onSelect: () => PF.openDiscoverPrograms(ui) },
+        { label: 'Create new programme', desc: 'Start from a blank programme', icon: 'plusCircle', onSelect: () => PF.openProgramEditor(ui, 'new') },
+        { label: 'Pause programme', desc: 'Keep history, stop scheduled sessions', icon: 'pause', onSelect: () => PF.openDialog(ui, { title: 'Pause this programme?', message: 'Scheduled sessions will stop appearing on Home and Train. You can resume or choose another programme at any time.', confirmLabel: 'Pause programme', cancelLabel: 'Keep active', icon: 'pause', onConfirm: () => PF.toast(ui, 'Programme paused (prototype)') }) },
       ],
     });
   };
@@ -1301,13 +1754,23 @@
     ui.mem.editor.mode = mode || 'edit';
     ui.mem.editor.tab = tab || 'phases';
     if (mode === 'new') {
-      ui.mem.editor.program = { id: 'custom-new', name: 'New program', goal: 'Custom training plan', weeks: 4, currentWeek: 1, phases: [{ name: 'Foundation', start: 1, end: 2, state: 'current', detail: 'Build a consistent base.' }, { name: 'Build', start: 3, end: 4, state: 'upcoming', detail: 'Progress load gradually.' }] };
+      ui.mem.editor.program = {
+        id: 'custom-new', name: 'New programme', goal: 'Custom training plan', description: 'Describe the focus for this programme.',
+        weeks: 4, currentWeek: 1,
+        phases: [{ name: 'Foundation', start: 1, end: 2, duration: 2, state: 'current', detail: 'Build a consistent base.' }, { name: 'Build', start: 3, end: 4, duration: 2, state: 'upcoming', detail: 'Progress load gradually.' }],
+        schedule: { mon: 'Upper Strength', tue: 'Rest', wed: 'Lower Strength', thu: 'Recovery', fri: 'Rest', sat: 'Long Run', sun: 'Rest' },
+        routines: [Object.assign({}, JSON.parse(JSON.stringify(PD.routineLibrary.upper)), { id: 'routine-day-1', title: 'Day 1 · Full body' })],
+        progression: { mode: 'double', rule: 'Add 2.5 kg when all sets reach top of range at target RIR', loadStep: 2.5, deloadEvery: 4, deloadDrop: 40, deloadSets: 2 },
+      };
     } else {
-      ui.mem.editor.program = JSON.parse(JSON.stringify(currentProgram(ui)));
+      const p = PF.ensureProgramMeta(JSON.parse(JSON.stringify(currentProgram(ui))));
+      p.phases.forEach((ph) => { if (!ph.duration) ph.duration = Math.max(1, (ph.end || ph.start || 1) - (ph.start || 1) + 1); });
+      ui.mem.editor.program = p;
     }
+    ui.mem.editor.routineId = null; ui.mem.editor.routineDraft = null; ui.mem.editor.exerciseId = null;
     ui.mem.editor.dirty = false;
     ui.navigate('program-editor');
   };
-  PF.ACTIONS['open-program-editor'] = function (ui) { PF.openProgramEditor(ui, 'edit'); };
+  PF.ACTIONS['open-program-editor'] = function (ui, el) { PF.openProgramEditor(ui, 'edit', el && el.dataset.tab); };
   PF.ACTIONS['open-program-editor-new'] = function (ui) { PF.openProgramEditor(ui, 'new'); };
 })();

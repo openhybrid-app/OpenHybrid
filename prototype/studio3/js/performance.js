@@ -9,6 +9,11 @@
   function defaultSession() {
     return {
       railCollapsed: false,
+      prefs: PF.clonePrefs(),
+      iconMask: 'squircle',
+      lastConcept: null,
+      _initialized: false,
+      _lastCtxTheme: null,
       profile: Object.assign({}, PF.profile),
       settings: Object.assign({}, PF.settings),
       checkin: Object.assign({}, PF.checkinDefaults, { soreness: [] }),
@@ -28,10 +33,10 @@
       libraryCategory: 'all',
       librarySearch: '',
       librarySelected: 'barbell-bench-press',
-      progress: { period: '4W', metric: 'strength', customRange: null, recordsGroup: 'strength', chartInspect: null },
+      progress: { period: '30D', metric: 'strength', customRange: null, recordsGroup: 'strength', chartInspect: null, pinned: ['strength', 'volume', 'running'] },
       recoveryMetric: 'hrv',
       share: { template: 'stat', dark: true, notes: false, route: false, body: false, format: '4:5' },
-      editor: { mode: 'edit', tab: 'phases', program: null, dirty: false },
+      editor: { mode: 'edit', tab: 'phases', program: null, dirty: false, routineId: null, routineDraft: null, exerciseId: null },
       onboardingStep: 1,
       onboardingForm: { name: 'Alex', sex: '', units: 'kg', goal: 'Hybrid strength & running' },
       run: { running: true, elapsed: PF.liveRun.elapsed, distance: PF.liveRun.distanceKm, splits: PF.liveRun.splits.slice(), alerts: true, autoPause: false },
@@ -40,8 +45,21 @@
     };
   }
 
+  function mergePrefs(raw) {
+    const d = PF.clonePrefs();
+    if (!raw) return d;
+    return {
+      appearance: Object.assign(d.appearance, raw.appearance || {}),
+      home: Object.assign(d.home, raw.home || {}),
+      appIcon: raw.appIcon || d.appIcon,
+      season: Object.assign(d.season, raw.season || {}),
+    };
+  }
   function ensureKeyedDefaults(sess) {
     PF.exercises.forEach((ex) => { if (!(ex.id in sess.favourites)) sess.favourites[ex.id] = !!ex.favourite; });
+    sess.prefs = mergePrefs(sess.prefs);
+    if (!sess.editor) sess.editor = { mode: 'edit', tab: 'phases', program: null, dirty: false, routineId: null, routineDraft: null, exerciseId: null };
+    if (!sess.iconMask) sess.iconMask = 'squircle';
     if (!sess.editor.program) {
       const p = PF.programs[sess.programId] || PF.programs['hybrid-8'];
       sess.editor.program = JSON.parse(JSON.stringify(p));
@@ -50,17 +68,101 @@
     return sess;
   }
 
+  function refreshAppearance(ui) {
+    const prefs = ui.mem.prefs;
+    const ap = prefs.appearance;
+    const rawMode = ['system', 'light', 'dark', 'black'].includes(ap.mode) ? ap.mode : 'system';
+    const mediaDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const resolved = rawMode === 'system' ? (mediaDark ? 'dark' : 'light') : rawMode;
+    const accentId = PF.PALETTES.some((p) => p.id === ap.accent) ? ap.accent : 'teal';
+    const palDef = PF.PALETTES.find((p) => p.id === accentId) || PF.PALETTES[0];
+    const baseHex = accentId === 'custom' ? (PF.validateHex(ap.customHex) || '#3dd6b4') : palDef.hex;
+    const surfaceStyle = ap.surfaceStyle === 'tinted' ? 'tinted' : 'neutral';
+    const basePalette = PF.derivePalette(baseHex, resolved, { accentId, surfaceStyle });
+    const sp = prefs.season;
+    const seasonId = sp.preview || PF.activeSeasonForDate(ui.today || new Date(), sp, ui.mem.profile);
+    const seasonMeta = seasonId ? PF.season(seasonId) : null;
+    const focusMode = !!(ui.mem.active && ui.mem.active.focusMode && ui.screen === 'active');
+    const workoutScreen = ui.screen === 'active' || ui.screen === 'run-live';
+    const decorAllowed = !!seasonId && !(workoutScreen && !sp.showDuringWorkouts) && !focusMode && ui.screen !== 'share' && ui.screen !== 'onboarding';
+    const seasonApplied = decorAllowed && sp.accentOverride;
+    const activePalette = seasonApplied && seasonMeta
+      ? PF.derivePalette(seasonMeta.accent, resolved, { accentId: 'season', surfaceStyle })
+      : basePalette;
+    ui.rawTheme = rawMode;
+    ui.theme = resolved;
+    ui.themeResolved = resolved;
+    ui.accentId = accentId;
+    ui.accent = accentId;
+    ui.surfaceStyle = surfaceStyle;
+    ui.palette = activePalette;
+    ui.basePalette = basePalette;
+    ui.seasonId = seasonId;
+    ui.seasonMeta = seasonMeta;
+    ui.decorAllowed = decorAllowed;
+    ui.seasonApplied = seasonApplied;
+    ui.brandSeason = decorAllowed ? seasonId : null;
+    if (ui.app) {
+      ui.app.dataset.theme = resolved;
+      ui.app.dataset.accent = accentId;
+      ui.app.dataset.season = decorAllowed && seasonId ? seasonId : '';
+      PF.applyPalette(ui.app, activePalette, rawMode);
+      if (seasonMeta) {
+        ui.app.style.setProperty('--pf-season-secondary', seasonMeta.secondary);
+        ui.app.style.setProperty('--pf-season-secondary-soft', seasonMeta.secondarySoft);
+        ui.app.style.setProperty('--pf-season-glow', seasonMeta.glow);
+      } else {
+        ui.app.style.removeProperty('--pf-season-secondary');
+        ui.app.style.removeProperty('--pf-season-secondary-soft');
+        ui.app.style.removeProperty('--pf-season-glow');
+      }
+    }
+  }
+  PF.refreshAppearance = refreshAppearance;
+
   function buildUi(app, ctx) {
     const win = window;
     if (!win.__PF_SESSION) win.__PF_SESSION = defaultSession();
     const mem = ensureKeyedDefaults(win.__PF_SESSION);
-    const accent = ctx.concept === 'performance-blue' ? 'blue' : 'teal';
+    if (!mem._initialized) {
+      mem._initialized = true;
+      const ap = mem.prefs.appearance;
+      const ctxAppearance = ctx.appearance || ctx.theme || 'system';
+      ap.mode = ['system', 'light', 'dark', 'black'].includes(ctxAppearance) ? ctxAppearance : 'dark';
+      if (ctx.concept === 'performance-blue') ap.accent = 'blue';
+      if (ctx.accent && PF.PALETTES.some((p) => p.id === ctx.accent)) ap.accent = ctx.accent;
+      if (ctx.custom && PF.validateHex(ctx.custom)) { ap.accent = 'custom'; ap.customHex = PF.validateHex(ctx.custom); }
+      if (ctx.surface === 'tinted' || ctx.surface === 'neutral') ap.surfaceStyle = ctx.surface;
+      if (ctx.season) {
+        const sid = PF.season(ctx.season).id;
+        mem.prefs.season.theme = sid;
+        mem.prefs.season.mode = ctx.seasonMode || 'on';
+        if (ctx.seasonOverride === '0') mem.prefs.season.accentOverride = false;
+        if (ctx.seasonIntensity === 'festive' || ctx.seasonIntensity === 'subtle') mem.prefs.season.intensity = ctx.seasonIntensity;
+        if (sid === 'birthday') mem.prefs.season.birthdayEnabled = true;
+      }
+      if (ctx.icon && PF.APP_ICONS.some((i) => i.id === ctx.icon)) { mem.prefs.appIcon = ctx.icon; }
+      mem.lastConcept = ctx.concept;
+      mem._lastCtxTheme = ctx.theme;
+    } else {
+      // Workbench theme control / external ctx theme changes sync the preference.
+      if (mem._lastCtxTheme && ctx.theme && mem._lastCtxTheme !== ctx.theme) {
+        mem.prefs.appearance.mode = ['system', 'light', 'dark', 'black'].includes(ctx.theme) ? ctx.theme : mem.prefs.appearance.mode;
+        mem._lastCtxTheme = ctx.theme;
+      }
+      if (mem.lastConcept !== ctx.concept && (ctx.concept === 'performance-teal' || ctx.concept === 'performance-blue')) {
+        if (mem.prefs.appearance.accent === 'teal' || mem.prefs.appearance.accent === 'blue') mem.prefs.appearance.accent = ctx.concept === 'performance-blue' ? 'blue' : 'teal';
+        mem.lastConcept = ctx.concept;
+      }
+    }
     const ui = {
       app, ctx, data: PF, base: ctx.data, mem,
-      screen: ctx.screen, theme: ctx.theme === 'light' ? 'light' : 'dark', accent,
+      screen: ctx.screen, theme: 'dark', accentId: 'teal', accent: 'teal', rawTheme: 'dark',
       athleteState: ctx.athlete || 'populated', sessionScenario: ctx.scenario || 'normal',
       viewport: ctx.viewport, freeze: !!ctx.freeze,
-      overlays: [], _toastTimer: null,
+      keyboardOpen: !!ctx.keyboard,
+      today: ctx.today || null,
+      overlays: [], _toastTimer: null, _toastAction: null,
       scenario: PF.scenario(ctx.athlete || 'populated'),
       profile: mem.profile,
       settings: mem.settings,
@@ -71,14 +173,15 @@
     };
     ui.scenario = PF.scenario(ui.athleteState);
     ui.programMeta = PF.programs[mem.programId] || PF.programs['hybrid-8'];
+    if (ui.athleteState === 'active' && !mem.active && PF.initActiveState) {
+      const prevScreen = ui.screen; ui.screen = 'active'; PF.initActiveState(ui); ui.screen = prevScreen;
+    }
     if (ui.screen === 'active' && PF.initActiveState) {
       PF.initActiveState(ui);
     } else if (ui.screen === 'finish' && PF.initFinishState) {
       PF.initFinishState(ui);
-    } else if (ui.screen === 'active' && !mem.active) {
-      // preserve active while navigating away; only init if needed when returning
-      if (PF.initActiveState) PF.initActiveState(ui);
     }
+    refreshAppearance(ui);
     return ui;
   }
 
@@ -92,15 +195,17 @@
   function draw(ui, focusSelector, opts) {
     const o = opts || {};
     const app = ui.app;
+    refreshAppearance(ui);
     const prevScroll = app.querySelector('.pf-scroll');
     const scrollTop = prevScroll ? prevScroll.scrollTop : 0;
     const out = getScreenOutput(ui);
     app.className = 's3-app s3-concept-performance';
     app.dataset.theme = ui.theme;
-    app.dataset.accent = ui.accent;
+    app.dataset.accent = ui.accentId;
     app.dataset.screen = ui.screen;
     app.dataset.athlete = ui.athleteState;
     app.dataset.scenario = ui.sessionScenario;
+    app.dataset.keyboard = ui.keyboardOpen ? 'open' : 'closed';
     app.innerHTML = PF.shell(ui, out.content, Object.assign({ floating: out.floating }, out.shell));
     const sc = app.querySelector('.pf-scroll');
     if (sc) sc.scrollTop = o.keepScroll === false ? 0 : scrollTop;
@@ -119,6 +224,16 @@
   function onClick(event) {
     const ui = event.currentTarget._pfUi;
     if (!ui) return;
+    const toastBtn = event.target.closest('[data-pf-toast-action]');
+    if (toastBtn) {
+      event.preventDefault();
+      const pending = ui._toastAction;
+      const node = toastBtn.closest('.pf-toast');
+      if (node) node.remove();
+      ui._toastAction = null;
+      if (pending && typeof pending.onSelect === 'function') pending.onSelect();
+      return;
+    }
     const nav = event.target.closest('[data-pf-nav]');
     if (nav) {
       event.preventDefault();

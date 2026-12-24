@@ -9,7 +9,10 @@
   const programs = {
     'hybrid-8': {
       id: 'hybrid-8', name: 'Synthetic Hybrid Build', goal: 'Hybrid strength and running',
+      description: 'Balanced strength and aerobic base with two quality strength days and one long run.',
       weeks: 8, currentWeek: 5, length: '8-week program',
+      progression: { mode: 'double', rule: 'Add 2.5 kg when all sets reach the top of the rep range at target RIR', loadStep: 2.5, deloadEvery: 4, deloadDrop: 40 },
+      schedule: { mon: 'Upper Strength', tue: 'Lower Strength', wed: 'Recovery', thu: 'Push + Easy Run', fri: 'Recovery', sat: 'Long Run', sun: 'Rest' },
       phases: [
         { name: 'Foundation', start: 1, end: 2, state: 'done', detail: 'Movement quality and baseline volume.' },
         { name: 'Build', start: 3, end: 5, state: 'current', detail: 'Volume climbs 8–10% per week.' },
@@ -19,7 +22,10 @@
     },
     'hybrid-16': {
       id: 'hybrid-16', name: 'Autumn Hybrid Base', goal: '16-week strength and endurance base',
+      description: 'Longer endurance build with a planned deload and custom race-preparation phase.',
       weeks: 16, currentWeek: 8, length: '16-week program',
+      progression: { mode: 'double', rule: 'Add load after the top set reaches target reps at RIR 2', loadStep: 2.5, deloadEvery: 4, deloadDrop: 35 },
+      schedule: { mon: 'Upper Strength', tue: 'Lower Strength', wed: 'Recovery', thu: 'Push + Easy Run', fri: 'Recovery', sat: 'Long Run', sun: 'Rest' },
       phases: [
         { name: 'Foundation', start: 1, end: 4, state: 'done', detail: 'Aerobic base and movement quality.' },
         { name: 'Build', start: 5, end: 8, state: 'current', detail: 'Volume builds with two quality sessions each week.' },
@@ -139,10 +145,66 @@
     route: runRoute, splits: [{ km: 1, pace: '5:28' }, { km: 2, pace: '5:26' }, { km: 3, pace: '5:24' }, { km: 4, pace: '5:25' }],
   };
 
+  const exerciseTemplate = (id, name, sets, reps, rir, rest, extra) => Object.assign({
+    id, name, sets, reps, rir, effortMode: 'rir', rest, superset: '', tempo: '', note: '', substitute: '',
+  }, extra || {});
+
+  const routineLibrary = {
+    upper: {
+      id: 'upper', title: 'Upper Strength', discipline: 'strength', badge: 'Today',
+      meta: '55 min · 10 sets · Bench, Row, Press', last: 'Last: 23 Nov · 5,880 kg', description: 'Primary upper-body strength session.',
+      exercises: [
+        exerciseTemplate('bench', 'Barbell Bench Press', 4, 5, 2, 180, { substitute: 'Incline Dumbbell Press' }),
+        exerciseTemplate('row', 'Barbell Row', 3, 8, 2, 120, { substitute: 'Chest-Supported Row' }),
+        exerciseTemplate('ohp', 'Overhead Press', 3, 5, 2, 120, { substitute: 'Seated Dumbbell Press' }),
+      ],
+      progression: 'Double progression · add 2.5 kg at top of range',
+    },
+    lower: {
+      id: 'lower', title: 'Lower Strength', discipline: 'strength', badge: 'Tue',
+      meta: '60 min · 10 sets · Squat, RDL, Lunge', last: 'Last: 24 Nov · 6,910 kg', description: 'Squat, hinge and unilateral lower-body strength.',
+      exercises: [
+        exerciseTemplate('squat', 'Back Squat', 4, 5, 2, 210, { substitute: 'Front Squat' }),
+        exerciseTemplate('rdl', 'Romanian Deadlift', 3, 8, 2, 150, { substitute: 'Trap Bar Deadlift' }),
+        exerciseTemplate('lunge', 'Walking Lunge', 3, 10, 2, 90, { substitute: 'Split Squat' }),
+      ],
+      progression: 'Double progression · add 2.5 kg when all reps are clean',
+    },
+    'push-run': {
+      id: 'push-run', title: 'Push + Easy Run', discipline: 'conditioning', badge: 'Thu',
+      meta: '70 min · 9 sets + 6 km easy', last: 'Last: 26 Nov · 3,950 kg + 6 km', description: 'Upper-body push accessories followed by an easy aerobic run.',
+      exercises: [
+        exerciseTemplate('incline', 'Incline Dumbbell Press', 3, 10, 2, 90, { substitute: 'Flat Dumbbell Press' }),
+        exerciseTemplate('lateral', 'Lateral Raise', 3, 12, 2, 60, { substitute: 'Cable Lateral Raise' }),
+        exerciseTemplate('triceps', 'Cable Triceps Pushdown', 3, 12, 2, 60, { substitute: 'Overhead Triceps Extension' }),
+      ],
+      progression: 'Add reps before load · no failure sets',
+    },
+    'long-run': {
+      id: 'long-run', title: 'Long Run', discipline: 'running', badge: 'Sat',
+      meta: '75 min · 12 km · conversational', last: 'Last: 28 Nov · 12.4 km', description: 'Aerobic base run kept conversational.',
+      exercises: [
+        exerciseTemplate('warmup-walk', 'Warm-up walk', 1, 8, 4, 60, { unit: 'min' }),
+        exerciseTemplate('long-run', 'Long Run', 1, 12, 4, 0, { unit: 'km' }),
+        exerciseTemplate('cooldown-walk', 'Easy walk home', 1, 6, 4, 0, { unit: 'min' }),
+      ],
+      progression: 'Add 1 km per week while keeping conversational effort',
+    },
+    lunch: {
+      id: 'lunch', title: 'Lunch Break Express', discipline: 'strength', badge: 'Custom',
+      meta: '25 min · 6 sets · Bench, Row', last: 'Last: 19 Nov · 2,980 kg', description: 'Short full-upper session for busy days.',
+      exercises: [
+        exerciseTemplate('bench', 'Barbell Bench Press', 3, 5, 2, 120, { superset: 'A', substitute: 'Dumbbell Bench Press' }),
+        exerciseTemplate('row', 'Barbell Row', 3, 8, 2, 120, { superset: 'A', substitute: 'Seated Row' }),
+      ],
+      progression: 'Keep load steady · stop at RIR 2',
+    },
+  };
+
   const PF_BASE = {
     programs, exercises, history, recovery, recoveryMetrics, profile, checkinDefaults, connected, settings, backup, shareTemplates, runRoute, longRunSplits, liveRun,
     symptomNote: 'Synthetic data only — no real athlete, health or location information.',
-    programmesDefault: 'hybrid-8',
+    programmesDefault: 'hybrid-8', routineLibrary,
   };
 
   function baseWeek() {
@@ -222,8 +284,48 @@
         recent: [{ id: 'return-gap', date: '2026-11-07', dateLabel: 'Sat 7 Nov', discipline: 'running', title: 'Long Run', subtitle: 'Last logged session · 3 weeks ago', stats: [{ label: 'Distance', value: '10.2 km' }, { label: 'Time', value: '53:40' }, { label: 'Pace', value: '5:16 /km' }], source: 'Logged in app', status: 'Completed', pr: false }],
       });
     }
+    if (id === 'active') {
+      return Object.assign({}, base, {
+        id: 'active', activeSession: true,
+        greeting: 'Good morning, <em>Alex.</em>',
+        weekDone: 0, weekTotal: 4,
+        today: Object.assign({}, todayBase, { cta: 'Resume workout' }),
+      });
+    }
+    if (id === 'low') {
+      return Object.assign({}, base, {
+        id: 'low', lowReadiness: true,
+        readiness: Object.assign({}, recovery, { score: 44, label: 'Low readiness', summary: 'Pull back today and protect recovery.', recommendation: 'Keep today easy: use 2 lighter working sets at RIR 4, or switch to a 20-minute walk or mobility.', hrv: 52, hrvDelta: '−12%', rhr: 58, rhrDelta: '+5 bpm', sleep: '6h 20m', sleepDelta: '−52m', load: 84, loadLabel: 'High', hrvDeltaTone: 'warning' }),
+        coach: { tag: 'Recovery first', title: 'Reduce today’s load', body: 'Readiness is well below your baseline. Keep the session short, stay at RIR 4 and stop if you feel worse. A recovery walk is a valid choice today.', action: 'Why this recommendation?', metric: 'Readiness · Low' },
+      });
+    }
+    if (id === 'nowearable') {
+      return Object.assign({}, base, {
+        id: 'nowearable', readinessAvailable: false, readiness: null, noWearable: true,
+        greeting: 'Good morning, <em>Alex.</em>',
+        coach: { tag: 'Training load', title: 'Add 2.5 kg to Bench Press', body: 'All four sets hit 5 reps at 80 kg at RIR 2 last week. Double progression earns the increase; keep RIR 2 and stop the set if bar speed drops.', action: 'Why this recommendation?', metric: 'Strength · Bench Press' },
+      });
+    }
+    if (id === 'completed') {
+      return Object.assign({}, base, {
+        id: 'completed', completedToday: true, weekDone: 1, weekLabel: '1 of 4 key sessions completed this week',
+        dateLabel: 'Monday, 30 November', greeting: 'Good evening, <em>Alex.</em>',
+        readiness: Object.assign({}, recovery, { score: 78, label: 'Recovered', summary: 'Session complete — recovery is underway.', recommendation: 'Refuel, hydrate and keep the rest of the evening easy. Next session: Lower Strength on Tuesday.' }),
+        today: { title: 'Upper Strength', kicker: 'Completed today', time: '17:30', duration: '55 min', sets: 10, volume: '4.1 t', discipline: 'strength', exercises: D.exercises, intro: '10 working sets logged · new Bench Press best', cta: 'Log another workout', secondary: 'Review session', restDay: false, completed: true },
+        coach: { tag: 'Recovery', title: 'Wind down after today’s session', body: 'You completed Upper Strength with a new Bench Press best. Keep the evening easy and aim for a consistent sleep window before Lower Strength on Tuesday.', action: 'Open recovery', metric: 'Recovery · Post-session' },
+        week: week.map((d, i) => i === 0 ? Object.assign({}, d, { status: 'completed', title: 'Upper Strength', meta: 'Completed · 10 sets' }) : d),
+      });
+    }
+    if (id === 'incomplete') {
+      return Object.assign({}, base, {
+        id: 'incomplete', incomplete: true, programIncomplete: true,
+        greeting: 'Good morning, <em>Alex.</em>',
+        coach: { tag: 'Programme incomplete', title: 'Finish your next block', body: 'Week 5 has no end date for the Build phase. Set the phase length so sessions and deloads can be scheduled correctly.', action: 'Review programme', metric: 'Programme · Needs details' },
+        today: Object.assign({}, todayBase, { kicker: 'Week 5 · Phase incomplete', cta: 'Start workout' }),
+      });
+    }
     return base;
   }
 
-  window.PF_DATA = Object.assign({}, PF_BASE, { scenario, baseWeek, history, exercises, longRunSplits, runRoute, recovery, recoveryMetrics });
+  window.PF_DATA = Object.assign({}, PF_BASE, { scenario, baseWeek, history, exercises, longRunSplits, runRoute, recovery, recoveryMetrics, routineLibrary });
 })();

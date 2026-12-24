@@ -1,0 +1,732 @@
+/* ==========================================================================
+   OpenHybrid Performance (B+) — Phase B.1 refinements, personalisation,
+   seasonal themes and app icon selection. Loaded after performance.css.
+   ========================================================================== */
+
+/* ── App-wide visual simplification ─────────────────────────────────────── */
+.s3-concept-performance .pf-page { max-width: 1460px; }
+.s3-concept-performance .pf-card {
+  border: 0; border-radius: 14px; background-color: var(--pf-panel);
+  background-image: var(--pf-panel-grad); padding: 14px;
+}
+.s3-concept-performance .pf-card__head { margin-bottom: 8px; }
+.s3-concept-performance .pf-card__head h2,
+.s3-concept-performance .pf-program-head h2 { font-size: 1rem; letter-spacing: -.015em; margin-top: 0; }
+.s3-concept-performance .pf-card__sub { font-size: .75rem; margin-top: .125rem; }
+.s3-concept-performance .pf-card__note { font-size: .75rem; margin-top: .5rem; line-height: 1.45; }
+.s3-concept-performance .pf-eyebrow {
+  text-transform: none; letter-spacing: .01em; font-weight: 680; font-size: .7rem; line-height: 1.3;
+}
+.s3-concept-performance .pf-pagehead { margin-bottom: 10px; }
+.s3-concept-performance .pf-pagehead h1 { font-size: 1.65rem; letter-spacing: -.03em; }
+.s3-concept-performance .pf-pagehead .pf-sub { font-size: .78rem; margin-top: .125rem; }
+.s3-concept-performance .pf-pagehead .pf-sub:empty { display: none; }
+.s3-concept-performance .pf-chip { padding: 3px 7px; font-size: .67rem; }
+.s3-concept-performance .pf-iconbtn--border { border-color: transparent; background: var(--pf-panel-2); }
+.s3-concept-performance .pf-iconbtn--border:hover { background: var(--pf-panel-3); }
+.s3-concept-performance .pf-btn--ghost { border-color: color-mix(in srgb, var(--pf-line-2) 65%, transparent); }
+.s3-concept-performance .pf-btn--primary { background: var(--pf-action); color: var(--pf-action-ink); }
+.s3-concept-performance .pf-btn--primary:hover { background: var(--pf-action-hover); filter: none; }
+.s3-concept-performance .pf-btn--primary:active { background: var(--pf-action-pressed); }
+.s3-concept-performance .pf-btn--tonal:hover { background: var(--pf-accent-soft-strong); filter: none; }
+.s3-concept-performance .pf-btn:focus-visible,
+.s3-concept-performance .pf-iconbtn:focus-visible,
+.s3-concept-performance .pf-textbtn:focus-visible,
+.s3-concept-performance .pf-linkbtn:focus-visible,
+.s3-concept-performance .pf-metrictab:focus-visible,
+.s3-concept-performance .pf-accent-swatch:focus-visible { outline: 3px solid var(--pf-focus); outline-offset: 2px; }
+.s3-concept-performance .pf-btn:disabled,
+.s3-concept-performance .pf-iconbtn:disabled { opacity: .42; cursor: not-allowed; }
+.s3-concept-performance .pf-btn .pf-icon { width: 1rem; height: 1rem; }
+.s3-concept-performance .pf-card__head .pf-eyebrow:empty { display: none; }
+/* reduce nested borders; rely on surface separation and dividers */
+.s3-concept-performance .pf-stat,
+.s3-concept-performance .pf-perf-item,
+.s3-concept-performance .pf-daytile,
+.s3-concept-performance .pf-quickbtn,
+.s3-concept-performance .pf-target-item,
+.s3-concept-performance .pf-option,
+.s3-concept-performance .pf-templatebtn,
+.s3-concept-performance .pf-info-grid > div,
+.s3-concept-performance .pf-endurance-grid > div,
+.s3-concept-performance .pf-summary-stats > div,
+.s3-concept-performance .pf-history-detail__stats > div,
+.s3-concept-performance .pf-run-statgrid > div,
+.s3-concept-performance .pf-editor-phase,
+.s3-concept-performance .pf-kit-skeleton,
+.s3-concept-performance .pf-sheet-ex,
+.s3-concept-performance .pf-detail-ex__head + div { border-color: transparent; }
+.s3-concept-performance .pf-stat,
+.s3-concept-performance .pf-perf-item,
+.s3-concept-performance .pf-daytile,
+.s3-concept-performance .pf-quickbtn { background-color: var(--pf-panel-2); }
+.s3-concept-performance .pf-daytile:hover,
+.s3-concept-performance .pf-perf-item:hover,
+.s3-concept-performance .pf-stat--click:hover { background-color: var(--pf-panel-3); }
+.s3-concept-performance .pf-daytile--today { border: 1px solid var(--pf-accent); background-color: var(--pf-accent-soft); }
+.s3-concept-performance .pf-stat.is-active { border: 1px solid var(--pf-accent); }
+.s3-concept-performance .pf-stat__value { font-size: 1.35rem; }
+.s3-concept-performance .pf-option { background: var(--pf-panel-2); }
+.s3-concept-performance .pf-settingrow { min-height: 56px; }
+.s3-concept-performance .pf-settingrow:last-of-type { border-bottom: 1px solid var(--pf-line); }
+.s3-concept-performance .pf-card > .pf-settingrow:last-child { border-bottom: 0; }
+.s3-concept-performance .pf-rail:not(.is-collapsed) { width: 236px; }
+.s3-concept-performance .pf-rail__item { font-size: .78rem; }
+.s3-concept-performance .pf-rail:not(.is-collapsed) .pf-rail__item { min-height: 44px; font-size: .8rem; }
+.s3-concept-performance .pf-dock { height: calc(58px + env(safe-area-inset-bottom, 0px)); }
+.s3-concept-performance .pf-dock__item { min-height: 54px; font-size: .65rem; }
+.s3-concept-performance .pf-scroll.has-dock { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+.s3-concept-performance .pf-topbar { min-height: 50px; }
+.s3-concept-performance .pf-toast--action { border-radius: 16px; padding: 7px 7px 7px 12px; gap: 8px; pointer-events: auto; }
+.s3-concept-performance .pf-toast__action {
+  min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: color-mix(in srgb, var(--pf-bg) 20%, transparent); color: inherit;
+  font-family: var(--pf-font); font-size: .78rem; font-weight: 750; cursor: pointer;
+}
+.s3-concept-performance .pf-toast--action .pf-icon { width: 16px; height: 16px; }
+.s3-concept-performance .pf-season-celebration {
+  display: flex; align-items: center; gap: 8px; margin: 8px 14px 0; padding: 8px 11px; border-radius: 12px;
+  background: var(--pf-season-secondary-soft, var(--pf-panel-2)); color: var(--pf-ink); font-size: .76rem; font-weight: 600;
+}
+.s3-concept-performance .pf-season-celebration .pf-season-glyph { width: 24px; height: 24px; color: var(--pf-season-glow, var(--pf-accent)); flex: none; }
+
+/* ── Mobile Home restructure ───────────────────────────────────────────── */
+.s3-concept-performance .pf-home--b1 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.s3-concept-performance .pf-home--b1 > * { min-width: 0; }
+.s3-concept-performance .pf-home-head--b1 { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-bottom: 0; }
+.s3-concept-performance .pf-home-head--b1 h1 { margin: 2px 0 0; font-size: clamp(1.55rem, 6.2cqw, 2.1rem); line-height: 1.05; letter-spacing: -.035em; }
+.s3-concept-performance .pf-home-date { margin: 0; }
+.s3-concept-performance .pf-home-blocks { display: contents; }
+.s3-concept-performance .pf-readiness-card { padding: 11px 12px; display: grid; gap: 8px; }
+.s3-concept-performance .pf-readiness-summary { display: flex; align-items: center; gap: 9px 10px; min-width: 0; }
+.s3-concept-performance .pf-readiness-score { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 54px; flex: none; line-height: 1; }
+.s3-concept-performance .pf-readiness-score strong { font-size: 1.75rem; font-weight: 770; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.s3-concept-performance .pf-readiness-score__label { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; font-size: .62rem; font-weight: 680; color: var(--pf-muted); text-align: center; }
+.s3-concept-performance .pf-readiness-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pf-done); flex: none; }
+.s3-concept-performance .pf-readiness-card.is-low .pf-readiness-dot { background: var(--pf-warning); }
+.s3-concept-performance .pf-readiness-card.is-low .pf-readiness-score strong { color: var(--pf-warning); }
+.s3-concept-performance .pf-readiness-card.is-mid .pf-readiness-dot { background: var(--pf-accent); }
+.s3-concept-performance .pf-readiness-copy { flex: 1 1 auto; min-width: 0; }
+.s3-concept-performance .pf-readiness-line { margin: 0; font-size: .78rem; line-height: 1.38; color: var(--pf-ink); font-weight: 560; }
+.s3-concept-performance .pf-readiness-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-top: 1px; }
+.s3-concept-performance .pf-readiness-links .pf-textbtn { min-height: 44px; padding: 0; font-size: .7rem; }
+.s3-concept-performance .pf-readiness-title { margin: 0 0 2px; font-size: .92rem; font-weight: 720; letter-spacing: -.015em; }
+.s3-concept-performance .pf-readiness-metrics { display: none; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding-top: 8px; border-top: 1px solid var(--pf-line); }
+.s3-concept-performance .pf-readiness-card[data-readiness="expanded"] .pf-readiness-metrics { display: grid; }
+.s3-concept-performance .pf-readiness-metrics > div { min-width: 0; }
+.s3-concept-performance .pf-readiness-metrics span { display: block; font-size: .6rem; font-weight: 680; color: var(--pf-muted); letter-spacing: .02em; }
+.s3-concept-performance .pf-readiness-metrics strong { display: block; margin-top: 1px; font-size: .82rem; font-weight: 730; white-space: nowrap; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+.s3-concept-performance .pf-readiness-metrics strong small { font-size: .62rem; font-weight: 550; color: var(--pf-muted); }
+.s3-concept-performance .pf-readiness-metrics em { display: block; font-style: normal; font-size: .6rem; font-weight: 650; color: var(--pf-done); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s3-concept-performance .pf-readiness-card.is-low .pf-readiness-metrics em { color: var(--pf-warning); }
+.s3-concept-performance .pf-today--b1 { padding: 12px 13px; }
+.s3-concept-performance .pf-today-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.s3-concept-performance .pf-today-head > div { min-width: 0; }
+.s3-concept-performance .pf-today-head h2 { margin: 1px 0 0; font-size: 1.35rem; line-height: 1.05; letter-spacing: -.03em; }
+.s3-concept-performance .pf-today-meta { margin: 4px 0 0; font-size: .72rem; color: var(--pf-muted); }
+.s3-concept-performance .pf-today-intro { margin: 4px 0 0; font-size: .76rem; line-height: 1.4; color: var(--pf-muted); }
+.s3-concept-performance .pf-today-flag { display: flex; align-items: flex-start; gap: 5px; margin: 6px 0 0; padding: 6px 8px; border-radius: 9px; background: var(--pf-warning-soft); color: var(--pf-ink); font-size: .7rem; line-height: 1.35; }
+.s3-concept-performance .pf-today-flag .pf-icon { width: 14px; height: 14px; flex: none; margin-top: 1px; color: var(--pf-warning); }
+.s3-concept-performance .pf-today-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px; }
+.s3-concept-performance .pf-today-actions .pf-btn--primary { min-height: 48px; }
+.s3-concept-performance .pf-today-actions .pf-iconbtn { background: var(--pf-panel-2); border-color: transparent; }
+.s3-concept-performance .pf-home-active-card { padding: 12px 13px; box-shadow: inset 3px 0 0 var(--pf-accent); display: grid; gap: 7px; }
+.s3-concept-performance .pf-home-active-card__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.s3-concept-performance .pf-home-active-card__head h2 { margin: 1px 0 0; font-size: 1.25rem; letter-spacing: -.025em; }
+.s3-concept-performance .pf-home-active-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; font-size: .74rem; color: var(--pf-muted); }
+.s3-concept-performance .pf-home-active-card__meta .pf-icon { width: 14px; height: 14px; }
+.s3-concept-performance .pf-home-active-card__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.s3-concept-performance .pf-home-active-card__actions .pf-btn--primary { flex: 1 1 170px; min-height: 48px; }
+.s3-concept-performance .pf-home-active-card .pf-footnote { margin-top: 0; font-size: .68rem; }
+.s3-concept-performance .pf-week--b1 { padding: 11px 12px 10px; }
+.s3-concept-performance .pf-week--b1 .pf-card__head { margin-bottom: 6px; }
+.s3-concept-performance .pf-week--b1 .pf-week-strip { gap: 3px; }
+.s3-concept-performance .pf-week--b1 .pf-daytile { min-height: 68px; padding: 5px 0 4px; background: var(--pf-panel-2); }
+.s3-concept-performance .pf-week--b1 .pf-daytile__title { font-size: .58rem; line-height: 1.12; overflow-wrap: anywhere; }
+.s3-concept-performance .pf-week--b1 .pf-daytile__dow { font-size: .56rem; }
+.s3-concept-performance .pf-week--b1 .pf-daytile__num { font-size: .88rem; }
+.s3-concept-performance .pf-week--b1 .pf-daytile__status em { display: none; }
+.s3-concept-performance .pf-week--b1 .pf-daytile__status .pf-icon { width: 12px; height: 12px; }
+.s3-concept-performance .pf-coach--b1 {
+  padding: 11px 13px; border-radius: 14px; background: var(--pf-panel); border-left: 3px solid var(--pf-accent);
+  display: grid; gap: 3px;
+}
+.s3-concept-performance .pf-coach__eyebrow { display: inline-flex; align-items: center; gap: 4px; margin: 0; color: var(--pf-muted); }
+.s3-concept-performance .pf-coach__eyebrow .pf-icon { width: 13px; height: 13px; color: var(--pf-accent); }
+.s3-concept-performance .pf-coach--b1 h2 { margin: 2px 0 0; font-size: .98rem; line-height: 1.25; letter-spacing: -.015em; font-weight: 720; text-transform: none; color: var(--pf-ink); }
+.s3-concept-performance .pf-coach--b1 p { margin: 0; font-size: .76rem; line-height: 1.45; color: var(--pf-muted); }
+.s3-concept-performance .pf-coach--b1 .pf-linkbtn { justify-self: start; margin-top: 2px; }
+.s3-concept-performance .pf-recovery-details--b1 { padding: 10px 12px; border-radius: 14px; background: var(--pf-panel); display: grid; gap: 6px; }
+.s3-concept-performance .pf-recovery-details__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.s3-concept-performance .pf-recovery-details__head h2 { margin: 0; font-size: .83rem; font-weight: 700; letter-spacing: -.01em; }
+.s3-concept-performance .pf-recovery-details__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.s3-concept-performance .pf-recovery-details__grid span { display: block; font-size: .6rem; color: var(--pf-muted); }
+.s3-concept-performance .pf-recovery-details__grid strong { display: block; margin-top: 1px; font-size: .78rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s3-concept-performance .pf-recovery-details__links { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.s3-concept-performance .pf-recovery-details__links .pf-textbtn { padding: 0; min-height: 44px; }
+.s3-concept-performance .pf-perf--b1 { padding: 11px 12px; }
+.s3-concept-performance .pf-perf--b1 .pf-perf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.s3-concept-performance .pf-perf--b1 .pf-perf-item { min-height: 58px; padding: 7px 9px; }
+.s3-concept-performance .pf-perf--b1 .pf-perf-item > strong { font-size: 1rem; }
+.s3-concept-performance .pf-perf--b1 .pf-perf-item > small { font-size: .62rem; padding-right: 0; }
+.s3-concept-performance .pf-perf--b1 .pf-perf-item > .pf-spark { position: static; width: 64px; height: 18px; margin-top: 4px; }
+.s3-concept-performance .pf-recent--b1 { padding: 11px 12px; }
+.s3-concept-performance .pf-home-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 0 2px 4px; font-size: .66rem; color: var(--pf-faint); }
+.s3-concept-performance .pf-home-foot .pf-linkbtn { color: var(--pf-muted); }
+.s3-concept-performance .pf-home-foot .pf-linkbtn .pf-icon { width: 13px; height: 13px; }
+@media (min-width: 600px) {
+  .s3-concept-performance .pf-readiness-card { grid-template-columns: minmax(0, 1fr); }
+}
+@container pfapp (min-width: 760px) {
+  .s3-concept-performance .pf-readiness-card[data-readiness="auto"] .pf-readiness-metrics,
+  .s3-concept-performance .pf-readiness-card[data-readiness="expanded"] .pf-readiness-metrics { display: grid; }
+  .s3-concept-performance .pf-week--b1 .pf-daytile__status em { display: inline; }
+  .s3-concept-performance .pf-week--b1 .pf-daytile { min-height: 78px; }
+  .s3-concept-performance .pf-perf--b1 .pf-perf-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container pfapp (min-width: 980px) {
+  .s3-concept-performance .pf-home--b1 { grid-template-columns: minmax(0, 1.24fr) minmax(0, .92fr); gap: 12px 14px; align-items: start; }
+  .s3-concept-performance .pf-home-head--b1,
+  .s3-concept-performance .pf-home-active-card,
+  .s3-concept-performance .pf-home-foot { grid-column: 1 / -1; }
+  .s3-concept-performance .pf-readiness-card { grid-column: 1; }
+  .s3-concept-performance .pf-today--b1 { grid-column: 2; }
+  .s3-concept-performance .pf-week--b1,
+  .s3-concept-performance .pf-recent--b1 { grid-column: 1; }
+  .s3-concept-performance .pf-coach--b1,
+  .s3-concept-performance .pf-recovery-details--b1,
+  .s3-concept-performance .pf-perf--b1 { grid-column: 2; }
+  .s3-concept-performance .pf-home--b1 > .pf-pagehead { grid-column: 1 / -1; }
+}
+
+/* ── Active workout refinements ────────────────────────────────────────── */
+.s3-concept-performance .pf-active-layout { padding: 10px 12px 22px; gap: 8px; }
+.s3-concept-performance .pf-exercise-card { padding: 12px; display: grid; gap: 7px; }
+.s3-concept-performance .pf-exhead { align-items: flex-start; gap: 6px; }
+.s3-concept-performance .pf-exhead h1 { margin-top: 2px; font-size: clamp(1.28rem, 5.8cqw, 1.75rem); line-height: 1.08; letter-spacing: -.03em; }
+.s3-concept-performance .pf-exhead .pf-eyebrow { font-size: .65rem; }
+.s3-concept-performance .pf-exhead__actions { gap: 3px; }
+.s3-concept-performance .pf-exhead__actions .pf-iconbtn { width: 44px; height: 44px; }
+.s3-concept-performance .pf-exflags { display: flex; flex-wrap: wrap; gap: 4px; }
+.s3-concept-performance .pf-exflag { display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 999px; background: var(--pf-panel-2); font-size: .65rem; font-weight: 650; color: var(--pf-muted); white-space: nowrap; }
+.s3-concept-performance .pf-exflag .pf-icon { width: 12px; height: 12px; color: var(--pf-accent); }
+.s3-concept-performance .pf-exnote { display: flex; align-items: flex-start; gap: 4px; margin: 0; font-size: .7rem; line-height: 1.35; color: var(--pf-muted); }
+.s3-concept-performance .pf-exnote .pf-icon { width: 13px; height: 13px; margin-top: 1px; flex: none; color: var(--pf-accent); }
+.s3-concept-performance .pf-target-row { gap: 6px; margin-top: 0; }
+.s3-concept-performance .pf-target-item { padding: 6px 8px; background: var(--pf-panel-2); }
+.s3-concept-performance .pf-target-item > span { font-size: .58rem; letter-spacing: .05em; }
+.s3-concept-performance .pf-target-item strong { margin-top: 1px; font-size: .78rem; }
+.s3-concept-performance .pf-target-item small { display: none; }
+.s3-concept-performance .pf-target-compact { display: none; margin: 0; font-size: .68rem; line-height: 1.35; color: var(--pf-muted); }
+.s3-concept-performance .pf-setform { margin-top: 0; display: grid; gap: 7px; }
+.s3-concept-performance .pf-setfields { gap: 6px; }
+.s3-concept-performance .pf-bigfield { padding: 5px 9px 6px; border-radius: 11px; }
+.s3-concept-performance .pf-bigfield__label { font-size: .6rem; letter-spacing: .05em; }
+.s3-concept-performance .pf-biginput { height: 44px; font-size: clamp(1.9rem, 7.2cqw, 2.5rem); }
+.s3-concept-performance .pf-setfields__divider { height: 44px; }
+.s3-concept-performance .pf-fieldflag { display: inline-block; margin-left: 3px; padding: 1px 5px; border-radius: 999px; background: var(--pf-accent-soft); color: var(--pf-accent); font-size: .55rem; font-weight: 720; letter-spacing: .02em; vertical-align: middle; }
+.s3-concept-performance .pf-form-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: 44px; }
+.s3-concept-performance .pf-form-tools .pf-textbtn { padding: 0 2px; font-size: .7rem; }
+.s3-concept-performance .pf-form-tools .pf-textbtn .pf-icon { width: 13px; height: 13px; }
+.s3-concept-performance .pf-effort { margin-top: 0; }
+.s3-concept-performance .pf-effort__head { margin-bottom: 4px; }
+.s3-concept-performance .pf-effort__label { font-size: .68rem; letter-spacing: .04em; }
+.s3-concept-performance .pf-effort__opt { min-height: 46px; font-size: .88rem; }
+.s3-concept-performance .pf-logbtn { margin-top: 0; min-height: 52px; padding: 7px 13px; }
+.s3-concept-performance .pf-logbtn__main { font-size: .92rem; gap: 6px; }
+.s3-concept-performance .pf-logbtn__detail { font-size: .7rem; }
+.s3-concept-performance .pf-sidegroup { padding: 5px 5px 6px; }
+.s3-concept-performance .pf-sidegroup legend { font-size: .62rem; padding: 0 3px; }
+.s3-concept-performance .pf-sidegroup.is-next { border-color: var(--pf-accent); }
+.s3-concept-performance .pf-sidegroup.is-done { background: var(--pf-done-soft); }
+.s3-concept-performance .pf-side-state { margin-left: 3px; font-size: .55rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; color: var(--pf-muted); }
+.s3-concept-performance .pf-sidegroup.is-next .pf-side-state { color: var(--pf-accent); }
+.s3-concept-performance .pf-sidegroup.is-done .pf-side-state { color: var(--pf-done); }
+.s3-concept-performance .pf-sidegroup .pf-bigfield { padding: 4px; }
+.s3-concept-performance .pf-sidegroup .pf-bigfield__label { font-size: .56rem; }
+.s3-concept-performance .pf-sidegroup .pf-biginput { font-size: 1.32rem; height: 44px; }
+.s3-concept-performance .pf-sidegroup .pf-bigfield__line small { display: none; }
+.s3-concept-performance .pf-ledger { padding: 12px; }
+.s3-concept-performance .pf-set-table tbody th { width: 26px; }
+.s3-concept-performance .pf-set-table th, .s3-concept-performance .pf-set-table td { padding-top: 5px; padding-bottom: 5px; }
+.s3-concept-performance .pf-setstatus--done { min-height: 36px; padding: 0 7px; font-size: .66rem; }
+.s3-concept-performance button.pf-setstatus--done { min-height: 44px; }
+.s3-concept-performance .pf-setstatus--current, .s3-concept-performance .pf-setstatus--next { min-height: 30px; padding: 3px 7px; font-size: .66rem; }
+.s3-concept-performance .pf-notes summary { min-height: 46px; padding: 5px 12px; font-size: .76rem; }
+.s3-concept-performance .pf-notes__body { padding: 0 12px 12px; }
+.s3-concept-performance .pf-notes__body blockquote { margin: 8px 0; padding: 7px 9px; font-size: .74rem; }
+.s3-concept-performance .pf-notes__cols p:not(.pf-eyebrow), .s3-concept-performance .pf-notes__cols ul { font-size: .72rem; }
+.s3-concept-performance .pf-restbar { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+.s3-concept-performance .pf-restbar__inner { gap: 7px; }
+.s3-concept-performance .pf-restbtn { min-height: 44px; padding: 0 8px; font-size: .68rem; }
+.s3-concept-performance .pf-restbar__clock small { font-size: .57rem; }
+.s3-concept-performance .pf-rest-time { font-size: .95rem; }
+.s3-concept-performance .pf-paused-banner { margin: 8px 12px 0; padding: 8px 9px; }
+.s3-concept-performance .pf-plate-calc { display: grid; gap: 8px; }
+.s3-concept-performance .pf-plate-result { padding: 10px 11px; border-radius: 12px; background: var(--pf-panel-2); }
+.s3-concept-performance .pf-plate-total { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 6px; font-size: .78rem; line-height: 1.4; }
+.s3-concept-performance .pf-plate-total .pf-icon { width: 15px; height: 15px; color: var(--pf-accent); }
+.s3-concept-performance .pf-plate-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+.s3-concept-performance .pf-plate-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: .72rem; padding: 4px 0; border-top: 1px solid var(--pf-line); }
+.s3-concept-performance .pf-plate-list strong { font-weight: 720; }
+.s3-concept-performance .pf-plate-list span { color: var(--pf-muted); }
+.s3-concept-performance .pf-picker-list { max-height: 46vh; overflow-y: auto; }
+.s3-concept-performance .pf-picker-list .pf-option { padding: 8px 9px; }
+/* Keyboard-open / short-screen logger: keep the primary log action visible */
+.s3-concept-performance .pf-app.is-keyboard-open .pf-activebar__status { display: none; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-activebar__row { min-height: 46px; padding: 3px 8px; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-active-layout { padding: 5px 10px 78px; gap: 5px; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-exrail { display: none; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-exercise-card { padding: 9px 10px; gap: 5px; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-exhead h1 { font-size: 1.15rem; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-exhead .pf-eyebrow,
+.s3-concept-performance .pf-app.is-keyboard-open .pf-exflags,
+.s3-concept-performance .pf-app.is-keyboard-open .pf-target-row,
+.s3-concept-performance .pf-app.is-keyboard-open .pf-form-tools,
+.s3-concept-performance .pf-app.is-keyboard-open .pf-exercise-card > .pf-exnote { display: none; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-target-compact { display: block; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-bigfield { padding: 3px 8px 4px; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-biginput { height: 44px; font-size: 1.8rem; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-setfields__divider { height: 38px; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-effort__head { margin-bottom: 2px; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-effort__opt { min-height: 44px; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-logbtn { min-height: 50px; }
+.s3-concept-performance .pf-app.is-keyboard-open .pf-ledger,
+.s3-concept-performance .pf-app.is-keyboard-open .pf-notes { display: none; }
+@media (max-height: 640px) {
+  .s3-concept-performance .pf-app:not(.is-keyboard-open) .pf-activebar__status { display: none; }
+  .s3-concept-performance .pf-app:not(.is-keyboard-open) .pf-activebar__row { min-height: 48px; padding: 4px 8px; }
+  .s3-concept-performance .pf-app:not(.is-keyboard-open) .pf-active-layout { padding-top: 6px; gap: 6px; }
+  .s3-concept-performance .pf-app:not(.is-keyboard-open) .pf-exercise-card { padding: 10px; gap: 5px; }
+  .s3-concept-performance .pf-app:not(.is-keyboard-open) .pf-exhead .pf-eyebrow { display: none; }
+  .s3-concept-performance .pf-app:not(.is-keyboard-open) .pf-target-row { display: none; }
+  .s3-concept-performance .pf-app:not(.is-keyboard-open) .pf-target-compact { display: block; }
+  .s3-concept-performance .pf-app:not(.is-keyboard-open) .pf-form-tools { display: none; }
+  .s3-concept-performance .pf-app:not(.is-keyboard-open) .pf-exrail { display: none; }
+  .s3-concept-performance .pf-app:not(.is-keyboard-open) .pf-effort__head { margin-bottom: 2px; }
+  .s3-concept-performance .pf-app:not(.is-keyboard-open) .pf-logbtn { min-height: 48px; }
+}
+@container (min-width: 980px) {
+  .s3-concept-performance .pf-active-layout { padding: 14px 20px 26px; gap: 14px; }
+  .s3-concept-performance .pf-exercise-card { padding: 16px; gap: 9px; }
+  .s3-concept-performance .pf-target-item small { display: block; }
+  .s3-concept-performance .pf-exhead .pf-iconbtn { width: 44px; height: 44px; }
+}
+
+/* ── Progress hierarchy ─────────────────────────────────────────────────── */
+.s3-concept-performance .pf-progress-head { display: grid; gap: 7px; margin-bottom: 10px; }
+.s3-concept-performance .pf-progress-period { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.s3-concept-performance .pf-progress-period .pf-toolbar-label { display: none; }
+.s3-concept-performance .pf-seg--period { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; gap: 2px; padding: 3px; }
+.s3-concept-performance .pf-seg--period .pf-seg__btn { min-width: 0; padding: 4px 2px; font-size: .7rem; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+.s3-concept-performance .pf-linkbtn { white-space: normal; overflow-wrap: anywhere; }
+.s3-concept-performance .pf-progress-head, .s3-concept-performance .pf-progress-period { min-width: 0; max-width: 100%; }
+.s3-concept-performance .pf-headline-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.s3-concept-performance .pf-metrictab {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px;
+  min-height: 48px; padding: 5px 8px; border: 0; border-radius: 11px; background: var(--pf-panel);
+  color: var(--pf-ink); text-align: left; cursor: pointer; font-family: var(--pf-font); min-width: 0;
+}
+.s3-concept-performance .pf-metrictab span { font-size: .62rem; font-weight: 650; color: var(--pf-muted); line-height: 1.15; overflow-wrap: anywhere; }
+.s3-concept-performance .pf-metrictab strong { font-size: .8rem; font-weight: 740; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere; }
+.s3-concept-performance .pf-metrictab { max-width: 100%; overflow: hidden; }
+.s3-concept-performance .pf-metrictab:hover { background: var(--pf-panel-2); }
+.s3-concept-performance .pf-metrictab.is-active { background: var(--pf-accent-soft); box-shadow: inset 0 0 0 1.5px var(--pf-accent); }
+.s3-concept-performance .pf-metrictab.is-active span { color: var(--pf-accent); }
+.s3-concept-performance .pf-filter-note { margin: 0; font-size: .68rem; }
+.s3-concept-performance .pf-chart-card--primary { padding: 12px; margin-bottom: 10px; }
+.s3-concept-performance .pf-chart-head { margin-bottom: 4px; align-items: flex-start; }
+.s3-concept-performance .pf-chart-titleblock { display: grid; gap: 2px; min-width: 0; width: 100%; }
+.s3-concept-performance .pf-chart-titleblock h2 { margin: 0; font-size: .95rem; letter-spacing: -.015em; }
+.s3-concept-performance .pf-chart-titleblock .pf-bigvalue { margin-top: 0; }
+.s3-concept-performance .pf-chart-titleblock .pf-bigvalue strong { font-size: 2rem; }
+.s3-concept-performance .pf-chart-titleblock .pf-chart-meta { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 5px 8px; text-align: left; margin-top: 1px; }
+.s3-concept-performance .pf-chart-titleblock .pf-chart-meta .pf-delta { padding: 2px 7px; font-size: .68rem; }
+.s3-concept-performance .pf-chart-titleblock .pf-compare { font-size: .66rem; }
+.s3-concept-performance .pf-interpretation { margin: 4px 0 0; font-size: .78rem; line-height: 1.42; color: var(--pf-ink); font-weight: 520; }
+.s3-concept-performance .pf-chart-card--primary .pf-chart-readout { margin-top: 5px; font-size: .68rem; min-height: 22px; }
+.s3-concept-performance .pf-chart-card--primary .pf-chart-wrap { margin-top: 2px; }
+.s3-concept-performance .pf-chart-card--primary .pf-chart { max-height: 300px; }
+.s3-concept-performance .pf-pinned { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--pf-line); display: grid; gap: 6px; }
+.s3-concept-performance .pf-pinned__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.s3-concept-performance .pf-pinned__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
+.s3-concept-performance .pf-pinned-ex { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 50px; padding: 6px 9px; border: 0; border-radius: 10px; background: var(--pf-panel-2); color: var(--pf-ink); text-align: left; cursor: pointer; font-family: var(--pf-font); }
+.s3-concept-performance .pf-pinned-ex > span { min-width: 0; overflow: hidden; }
+.s3-concept-performance .pf-pinned-ex strong { display: block; font-size: .72rem; font-weight: 680; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s3-concept-performance .pf-pinned-ex small { display: block; margin-top: 1px; font-size: .63rem; color: var(--pf-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s3-concept-performance .pf-pinned-ex .pf-spark { width: 42px; height: 20px; flex: none; color: var(--pf-strength); }
+.s3-concept-performance .pf-support-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.s3-concept-performance .pf-support-item { display: flex; flex-direction: column; align-items: flex-start; min-height: 60px; padding: 7px 9px; border: 0; border-radius: 11px; background: var(--pf-panel); color: var(--pf-ink); text-align: left; cursor: pointer; font-family: var(--pf-font); min-width: 0; }
+.s3-concept-performance .pf-support-item > span { font-size: .63rem; color: var(--pf-muted); font-weight: 620; }
+.s3-concept-performance .pf-support-item > strong { margin-top: 2px; font-size: 1rem; font-weight: 740; letter-spacing: -.02em; }
+.s3-concept-performance .pf-support-item > small { margin-top: 1px; font-size: .62rem; color: var(--pf-muted); }
+.s3-concept-performance .pf-support-item.is-active { box-shadow: inset 0 0 0 1.5px var(--pf-accent); background: var(--pf-accent-soft); }
+.s3-concept-performance .pf-progress-grid--b1 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; }
+.s3-concept-performance .pf-muscle-card, .s3-concept-performance .pf-records-card, .s3-concept-performance .pf-endurance-card, .s3-concept-performance .pf-tools-card { padding: 13px; min-width: 0; }
+.s3-concept-performance .pf-progress-grid--b1 .pf-body-map .pf-bodymap { max-width: 210px; }
+.s3-concept-performance .pf-pr-table tbody th { white-space: normal; }
+.s3-concept-performance .pf-effort-summary { display: grid; gap: 5px; }
+.s3-concept-performance .pf-effort-summary .pf-eyebrow { margin: 0; }
+.s3-concept-performance .pf-effort-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 38px; gap: 6px; align-items: center; font-size: .68rem; }
+.s3-concept-performance .pf-effort-row > span { color: var(--pf-muted); }
+.s3-concept-performance .pf-effort-row > strong { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.s3-concept-performance .pf-tool-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.s3-concept-performance .pf-tool-links .pf-btn--sm { min-height: 44px; }
+.s3-concept-performance .pf-tools-card { display: grid; gap: 10px; }
+.s3-concept-performance .pf-recent-sessions { display: grid; gap: 2px; }
+.s3-concept-performance .pf-recent-sessions .pf-eyebrow { margin: 0; }
+.s3-concept-performance .pf-recent-sessions .pf-minirow { min-height: 48px; }
+.s3-concept-performance .pf-progress--b1 .pf-empty-page { padding: 18px 14px; }
+@container pfapp (min-width: 600px) {
+  .s3-concept-performance .pf-headline-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .s3-concept-performance .pf-support-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container pfapp (min-width: 980px) {
+  .s3-concept-performance .pf-headline-metrics { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .s3-concept-performance .pf-chart-card--primary { padding: 16px; }
+  .s3-concept-performance .pf-chart-titleblock .pf-bigvalue strong { font-size: 2.35rem; }
+  .s3-concept-performance .pf-progress-grid--b1 { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
+  .s3-concept-performance .pf-muscle-card { grid-column: span 4; }
+  .s3-concept-performance .pf-records-card { grid-column: span 8; }
+  .s3-concept-performance .pf-endurance-card { grid-column: span 5; }
+  .s3-concept-performance .pf-tools-card { grid-column: span 7; }
+}
+
+/* ── Plans & programme editor ───────────────────────────────────────────── */
+.s3-concept-performance .pf-program-overview { padding: 13px 14px; margin-bottom: 10px; display: grid; gap: 11px; }
+.s3-concept-performance .pf-program-id { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.s3-concept-performance .pf-program-id__icon { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--pf-accent-soft); color: var(--pf-accent); flex: none; }
+.s3-concept-performance .pf-program-id__text { flex: 1 1 190px; min-width: 0; }
+.s3-concept-performance .pf-program-id__text h2 { margin: 1px 0 0; font-size: 1.12rem; line-height: 1.15; letter-spacing: -.02em; }
+.s3-concept-performance .pf-program-id__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.s3-concept-performance .pf-program-id__actions .pf-btn { padding: 0 10px; font-size: .74rem; }
+.s3-concept-performance .pf-timeline-block { padding-top: 10px; border-top: 1px solid var(--pf-line); display: grid; gap: 6px; }
+.s3-concept-performance .pf-timeline-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.s3-concept-performance .pf-timeline-hint { font-size: .65rem; color: var(--pf-muted); }
+.s3-concept-performance .pf-plans--b1 .pf-timeline-scroll { overflow-x: auto; padding: 2px 0 4px; scrollbar-width: thin; }
+.s3-concept-performance .pf-plans--b1 .pf-timeline { min-width: 0; width: 100%; padding-top: 2px; }
+.s3-concept-performance .pf-plans--b1 .pf-timeline__weeks { grid-template-columns: repeat(var(--weeks), minmax(0, 1fr)); }
+.s3-concept-performance .pf-plans--b1 .pf-timeline__rail { left: 12px; right: 12px; top: 14px; height: 2px; }
+.s3-concept-performance .pf-plans--b1 .pf-tlnode { gap: 3px; }
+.s3-concept-performance .pf-plans--b1 .pf-tlnode__dot { width: 24px; height: 24px; font-size: .6rem; }
+.s3-concept-performance .pf-plans--b1 .pf-tlnode small { font-size: .58rem; }
+.s3-concept-performance .pf-plans--b1 .pf-timeline-scroll.is-long .pf-timeline { min-width: max(100%, calc(var(--weeks) * 36px)); }
+.s3-concept-performance .pf-plans--b1 .pf-timeline-scroll.is-long .pf-timeline__weeks { grid-template-columns: repeat(var(--weeks), minmax(36px, 1fr)); }
+.s3-concept-performance .pf-timeline-nav { display: flex; justify-content: space-between; gap: 6px; }
+.s3-concept-performance .pf-timeline-nav .pf-textbtn { font-size: .68rem; }
+.s3-concept-performance .pf-phases { gap: 4px; margin-top: 0; }
+.s3-concept-performance .pf-phase { min-height: 0; padding: 3px 7px; border-radius: 8px; background: transparent; gap: 4px; }
+.s3-concept-performance .pf-phase strong { font-size: .68rem; }
+.s3-concept-performance .pf-phase em { font-size: .62rem; }
+.s3-concept-performance .pf-phase.is-current { background: var(--pf-accent-soft); }
+.s3-concept-performance .pf-phase.is-deload { background: var(--pf-warning-soft); }
+.s3-concept-performance .pf-plans-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; }
+.s3-concept-performance .pf-plans-main, .s3-concept-performance .pf-plans-side { display: grid; gap: 10px; min-width: 0; }
+.s3-concept-performance .pf-calcard--b1 { margin: 0; padding: 12px 13px; }
+.s3-concept-performance .pf-calcard--b1 .pf-card__head { padding: 0; margin-bottom: 6px; }
+.s3-concept-performance .pf-calcard--b1 .pf-agendarow { border-radius: 10px; border: 0; min-height: 54px; }
+.s3-concept-performance .pf-calcard--b1 .pf-agendarow:hover { background: var(--pf-panel-2); }
+.s3-concept-performance .pf-calcard--b1 .pf-agendarow.is-selected { background: var(--pf-panel-2); box-shadow: inset 2px 0 0 var(--pf-accent); }
+.s3-concept-performance .pf-calcard--b1 .pf-monthcell { border: 0; background: var(--pf-panel-2); min-height: 48px; }
+.s3-concept-performance .pf-calcard--b1 .pf-monthcell.is-today { background: var(--pf-accent-soft); }
+.s3-concept-performance .pf-calcard--b1 .pf-monthcell.is-selected { box-shadow: inset 0 0 0 1.5px var(--pf-accent); }
+.s3-concept-performance .pf-selected-day--b1 { padding: 12px 13px; display: grid; gap: 4px; }
+.s3-concept-performance .pf-selected-day--b1 .pf-card__head { margin-bottom: 0; align-items: center; }
+.s3-concept-performance .pf-selected-day--b1 .pf-card__head h3 { margin: 1px 0 0; font-size: .78rem; font-weight: 680; }
+.s3-concept-performance .pf-selected-day--b1 h2 { margin: 0; font-size: 1.18rem; letter-spacing: -.02em; }
+.s3-concept-performance .pf-selected-meta { margin: 0; font-size: .74rem; font-weight: 560; color: var(--pf-muted); }
+.s3-concept-performance .pf-selected-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.s3-concept-performance .pf-selected-actions .pf-btn { flex: 1 1 130px; min-height: 44px; }
+.s3-concept-performance .pf-selected-day--b1 > .pf-linkbtn { justify-self: start; margin-top: 2px; }
+.s3-concept-performance .pf-plans-insight { padding: 12px 13px; display: grid; gap: 8px; }
+.s3-concept-performance .pf-plans-insight .pf-adherence__body { gap: 10px; }
+.s3-concept-performance .pf-plans-milestones { padding-top: 8px; border-top: 1px solid var(--pf-line); display: grid; gap: 2px; }
+.s3-concept-performance .pf-plans-milestones .pf-eyebrow { margin: 0 0 2px; }
+.s3-concept-performance .pf-plans-milestones .pf-milestone-list { gap: 6px; }
+.s3-concept-performance .pf-plans-milestones .pf-milestone-list strong { font-size: .74rem; }
+.s3-concept-performance .pf-plans-milestones .pf-milestone-list small { font-size: .65rem; }
+@container pfapp (min-width: 980px) {
+  .s3-concept-performance .pf-plans-grid { grid-template-columns: minmax(0, 1.34fr) minmax(0, .84fr); gap: 12px; }
+  .s3-concept-performance .pf-program-overview { padding: 14px 16px; }
+  .s3-concept-performance .pf-program-id__actions { margin-left: auto; }
+  .s3-concept-performance .pf-plans--b1 .pf-timeline__rail { left: 14px; right: 14px; top: 15px; }
+  .s3-concept-performance .pf-plans--b1 .pf-tlnode__dot { width: 28px; height: 28px; font-size: .68rem; }
+  .s3-concept-performance .pf-plans--b1 .pf-tlnode small { font-size: .64rem; }
+  .s3-concept-performance .pf-plans--b1 .pf-timeline-scroll.is-long .pf-timeline { min-width: max(100%, calc(var(--weeks) * 42px)); }
+  .s3-concept-performance .pf-plans--b1 .pf-timeline-scroll.is-long .pf-timeline__weeks { grid-template-columns: repeat(var(--weeks), minmax(42px, 1fr)); }
+  .s3-concept-performance .pf-calcard--b1 .pf-monthcell { min-height: 56px; }
+}
+/* editor */
+.s3-concept-performance .pf-editor--b1 .pf-pagehead { align-items: flex-start; }
+.s3-concept-performance .pf-editor-main { padding: 13px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.s3-concept-performance .pf-editor-main .pf-card__head { margin-bottom: 2px; }
+.s3-concept-performance .pf-editor-main .pf-form-grid { gap: 8px; margin-bottom: 0; }
+.s3-concept-performance .pf-editor-main .pf-field { margin-bottom: 0; }
+.s3-concept-performance .pf-editor-duration { min-height: 52px; padding: 4px 0; }
+.s3-concept-performance .pf-editor-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.s3-concept-performance .pf-editor-section-head h3 { margin: 0; font-size: .84rem; font-weight: 710; }
+.s3-concept-performance .pf-editor-phases { margin: 0; gap: 6px; }
+.s3-concept-performance .pf-editor-phase { background: var(--pf-panel-2); border: 0; padding: 7px 8px; }
+.s3-concept-performance .pf-editor-preview { padding: 13px; position: static; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.s3-concept-performance .pf-editor-preview .pf-timeline-scroll { overflow-x: auto; padding-bottom: 3px; }
+.s3-concept-performance .pf-editor-preview .pf-timeline { min-width: 0; width: 100%; }
+.s3-concept-performance .pf-editor-preview .pf-timeline__weeks { grid-template-columns: repeat(var(--weeks), minmax(0, 1fr)); }
+.s3-concept-performance .pf-editor-preview .pf-timeline-scroll.is-long .pf-timeline { min-width: max(100%, calc(var(--weeks) * 32px)); }
+.s3-concept-performance .pf-editor-preview .pf-timeline-scroll.is-long .pf-timeline__weeks { grid-template-columns: repeat(var(--weeks), minmax(32px, 1fr)); }
+.s3-concept-performance .pf-editor-week { gap: 0; }
+.s3-concept-performance .pf-editor-day { flex-wrap: wrap; padding: 5px 0; gap: 6px; }
+.s3-concept-performance .pf-editor-day > div { flex: 1 1 110px; }
+.s3-concept-performance .pf-editor-day .pf-inline-select { flex: 1 1 130px; max-width: 190px; }
+.s3-concept-performance .pf-editor-day .pf-inline-select select { min-height: 44px; }
+.s3-concept-performance .pf-editor-day > .pf-iconbtn { width: 44px; height: 44px; flex: none; }
+.s3-concept-performance .pf-routines-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; }
+.s3-concept-performance .pf-routine-master { padding: 12px 13px; min-width: 0; }
+.s3-concept-performance .pf-editor-routines { margin: 0; padding: 0; list-style: none; }
+.s3-concept-performance .pf-editor-routine { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; padding: 5px 2px; border-bottom: 1px solid var(--pf-line); border-radius: 10px; }
+.s3-concept-performance .pf-editor-routine:last-child { border-bottom: 0; }
+.s3-concept-performance .pf-editor-routine.is-selected { background: var(--pf-panel-2); border-bottom-color: transparent; }
+.s3-concept-performance .pf-editor-routine__main { display: flex; align-items: center; gap: 7px; flex: 1 1 150px; min-width: 0; min-height: 50px; padding: 4px 5px; border: 0; border-radius: 9px; background: transparent; color: var(--pf-ink); text-align: left; cursor: pointer; }
+.s3-concept-performance .pf-editor-routine__main > span:nth-child(2) { min-width: 0; display: block; }
+.s3-concept-performance .pf-editor-routine__main strong { display: block; font-size: .74rem; font-weight: 680; line-height: 1.25; overflow-wrap: anywhere; }
+.s3-concept-performance .pf-editor-routine__main small { display: block; margin-top: 1px; font-size: .64rem; color: var(--pf-muted); }
+.s3-concept-performance .pf-editor-routine__actions { display: flex; align-items: center; gap: 1px; flex: none; }
+.s3-concept-performance .pf-editor-routine__actions .pf-star,
+.s3-concept-performance .pf-editor-routine__actions .pf-iconbtn--border { width: 44px; height: 44px; }
+.s3-concept-performance .pf-routine-editor { padding: 13px; border-radius: 14px; background: var(--pf-panel); display: grid; gap: 8px; min-width: 0; }
+.s3-concept-performance .pf-routine-editor--empty { justify-items: start; }
+.s3-concept-performance .pf-routine-editor .pf-card__head { margin-bottom: 0; }
+.s3-concept-performance .pf-routine-editor__head-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.s3-concept-performance .pf-routine-editor .pf-field { margin-bottom: 0; }
+.s3-concept-performance .pf-routine-ex-list { display: grid; gap: 7px; }
+.s3-concept-performance .pf-routine-ex { display: grid; gap: 6px; padding: 9px 10px; border-radius: 12px; background: var(--pf-panel-2); min-width: 0; }
+.s3-concept-performance .pf-routine-ex__num { font-size: .6rem; font-weight: 680; color: var(--pf-faint); font-variant-numeric: tabular-nums; width: 22px; flex: none; }
+.s3-concept-performance .pf-routine-ex__head { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.s3-concept-performance .pf-routine-ex__head > strong { flex: 1 1 130px; min-width: 0; font-size: .78rem; font-weight: 690; line-height: 1.25; overflow-wrap: anywhere; }
+.s3-concept-performance .pf-routine-ex__actions { display: flex; gap: 1px; flex: none; }
+.s3-concept-performance .pf-routine-ex__actions .pf-iconbtn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; }
+.s3-concept-performance .pf-routine-ex__actions .pf-remove { width: 40px; height: 40px; min-width: 40px; color: var(--pf-muted); }
+.s3-concept-performance .pf-routine-ex__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.s3-concept-performance .pf-minifield { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.s3-concept-performance .pf-minifield > span { font-size: .6rem; font-weight: 670; letter-spacing: .02em; color: var(--pf-muted); }
+.s3-concept-performance .pf-minifield input, .s3-concept-performance .pf-minifield select {
+  width: 100%; min-width: 0; min-height: 44px; padding: 7px 8px; border: 1px solid transparent; border-radius: 9px;
+  background: var(--pf-bg-2); color: var(--pf-ink); font-family: var(--pf-font); font-size: .76rem; font-weight: 560;
+}
+.s3-concept-performance .pf-minifield input:focus-visible, .s3-concept-performance .pf-minifield select:focus-visible { outline: 3px solid var(--pf-focus); outline-offset: 1px; }
+.s3-concept-performance .pf-minifield--wide { grid-column: span 2; }
+@container pfapp (min-width: 600px) {
+  .s3-concept-performance .pf-routine-ex__head { flex-wrap: nowrap; }
+  .s3-concept-performance .pf-routine-ex__fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container pfapp (min-width: 980px) {
+  .s3-concept-performance .pf-routines-layout { grid-template-columns: minmax(210px, .68fr) minmax(0, 1.45fr); gap: 12px; }
+  .s3-concept-performance .pf-routine-master { position: sticky; top: 4px; }
+  .s3-concept-performance .pf-editor-main { padding: 15px; }
+  .s3-concept-performance .pf-routine-editor { padding: 15px; }
+  .s3-concept-performance .pf-editor-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 12px; }
+}
+
+/* ── Appearance & personalisation ───────────────────────────────────────── */
+.s3-concept-performance .pf-appearance-live { display: grid; gap: 8px; margin-bottom: 10px; padding: 13px 14px; }
+.s3-concept-performance .pf-appearance-live__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 10px; }
+.s3-concept-performance .pf-appearance-live__head h2 { margin: 1px 0 0; font-size: .98rem; }
+.s3-concept-performance .pf-appearance-preview { padding: 11px 12px; border-radius: 13px; background: var(--pf-bg-2); color: var(--pf-ink); display: grid; gap: 5px; max-width: 560px; }
+.s3-concept-performance .pf-appearance-preview__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.s3-concept-performance .pf-preview-brand { display: inline-flex; align-items: center; gap: 5px; }
+.s3-concept-performance .pf-preview-brand .pf-brandmark { width: 21px; height: 21px; }
+.s3-concept-performance .pf-preview-brand__name { font-size: .8rem; font-weight: 760; letter-spacing: -.03em; }
+.s3-concept-performance .pf-preview-avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--pf-panel-3); color: var(--pf-ink); display: inline-flex; align-items: center; justify-content: center; font-size: .58rem; font-weight: 750; }
+.s3-concept-performance .pf-preview-date { margin: 2px 0 0; font-size: .6rem; font-weight: 680; letter-spacing: .02em; color: var(--pf-muted); }
+.s3-concept-performance .pf-preview-greeting { margin: 0; font-size: 1.12rem; font-weight: 760; letter-spacing: -.03em; line-height: 1.1; }
+.s3-concept-performance .pf-preview-greeting em { font-style: normal; color: var(--pf-accent); }
+.s3-concept-performance .pf-preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.s3-concept-performance .pf-preview-grid > div { padding: 7px 8px; border-radius: 9px; background: var(--pf-panel); display: grid; gap: 1px; }
+.s3-concept-performance .pf-preview-grid span { font-size: .62rem; color: var(--pf-muted); font-weight: 620; }
+.s3-concept-performance .pf-preview-grid strong { font-size: .92rem; font-weight: 740; letter-spacing: -.02em; }
+.s3-concept-performance .pf-preview-grid small { font-size: .6rem; color: var(--pf-done); font-weight: 650; }
+.s3-concept-performance .pf-appearance-preview__cta { width: 100%; min-height: 44px; pointer-events: none; }
+.s3-concept-performance .pf-appearance-preview__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.s3-concept-performance .pf-preview-swatch { width: 14px; height: 14px; border-radius: 50%; background: var(--pf-accent); margin-left: auto; box-shadow: 0 0 0 2px var(--pf-accent-soft); }
+.s3-concept-performance .pf-appearance-page > .pf-footnote { margin: 10px 2px 0; }
+.s3-concept-performance .pf-appearance-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; }
+.s3-concept-performance .pf-appearance-section { padding: 13px 14px; display: grid; gap: 7px; align-content: start; min-width: 0; }
+.s3-concept-performance .pf-appearance-section .pf-card__head { margin-bottom: 0; }
+.s3-concept-performance .pf-appearance-section .pf-card__note { margin: 0; }
+.s3-concept-performance .pf-appearance-section .pf-settingline { min-height: 50px; }
+.s3-concept-performance .pf-mode-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+.s3-concept-performance .pf-mode-seg button { min-height: 44px; padding: 0 4px; font-size: .68rem; }
+.s3-concept-performance .pf-accent-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 6px; margin-top: 2px; }
+.s3-concept-performance .pf-accent-swatch { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 70px; padding: 3px 2px; border: 0; border-radius: 10px; background: transparent; color: var(--pf-muted); cursor: pointer; font-family: var(--pf-font); }
+.s3-concept-performance .pf-accent-swatch__dot { width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 2px 6px rgba(0,0,0,.15); }
+.s3-concept-performance .pf-accent-swatch--custom-empty .pf-accent-swatch__dot { position: relative; }
+.s3-concept-performance .pf-accent-swatch__tick { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,.38); color: #fff; }
+.s3-concept-performance .pf-accent-swatch__tick:empty { display: none; }
+.s3-concept-performance .pf-accent-swatch__tick .pf-icon { width: 14px; height: 14px; }
+.s3-concept-performance .pf-accent-swatch__name { font-size: .6rem; font-weight: 620; line-height: 1.15; text-align: center; overflow-wrap: anywhere; max-width: 100%; }
+.s3-concept-performance .pf-accent-swatch.is-selected .pf-accent-swatch__name { color: var(--pf-ink); font-weight: 700; }
+.s3-concept-performance .pf-accent-swatch.is-selected .pf-accent-swatch__dot { outline: 3px solid var(--pf-focus); outline-offset: 2px; }
+.s3-concept-performance .pf-recent-colours { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
+.s3-concept-performance .pf-recent-chip { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--pf-panel); box-shadow: 0 0 0 1px var(--pf-line); cursor: pointer; flex: none; }
+.s3-concept-performance .pf-appearance-links .pf-inline-actions { margin-top: 4px; }
+.s3-concept-performance .pf-custom-preview { padding: 11px 12px; border-radius: 13px; background: var(--pf-panel-2); border: 1px solid var(--pf-line); margin-bottom: 9px; }
+.s3-concept-performance .pf-custom-preview--invalid { color: var(--pf-muted); font-size: .76rem; }
+.s3-concept-performance .pf-custom-preview--invalid p { margin: 0; }
+.s3-concept-performance .pf-custom-preview__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.s3-concept-performance .pf-custom-preview__brand { display: inline-flex; align-items: center; gap: 6px; }
+.s3-concept-performance .pf-custom-inputs { display: grid; grid-template-columns: minmax(92px, auto) minmax(0, 1fr); gap: 8px; align-items: start; }
+.s3-concept-performance .pf-custom-inputs .pf-field { margin-bottom: 0; }
+.s3-concept-performance .pf-field--colour input[type="color"] { width: 100%; min-height: 44px; padding: 3px; cursor: pointer; }
+.s3-concept-performance .pf-field--hex input { letter-spacing: .02em; }
+.s3-concept-performance .pf-sheet-lede { margin: 0 0 8px; font-size: .78rem; line-height: 1.45; color: var(--pf-muted); }
+.s3-concept-performance .pf-recent-colours--sheet { margin-top: 8px; }
+@container pfapp (min-width: 600px) {
+  .s3-concept-performance .pf-accent-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@container pfapp (min-width: 980px) {
+  .s3-concept-performance .pf-appearance-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 12px; }
+  .s3-concept-performance .pf-appearance-links { grid-column: 1 / -1; }
+  .s3-concept-performance .pf-accent-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+
+/* ── App icon selection ─────────────────────────────────────────────────── */
+.s3-concept-performance .pf-icon-hero { padding: 13px 14px; display: grid; gap: 12px; margin-bottom: 12px; }
+.s3-concept-performance .pf-icon-hero__preview { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.s3-concept-performance .pf-icon-hero__preview > div:last-child { flex: 1 1 170px; min-width: 0; }
+.s3-concept-performance .pf-icon-hero__preview h2 { margin: 1px 0 2px; font-size: 1.12rem; }
+.s3-concept-performance .pf-icon-hero__chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.s3-concept-performance .pf-icon-hero__masks { display: grid; gap: 10px; }
+.s3-concept-performance .pf-mono-preview { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.s3-concept-performance .pf-mono-preview .pf-toolbar-label { width: 100%; }
+.s3-concept-performance .pf-mono-preview .pf-footnote { margin: 0; flex: 1 1 140px; font-size: .65rem; }
+.s3-concept-performance .pf-icon-mask { display: inline-flex; align-items: center; justify-content: center; width: 62px; height: 62px; overflow: hidden; background: #0d1110; flex: none; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+.s3-concept-performance .pf-icon-mask--circle { border-radius: 50%; }
+.s3-concept-performance .pf-icon-mask--squircle { border-radius: 30%; }
+.s3-concept-performance .pf-icon-mask--rounded { border-radius: 21%; }
+.s3-concept-performance .pf-icon-mask--square { border-radius: 6%; }
+.s3-concept-performance .pf-icon-mask--lg { width: 108px; height: 108px; }
+.s3-concept-performance .pf-icon-svg { display: block; width: 100%; height: 100%; }
+.s3-concept-performance .pf-mono-frame { width: 68px; height: 68px; border-radius: 18px; background: color-mix(in srgb, var(--pf-accent) 20%, var(--pf-panel-2)); color: var(--pf-accent); display: grid; place-items: center; padding: 11px; flex: none; }
+.s3-concept-performance .pf-mono-frame svg { width: 100%; height: 100%; }
+.s3-concept-performance .pf-icon-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.s3-concept-performance .pf-icon-choice { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 138px; padding: 9px 5px; border: 0; border-radius: 13px; background: var(--pf-panel); color: var(--pf-ink); text-align: center; cursor: pointer; font-family: var(--pf-font); }
+.s3-concept-performance .pf-icon-choice:hover { background: var(--pf-panel-2); }
+.s3-concept-performance .pf-icon-choice.is-selected { background: var(--pf-accent-soft); box-shadow: inset 0 0 0 2px var(--pf-accent); }
+.s3-concept-performance .pf-icon-choice .pf-icon-mask { width: 54px; height: 54px; }
+.s3-concept-performance .pf-icon-choice__name { font-size: .7rem; font-weight: 690; line-height: 1.2; overflow-wrap: anywhere; }
+.s3-concept-performance .pf-icon-choice__note { font-size: .58rem; line-height: 1.28; color: var(--pf-muted); overflow-wrap: anywhere; }
+.s3-concept-performance .pf-icon-choice__sel { display: inline-flex; align-items: center; gap: 2px; font-size: .58rem; font-weight: 720; color: var(--pf-accent); }
+.s3-concept-performance .pf-icon-choice__sel .pf-icon { width: 12px; height: 12px; }
+.s3-concept-performance .pf-icons-page .pf-inline-actions { margin-top: 10px; }
+@container pfapp (max-width: 359px) {
+  .s3-concept-performance .pf-icon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container pfapp (min-width: 600px) {
+  .s3-concept-performance .pf-icon-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; padding: 15px; }
+  .s3-concept-performance .pf-icon-hero__masks { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  .s3-concept-performance .pf-icon-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .s3-concept-performance .pf-icon-choice { min-height: 146px; }
+}
+@container pfapp (min-width: 980px) {
+  .s3-concept-performance .pf-icon-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .s3-concept-performance .pf-icon-choice .pf-icon-mask { width: 64px; height: 64px; }
+  .s3-concept-performance .pf-icon-mask--lg { width: 124px; height: 124px; }
+}
+
+/* ── Seasonal themes ────────────────────────────────────────────────────── */
+.s3-concept-performance .pf-season-status-card { padding: 13px 14px; display: grid; gap: 9px; margin-bottom: 10px; }
+.s3-concept-performance .pf-season-status-card .pf-card__head { margin-bottom: 0; }
+.s3-concept-performance .pf-season-status-card h2 { font-size: 1.06rem; }
+.s3-concept-performance .pf-season-preview { position: relative; overflow: hidden; border-radius: 13px; padding: 11px 12px; display: grid; gap: 4px; min-height: 140px; }
+.s3-concept-performance .pf-season-preview__deco { position: absolute; top: 7px; right: 9px; display: flex; align-items: center; gap: 4px; opacity: .85; pointer-events: none; }
+.s3-concept-performance .pf-season-glyph { display: inline-block; width: 20px; height: 20px; overflow: visible; }
+.s3-concept-performance .pf-season-preview__deco .pf-season-glyph:first-child { width: 58px; height: 24px; }
+.s3-concept-performance .pf-season-preview__deco .pf-season-glyph:last-child { width: 22px; height: 22px; }
+.s3-concept-performance .pf-season-preview .pf-preview-date { margin: 0; }
+.s3-concept-performance .pf-season-preview__brand { display: flex; align-items: center; gap: 5px; font-size: .8rem; }
+.s3-concept-performance .pf-season-preview__brand .pf-brandmark { width: 22px; height: 22px; }
+.s3-concept-performance .pf-season-preview__line { margin: 2px 0 7px; font-size: .74rem; line-height: 1.4; max-width: 44ch; }
+.s3-concept-performance .pf-season-preview__row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.s3-concept-performance .pf-season-preview__row .pf-btn { min-height: 44px; pointer-events: none; }
+.s3-concept-performance .pf-seasons-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.s3-concept-performance .pf-seasons-main, .s3-concept-performance .pf-seasons-side { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.s3-concept-performance .pf-season-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.s3-concept-performance .pf-season-card { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 62px; padding: 7px 9px; border: 0; border-radius: 11px; background: var(--pf-panel-2); color: var(--pf-ink); text-align: left; cursor: pointer; font-family: var(--pf-font); }
+.s3-concept-performance .pf-season-card.is-selected { box-shadow: inset 0 0 0 2px var(--pf-accent); background: var(--pf-accent-soft); }
+.s3-concept-performance .pf-season-card.is-previewing { outline: 2px dashed var(--pf-accent); outline-offset: 2px; }
+.s3-concept-performance .pf-season-card__art { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--s-primary, var(--pf-panel-3)); color: var(--s-glow, #fff); flex: none; }
+.s3-concept-performance .pf-season-card__art .pf-season-glyph { width: 24px; height: 24px; }
+.s3-concept-performance .pf-season-card__body { flex: 1 1 auto; min-width: 0; }
+.s3-concept-performance .pf-season-card__body strong { display: block; font-size: .76rem; font-weight: 690; line-height: 1.2; }
+.s3-concept-performance .pf-season-card__body small { display: block; margin-top: 1px; font-size: .62rem; color: var(--pf-muted); line-height: 1.3; }
+.s3-concept-performance .pf-season-card .pf-chip { flex: none; }
+.s3-concept-performance .pf-seasons-side .pf-settingline .pf-switchrow { border-bottom: 0; padding: 0; min-height: 44px; width: auto; flex: none; }
+.s3-concept-performance .pf-seasons-side .pf-settingline .pf-switchrow > span:first-child { display: none; }
+.s3-concept-performance .pf-seasons-side .pf-settingline { align-items: center; }
+.s3-concept-performance .pf-seasons-side .pf-inline-actions { margin-top: 4px; }
+.s3-concept-performance .pf-seasons-side .pf-inline-actions .pf-btn { width: 100%; }
+@container pfapp (min-width: 600px) {
+  .s3-concept-performance .pf-season-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container pfapp (min-width: 980px) {
+  .s3-concept-performance .pf-seasons-layout { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 12px; }
+  .s3-concept-performance .pf-season-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s3-concept-performance .pf-seasons-side { position: sticky; top: 4px; }
+}
+
+/* ── Home customisation ─────────────────────────────────────────────────── */
+.s3-concept-performance .pf-home-customise-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; }
+.s3-concept-performance .pf-protected-row { display: flex; align-items: flex-start; gap: 7px; padding: 8px 10px; border-radius: 11px; background: var(--pf-panel-2); margin-top: 4px; }
+.s3-concept-performance .pf-protected-row > .pf-icon { width: 16px; height: 16px; color: var(--pf-accent); flex: none; margin-top: 1px; }
+.s3-concept-performance .pf-protected-row strong { display: block; font-size: .72rem; font-weight: 690; line-height: 1.3; }
+.s3-concept-performance .pf-protected-row small { display: block; margin-top: 1px; font-size: .65rem; line-height: 1.35; color: var(--pf-muted); }
+.s3-concept-performance .pf-home-opt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.s3-concept-performance .pf-home-opt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 5px 0; border-bottom: 1px solid var(--pf-line); }
+.s3-concept-performance .pf-home-opt:last-child { border-bottom: 0; }
+.s3-concept-performance .pf-home-opt.is-hidden .pf-home-opt__main { opacity: .55; }
+.s3-concept-performance .pf-home-opt__main { flex: 1 1 150px; min-width: 0; }
+.s3-concept-performance .pf-home-opt__main strong { display: block; font-size: .74rem; font-weight: 670; line-height: 1.25; }
+.s3-concept-performance .pf-home-opt__main small { display: block; margin-top: 1px; font-size: .64rem; line-height: 1.35; color: var(--pf-muted); }
+.s3-concept-performance .pf-home-opt__actions { display: flex; align-items: center; gap: 1px; flex: none; }
+.s3-concept-performance .pf-home-opt__actions .pf-iconbtn--border { width: 44px; height: 44px; }
+.s3-concept-performance .pf-home-opt__actions .pf-switchrow { border-bottom: 0; padding: 0; min-height: 44px; }
+.s3-concept-performance .pf-home-opt__actions .pf-switchrow > span:first-child { display: none; }
+@container pfapp (min-width: 980px) {
+  .s3-concept-performance .pf-home-customise-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .s3-concept-performance .pf-home-options { grid-column: 1 / -1; }
+}
+
+/* ── Seasonal decorations and art ───────────────────────────────────────── */
+.s3-concept-performance .pf-app { position: relative; isolation: isolate; }
+.s3-concept-performance .pf-season-layer { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.s3-concept-performance .pf-rail, .s3-concept-performance .pf-main { position: relative; z-index: 1; }
+.s3-concept-performance .pf-season-snow { position: absolute; inset: 0; }
+.s3-concept-performance .pf-season-snow span {
+  position: absolute; width: calc(var(--sz, .5rem) * 2); height: calc(var(--sz, .5rem) * 2); border-radius: 50%;
+  background: currentColor; color: color-mix(in srgb, var(--pf-season-glow, #fff) 70%, #fff); opacity: .3;
+  animation: pfSnow var(--dur, 9s) linear var(--delay, 0s) infinite;
+}
+.s3-concept-performance .pf-season-snow.is-animated { animation: none; }
+.s3-concept-performance .pf-season-layer.is-static .pf-season-snow span { animation: none; opacity: .22; }
+.s3-concept-performance .pf-season-ribbon { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); color: var(--pf-season-secondary); opacity: .28; }
+.s3-concept-performance .pf-season-ribbon svg { width: 150px; height: 20px; display: block; }
+.s3-concept-performance .pf-season-corner { position: absolute; color: var(--pf-season-glow, var(--pf-accent)); opacity: .22; width: 46px; height: 46px; }
+.s3-concept-performance .pf-season-corner svg { width: 100%; height: 100%; display: block; }
+.s3-concept-performance .pf-season-corner--tl { top: 64px; right: 12px; }
+.s3-concept-performance .pf-season-corner--br { bottom: 78px; left: 12px; }
+.s3-concept-performance .pf-season-layer.is-festive .pf-season-corner { width: 62px; height: 62px; opacity: .32; }
+.s3-concept-performance .pf-season-layer.is-festive .pf-season-ribbon { opacity: .36; }
+.s3-concept-performance .pf-brandmark__season { color: var(--pf-season-glow, #f1cc70); }
+.s3-concept-performance .pf-season-illus { display: block; width: 100%; height: auto; }
+.s3-concept-performance .pf-empty__season { width: 150px; max-width: 74%; margin-bottom: 6px; color: var(--pf-accent); }
+.s3-concept-performance .pf-empty__season .pf-season-illus { max-height: 86px; }
+@keyframes pfSnow { from { transform: translateY(-12vh) translateX(0); } to { transform: translateY(112vh) translateX(16px); } }
+@media (prefers-reduced-motion: reduce) {
+  .s3-concept-performance .pf-season-snow span { animation: none !important; opacity: .2; }
+  .s3-concept-performance .pf-season-layer { transition: none !important; }
+}
+
+/* ── AMOLED and surface-style support (fallback when inline tokens absent) ─ */
+.s3-concept-performance .pf-app[data-theme="black"] { background: #000; }
+.s3-concept-performance .pf-app[data-theme="black"] .pf-sheet,
+.s3-concept-performance .pf-app[data-theme="black"] .pf-menu,
+.s3-concept-performance .pf-app[data-theme="black"] .pf-dialog { box-shadow: 0 24px 70px rgba(0,0,0,.8); }

@@ -105,6 +105,12 @@
       { id: 'connected', label: 'Connected apps' },
       { id: 'backup', label: 'Backup & restore' },
     ] },
+    { label: 'Personalisation', screens: [
+      { id: 'appearance', label: 'Appearance & Personalisation' },
+      { id: 'home-customise', label: 'Customise Home' },
+      { id: 'icons', label: 'App icon selection' },
+      { id: 'seasons', label: 'Seasonal themes' },
+    ] },
     { label: 'Entry & system', screens: [
       { id: 'onboarding', label: 'Onboarding & restore entry' },
       { id: 'components', label: 'Component kit' },
@@ -115,9 +121,10 @@
   const PERFORMANCE_CONCEPTS = ['performance-teal', 'performance-blue'];
   const ATHLETE_STATES = [
     ['populated', 'Populated athlete'], ['empty', 'Empty athlete'], ['rest', 'Rest day'], ['deload', 'Deload week'], ['missed', 'Missed session'], ['returning', 'Returning after a break'],
+    ['active', 'Active session'], ['low', 'Low readiness'], ['nowearable', 'No wearable data'], ['completed', 'Completed training'], ['incomplete', 'Incomplete programme'],
   ];
   const SCENARIOS = [
-    ['normal', 'Normal strength session'], ['long', 'Long session · 8 exercises'], ['superset', 'Superset + partner rest'], ['unilateral', 'Unilateral · left / right'], ['bodyweight', 'Bodyweight + warm-up'], ['rpe', 'RPE / optional effort'], ['paused', 'Paused session'], ['completed', 'All sets completed'], ['edited', 'Edited + skipped set'], ['focus', 'Focus mode'],
+    ['normal', 'Normal strength session'], ['long', 'Long session · 8 exercises'], ['long12', 'Long session · 12 exercises'], ['superset', 'Superset + partner rest'], ['unilateral', 'Unilateral · left / right'], ['bodyweight', 'Bodyweight + warm-up'], ['rpe', 'RPE / optional effort'], ['drop', 'Drop set'], ['amrap', 'AMRAP set'], ['assisted', 'Assisted bodyweight'], ['timed', 'Timed set'], ['tempo', 'Tempo prescription'], ['paused', 'Paused session'], ['completed', 'All sets completed'], ['edited', 'Edited + skipped set'], ['focus', 'Focus mode'],
   ];
   const PERFORMANCE_NOTES = {
     home: 'Athlete dashboard: personalised greeting, readiness arc, structured today card, state-aware week calendar, coaching and recent records.',
@@ -142,6 +149,10 @@
     share: 'Share Studio: live share card preview, templates, formats, privacy-default toggles and local save feedback.',
     'program-editor': 'Program editor: editable phases and weeks, custom phase names, schedule template and routines management.',
     onboarding: 'Onboarding & restore entry: local-first welcome, explicit profile setup and restore from backup entry.',
+    appearance: 'Appearance & Personalisation: Follow system / Light / Dark / AMOLED, 12 named accents + accessible custom HEX picker, surface style and live preview.',
+    'home-customise': 'Customise Home: readiness size, preferred performance metrics, reorder and hide optional sections with accessible controls.',
+    icons: 'App icon selection: nine original OpenHybrid adaptive icon previews, launcher mask previews, monochrome themed icon and restore-default.',
+    seasons: 'Seasonal themes: Off, Automatic or Always on; Christmas, Halloween, New Year, Easter and optional birthday; preview, accent override, intensity, animations and workout visibility.',
     components: 'Component kit: shared buttons, inputs, selects, date pickers, tabs, toggles, sheets, menus, dialogs, toasts and loading/empty/error states.',
   };
 
@@ -165,11 +176,17 @@
     const concept = CONCEPTS[get('concept', 'a')] ? get('concept', 'a') : 'a';
     let screen = ALL_SCREENS.some((s) => s.id === get('screen', 'home')) ? get('screen', 'home') : 'home';
     if (!isPerformance(concept) && !CORE_SCREENS.some((s) => s.id === screen)) screen = 'home';
-    const theme = get('theme', 'dark') === 'light' ? 'light' : 'dark';
+    const rawTheme = get('theme', 'dark');
+    const theme = ['system', 'light', 'dark', 'black'].includes(rawTheme) ? rawTheme : 'dark';
     const vp = SIZES[get('vp', '390x844')] ? get('vp', '390x844') : '390x844';
     const athlete = ATHLETE_STATES.some(([id]) => id === get('athlete', 'populated')) ? get('athlete', 'populated') : 'populated';
     const scenario = SCENARIOS.some(([id]) => id === get('scenario', 'normal')) ? get('scenario', 'normal') : 'normal';
-    return { concept, screen, theme, vp, athlete, scenario };
+    return {
+      concept, screen, theme, vp, athlete, scenario,
+      appearance: get('appearance', ''), accent: get('accent', ''), custom: get('custom', ''), surface: get('surface', ''),
+      season: get('season', ''), seasonMode: get('seasonMode', ''), seasonOverride: get('seasonOverride', ''), seasonIntensity: get('seasonIntensity', ''),
+      icon: get('icon', ''), keyboard: get('keyboard', '') === '1', today: get('today', ''),
+    };
   }
 
   const state = parseInitial();
@@ -188,6 +205,8 @@
     if (embed) return;
     let hash = '#concept=' + state.concept + '&screen=' + state.screen + '&theme=' + state.theme + '&vp=' + state.vp;
     if (isPerformance(state.concept)) hash += '&athlete=' + state.athlete + '&scenario=' + state.scenario;
+    if (state.keyboard) hash += '&keyboard=1';
+    if (state.season) hash += '&season=' + encodeURIComponent(state.season);
     try { history.replaceState(null, '', hash); } catch (_) { /* file:// may refuse */ }
   }
 
@@ -198,12 +217,17 @@
     document.getElementById('stageConceptTag').textContent = concept.tag;
     document.getElementById('stageTitle').textContent = concept.title;
     document.getElementById('stageNote').textContent = screenNote();
-    document.getElementById('stageViewport').textContent = size.label + ' · ' + (state.theme === 'dark' ? 'Dark' : 'Light');
+    const themeLabel = state.theme === 'light' ? 'Light' : state.theme === 'black' ? 'AMOLED black' : state.theme === 'system' ? 'Follow system' : 'Dark';
+    document.getElementById('stageViewport').textContent = size.label + ' · ' + themeLabel;
     document.getElementById('sizeLabel').textContent = size.label;
     const canvas = document.getElementById('canvasLink');
     if (canvas) {
       const p = new URLSearchParams({ embed: '1', concept: state.concept, screen: state.screen, theme: state.theme, vp: state.vp });
-      if (perf) { p.set('athlete', state.athlete); p.set('scenario', state.scenario); }
+      if (perf) {
+        p.set('athlete', state.athlete); p.set('scenario', state.scenario);
+        if (state.keyboard) p.set('keyboard', '1');
+        ['appearance', 'accent', 'custom', 'surface', 'season', 'seasonMode', 'seasonOverride', 'seasonIntensity', 'icon', 'today'].forEach((key) => { if (state[key]) p.set(key, state[key]); });
+      }
       canvas.href = '?' + p.toString();
     }
     document.querySelectorAll('[data-concept-opt]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.conceptOpt === state.concept ? 'true' : 'false'));
@@ -224,6 +248,8 @@
     if (scenarioWrap) scenarioWrap.hidden = !(perf && state.screen === 'active');
     const scenarioSel = document.getElementById('sessionScenarioSelect');
     if (scenarioSel) scenarioSel.value = state.scenario;
+    const kbToggle = document.getElementById('keyboardToggle');
+    if (kbToggle) kbToggle.checked = !!state.keyboard;
     document.documentElement.dataset.previewTheme = state.theme;
   }
 
@@ -276,6 +302,17 @@
           theme: state.theme,
           athlete: state.athlete,
           scenario: state.scenario,
+          appearance: state.appearance,
+          accent: state.accent,
+          custom: state.custom,
+          surface: state.surface,
+          season: state.season,
+          seasonMode: state.seasonMode,
+          seasonOverride: state.seasonOverride,
+          seasonIntensity: state.seasonIntensity,
+          icon: state.icon,
+          keyboard: state.keyboard,
+          today: state.today,
           viewport: { width: size.width, height: size.height, id: state.vp, kind: size.kind },
           freeze: embedParams.get('freeze') === '1',
           navigate(screen) {
@@ -286,7 +323,7 @@
             if (!embed) mount.focus({ preventScroll: true });
           },
           setTheme(theme) {
-            state.theme = theme === 'light' ? 'light' : 'dark';
+            state.theme = ['light', 'dark', 'black', 'system'].includes(theme) ? theme : 'dark';
             syncHash(); renderChrome(); renderPrototype();
           },
         };
@@ -349,6 +386,8 @@
       }
       setState({ scenario: scenarioSel.value });
     });
+    const kbToggle = document.getElementById('keyboardToggle');
+    if (kbToggle) kbToggle.addEventListener('change', () => setState({ keyboard: kbToggle.checked }));
 
     document.getElementById('themeButtons').addEventListener('click', (event) => {
       const button = event.target.closest('[data-theme-opt]');

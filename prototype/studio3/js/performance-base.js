@@ -51,6 +51,12 @@
     flag: '<path d="M6 21V4M6 4h11l-2.5 4.5L17 13H6"/>',
     watch: '<rect x="7" y="5" width="10" height="14" rx="3"/><path d="M9 5 8 2.5h8L15 5M9 19l-1 2.5h8L15 19M12 9v3l1.8 1"/>',
     spinner: '<path d="M12 3a9 9 0 1 0 9 9"/>',
+    palette: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2.2-.8 2.2-1.8 0-.7-.3-1.2-.3-1.9 0-1 .8-1.8 2-1.8H18a3.8 3.8 0 0 0 3.8-3.8C21.8 6.5 17.6 3 12 3Z"/><circle cx="7.8" cy="10.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="11.8" cy="7" r="1.1" fill="currentColor" stroke="none"/><circle cx="16.4" cy="8.6" r="1.1" fill="currentColor" stroke="none"/>',
+    image: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4 3.5 3 2.5-2 4 3.5"/>',
+    sparkles: '<path d="M12 3.5 13.8 8l4.5 1.8-4.5 1.8L12 16l-1.8-4.4L5.7 9.8 10.2 8 12 3.5ZM18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2ZM6 15.5l.6 1.5 1.5.6-1.5.6L6 19.8l-.6-1.6-1.5-.6 1.5-.6.6-1.5Z"/>',
+    undo: '<path d="M9 7 4.5 11.5 9 16"/><path d="M4.5 11.5H14a5 5 0 0 1 0 10h-2"/>',
+    reset: '<path d="M4 5v6h6"/><path d="M4.8 10A8 8 0 1 1 7 17.6"/>',
+    calendarCog: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="2.1"/><path d="M12 11.6v1M12 17.4v1"/>',
     share: '<circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/>',
   };
   PF.icon = function icon(name, cls) {
@@ -60,11 +66,37 @@
     return window.icon(name, cls ? 'pf-icon ' + cls : 'pf-icon');
   };
 
-  PF.brandMark = function () {
-    return '<svg class="pf-brandmark" viewBox="0 0 28 28" width="24" height="24" aria-hidden="true" focusable="false"><rect x="4.5" y="6" width="4.6" height="16" rx="2.3" fill="currentColor"/><rect x="18.9" y="6" width="4.6" height="16" rx="2.3" fill="var(--pf-accent)"/><path d="M8.6 18.3 19.6 10.7" stroke="var(--pf-accent)" stroke-width="2.8" stroke-linecap="round" fill="none"/></svg>';
+  PF.brandMark = function (seasonId) {
+    let ornament = '';
+    if (seasonId) {
+      const art = PF.seasonArt && PF.seasonArt(seasonId, 'ornament');
+      if (art) ornament = '<g class="pf-brandmark__season" transform="translate(19.2 1.2) scale(.3)" fill="var(--pf-season-glow, #f1cc70)" stroke="none">' + art + '</g>';
+    }
+    return '<svg class="pf-brandmark' + (seasonId ? ' pf-brandmark--season pf-brandmark--' + seasonId : '') + '" viewBox="0 0 28 28" width="24" height="24" aria-hidden="true" focusable="false"><rect x="4.5" y="6" width="4.6" height="16" rx="2.3" fill="currentColor"/><rect x="18.9" y="6" width="4.6" height="16" rx="2.3" fill="var(--pf-accent)"/><path d="M8.6 18.3 19.6 10.7" stroke="var(--pf-accent)" stroke-width="2.8" stroke-linecap="round" fill="none"/>' + ornament + '</svg>';
   };
-  PF.brand = function (attrs) {
-    return '<span class="pf-brand"' + (attrs || '') + '>' + PF.brandMark() + '<span class="pf-wordmark">open<span>Hybrid</span></span></span>';
+  PF.brand = function (attrs, seasonId) {
+    return '<span class="pf-brand"' + (attrs || '') + '>' + PF.brandMark(seasonId) + '<span class="pf-wordmark">open<span>Hybrid</span></span></span>';
+  };
+  PF.seasonEmpty = function (ui) {
+    if (!ui || !ui.seasonId) return '';
+    return '<div class="pf-empty__season">' + PF.seasonArt(ui.seasonId, 'empty') + '</div>';
+  };
+  PF.seasonDeco = function (ui) {
+    if (!ui || !ui.seasonId || !ui.decorAllowed) return '';
+    const id = ui.seasonId;
+    const season = PF.season(id);
+    const intensity = ui.mem.prefs.season.intensity || 'subtle';
+    const animate = ui.mem.prefs.season.animations !== false;
+    let snow = '';
+    if (id === 'christmas' || id === 'newyear') {
+      const flakes = [[7,12,.5],[18,34,.75],[32,8,.55],[48,42,.7],[64,16,.5],[78,30,.8],[91,10,.6],[26,67,.45],[58,72,.5],[86,64,.55]];
+      snow = '<div class="pf-season-snow' + (animate ? ' is-animated' : '') + '">' + flakes.map((f, i) => '<span style="left:' + f[0] + '%;top:' + f[1] + '%;--sz:' + f[2] + 'rem;--dur:' + (7 + i) + 's;--delay:-' + (i * 1.3) + 's"></span>').join('') + '</div>';
+    }
+    return '<div class="pf-season-layer pf-season-layer--' + id + ' is-' + intensity + (animate ? '' : ' is-static') + '" aria-hidden="true">' +
+      (id !== 'halloween' ? '<div class="pf-season-ribbon">' + PF.seasonSvg(id, 'header') + '</div>' : '') +
+      '<div class="pf-season-corner pf-season-corner--tl">' + PF.seasonSvg(id, 'ornament') + '</div>' +
+      '<div class="pf-season-corner pf-season-corner--br">' + PF.seasonSvg(id, 'ornament') + '</div>' +
+      snow + '</div>';
   };
 
   // ── Discipline + semantic presentation ────────────────────────────────────
@@ -245,6 +277,11 @@
     'program-editor': { label: 'Program editor', parent: 'plans', focused: false, back: { label: 'Plans', screen: 'plans' } },
     onboarding: { label: 'Welcome', parent: null, focused: true },
     components: { label: 'Component kit', parent: 'home', focused: false, back: { label: 'Settings', screen: 'settings' } },
+    appearance: { label: 'Appearance & Personalisation', parent: 'settings', focused: false, back: { label: 'Settings', screen: 'settings' } },
+    'home-customise': { label: 'Customise Home', parent: 'settings', focused: false, back: { label: 'Appearance', screen: 'appearance' } },
+    icons: { label: 'App icon', parent: 'settings', focused: false, back: { label: 'Appearance', screen: 'appearance' } },
+    seasons: { label: 'Seasonal themes', parent: 'settings', focused: false, back: { label: 'Appearance', screen: 'appearance' } },
+    analytics: { label: 'Analytics detail', parent: 'progress', focused: false, back: { label: 'Progress', screen: 'progress' } },
   };
   PF.SCREEN_META = SCREEN_META;
   PF.screenMeta = function (screen) { return SCREEN_META[screen] || SCREEN_META.home; };
@@ -274,7 +311,7 @@
     ).join('');
     const p = ui.mem.profile || PF.profile;
     return '<nav class="' + railClass(ui) + '" aria-label="Primary navigation">' +
-      '<div class="pf-rail__top"><button type="button" class="pf-rail__brand" data-pf-nav="home" aria-label="OpenHybrid home">' + PF.brandMark() + '<span class="pf-wordmark">open<span>Hybrid</span></span></button>' +
+      '<div class="pf-rail__top"><button type="button" class="pf-rail__brand" data-pf-nav="home" aria-label="OpenHybrid home">' + PF.brandMark(ui.brandSeason) + '<span class="pf-wordmark">open<span>Hybrid</span></span></button>' +
         '<button type="button" class="pf-rail__collapse" data-pf-action="rail-toggle" aria-label="' + (ui.mem.railCollapsed ? 'Expand sidebar' : 'Collapse sidebar') + '" aria-expanded="' + (!ui.mem.railCollapsed) + '">' + PF.icon(ui.mem.railCollapsed ? 'chevronRight' : 'chevronLeft') + '</button></div>' +
       '<div class="pf-rail__nav">' + primary + '</div>' +
       '<div class="pf-rail__sep" aria-hidden="true"></div>' +
@@ -288,7 +325,7 @@
   PF.topbar = function (ui) {
     const p = ui.mem.profile || PF.profile;
     return '<header class="pf-topbar">' +
-      '<button type="button" class="pf-topbar__brand" data-pf-nav="home" aria-label="OpenHybrid home">' + PF.brandMark() + '<span class="pf-wordmark">open<span>Hybrid</span></span></button>' +
+      '<button type="button" class="pf-topbar__brand" data-pf-nav="home" aria-label="OpenHybrid home">' + PF.brandMark(ui.brandSeason) + '<span class="pf-wordmark">open<span>Hybrid</span></span></button>' +
       '<div class="pf-topbar__actions">' +
         '<button type="button" class="pf-iconbtn" data-pf-nav="library" aria-label="Exercise library">' + PF.icon('book') + '</button>' +
         '<button type="button" class="pf-iconbtn" data-pf-nav="settings" aria-label="Settings">' + PF.icon('settings') + '</button>' +
@@ -306,15 +343,16 @@
   PF.shell = function (ui, content, opts) {
     const o = opts || {};
     const meta = PF.screenMeta(ui.screen);
-    const isFocusMode = ui.mem.active && ui.mem.active.focusMode;
+    const isFocusMode = !!(ui.mem.active && ui.mem.active.focusMode && ui.screen === 'active');
     const hideRail = o.rail === false || (ui.screen === 'active' && isFocusMode);
     const showDock = o.dock !== false && !meta.focused;
     const showTopbar = o.topbar !== false && !meta.focused;
-    return '<div class="pf-app' + (isFocusMode ? ' is-focus-mode' : '') + (o.appClass ? ' ' + o.appClass : '') + '" data-theme="' + ui.theme + '" data-accent="' + ui.accent + '" data-screen="' + ui.screen + '">' +
+    return '<div class="pf-app' + (isFocusMode ? ' is-focus-mode' : '') + (ui.keyboardOpen ? ' is-keyboard-open' : '') + (ui.decorAllowed && ui.seasonId ? ' has-season has-season--' + ui.seasonId : '') + (o.appClass ? ' ' + o.appClass : '') + '" data-theme="' + ui.theme + '" data-accent="' + ui.accentId + '" data-appearance-mode="' + ui.rawTheme + '" data-surface-style="' + ui.surfaceStyle + '" data-screen="' + ui.screen + '" data-season="' + (ui.decorAllowed && ui.seasonId ? ui.seasonId : '') + '"' + '>' +
+      PF.seasonDeco(ui) +
       (hideRail ? '' : PF.rail(ui)) +
       '<div class="pf-main">' +
         (showTopbar ? PF.topbar(ui) : '') +
-        '<div class="pf-scroll' + (showTopbar ? ' has-topbar' : '') + (showDock ? ' has-dock' : '') + (ui.screen === 'active' ? ' pf-scroll--active' : '') + '" tabindex="-1">' + content + '</div>' +
+        '<div class="pf-scroll' + (showTopbar ? ' has-topbar' : '') + (showDock ? ' has-dock' : '') + (ui.screen === 'active' ? ' pf-scroll--active' : '') + (ui.screen === 'run-live' || ui.screen === 'share' || ui.screen === 'finish' || ui.screen === 'onboarding' ? ' pf-scroll--focus' : '') + '" tabindex="-1">' + content + '</div>' +
         (showDock ? PF.dock(ui) : '') +
         (o.floating || '') +
       '</div>' +
@@ -443,25 +481,29 @@
     });
     return layer;
   };
-  PF.toast = function (ui, message, tone) {
+  PF.toast = function (ui, message, tone, action) {
     clearTimeout(ui._toastTimer);
     queueMicrotask(() => {
       const app = document.querySelector('#prototypeMount .pf-app') || (ui.app && ui.app.isConnected ? ui.app : null);
       if (!app) return;
       app.querySelectorAll(':scope > .pf-toast').forEach((node) => node.remove());
       const el = document.createElement('div');
-      el.className = 'pf-toast' + (tone ? ' pf-toast--' + tone : '');
+      el.className = 'pf-toast' + (tone ? ' pf-toast--' + tone : '') + (action ? ' pf-toast--action' : '');
       el.setAttribute('role', 'status');
-      el.innerHTML = PF.icon(tone === 'error' ? 'alert' : tone === 'danger' ? 'trash' : 'checkCircle') + '<span>' + esc(message) + '</span>';
+      el.innerHTML = PF.icon(tone === 'error' ? 'alert' : tone === 'danger' ? 'trash' : 'checkCircle') + '<span>' + esc(message) + '</span>' + (action ? '<button type="button" class="pf-toast__action" data-pf-toast-action>' + esc(action.label || 'Undo') + '</button>' : '');
       app.appendChild(el);
+      const host = app.closest('.s3-app') || app;
+      const liveUi = host._pfUi || ui;
+      if (liveUi._toastTimer) clearTimeout(liveUi._toastTimer);
+      liveUi._toastAction = action || null;
       requestAnimationFrame(() => el.classList.add('is-visible'));
-      ui._toastTimer = setTimeout(() => { el.classList.remove('is-visible'); setTimeout(() => el.remove(), 180); }, 3200);
+      liveUi._toastTimer = setTimeout(() => { el.classList.remove('is-visible'); setTimeout(() => el.remove(), 180); }, action ? 5200 : 3200);
     });
   };
 
-  PF.emptyState = function (opts) {
+  PF.emptyState = function (opts, ui) {
     const o = opts || {};
-    return '<div class="pf-empty">' + '<span class="pf-empty__icon">' + PF.icon(o.icon || 'infoCircle') + '</span>' +
+    return '<div class="pf-empty">' + (o.seasonArt !== false && ui ? PF.seasonEmpty(ui) : '') + '<span class="pf-empty__icon">' + PF.icon(o.icon || 'infoCircle') + '</span>' +
       '<h3>' + esc(o.title || 'Nothing here yet') + '</h3><p>' + (o.body || '') + '</p>' + (o.action || '') + '</div>';
   };
   PF.skeleton = function (lines) {

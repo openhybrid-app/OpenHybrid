@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="styles/concept-b.css">
   <link rel="stylesheet" href="styles/concept-c.css">
   <link rel="stylesheet" href="styles/performance.css">
+  <link rel="stylesheet" href="styles/performance-b1.css">
 </head>
 <body>
   <a class="skip-link" href="#prototypeMount">Skip to prototype</a>
@@ -43,21 +44,33 @@
           <option value="deload">Deload week</option>
           <option value="missed">Missed session</option>
           <option value="returning">Returning after a break</option>
+          <option value="active">Active session</option>
+          <option value="low">Low readiness</option>
+          <option value="nowearable">No wearable data</option>
+          <option value="completed">Completed training</option>
+          <option value="incomplete">Incomplete programme</option>
         </select>
         <div id="sessionScenarioWrap" hidden>
           <label class="preview-select-label" for="sessionScenarioSelect">Active workout scenario</label>
           <select id="sessionScenarioSelect" class="preview-select" aria-label="Active workout scenario">
             <option value="normal">Normal strength session</option>
             <option value="long">Long session · 8 exercises</option>
+            <option value="long12">Long session · 12 exercises</option>
             <option value="superset">Superset + partner rest</option>
             <option value="unilateral">Unilateral · left / right</option>
             <option value="bodyweight">Bodyweight + warm-up</option>
             <option value="rpe">RPE / optional effort</option>
+            <option value="drop">Drop set</option>
+            <option value="amrap">AMRAP set</option>
+            <option value="assisted">Assisted bodyweight</option>
+            <option value="timed">Timed set</option>
+            <option value="tempo">Tempo prescription</option>
             <option value="paused">Paused session</option>
             <option value="completed">All sets completed</option>
             <option value="edited">Edited + skipped set</option>
             <option value="focus">Focus mode</option>
           </select>
+          <label class="preview-check"><input type="checkbox" id="keyboardToggle"> <span>Simulate Android keyboard</span></label>
         </div>
       </section>
 
@@ -111,9 +124,12 @@
   <script src="js/concept-b.js"></script>
   <script src="js/concept-c.js"></script>
   <script src="js/performance-data.js"></script>
+  <script src="js/performance-theme.js"></script>
+  <script src="js/performance-personalisation-data.js"></script>
   <script src="js/performance-base.js"></script>
   <script src="js/performance-screens-core.js"></script>
   <script src="js/performance-screens-ext.js"></script>
+  <script src="js/performance-personalisation.js"></script>
   <script src="js/performance.js"></script>
   <script src="js/app.js"></script>
 </body>
