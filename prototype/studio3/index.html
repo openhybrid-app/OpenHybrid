@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-preview-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenHybrid — Studio 3.0 visual direction preview</title>
+  <meta name="description" content="Local, offline visual direction preview for OpenHybrid Studio 3.0: 0.39.0 baseline plus three original interface directions.">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/concept-a.css">
+  <link rel="stylesheet" href="styles/concept-b.css">
+  <link rel="stylesheet" href="styles/concept-c.css">
+</head>
+<body>
+  <a class="skip-link" href="#prototypeMount">Skip to prototype</a>
+  <div id="previewRoot" class="preview-shell">
+    <aside class="preview-side" aria-label="Preview controls">
+      <div class="preview-brand">
+        <p class="preview-kicker">OpenHybrid · Studio 3.0 <span>Phase A</span></p>
+        <h1>Visual direction<br>preview</h1>
+        <p class="preview-lede">One synthetic athlete. One dataset. Four interfaces — the released 0.39.0 baseline and three original directions.</p>
+      </div>
+
+      <section class="ctrl-section" aria-labelledby="ctrl-concept">
+        <div class="ctrl-head"><h2 id="ctrl-concept">Direction</h2><span class="ctrl-hint">Choose one</span></div>
+        <div id="conceptButtons" class="concept-list" role="group" aria-labelledby="ctrl-concept"></div>
+      </section>
+
+      <section class="ctrl-section" aria-labelledby="ctrl-screen">
+        <div class="ctrl-head"><h2 id="ctrl-screen">Screen</h2><span class="ctrl-hint">Live prototype</span></div>
+        <div id="screenButtons" class="seg-list" role="group" aria-labelledby="ctrl-screen"></div>
+      </section>
+
+      <div class="ctrl-row">
+        <section class="ctrl-section ctrl-section--half" aria-labelledby="ctrl-theme">
+          <div class="ctrl-head"><h2 id="ctrl-theme">Theme</h2></div>
+          <div id="themeButtons" class="segmented" role="group" aria-labelledby="ctrl-theme">
+            <button type="button" data-theme-opt="dark" aria-pressed="true">Dark</button>
+            <button type="button" data-theme-opt="light" aria-pressed="false">Light</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="ctrl-section" aria-labelledby="ctrl-size">
+        <div class="ctrl-head"><h2 id="ctrl-size">Canvas size</h2><span id="sizeLabel" class="ctrl-hint">390 × 844</span></div>
+        <div id="sizeButtons" class="size-groups"></div>
+      </section>
+
+      <div class="preview-note">
+        <p><strong>Interactive.</strong> Use the prototype directly: start a workout, log sets, switch chart periods, open a plan sheet.</p>
+        <p class="preview-status"><span class="dot" aria-hidden="true"></span> Production 0.39.0 unchanged</p>
+      </div>
+    </aside>
+
+    <div class="preview-main">
+      <header class="stage-bar">
+        <div class="stage-title">
+          <p id="stageConceptTag" class="stage-tag">Concept A</p>
+          <h2 id="stageTitle">Athletic Minimal</h2>
+          <p id="stageNote" class="stage-note"></p>
+        </div>
+        <div class="stage-actions">
+          <span id="stageViewport" class="stage-vp">390 × 844 · Dark</span>
+          <a id="canvasLink" class="stage-open" href="#" target="_blank" rel="noopener">Open canvas <span aria-hidden="true">↗</span></a>
+        </div>
+      </header>
+
+      <div id="stage" class="stage">
+        <div id="deviceFrame" class="device-frame" data-kind="phone" style="--vw:390px;--vh:844px">
+          <div id="prototypeMount" class="s3-viewport" tabindex="-1"></div>
+        </div>
+      </div>
+      <p class="stage-foot">Synthetic data only. Local assets, no network requests. Design prototype — not shipped application code.</p>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/shared.js"></script>
+  <script src="js/concept-a.js"></script>
+  <script src="js/concept-b.js"></script>
+  <script src="js/concept-c.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
