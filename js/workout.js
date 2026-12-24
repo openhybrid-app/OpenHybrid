@@ -1,6 +1,7 @@
 // ==========================================
 // WORKOUT VIEW
 // ==========================================
+import { icon } from './ui/icons.js';
 import { getProgramById } from './state.js';
 import { dayCustomActivityTitle } from './activities/titles.js';
 import {
@@ -1073,7 +1074,7 @@ function applyWorkoutPausedUi() {
   if (restBar) restBar.inert = paused;
   const pauseBtn = document.getElementById('workoutPauseBtn');
   if (pauseBtn) {
-    pauseBtn.textContent = paused ? '▶' : '⏸';
+    pauseBtn.innerHTML = icon(paused ? 'play' : 'pause', { size: 18 });
     pauseBtn.setAttribute('aria-label', paused ? 'Resume workout' : 'Pause workout');
     pauseBtn.setAttribute('title', paused ? 'Resume workout' : 'Pause workout');
     pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');

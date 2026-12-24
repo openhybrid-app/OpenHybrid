@@ -6,6 +6,7 @@
 // activations through the pure `period-compare.js` model. Selection changes
 // repaint only the results panel, so keyboard focus never leaves the select.
 // =============================================================================
+import { icon } from '../ui/icons.js';
 import { openManagedModal, closeManagedModal } from '../ui/modal-stack.js';
 import { escapeHtml } from '../util.js';
 import { formatDayMonthShort, localDayKey } from '../dates.js';
@@ -313,7 +314,7 @@ export function openProgressCompareSheet(state, options = {}) {
         <p class="all-lifts__eyebrow">Training intelligence</p>
         <h2 class="all-lifts__title" id="progressCompareTitle">Compare periods</h2>
       </div>
-      <button type="button" class="sheet-close-btn" data-action="close-progress-compare" aria-label="Close compare periods">✕</button>
+      <button type="button" class="sheet-close-btn" data-action="close-progress-compare" aria-label="Close compare periods">${icon('close', { size: 18 })}</button>
     </div>
     <div class="pc__scroll">
       <div class="pc-controls" aria-label="Comparison periods">${controlsHTML(defaultA, defaultB, customA, customB)}</div>

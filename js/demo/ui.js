@@ -9,6 +9,7 @@
 // All interactive demo controls use `data-demo-action` so they never collide
 // with the application's declared data-action destination registry.
 // =============================================================================
+import { icon } from '../ui/icons.js';
 import { isDemoActive, resetDemo, exitDemo, isDemoLocation } from './isolation.js';
 import { openManagedModal, closeManagedModal } from '../ui/modal-stack.js';
 import { showToast } from '../toast.js';
@@ -73,7 +74,7 @@ function markup() {
           <p class="demo-sheet__eyebrow">Explore OpenHybrid</p>
           <h2 id="demoSheetTitle">Demo mode</h2>
         </div>
-        <button type="button" class="demo-sheet__close" data-demo-action="close" aria-label="Close demo controls">✕</button>
+        <button type="button" class="demo-sheet__close" data-demo-action="close" aria-label="Close demo controls">${icon('close', { size: 18 })}</button>
       </header>
       <p class="demo-sheet__intro" id="demoSheetIntro">
         You are exploring a <strong>fictional athlete with synthetic training history</strong>.

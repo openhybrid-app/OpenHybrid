@@ -13,6 +13,7 @@
 // It never mutates program or app state — copying is read-only.
 // =============================================================================
 
+import { icon } from '../ui/icons.js';
 import { appState, getProgramById } from '../state.js';
 import { getCatalogEntry } from './catalog.js';
 import { buildProgramExportText } from './program-export.js';
@@ -83,7 +84,7 @@ function ensureModal() {
     <div class="modal-content program-text-modal__panel">
       <div class="program-text-modal__head">
         <h2 id="programTextModalTitle">Copy program</h2>
-        <button data-action="close-program-text" aria-label="Close">×</button>
+        <button data-action="close-program-text" aria-label="Close">${icon('close', { size: 18 })}</button>
       </div>
       <p class="program-text-modal__hint">Select all, then copy, and paste it into ChatGPT.</p>
       <textarea id="programTextModalArea" class="program-text-modal__area" readonly aria-label="Program text"></textarea>

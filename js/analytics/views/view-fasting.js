@@ -3,6 +3,7 @@
 // FASTING ANALYTICS VIEW — analytics/views/view-fasting.js
 // Renders into #analytics-fasting (.analytics-section)
 // ==========================================
+import { icon as svgIcon } from '../../ui/icons.js';
 import { computeFastingAnalytics, buildCalendarData } from '../../fasting/fasting-calcs.js';
 import { generateFastingInsights, renderFastingInsightsHTML } from '../../fasting/fasting-insights.js';
 import { getUnlockedAchievements } from '../../fasting/fasting-achievements.js';
@@ -727,7 +728,7 @@ function _renderOverviewTab(body, calcs, insights) {
   // returning faster (who has history, so the empty state no longer shows) has
   // no way to begin a new fast from this screen.
   const startCTA = calcs.active ? '' :
-    `<button class="btn-action-block btn-blue mb-3" data-action="fast-start">⏱️ Start a fast</button>`;
+    `<button class="btn-action-block btn-blue mb-3" data-action="fast-start">${svgIcon('timer', { size: 18 })} Start a fast</button>`;
   body.innerHTML = `
     ${startCTA}
     <h2 class="section-header">Fasting Score</h2>

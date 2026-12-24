@@ -149,6 +149,12 @@ export function initActivities(getStateFn, saveStateFn) {
   };
   document.addEventListener('app:storage-loaded', refreshVisibleHistory);
   document.addEventListener('app:garmin-synced', refreshVisibleHistory);
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    const media = window.matchMedia('(min-width: 1120px)');
+    media.addEventListener?.('change', () => {
+      if (isActivitiesOpen()) refreshVisibleHistory();
+    });
+  }
 
   document.addEventListener('change', (event) => {
     const select = /** @type {HTMLSelectElement|null} */ (event.target);
@@ -339,6 +345,8 @@ export function closeActivities(options = {}) {
   _selected = null;
   _selectedDetail = null;
   _detailToken += 1;
+  const master = document.getElementById('activitiesMaster');
+  if (master) master.innerHTML = '';
   screen.style.display = 'none';
   screen.setAttribute('aria-hidden', 'true');
   screen.setAttribute('inert', '');
@@ -510,12 +518,33 @@ function historyEmptyHTML() {
   return `<div class="activity-history-empty"><span>○</span><strong>No training logged here</strong><p>Completed strength workouts and runs will appear as separate activities.</p></div>`;
 }
 
+function renderHistoryMaster(state) {
+  const master = typeof document !== 'undefined' ? document.getElementById('activitiesMaster') : null;
+  if (!master) return;
+  const desktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 1120px)').matches;
+  if (!state || !_selected || !desktop) { master.innerHTML = ''; return; }
+  const typed = filterActivityHistory(activityRows(state), _filter, _view === 'list' ? _dateFilter : null, _activationFilter, _origin, _typeFilter);
+  const rows = searchActivityHistory(typed, _search);
+  const shown = rows.slice(0, 80);
+  master.innerHTML = `<div class="activities-master__head">
+      <span class="activity-history-eyebrow">Training history</span>
+      <h2>${rows.length} ${rows.length === 1 ? 'activity' : 'activities'}</h2>
+    </div>
+    <div class="activity-history-list">${shown.length ? shown.map((row) => {
+      const html = renderRow(row);
+      return row.id === _selected.id ? html.replace('class="activity-history-row ', 'class="activity-history-row is-current ') : html;
+    }).join('') : '<p class="activities-master__empty">No activities match these filters.</p>'}</div>
+    ${rows.length > shown.length ? `<p class="activities-master__more">+ ${rows.length - shown.length} more in the full History list</p>` : ''}`;
+}
+
 function renderList() {
   // Machine-readable mode for the tap-map audit: History shows either the list
   // or one activity, and the crawler must not mistake the second for the first.
   document.getElementById('activitiesScreen')?.setAttribute('data-view', 'list');
   const state = _getState?.();
   const content = document.getElementById('activitiesContent');
+  const master = typeof document !== 'undefined' ? document.getElementById('activitiesMaster') : null;
+  if (master) master.innerHTML = '';
   const title = document.getElementById('activitiesTitle');
   const back = document.getElementById('activitiesBack');
   const actions = document.getElementById('activitiesHeaderActions');
@@ -612,6 +641,24 @@ function openActivityDetail(activity, trigger, { returnToOrigin = false } = {}) 
   if (!screen) return;
   const calendarDay = trigger?.closest('#historyDaySheet') ? _dayDate : null;
   closeHistoryDaySheet();
+  // Desktop master-detail: choosing another record in the persistent master
+  // list swaps the open record in place without stacking another History step.
+  const fromMaster = isActivitiesOpen() && screen.getAttribute('data-view') === 'detail'
+    && trigger instanceof Element && !!trigger.closest('#activitiesMaster');
+  if (fromMaster) {
+    const next = findUniqueActivity(activityRows(), activity.id, activity);
+    if (!next) { showToast('Source workout unavailable', true); return; }
+    closeActivityMenu();
+    _selected = next;
+    _selectedDetail = null;
+    _detailChartField = null;
+    _detailToken += 1;
+    _detailTab = 'summary';
+    paintDetail();
+    const current = document.querySelector('#activitiesMaster .activity-history-row.is-current');
+    if (current instanceof HTMLElement) current.focus({ preventScroll: true });
+    return;
+  }
   if (!isActivitiesOpen() && !returnToOrigin) openActivities({}, trigger);
   const fromList = isActivitiesOpen();
   const source = activeHistorySource(trigger);
@@ -868,6 +915,7 @@ function paintDetail() {
   const back = document.getElementById('activitiesBack');
   const actions = document.getElementById('activitiesHeaderActions');
   if (!state || !_selected || !content) return;
+  renderHistoryMaster(state);
   // The sticky bar names the destination; the session title is the first thing
   // in the content, so a long imported name cannot grow the bar over the screen.
   if (title) title.textContent = 'History';

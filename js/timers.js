@@ -1,6 +1,7 @@
 // ==========================================
 // TIMERS: REST TIMER + SESSION DURATION
 // ==========================================
+import { icon } from './ui/icons.js';
 import { hapticRestDone } from './haptics.js';
 import { DEFAULT_REST_TIERS, recommendedRestFor as recommendedRestForTiers, resolveRestDuration } from './workout/rest-duration.js';
 
@@ -803,7 +804,7 @@ function _syncRestPauseUi() {
   button.title = _restPaused ? 'Resume rest timer' : 'Pause rest timer';
   // The pill has room for one glyph, not a word: the aria-label carries the
   // meaning and the status line names the state in text.
-  button.textContent = _restPaused ? '▶' : '⏸';
+  button.innerHTML = icon(_restPaused ? 'play' : 'pause', { size: 18 });
   _syncRestStatus();
 }
 

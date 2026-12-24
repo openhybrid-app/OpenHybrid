@@ -837,16 +837,28 @@ async function setLibraryCustomArchived(archived) {
     : `Restored ${name}`);
 }
 
+let _libraryMasterMediaBound = false;
 function applyTrainFace() {
   const landing = document.getElementById('trainLanding');
   const cockpit = document.getElementById('trainCockpit');
   const library = document.getElementById('trainLibraryScreen');
   const exercise = document.getElementById('trainExerciseScreen');
   if (!landing || !cockpit) return;
+  const desktopMaster = typeof window !== 'undefined' && window.matchMedia('(min-width: 1120px)').matches;
+  const showLibraryMaster = desktopMaster && _trainFace === 'exercise';
   landing.hidden = _trainFace !== 'landing';
   cockpit.hidden = _trainFace !== 'cockpit';
-  if (library) library.hidden = _trainFace !== 'library';
+  if (library) {
+    library.hidden = _trainFace !== 'library' && !showLibraryMaster;
+    if (showLibraryMaster && !library.childElementCount) void renderTrainLibrary().catch(() => {});
+  }
   if (exercise) exercise.hidden = _trainFace !== 'exercise';
+  if (!_libraryMasterMediaBound && typeof window !== 'undefined' && window.matchMedia) {
+    _libraryMasterMediaBound = true;
+    window.matchMedia('(min-width: 1120px)').addEventListener?.('change', () => {
+      applyTrainFace();
+    });
+  }
 }
 
 function renderTrainLandingView() {
@@ -3753,6 +3765,28 @@ function initOfflineIndicator() {
   sync();
 }
 
+// Studio 2.0 desktop shell: the persistent sidebar collapse is presentation
+// only and deliberately ephemeral (no state/storage mutation or extra write).
+function initStudioShell() {
+  const toggle = document.getElementById('studioNavToggle');
+  if (!toggle || toggle.dataset.studioBound === '1') return;
+  toggle.dataset.studioBound = '1';
+  const apply = (collapsed) => {
+    document.documentElement.classList.toggle('studio-nav-collapsed', collapsed);
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.setAttribute('aria-label', collapsed ? 'Expand navigation' : 'Collapse navigation');
+    toggle.setAttribute('title', collapsed ? 'Expand navigation' : 'Collapse navigation');
+    const label = toggle.querySelector('.nav-collapse__label');
+    if (label) label.textContent = collapsed ? 'Expand' : 'Collapse';
+    const iconHost = toggle.querySelector('[data-icon]');
+    if (iconHost) iconHost.innerHTML = svgIcon(collapsed ? 'chevron-right' : 'chevron-left', { size: 18 });
+  };
+  toggle.addEventListener('click', () => {
+    apply(!document.documentElement.classList.contains('studio-nav-collapsed'));
+  });
+  apply(false);
+}
+
 async function bootstrapApp() {
   try {
     // Demo isolation must be proven before the real application can read state.
@@ -3778,6 +3812,7 @@ async function bootstrapApp() {
       initDemoUi();
     }
     paintIcons(document);                     // fill [data-icon] chrome (nav + hub) with the SVG set
+    initStudioShell();
     initNavigationHistory();
     initModalStack(document);
     // LG2: one app-lifetime tracker for the real visible height and one

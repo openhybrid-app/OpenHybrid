@@ -290,7 +290,7 @@ export function pickerSheet(sheet) {
     <div class="s-picker__panel">
       <div class="s-picker__head">
         <h2 class="s-picker__title" id="${escapeHTML(id)}-title">${escapeHTML(sheet.title)}</h2>
-        <button type="button" class="s-picker__close" data-action="${escapeHTML(sheet.cancelAction || 'close-picker')}" aria-label="Close">✕</button>
+        <button type="button" class="s-picker__close" data-action="${escapeHTML(sheet.cancelAction || 'close-picker')}" aria-label="Close">${icon('close', { size: 18 })}</button>
       </div>
       ${selectList({ key: id, label: sheet.title, options: sheet.options, value: sheet.value ?? '' })}
     </div>

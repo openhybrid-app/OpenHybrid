@@ -7,6 +7,7 @@
 // `data-sheet-action` so they stay scoped to the feature and never collide with
 // the app-wide `data-action` destination registry.
 // =============================================================================
+import { icon } from './icons.js';
 import { openManagedModal, closeManagedModal } from './modal-stack.js';
 import { escapeHtml } from '../util.js';
 
@@ -72,7 +73,7 @@ export function openFeatureSheet(options) {
           <h2 class="feat-sheet__title" id="featureSheetTitle-${escapeHtml(key)}">${escapeHtml(title)}</h2>
           ${intro ? `<p class="feat-sheet__intro">${escapeHtml(intro)}</p>` : ''}
         </div>
-        <button type="button" class="feat-sheet__close" data-sheet-action="close" aria-label="Close">✕</button>
+        <button type="button" class="feat-sheet__close" data-sheet-action="close" aria-label="Close">${icon('close', { size: 18 })}</button>
       </header>
       <div class="feat-sheet__body">${bodyHTML}</div>
       <footer class="feat-sheet__footer">${footerHTML}</footer>`;

@@ -13,6 +13,7 @@
 // Outside December/January the whole section is absent. Inside it, an untrained
 // year gets one honest empty state instead of a fabricated recap.
 // =============================================================================
+import { icon } from '../../ui/icons.js';
 import { formatVolume, weightUnitOf } from '../utils.js';
 import { buildYearInReview, yearReviewYear } from '../../brain/year-review.js';
 import { formatDayMonthShort, todayKey } from '../../dates.js';
@@ -132,6 +133,6 @@ export function renderYearInReview(state, days, todayISO) {
     </div>
     ${topHTML}
     ${prHTML}
-    <button type="button" class="btn-action-block btn-ghost mt-3" data-action="share-year-review" aria-label="Share this year in review">📤 Share year</button>
+    <button type="button" class="btn-action-block btn-ghost mt-3" data-action="share-year-review" aria-label="Share this year in review">${icon('share', { size: 18 })} Share year</button>
   `;
 }

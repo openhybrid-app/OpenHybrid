@@ -4,6 +4,7 @@
 // Extracted from athlete-profile.js. No module state: every function takes
 // the data it needs (state / days) as parameters.
 // =============================================================================
+import { icon } from './ui/icons.js';
 import { escapeHtml, plural, safeCssColor } from './util.js';
 import { formatPaceClock } from './workout/run-units.js';
 import { getCatalogEntry } from './programs/catalog.js';
@@ -639,7 +640,7 @@ export function _prRow(liftName, e1rm, unit, trend, goal) {
         <span class="profile-pr-lift">${safeName}</span>
         <div class="profile-pr-row-right">
           <span class="profile-pr-value">${show(e1rm)}&nbsp;${safeUnit}&nbsp;<span class="profile-pr-tag">e1RM</span>${trendHtml}</span>
-          <button class="profile-pr-set-goal-btn" data-action="set-pr-goal" data-lift="${safeName}" data-unit="${safeUnit}" aria-label="Set goal for ${safeName}">${goal ? '✏' : '＋'}</button>
+          <button class="profile-pr-set-goal-btn" data-action="set-pr-goal" data-lift="${safeName}" data-unit="${safeUnit}" aria-label="Set goal for ${safeName}">${goal ? icon('edit', { size: 16 }) : '＋'}</button>
         </div>
       </div>
       ${goalHtml}

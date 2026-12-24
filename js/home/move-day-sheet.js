@@ -6,6 +6,7 @@
 // date, the past, plan-owned dates and dates with logged work. Choosing a date
 // changes the PLAN only; the caller persists and offers Undo.
 // =============================================================================
+import { icon } from '../ui/icons.js';
 import { openManagedModal, closeManagedModal } from '../ui/modal-stack.js';
 import { escapeHtml } from '../util.js';
 import { localDayKey } from '../dates.js';
@@ -68,7 +69,7 @@ export function openMoveDaySheet({ state, program, day, isDateLogged, onMoved, a
         <p class="move-sheet__eyebrow">Reschedule</p>
         <h2 class="move-sheet__title" id="moveSheetTitle">${poster ? 'Postpone' : 'Move'} ${escapeHtml(title)}</h2>
       </div>
-      <button type="button" class="move-sheet__close sheet-close-btn" data-action="close-move-day" aria-label="Close">✕</button>
+      <button type="button" class="move-sheet__close sheet-close-btn" data-action="close-move-day" aria-label="Close">${icon('close', { size: 18 })}</button>
     </div>
     <p class="move-sheet__intro">Choose a free day ${allowFuture && weekStart ? 'in the selected week' : 'this week'}. Nothing is overwritten, and you can undo.</p>
     <div class="move-sheet__list" role="group" aria-label="Free dates this week">

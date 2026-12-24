@@ -10,6 +10,7 @@
 // Progress 2.0 adds a featured latest achievement, improvement indicators and a
 // contextual methodology disclosure so the performance data leads the screen.
 // =============================================================================
+import { icon } from '../ui/icons.js';
 import { openManagedModal, closeManagedModal } from '../ui/modal-stack.js';
 import { escapeHtml } from '../util.js';
 import { formatDayMonthShort } from '../dates.js';
@@ -173,7 +174,7 @@ export function openRecordsSheet(state) {
         <p class="all-lifts__eyebrow">Record book</p>
         <h2 class="all-lifts__title" id="recordsTitle">Records</h2>
       </div>
-      <button type="button" class="sheet-close-btn" data-action="close-records" aria-label="Close">✕</button>
+      <button type="button" class="sheet-close-btn" data-action="close-records" aria-label="Close">${icon('close', { size: 18 })}</button>
     </div>
     <label class="all-lifts__search">
       <span class="sr-only">Search records</span>

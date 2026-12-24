@@ -31,7 +31,7 @@ Flexibility) — published 24 December 2026 as a GitHub pre-release APK +
 checksums; this is the current production web and Android public beta. The
 prepared Phase 4B corrective candidate is **1658** (0.38.2, daily coaching
 consistency) — a local/PR acceptance candidate only, not distributed or
-published; the merged privacy remediation is 0.38.1/1657; no signed artifact has been produced in this candidate environment.
+published; the merged privacy remediation is 0.38.1/1657; no signed artifact has been produced in this candidate environment. The stacked Studio 2.0 visual refinement candidate is **1659** (0.39.0) — also a local/PR draft acceptance candidate only, not distributed, deployed, tagged or published; no signed artifact has been produced.
 The authoritative version values live in `package.json` (`version` and explicit
 integer `androidVersionCode`), never git commit count.
 

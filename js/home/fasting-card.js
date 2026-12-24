@@ -2,6 +2,7 @@
 // =============================================================================
 // FASTING CARD — sheet UI and live ticker. Call initFastingCard() first.
 // =============================================================================
+import { icon } from '../ui/icons.js';
 import {
   getFastingContext, fmtFastDuration, fmtHoursLabel, FASTING_ZONES,
   FASTING_PROTOCOLS, protocolForGoalHours,
@@ -105,7 +106,7 @@ export function openFastingDetail() {
           <span class="fhr-dur">${escapeHtml(fmtHoursLabel(h.durationHours))}</span>
           <span class="fhr-zone">${escapeHtml(zone)}</span>
           <span class="fhr-check">${metGoal ? '✓' : '–'}</span>
-          <button class="fhr-edit-btn" data-action="fast-edit-history" data-index="${actualIdx}" aria-label="Edit this fast">✏</button>
+          <button class="fhr-edit-btn" data-action="fast-edit-history" data-index="${actualIdx}" aria-label="Edit this fast">${icon('edit', { size: 16 })}</button>
         </div>`;
       }).join('');
 
@@ -120,7 +121,7 @@ export function openFastingDetail() {
     <div class="fasting-sheet-header">
       <span class="fasting-sheet-title">Fasting</span>
       <button class="fasting-btn-analytics" data-action="open-fasting-analytics">Analytics</button>
-      <button class="fasting-sheet-close" data-action="close-fasting-detail">✕</button>
+      <button class="fasting-sheet-close" data-action="close-fasting-detail">${icon('close', { size: 18 })}</button>
     </div>
 
     <div class="fasting-ring-wrap ${ctx.active ? 'fasting-ring-wrap--active' : ''}">

@@ -6,6 +6,7 @@
 // serials and file names. The athlete may opt in to an unlabelled route shape
 // and notes; serials/file names are never available to include.
 // =============================================================================
+import { icon } from '../ui/icons.js';
 import { openManagedModal, closeManagedModal } from '../ui/modal-stack.js';
 import { encodeCanvasPng, shareImageCanvas } from '../brain/pr-share.js';
 import { normalizeShareStudioPrefs, defaultShareStudioPrefs } from '../share/studio-prefs.js';
@@ -481,7 +482,7 @@ export function openActivityShareSheet({ state, activity, recording, stream, sho
   sheet.innerHTML = `
     <header class="actd-share-head">
       <div><p class="actd-share-kicker">Share activity</p><h2 id="actdShareTitle">${esc(activity.title || 'Activity')}</h2></div>
-      <button type="button" class="actd-share-close" data-share-action="close" aria-label="Close share sheet">✕</button>
+      <button type="button" class="actd-share-close" data-share-action="close" aria-label="Close share sheet">${icon('close', { size: 18 })}</button>
     </header>
     <div class="actd-share-body">
       <div class="actd-share-preview">

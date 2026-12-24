@@ -3,6 +3,7 @@
 // v1 bare-string exercise shape; the deeper per-exercise prescription contract
 // remains R20. This surface only exposes behaviour the workout engine supports.
 
+import { icon } from './ui/icons.js';
 import { goBack } from './navigation/history.js';
 import { plural, escapeHtml, safeAssignOwn } from './util.js';
 import {
@@ -884,7 +885,7 @@ function ensureTargetSheet() {
     <div class="modal-content program-editor__target-sheet">
       <div class="program-editor__target-head">
         <h2 id="builderTargetTitle">Exercise target</h2>
-        <button type="button" data-action="b-close-target" aria-label="Close target">×</button>
+        <button type="button" data-action="b-close-target" aria-label="Close target">${icon('close', { size: 18 })}</button>
       </div>
       <div class="program-editor__target-body" tabindex="-1">
         <p id="builderTargetDefault" class="program-editor__target-default"></p>
@@ -1061,7 +1062,7 @@ function ensurePicker() {
   const equipmentOptions = EQUIPMENT.map((key) => `<option value="${key}">${escapeHtml(equipmentLabel(key))}</option>`).join('');
   const muscleOptions = Object.entries(MUSCLE_GROUPS).map(([key, group]) => `<option value="${key}">${escapeHtml(group.label)}</option>`).join('');
   root.innerHTML = `<div class="modal-content program-editor__picker">
-    <div class="program-editor__picker-head"><div><div class="program-editor__eyebrow">EXERCISE LIBRARY</div><h2 id="builderExercisePickerTitle">Add exercise</h2></div><button data-action="b-close-picker" aria-label="Close exercise picker">×</button></div>
+    <div class="program-editor__picker-head"><div><div class="program-editor__eyebrow">EXERCISE LIBRARY</div><h2 id="builderExercisePickerTitle">Add exercise</h2></div><button data-action="b-close-picker" aria-label="Close exercise picker">${icon('close', { size: 18 })}</button></div>
     <label class="program-editor__picker-search"><span class="sr-only">Search exercises</span><input id="builderExerciseSearch" type="search" autocomplete="off" placeholder="Search bench, squat, row…"></label>
     <div class="program-editor__picker-filters">
       <label><span class="sr-only">Filter by muscle</span><select id="builderExerciseMuscle"><option value="">All muscles</option>${muscleOptions}</select></label>

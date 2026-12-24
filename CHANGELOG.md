@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.39.0 — Studio 2.0 visual refinement (candidate, not yet published)
+
+
+- **Design system & icons:** canonical Studio 2.0 typography, spacing, shape,
+  flat surfaces, focus rings, reduced-motion and semantic token layer
+  (`css/studio-2.css`); emoji interface controls replaced by one inline SVG
+  icon family. No new dependencies, fonts, network resources, storage fields or
+  schema change (v23).
+- **Responsive shell:** mobile bottom nav → tablet rail → desktop persistent
+  collapsible sidebar with OpenHybrid branding, primary destinations, Settings/
+  Help secondary actions, and a persistent Settings category rail; no duplicate
+  mobile nav or app tree at desktop/tablet.
+- **Screens:** Home two-column dashboard; Train landing grids; active workout
+  exercise rail + central logging + wide-screen Session Overview; rest/pause/
+  finish review; running/GPS; Plans home/detail/calendar/editor; Progress
+  analytics/recovery/running/review layouts; desktop History master-detail;
+  desktop Exercise Library master-detail with docked technique guide;
+  onboarding and mandatory sex gate restyle; fasting/demo/share/dialog states.
+- **Accessibility:** ≥44×44 targets (48px preferred), visible focus, keyboard/
+  Escape/Back paths, state text alongside colour, 320px–3440px reflow and
+  125–200% zoom / 200% text, no horizontal overflow; anatomy SVG graphic hit
+  regions documented with ≥44px region button alternative.
+- **Evidence:** exhaustive destination/modal/component/interaction inventory,
+  before/after rendered gallery, responsive matrix and signed Android APK
+  remain draft/private; Android signing credentials were unavailable so no APK
+  was produced and no merge/deploy/tag/publish occurred.
+
+
 ## 0.38.2 — Daily coaching correctness (release candidate, not yet published)
 
 - **One effective day / one coherent decision.** New pure, read-only

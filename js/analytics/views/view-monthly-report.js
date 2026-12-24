@@ -3,6 +3,7 @@
 // MONTHLY REPORT — analytics leaf (js/analytics/views/view-monthly-report.js)
 // Renders the current calendar month, with a trailing 12-month alternative. — R13
 // =============================================================================
+import { icon } from '../../ui/icons.js';
 import { showToast } from '../../state.js';
 import { buildCalendarMonthReport, buildYearReport, reportToText } from '../../brain/monthly-report.js';
 import { monthlyReportShareRows, shareSummaryCard } from '../share-card.js';
@@ -78,7 +79,7 @@ export function renderMonthlyReport(getState, getDays, getProgram) {
       <div style="font-weight:800;color:var(--color-green);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;">Looking ahead</div>
       <p style="color:var(--text-secondary);font-size:0.84rem;line-height:1.5;margin:0;">${r.projection}</p>
     </article>` : ''}
-    <button id="mrepShareBtn" class="btn-action-block btn-ghost" aria-label="Share this training report">📤 Share this report</button>
+    <button id="mrepShareBtn" class="btn-action-block btn-ghost" aria-label="Share this training report">${icon('share', { size: 18 })} Share this report</button>
   `;
 
   el.querySelectorAll('[data-report-period]').forEach((button) => button.addEventListener('click', () => {

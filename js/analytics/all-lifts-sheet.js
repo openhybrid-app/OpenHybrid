@@ -11,6 +11,7 @@
 // The model is owned by `exercises-summary.js`; this module never re-derives a
 // metric, it renders and filters the rows it is given.
 // =============================================================================
+import { icon } from '../ui/icons.js';
 import { plural } from '../util.js';
 import { openManagedModal, closeManagedModal } from '../ui/modal-stack.js';
 import { escapeHtml } from '../util.js';
@@ -104,7 +105,7 @@ export function openAllLiftsSheet() {
         <p class="all-lifts__eyebrow">Main exercises</p>
         <h2 class="all-lifts__title" id="allLiftsTitle">All lifts</h2>
       </div>
-      <button type="button" class="sheet-close-btn all-lifts__close" data-action="close-all-lifts" aria-label="Close">✕</button>
+      <button type="button" class="sheet-close-btn all-lifts__close" data-action="close-all-lifts" aria-label="Close">${icon('close', { size: 18 })}</button>
     </div>
     <label class="all-lifts__search">
       <span class="sr-only">Search lifts</span>
