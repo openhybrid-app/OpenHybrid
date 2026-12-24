@@ -385,3 +385,27 @@ body.embed .s3-viewport { width: 100vw; height: 100vh; }
   .stage-actions { width: 100%; justify-content: space-between; }
   .preview-side { padding: 18px 14px; }
 }
+
+/* Phase B workbench additions */
+.preview-select-label { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: .68rem; color: var(--preview-muted); margin-top: 2px; }
+.preview-select-label span { font-size: .61rem; color: var(--preview-faint); }
+.preview-select {
+  width: 100%; min-height: 44px; padding: 8px 30px 8px 10px;
+  color: var(--preview-ink); background: var(--preview-panel-2);
+  border: 1px solid var(--preview-line); border-radius: 9px;
+  font-family: var(--preview-sans); font-size: .78rem; font-weight: 550;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--preview-muted) 50%), linear-gradient(135deg, var(--preview-muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 19px, calc(100% - 10px) 19px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+.preview-select:hover { border-color: var(--preview-line-2); }
+.preview-select:disabled { opacity: .45; cursor: not-allowed; }
+#performanceControls { border-top: 1px solid var(--preview-line); padding-top: 12px; }
+#performanceControls[hidden], .ctrl-section[hidden] { display: none; }
+#performanceControls > * + * { margin-top: 2px; }
+#sessionScenarioWrap { display: grid; gap: 6px; margin-top: 4px; }
+#sessionScenarioWrap[hidden] { display: none; }
+#extraScreenSelect:disabled { opacity: .5; }
+.concept-list { max-height: 300px; overflow-y: auto; padding-right: 2px; }

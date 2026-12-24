@@ -1,4 +1,4 @@
-/* Studio 3.0 preview controller. */
+/* Studio 3.0 preview controller — Phase A + consolidated Phase B (OpenHybrid Performance). */
 (function () {
   'use strict';
 
@@ -21,6 +21,7 @@
       key: 'A', name: 'Athletic Minimal', short: 'Concept A',
       sub: 'Type-led, hairlines, one signal colour',
       tag: 'Concept A', title: 'Athletic Minimal',
+      note: 'Phase A exploratory direction — preserved exactly as delivered.',
       notes: {
         home: 'Today-first editorial cover: oversized session title, a plain readiness strip, one primary action and a single week line.',
         train: 'A training index, not a second Home: quick-start row, routine list with live exercise previews and clear starting points.',
@@ -34,6 +35,7 @@
       key: 'B', name: 'Performance Dashboard', short: 'Concept B',
       sub: 'Dense, colour-coded control room',
       tag: 'Concept B', title: 'Performance Dashboard',
+      note: 'Phase A exploratory direction — foundation for the consolidated B+ design.',
       notes: {
         home: 'Athlete control room: readiness ring, load bar, today’s session and week status visible at a glance.',
         train: 'Session launchpad: quick-start tiles, routine cards, exercise previews and the next prescribed targets.',
@@ -47,6 +49,7 @@
       key: 'C', name: 'Premium Hybrid', short: 'Concept C',
       sub: 'Warm editorial craft, tonal surfaces',
       tag: 'Concept C', title: 'Premium Hybrid',
+      note: 'Phase A exploratory direction — selected elements contribute to the consolidated B+ design.',
       notes: {
         home: 'Personal morning briefing: serif greeting, calm readiness arc, a considered session card and coaching voice.',
         train: 'Curated training studio: routine cards, featured session, quick-start pills and an exercise library entry.',
@@ -56,18 +59,95 @@
       },
       colors: ['#101713', '#d8b56b', '#9fe4cf'],
     },
+    'performance-teal': {
+      key: 'T', name: 'OpenHybrid Performance — Teal', short: 'B+ Teal',
+      sub: 'Preferred teal · consolidated B+',
+      tag: 'B+ Teal · OpenHybrid Performance', title: 'OpenHybrid Performance — Teal',
+      note: 'Consolidated OpenHybrid Performance design (B+): Concept B foundation with A’s logging clarity and C’s personal/readiness craft.',
+      colors: ['#0e1211', '#3dd6b4', '#65e6a5'],
+    },
+    'performance-blue': {
+      key: 'P', name: 'OpenHybrid Performance — Blue', short: 'B+ Blue',
+      sub: 'Performance blue · consolidated B+',
+      tag: 'B+ Blue · OpenHybrid Performance', title: 'OpenHybrid Performance — Blue',
+      note: 'Identical layout, components, typography and interactions to B+ Teal — only the accent and supporting neutrals change.',
+      colors: ['#080e17', '#4da3ff', '#5be49b'],
+    },
   };
 
-  const SCREENS = [
+  const CORE_SCREENS = [
     { id: 'home', label: 'Home' },
     { id: 'train', label: 'Train' },
     { id: 'active', label: 'Active workout' },
     { id: 'progress', label: 'Progress' },
     { id: 'plans', label: 'Plans' },
   ];
+  const EXTRA_GROUPS = [
+    { label: 'Activity & training', screens: [
+      { id: 'history', label: 'Activity History' },
+      { id: 'strength-detail', label: 'Strength activity detail' },
+      { id: 'running-detail', label: 'Running activity detail' },
+      { id: 'library', label: 'Exercise Library' },
+      { id: 'exercise-detail', label: 'Exercise detail' },
+      { id: 'finish', label: 'Workout completion & review' },
+      { id: 'run-live', label: 'Active GPS run' },
+      { id: 'share', label: 'Share Studio' },
+      { id: 'program-editor', label: 'Program editor' },
+    ] },
+    { label: 'Recovery & check-in', screens: [
+      { id: 'recovery', label: 'Recovery dashboard' },
+      { id: 'recovery-metric', label: 'Recovery metric detail' },
+      { id: 'checkin', label: 'Daily check-in' },
+    ] },
+    { label: 'Settings & data', screens: [
+      { id: 'settings', label: 'Settings' },
+      { id: 'profile', label: 'Profile editor' },
+      { id: 'connected', label: 'Connected apps' },
+      { id: 'backup', label: 'Backup & restore' },
+    ] },
+    { label: 'Entry & system', screens: [
+      { id: 'onboarding', label: 'Onboarding & restore entry' },
+      { id: 'components', label: 'Component kit' },
+    ] },
+  ];
+  const EXTRA_SCREENS = EXTRA_GROUPS.reduce((list, g) => list.concat(g.screens), []);
+  const ALL_SCREENS = CORE_SCREENS.concat(EXTRA_SCREENS);
+  const PERFORMANCE_CONCEPTS = ['performance-teal', 'performance-blue'];
+  const ATHLETE_STATES = [
+    ['populated', 'Populated athlete'], ['empty', 'Empty athlete'], ['rest', 'Rest day'], ['deload', 'Deload week'], ['missed', 'Missed session'], ['returning', 'Returning after a break'],
+  ];
+  const SCENARIOS = [
+    ['normal', 'Normal strength session'], ['long', 'Long session · 8 exercises'], ['superset', 'Superset + partner rest'], ['unilateral', 'Unilateral · left / right'], ['bodyweight', 'Bodyweight + warm-up'], ['rpe', 'RPE / optional effort'], ['paused', 'Paused session'], ['completed', 'All sets completed'], ['edited', 'Edited + skipped set'], ['focus', 'Focus mode'],
+  ];
+  const PERFORMANCE_NOTES = {
+    home: 'Athlete dashboard: personalised greeting, readiness arc, structured today card, state-aware week calendar, coaching and recent records.',
+    train: 'Training launcher: scheduled session, quick starts, saved and favourite routines, preview, recent workouts and library access.',
+    active: 'Highest-priority logger: large inputs, full-width RIR, flat set ledger, sticky rest timer, focus mode and completion states. Use the Performance states controls to inspect scenarios.',
+    progress: 'Analytics foundation: one cohesive filter bar, metric tiles with sparklines, inspectable charts, records, muscle map and endurance.',
+    plans: 'Programme management: progression timeline, weekly agenda, monthly calendar, adherence, milestones and editing — switch to the 16-week program in Plans.',
+    history: 'Activity History: searchable, filterable list with desktop master-detail and honest empty states.',
+    'strength-detail': 'Strength activity detail: completed sets, PR highlight, muscle focus and activity actions.',
+    'running-detail': 'Running activity detail: locally drawn synthetic route, splits, conditions and destructive delete confirmation.',
+    library: 'Exercise Library: search, category tabs, equipment dropdown, favourites and desktop preview panel.',
+    'exercise-detail': 'Exercise detail: overview, progression chart/history and technique tabs with favourite/add actions.',
+    recovery: 'Recovery dashboard: readiness arc, drivers, 7-day trend, metric drilldowns and graceful no-device state.',
+    'recovery-metric': 'Recovery metric detail: HRV, resting HR, sleep and training load tabs with inspectable 14-day charts.',
+    checkin: 'Daily check-in: sleep, energy, mood, soreness and notes saved locally, shown separately from device measurements.',
+    settings: 'Settings: profile, training, appearance, connected apps, backup and destructive reset confirmation.',
+    profile: 'Profile editor: required explicit sex choice, units, body details and goals.',
+    connected: 'Connected apps: Health Connect fields, Garmin key setup, local FIT import and privacy notes.',
+    backup: 'Backup & restore: encrypted backup creation, restore preview with merge/replace, WebDAV and destructive unencrypted export.',
+    'run-live': 'Active GPS run: synthetic route progress, live distance/time/pace, pause/resume, lap, audio cues and finish confirmation.',
+    finish: 'Workout completion & review: summary stats, PR highlight, effort and note, save/share/edit/discard actions.',
+    share: 'Share Studio: live share card preview, templates, formats, privacy-default toggles and local save feedback.',
+    'program-editor': 'Program editor: editable phases and weeks, custom phase names, schedule template and routines management.',
+    onboarding: 'Onboarding & restore entry: local-first welcome, explicit profile setup and restore from backup entry.',
+    components: 'Component kit: shared buttons, inputs, selects, date pickers, tabs, toggles, sheets, menus, dialogs, toasts and loading/empty/error states.',
+  };
 
   const SIZE_GROUPS = [
-    { label: 'Mobile', kind: 'phone', sizes: ['360x800', '390x844', '412x915'] },
+    { label: 'Mobile', kind: 'phone', sizes: ['320x568', '360x800', '390x844', '412x915', '430x932'] },
+    { label: 'Mobile · keyboard', kind: 'phone', sizes: ['390x500'] },
     { label: 'Tablet', kind: 'tablet', sizes: ['768x1024', '1024x768'] },
     { label: 'Desktop', kind: 'desktop', sizes: ['1440x900', '1920x1080'] },
   ];
@@ -77,20 +157,28 @@
     SIZES[s] = { id: s, width, height, kind: g.kind, label: width + ' × ' + height };
   }));
 
+  const isPerformance = (id) => PERFORMANCE_CONCEPTS.includes(id);
+
   function parseInitial() {
     const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
     const get = (name, fallback) => embedParams.get(name) || hash.get(name) || fallback;
     const concept = CONCEPTS[get('concept', 'a')] ? get('concept', 'a') : 'a';
-    const screen = SCREENS.some((s) => s.id === get('screen', 'home')) ? get('screen', 'home') : 'home';
+    let screen = ALL_SCREENS.some((s) => s.id === get('screen', 'home')) ? get('screen', 'home') : 'home';
+    if (!isPerformance(concept) && !CORE_SCREENS.some((s) => s.id === screen)) screen = 'home';
     const theme = get('theme', 'dark') === 'light' ? 'light' : 'dark';
     const vp = SIZES[get('vp', '390x844')] ? get('vp', '390x844') : '390x844';
-    return { concept, screen, theme, vp };
+    const athlete = ATHLETE_STATES.some(([id]) => id === get('athlete', 'populated')) ? get('athlete', 'populated') : 'populated';
+    const scenario = SCENARIOS.some(([id]) => id === get('scenario', 'normal')) ? get('scenario', 'normal') : 'normal';
+    return { concept, screen, theme, vp, athlete, scenario };
   }
 
   const state = parseInitial();
   let currentCleanup = null;
 
   function screenNote() {
+    if (isPerformance(state.concept)) {
+      return PERFORMANCE_NOTES[state.screen] || CONCEPTS[state.concept].note;
+    }
     const c = CONCEPTS[state.concept];
     if (state.concept === 'baseline' || !c.notes) return c.note;
     return c.notes[state.screen] || c.note;
@@ -98,13 +186,15 @@
 
   function syncHash() {
     if (embed) return;
-    const hash = '#concept=' + state.concept + '&screen=' + state.screen + '&theme=' + state.theme + '&vp=' + state.vp;
+    let hash = '#concept=' + state.concept + '&screen=' + state.screen + '&theme=' + state.theme + '&vp=' + state.vp;
+    if (isPerformance(state.concept)) hash += '&athlete=' + state.athlete + '&scenario=' + state.scenario;
     try { history.replaceState(null, '', hash); } catch (_) { /* file:// may refuse */ }
   }
 
   function renderChrome() {
     const concept = CONCEPTS[state.concept];
     const size = SIZES[state.vp];
+    const perf = isPerformance(state.concept);
     document.getElementById('stageConceptTag').textContent = concept.tag;
     document.getElementById('stageTitle').textContent = concept.title;
     document.getElementById('stageNote').textContent = screenNote();
@@ -113,12 +203,27 @@
     const canvas = document.getElementById('canvasLink');
     if (canvas) {
       const p = new URLSearchParams({ embed: '1', concept: state.concept, screen: state.screen, theme: state.theme, vp: state.vp });
+      if (perf) { p.set('athlete', state.athlete); p.set('scenario', state.scenario); }
       canvas.href = '?' + p.toString();
     }
     document.querySelectorAll('[data-concept-opt]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.conceptOpt === state.concept ? 'true' : 'false'));
     document.querySelectorAll('[data-screen-opt]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.screenOpt === state.screen ? 'true' : 'false'));
     document.querySelectorAll('[data-theme-opt]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeOpt === state.theme ? 'true' : 'false'));
     document.querySelectorAll('[data-size-opt]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sizeOpt === state.vp ? 'true' : 'false'));
+    const extra = document.getElementById('extraScreenSelect');
+    if (extra) {
+      extra.disabled = !perf;
+      extra.value = EXTRA_SCREENS.some((s) => s.id === state.screen) ? state.screen : '';
+      extra.setAttribute('aria-label', perf ? 'More prototype screens' : 'More prototype screens — available for B+ only');
+    }
+    const perfControls = document.getElementById('performanceControls');
+    if (perfControls) perfControls.hidden = !perf;
+    const athleteSel = document.getElementById('athleteStateSelect');
+    if (athleteSel) athleteSel.value = state.athlete;
+    const scenarioWrap = document.getElementById('sessionScenarioWrap');
+    if (scenarioWrap) scenarioWrap.hidden = !(perf && state.screen === 'active');
+    const scenarioSel = document.getElementById('sessionScenarioSelect');
+    if (scenarioSel) scenarioSel.value = state.scenario;
     document.documentElement.dataset.previewTheme = state.theme;
   }
 
@@ -166,12 +271,16 @@
         mount.appendChild(app);
         const ctx = {
           data: DATA,
+          concept: state.concept,
           screen: state.screen,
           theme: state.theme,
+          athlete: state.athlete,
+          scenario: state.scenario,
           viewport: { width: size.width, height: size.height, id: state.vp, kind: size.kind },
           freeze: embedParams.get('freeze') === '1',
           navigate(screen) {
-            if (!SCREENS.some((s) => s.id === screen)) return;
+            if (!ALL_SCREENS.some((s) => s.id === screen)) return;
+            if (!isPerformance(state.concept) && !CORE_SCREENS.some((s) => s.id === screen)) return;
             state.screen = screen;
             syncHash(); renderChrome(); renderPrototype();
             if (!embed) mount.focus({ preventScroll: true });
@@ -189,6 +298,8 @@
 
   function setState(partial) {
     Object.assign(state, partial);
+    if (!isPerformance(state.concept) && !CORE_SCREENS.some((s) => s.id === state.screen)) state.screen = 'home';
+    if (partial.concept && isPerformance(partial.concept) && !ALL_SCREENS.some((s) => s.id === state.screen)) state.screen = 'home';
     syncHash();
     renderChrome();
     updateFrame();
@@ -210,10 +321,33 @@
     });
 
     const screenWrap = document.getElementById('screenButtons');
-    screenWrap.innerHTML = SCREENS.map((s) => '<button type="button" class="seg-btn" data-screen-opt="' + s.id + '" aria-pressed="false">' + s.label + '</button>').join('');
+    screenWrap.innerHTML = CORE_SCREENS.map((s) => '<button type="button" class="seg-btn" data-screen-opt="' + s.id + '" aria-pressed="false">' + s.label + '</button>').join('');
     screenWrap.addEventListener('click', (event) => {
       const button = event.target.closest('[data-screen-opt]');
       if (button) setState({ screen: button.dataset.screenOpt });
+    });
+
+    const extra = document.getElementById('extraScreenSelect');
+    if (extra) {
+      extra.innerHTML = '<option value="">More screens…</option>' + EXTRA_GROUPS.map((g) =>
+        '<optgroup label="' + g.label + '">' + g.screens.map((s) => '<option value="' + s.id + '">' + s.label + '</option>').join('') + '</optgroup>'
+      ).join('');
+      extra.addEventListener('change', () => { if (extra.value) setState({ screen: extra.value }); });
+    }
+
+    const athleteSel = document.getElementById('athleteStateSelect');
+    if (athleteSel) athleteSel.innerHTML = ATHLETE_STATES.map(([id, label]) => '<option value="' + id + '">' + label + '</option>').join('');
+    if (athleteSel) athleteSel.addEventListener('change', () => setState({ athlete: athleteSel.value }));
+
+    const scenarioSel = document.getElementById('sessionScenarioSelect');
+    if (scenarioSel) scenarioSel.innerHTML = SCENARIOS.map(([id, label]) => '<option value="' + id + '">' + label + '</option>').join('');
+    if (scenarioSel) scenarioSel.addEventListener('change', () => {
+      const perf = isPerformance(state.concept);
+      if (perf) {
+        // Reset the active-session memory so the selected scenario takes effect.
+        if (window.__PF_SESSION) window.__PF_SESSION.active = null;
+      }
+      setState({ scenario: scenarioSel.value });
     });
 
     document.getElementById('themeButtons').addEventListener('click', (event) => {
@@ -239,6 +373,8 @@
     set(partial) { setState(partial); },
     concepts: CONCEPTS,
     sizes: SIZES,
+    coreScreens: CORE_SCREENS,
+    extraScreens: EXTRA_SCREENS,
   };
 
   if (embed) {

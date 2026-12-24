@@ -1,8 +1,31 @@
-# Studio 3.0 — Phase A design exploration
+# Studio 3.0 — Phase A design exploration + Phase B consolidated B+ review
 
-**Status:** delivered for owner visual selection. No Phase 4C implementation,
-merge, deployment, tag or release has been performed. Production remains
-OpenHybrid **0.39.0**.
+**Status:** Phase A delivered; **Phase B consolidated OpenHybrid Performance
+(B+) prototype and evidence delivered for independent owner review**. No Phase
+4C implementation, merge, deployment, tag or release has been performed.
+Production remains OpenHybrid **0.39.0**.
+
+## Phase B — OpenHybrid Performance (B+) quick links
+
+1. **[phase-b/DELIVERY_REPORT.md](phase-b/DELIVERY_REPORT.md)** — consolidated
+   decisions, strongest elements from A/B/C, Teal vs Blue recommendation,
+   milestones, verification and remaining owner design concerns.
+2. **[phase-b/GALLERY.md](phase-b/GALLERY.md)** — rendered 9-viewport
+   comparisons, separate high-resolution mobile sheets per major screen,
+   extended-screen sheets, state sheets and direct screenshot links.
+3. **[phase-b/PARITY_AUDIT.md](phase-b/PARITY_AUDIT.md)** — 0.39.0 destination
+   traceability, explicit gaps and proposed Phase 4C milestones.
+4. **Prototype:** run `node prototype/studio3/serve.mjs` and open
+   <http://127.0.0.1:8080/prototype/studio3/>. Select **OpenHybrid
+   Performance — Teal** or **Blue**, then use **More screens** and
+   **Performance states** in the workbench.
+5. **Phase B evidence:** `phase-b/screenshots/` (520 PNGs),
+   `phase-b/contact-sheets/` (44 sheets), `phase-b/evidence/manifest.json` and
+   `phase-b/evidence/studio3p-verify.txt`.
+6. **Reproduce:** `node scripts/studio3p-capture.mjs` and
+   `node scripts/studio3p-verify.mjs`.
+
+## Phase A archive (preserved)
 
 ## Read / review in this order
 

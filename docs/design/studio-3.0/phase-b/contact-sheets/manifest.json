@@ -1,0 +1,320 @@
+{
+  "generatedAt": "2026-12-24",
+  "label": "Studio 3.0 Phase B contact sheets (OpenHybrid Performance B+)",
+  "order": [
+    "0.39.0 Baseline",
+    "Concept B (Phase A)",
+    "B+ Teal",
+    "B+ Blue"
+  ],
+  "sheets": [
+    {
+      "name": "compare-dark-320x568",
+      "file": "phase-b/contact-sheets/compare-dark-320x568.jpg",
+      "width": 1240,
+      "height": 2902,
+      "bytes": 480101
+    },
+    {
+      "name": "compare-dark-360x800",
+      "file": "phase-b/contact-sheets/compare-dark-360x800.jpg",
+      "width": 1240,
+      "height": 3547,
+      "bytes": 615065
+    },
+    {
+      "name": "compare-dark-390x844",
+      "file": "phase-b/contact-sheets/compare-dark-390x844.jpg",
+      "width": 1240,
+      "height": 3463,
+      "bytes": 611435
+    },
+    {
+      "name": "compare-dark-412x915",
+      "file": "phase-b/contact-sheets/compare-dark-412x915.jpg",
+      "width": 1240,
+      "height": 3545,
+      "bytes": 629901
+    },
+    {
+      "name": "compare-dark-430x932",
+      "file": "phase-b/contact-sheets/compare-dark-430x932.jpg",
+      "width": 1240,
+      "height": 3468,
+      "bytes": 619804
+    },
+    {
+      "name": "compare-dark-768x1024",
+      "file": "phase-b/contact-sheets/compare-dark-768x1024.jpg",
+      "width": 1560,
+      "height": 2798,
+      "bytes": 491894
+    },
+    {
+      "name": "compare-dark-1024x768",
+      "file": "phase-b/contact-sheets/compare-dark-1024x768.jpg",
+      "width": 1560,
+      "height": 1723,
+      "bytes": 359769
+    },
+    {
+      "name": "compare-dark-1440x900",
+      "file": "phase-b/contact-sheets/compare-dark-1440x900.jpg",
+      "width": 1560,
+      "height": 1493,
+      "bytes": 270848
+    },
+    {
+      "name": "compare-dark-1920x1080",
+      "file": "phase-b/contact-sheets/compare-dark-1920x1080.jpg",
+      "width": 1560,
+      "height": 1378,
+      "bytes": 216044
+    },
+    {
+      "name": "compare-light-320x568",
+      "file": "phase-b/contact-sheets/compare-light-320x568.jpg",
+      "width": 1240,
+      "height": 2902,
+      "bytes": 516844
+    },
+    {
+      "name": "compare-light-360x800",
+      "file": "phase-b/contact-sheets/compare-light-360x800.jpg",
+      "width": 1240,
+      "height": 3547,
+      "bytes": 662471
+    },
+    {
+      "name": "compare-light-390x844",
+      "file": "phase-b/contact-sheets/compare-light-390x844.jpg",
+      "width": 1240,
+      "height": 3463,
+      "bytes": 656262
+    },
+    {
+      "name": "compare-light-412x915",
+      "file": "phase-b/contact-sheets/compare-light-412x915.jpg",
+      "width": 1240,
+      "height": 3545,
+      "bytes": 679321
+    },
+    {
+      "name": "compare-light-430x932",
+      "file": "phase-b/contact-sheets/compare-light-430x932.jpg",
+      "width": 1240,
+      "height": 3468,
+      "bytes": 666773
+    },
+    {
+      "name": "compare-light-768x1024",
+      "file": "phase-b/contact-sheets/compare-light-768x1024.jpg",
+      "width": 1560,
+      "height": 2798,
+      "bytes": 533363
+    },
+    {
+      "name": "compare-light-1024x768",
+      "file": "phase-b/contact-sheets/compare-light-1024x768.jpg",
+      "width": 1560,
+      "height": 1723,
+      "bytes": 391529
+    },
+    {
+      "name": "compare-light-1440x900",
+      "file": "phase-b/contact-sheets/compare-light-1440x900.jpg",
+      "width": 1560,
+      "height": 1493,
+      "bytes": 296352
+    },
+    {
+      "name": "compare-light-1920x1080",
+      "file": "phase-b/contact-sheets/compare-light-1920x1080.jpg",
+      "width": 1560,
+      "height": 1378,
+      "bytes": 235449
+    },
+    {
+      "name": "mobile-home-dark",
+      "file": "phase-b/contact-sheets/mobile-home-dark.jpg",
+      "width": 1700,
+      "height": 1064,
+      "bytes": 214494
+    },
+    {
+      "name": "mobile-home-light",
+      "file": "phase-b/contact-sheets/mobile-home-light.jpg",
+      "width": 1700,
+      "height": 1064,
+      "bytes": 226331
+    },
+    {
+      "name": "mobile-train-dark",
+      "file": "phase-b/contact-sheets/mobile-train-dark.jpg",
+      "width": 1700,
+      "height": 1064,
+      "bytes": 221523
+    },
+    {
+      "name": "mobile-train-light",
+      "file": "phase-b/contact-sheets/mobile-train-light.jpg",
+      "width": 1700,
+      "height": 1064,
+      "bytes": 235060
+    },
+    {
+      "name": "mobile-active-dark",
+      "file": "phase-b/contact-sheets/mobile-active-dark.jpg",
+      "width": 1700,
+      "height": 1064,
+      "bytes": 223016
+    },
+    {
+      "name": "mobile-active-light",
+      "file": "phase-b/contact-sheets/mobile-active-light.jpg",
+      "width": 1700,
+      "height": 1064,
+      "bytes": 240124
+    },
+    {
+      "name": "mobile-progress-dark",
+      "file": "phase-b/contact-sheets/mobile-progress-dark.jpg",
+      "width": 1700,
+      "height": 1064,
+      "bytes": 200141
+    },
+    {
+      "name": "mobile-progress-light",
+      "file": "phase-b/contact-sheets/mobile-progress-light.jpg",
+      "width": 1700,
+      "height": 1064,
+      "bytes": 211812
+    },
+    {
+      "name": "mobile-plans-dark",
+      "file": "phase-b/contact-sheets/mobile-plans-dark.jpg",
+      "width": 1700,
+      "height": 1064,
+      "bytes": 228031
+    },
+    {
+      "name": "mobile-plans-light",
+      "file": "phase-b/contact-sheets/mobile-plans-light.jpg",
+      "width": 1700,
+      "height": 1064,
+      "bytes": 244635
+    },
+    {
+      "name": "extended-teal-dark",
+      "file": "phase-b/contact-sheets/extended-teal-dark.jpg",
+      "width": 1700,
+      "height": 1952,
+      "bytes": 460918
+    },
+    {
+      "name": "extended-teal-light",
+      "file": "phase-b/contact-sheets/extended-teal-light.jpg",
+      "width": 1700,
+      "height": 1952,
+      "bytes": 495220
+    },
+    {
+      "name": "extended-desktop-teal",
+      "file": "phase-b/contact-sheets/extended-desktop-teal.jpg",
+      "width": 1700,
+      "height": 900,
+      "bytes": 149276
+    },
+    {
+      "name": "extended-blue-dark",
+      "file": "phase-b/contact-sheets/extended-blue-dark.jpg",
+      "width": 1700,
+      "height": 1952,
+      "bytes": 478501
+    },
+    {
+      "name": "extended-blue-light",
+      "file": "phase-b/contact-sheets/extended-blue-light.jpg",
+      "width": 1700,
+      "height": 1952,
+      "bytes": 512721
+    },
+    {
+      "name": "extended-desktop-blue",
+      "file": "phase-b/contact-sheets/extended-desktop-blue.jpg",
+      "width": 1700,
+      "height": 900,
+      "bytes": 155265
+    },
+    {
+      "name": "states-home-teal",
+      "file": "phase-b/contact-sheets/states-home-teal.jpg",
+      "width": 1700,
+      "height": 1392,
+      "bytes": 343092
+    },
+    {
+      "name": "states-active-teal-dark",
+      "file": "phase-b/contact-sheets/states-active-teal-dark.jpg",
+      "width": 1700,
+      "height": 1591,
+      "bytes": 385994
+    },
+    {
+      "name": "states-empty-teal-dark",
+      "file": "phase-b/contact-sheets/states-empty-teal-dark.jpg",
+      "width": 1700,
+      "height": 900,
+      "bytes": 124276
+    },
+    {
+      "name": "states-active-teal-light",
+      "file": "phase-b/contact-sheets/states-active-teal-light.jpg",
+      "width": 1700,
+      "height": 1591,
+      "bytes": 414526
+    },
+    {
+      "name": "states-empty-teal-light",
+      "file": "phase-b/contact-sheets/states-empty-teal-light.jpg",
+      "width": 1700,
+      "height": 900,
+      "bytes": 132391
+    },
+    {
+      "name": "states-home-blue",
+      "file": "phase-b/contact-sheets/states-home-blue.jpg",
+      "width": 1700,
+      "height": 1392,
+      "bytes": 353390
+    },
+    {
+      "name": "states-active-blue-dark",
+      "file": "phase-b/contact-sheets/states-active-blue-dark.jpg",
+      "width": 1700,
+      "height": 1591,
+      "bytes": 402104
+    },
+    {
+      "name": "states-empty-blue-dark",
+      "file": "phase-b/contact-sheets/states-empty-blue-dark.jpg",
+      "width": 1700,
+      "height": 900,
+      "bytes": 128340
+    },
+    {
+      "name": "states-active-blue-light",
+      "file": "phase-b/contact-sheets/states-active-blue-light.jpg",
+      "width": 1700,
+      "height": 1591,
+      "bytes": 433479
+    },
+    {
+      "name": "states-empty-blue-light",
+      "file": "phase-b/contact-sheets/states-empty-blue-light.jpg",
+      "width": 1700,
+      "height": 900,
+      "bytes": 136745
+    }
+  ]
+}

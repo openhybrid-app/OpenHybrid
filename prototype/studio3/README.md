@@ -1,12 +1,15 @@
-# Studio 3.0 — Phase A local preview
+# Studio 3.0 — local preview (Phase A + consolidated Phase B B+)
 
-A self-contained, offline, interactive preview of the **0.39.0 baseline** and
-three original design directions for OpenHybrid Studio 3.0:
+A self-contained, offline, interactive preview of the **0.39.0 baseline**, the
+three Phase A design directions and the consolidated Phase B design
+(**OpenHybrid Performance — B+ Teal / B+ Blue**):
 
 - **0.39.0 baseline** — fresh captures of the released Studio 2.0 runtime
 - **Concept A — Athletic Minimal** — editorial type, hairlines, vermilion action
 - **Concept B — Performance Dashboard** — dense, colour-coded control room
 - **Concept C — Premium Hybrid** — warm editorial craft, tonal surfaces, brass/evergreen
+- **B+ Teal / B+ Blue** — one layout, two accent tokens, dark + light, 23 screens,
+  10 active-workout scenarios and 6 Home states (Phase B)
 
 No framework, bundler or network dependency. Everything under this folder is
 design-probe code, not shipped application runtime.
@@ -27,17 +30,24 @@ Any static server rooted at the repo works too (`python3 -m http.server 8080
 
 ## Workbench
 
-- **Direction:** baseline, A, B, C.
-- **Screen:** Home, Train, Active workout, Progress, Plans.
+- **Direction:** baseline, A, B, C, and Phase B consolidated **B+ Teal** /
+  **B+ Blue**.
+- **Screen:** Home, Train, Active workout, Progress, Plans; for B+ also
+  **More screens…** (History, details, library, recovery, check-in, settings,
+  profile, connected, backup, live run, review, share, program editor,
+  onboarding, component kit).
 - **Theme:** Dark / Light.
-- **Canvas size:** 360×800, 390×844, 412×915, 768×1024, 1024×768, 1440×900,
-  1920×1080.
+- **Canvas size:** 320×568, 360×800, 390×844, 412×915, 430×932, 390×500
+  (mobile keyboard), 768×1024, 1024×768, 1440×900, 1920×1080.
+- **Performance states (B+ only):** athlete state (populated, empty, rest,
+  deload, missed, returning) and active-workout scenario (normal, long,
+  superset, unilateral, bodyweight, RPE, paused, completed, edited, focus).
 - **Open canvas ↗** opens the same prototype without chrome in a new tab.
 
 Shareable embed URL format:
 
 ```
-/prototype/studio3/index.html?embed=1&freeze=1&concept=c&screen=home&theme=dark&vp=390x844
+/prototype/studio3/index.html?embed=1&freeze=1&concept=performance-teal&screen=active&theme=dark&vp=390x844&athlete=populated&scenario=normal
 ```
 
 - `freeze=1` stops timers for deterministic captures.
