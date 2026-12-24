@@ -16,7 +16,8 @@ name: Milestone Android release
 #
 # Signed workflow artifacts in this public repository are downloadable by anyone
 # with repository access. They are a testing/QA channel, not private
-# distribution.
+# distribution. Build-only candidate artifacts are retained for 7 days;
+# published tag runs use durable GitHub Release assets instead.
 #
 # No concurrency block is intentional: GitHub replaces a pending run even when
 # cancel-in-progress is false, which could silently discard an authorised
@@ -334,12 +335,16 @@ jobs:
             --release-notes "$RUNNER_TEMP/release-title.txt" \
             --artifact "$RUNNER_TEMP/release-assets"
 
-      - name: Upload release assets
+      - name: Upload candidate release assets
+        # Build-only manual runs are a temporary QA channel (7 days). A
+        # publishing tag run uses the durable GitHub Release assets instead;
+        # the failure-only recovery upload below covers a failed publication.
+        if: needs.guard.outputs.publish != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: openhybrid-${{ needs.guard.outputs.version_name }}-${{ github.run_id }}
           path: ${{ runner.temp }}/release-assets
-          retention-days: 30
+          retention-days: 7
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -399,6 +404,18 @@ jobs:
             "${args[@]}" \
             "OpenHybrid-$VERSION_NAME.apk" \
             "SHA256SUMS.txt"
+
+      - name: Upload failed release recovery assets
+        # A failed publication still leaves the verified signed APK and
+        # checksums recoverable for 7 days without duplicating the durable
+        # GitHub Release assets on a successful tag run.
+        if: failure() && needs.guard.outputs.publish == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: openhybrid-recovery-${{ needs.guard.outputs.version_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-assets
+          retention-days: 7
+          if-no-files-found: warn
 
       - name: Build-only result
         if: needs.guard.outputs.publish != 'true'

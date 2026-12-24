@@ -302,6 +302,47 @@ test('failure injection: build-only, identity, revalidation and pre-release cont
 });
 
 
+test('failure injection: short-lived artifact retention policy cannot regress', () => {
+  const longBrowser = { ...sources, verify: sources.verify.replace(
+    'retention-days: ${{ failure() && 3 || 1 }}',
+    'retention-days: 90',
+  ) };
+  assert.match(validateWorkflowSources(longBrowser).join('\n'), /browser shard reports/);
+
+  const noAndroidDiagnostics = { ...sources, verify: sources.verify.replace(
+    '      - name: Upload failed Android diagnostics\n        if: failure()',
+    '      - name: Upload failed Android diagnostics\n        if: always()',
+  ) };
+  assert.match(validateWorkflowSources(noAndroidDiagnostics).join('\n'), /temporary failure diagnostics only/);
+
+  const longAndroid = { ...sources, verify: sources.verify.replace('retention-days: 3', 'retention-days: 30') };
+  assert.match(validateWorkflowSources(longAndroid).join('\n'), /Android verification diagnostics must be retained for 3 days/);
+
+  const longSemgrep = { ...sources, codeql: sources.codeql.replace(
+    'retention-days: ${{ failure() && 3 || 1 }}',
+    'retention-days: 90',
+  ) };
+  assert.match(validateWorkflowSources(longSemgrep).join('\n'), /Semgrep reports/);
+
+  const unconditionalCandidate = { ...sources, release: sources.release.replace(
+    "      - name: Upload candidate release assets\n        # Build-only manual runs are a temporary QA channel (7 days). A\n        # publishing tag run uses the durable GitHub Release assets instead;\n        # the failure-only recovery upload below covers a failed publication.\n        if: needs.guard.outputs.publish != 'true'\n",
+    '      - name: Upload candidate release assets\n',
+  ) };
+  assert.match(validateWorkflowSources(unconditionalCandidate).join('\n'), /build-only runs/);
+
+  const longCandidate = { ...sources, release: sources.release.replace(
+    '          retention-days: 7\n          if-no-files-found: error',
+    '          retention-days: 30\n          if-no-files-found: error',
+  ) };
+  assert.match(validateWorkflowSources(longCandidate).join('\n'), /retained for 7 days/);
+
+  const noRecovery = { ...sources, release: sources.release.replace(
+    '      - name: Upload failed release recovery assets\n',
+    '      - name: Removed recovery assets\n',
+  ) };
+  assert.match(validateWorkflowSources(noRecovery).join('\n'), /preserve recovery assets for 7 days/);
+});
+
 test('public release assets are APK + checksums only; the AAB is verified but kept private', () => {
   const withAabAsset = { ...sources, release: sources.release.replace(
     'sha256sum "$apk_name" > "SHA256SUMS.txt"',

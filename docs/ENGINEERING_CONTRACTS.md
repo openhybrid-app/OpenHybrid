@@ -2001,7 +2001,17 @@ clips at 320–430px in Light or Studio dark. Verification:
   `gh release create`. The highest distributed versionCode is recorded in
   `docs/RELEASES.md`; every distributed build-only APK must be added there, and
   a milestone must use a later commit and higher versionCode than that ledger,
-  not merely a later GitHub Release. No tag or publication occurs without
+  not merely a later GitHub Release.
+  Workflow artifact retention is intentionally short: successful routine CI
+  reports and successful security-scan reports are retained for 1 day; failed
+  browser/Semgrep diagnostics and temporary Android verification failures for
+  3 days; build-only release candidate or failed-publication recovery assets
+  for 7 days; published GitHub Release assets remain indefinite. Repository
+  artifact/log retention defaults to 14 days, which also governs workflow-run,
+  check and commit-status retention. Candidate uploads are skipped on a
+  publishing tag run because the GitHub Release already carries the durable
+  APK and checksums.
+  No tag or publication occurs without
   explicit owner approval of the exact commit; `v1.0.0` additionally requires
   the full stable-release gate in [`docs/versioning.md`](versioning.md). The
   historical [v0.2.0 readiness checklist](design/v0.2.0-release-readiness.md)

@@ -19,7 +19,7 @@ function requireText(errors, source, pattern, message) {
   if (!pattern.test(source)) errors.push(message);
 }
 
-export function validateWorkflowSources({ verify, release, packageJson }) {
+export function validateWorkflowSources({ verify, release, codeql, packageJson }) {
   const errors = [];
   let pkg = {};
   try { pkg = JSON.parse(packageJson); }
@@ -105,6 +105,8 @@ export function validateWorkflowSources({ verify, release, packageJson }) {
     'browser report artifacts must be scoped to run id and attempt');
   requireText(errors, browser, /browser-reports\/shard-\$\{SHARD\}-attempt-\$\{RUN_ATTEMPT\}\.json/,
     'browser reports must use an attempt-scoped filename');
+  requireText(errors, browser, /retention-days:\s*\$\{\{\s*failure\(\)\s*&&\s*3\s*\|\|\s*1\s*\}\}/,
+    'browser shard reports must retain failed runs for 3 days and successful runs for 1 day');
 
   // Browser and Android are skipped ONLY for a successfully classified
   // documentation-only PR. Any other state, including a failed classifier,
@@ -120,6 +122,10 @@ export function validateWorkflowSources({ verify, release, packageJson }) {
   requireText(errors, android, /testDebugUnitTest/, 'Android verification must run JVM tests');
   requireText(errors, android, /lintDebug/, 'Android verification must run lint');
   requireText(errors, android, /assembleDebug/, 'Android verification must assemble a debug APK');
+  requireText(errors, android, /- name:\s*Upload failed Android diagnostics\s*\n\s+if:\s*failure\(\)\s*\n\s+uses:\s*actions\/upload-artifact@/,
+    'Android verification must upload temporary failure diagnostics only');
+  requireText(errors, android, /retention-days:\s*3\s*\n\s+if-no-files-found:\s*warn/,
+    'Android verification diagnostics must be retained for 3 days');
 
   // ONE authoritative aggregate. It recomputes the classification, applies the
   // fail-closed policy and validates every browser report on a full run.
@@ -252,6 +258,23 @@ export function validateWorkflowSources({ verify, release, packageJson }) {
   requireText(errors, build, /publish=false/, 'a build-only run must state that no release was published');
   requireText(errors, build, /not private distribution/,
     'build-only artifacts must be documented as a non-private distribution channel');
+  requireText(errors, build, /- name:\s*Upload candidate release assets[\s\S]*?\n\s+if:\s*needs\.guard\.outputs\.publish != 'true'\s*\n\s+uses:\s*actions\/upload-artifact@/,
+    'release candidate artifacts must upload only for build-only runs');
+  requireText(errors, build, /name:\s*openhybrid-\$\{\{\s*needs\.guard\.outputs\.version_name\s*\}\}-\$\{\{\s*github\.run_id\s*\}\}[\s\S]*?retention-days:\s*7\s*\n\s+if-no-files-found:\s*error/,
+    'release candidate artifacts must be retained for 7 days');
+  requireText(errors, build, /- name:\s*Upload failed release recovery assets[\s\S]*?\n\s+if:\s*failure\(\)\s*&&\s*needs\.guard\.outputs\.publish == 'true'[\s\S]*?retention-days:\s*7\s*\n\s+if-no-files-found:\s*warn/,
+    'failed publication must preserve recovery assets for 7 days');
+
+  // Security scan reports and release artifacts must follow the short-lived
+  // retention policy; long-lived deliverables belong in GitHub Releases.
+  requireText(errors, codeql, /name:\s*Semgrep security scan/, 'Semgrep security scanning must remain required');
+  requireText(errors, codeql, /name:\s*semgrep-security-scan[\s\S]*?retention-days:\s*\$\{\{\s*failure\(\)\s*&&\s*3\s*\|\|\s*1\s*\}\}/,
+    'Semgrep reports must retain failed scans for 3 days and successful scans for 1 day');
+  for (const [label, source] of [['verify', verify], ['release', release], ['codeql', codeql]]) {
+    if (/retention-days:\s*(?:30|60|90)\b/.test(source)) {
+      errors.push(`${label} workflow artifact retention must follow the short-lived retention policy`);
+    }
+  }
 
   return errors;
 }
@@ -266,6 +289,7 @@ export function loadWorkflowSources(root = ROOT) {
   return {
     verify: readFileSync(resolve(workflowDir, 'verify.yml'), 'utf8'),
     release: readFileSync(resolve(workflowDir, 'release-aab.yml'), 'utf8'),
+    codeql: readFileSync(resolve(workflowDir, 'codeql.yml'), 'utf8'),
     packageJson: readFileSync(resolve(root, 'package.json'), 'utf8'),
   };
 }

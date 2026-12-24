@@ -78,4 +78,6 @@ jobs:
         with:
           name: semgrep-security-scan
           path: ${{ runner.temp }}/openhybrid-semgrep.sarif
+          # Keep failed scan reports for 3 days; successful reports for 1 day.
+          retention-days: ${{ failure() && 3 || 1 }}
           if-no-files-found: warn

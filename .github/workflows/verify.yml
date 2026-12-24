@@ -158,6 +158,9 @@ jobs:
           # shard and validates run/head/PR-head/inventory provenance.
           name: browser-report-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
           path: browser-reports/shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}.json
+          # Keep failed shard diagnostics for 3 days; successful routine
+          # reports only need to survive the aggregate job and a short audit.
+          retention-days: ${{ failure() && 3 || 1 }}
           if-no-files-found: error
 
   android:
@@ -223,6 +226,21 @@ jobs:
             sleep $((attempt * 20))
             attempt=$((attempt + 1))
           done
+
+      - name: Upload failed Android diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            /tmp/openhybrid-verify-build.log
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/reports/lint-results-debug.*
+            android/app/build/test-results/testDebugUnitTest
+          # Temporary verification builds and failed diagnostics are retained
+          # for 3 days only; successful verification uploads no APK.
+          retention-days: 3
+          if-no-files-found: warn
 
   # ONE authoritative result. It recomputes the change classification, applies
   # the fail-closed policy and, on a full run, proves all three shard reports
