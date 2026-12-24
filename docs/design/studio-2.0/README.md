@@ -1,24 +1,34 @@
-# Studio 2.0 — private visual refinement candidate
+# Studio 2.0 — responsive design system and delivered visual refinement
 
-**Status:** private review candidate on branch `opencode/studio-2.0` (draft PR,
-not merged, deployed, tagged or published). Studio 2.0 candidate is **0.39.0 /
-Android versionCode 1659 / schema v23**, stacked on the reconciled Phase 4B
-candidate (**0.38.2 / versionCode 1658 / schema v23**, draft PR #25, which sits
-above the merged privacy remediation **0.38.1 / versionCode 1657**). Studio 2.0
-changes presentation only and
-preserves Phase 3/4A/4B behaviour, data ownership, schema, offline operation and
-calculation models.
+**Status:** delivered in the **0.39.0 / Android versionCode 1659 / schema v23**
+public beta via protected merge of PR #26, which carries merged Phase 4B PR #25
+above the privacy remediation **0.38.1 / 1657**. No intermediate 0.38.2 release
+was published. Studio 2.0 changes presentation only and preserves Phase
+3/4A/4B behaviour, data ownership, schema, offline operation and calculation
+models.
 
+- **Release:** rebase-merged on protected `main` as
+  `3b16fe763897f6e899492e2533acfb58cc3ad2e6` (tree parity
+  `1ebf4280d5e9f25a9d9a6d9dd8d4a46922c7fcf9` with candidate head `1e6400f0`);
+  annotated tag `v0.39.0`; production Worker
+  `006386f0-1587-456f-b5a5-b0ecc0a6522b`; GitHub pre-release assets
+  `OpenHybrid-0.39.0.apk` + `SHA256SUMS.txt`.
 - **Baseline UI commit:** `8ba39cc3` (reconciled Phase 4B tree; the before
   screenshots were captured from the clean local 4B checkout `4647b2e8`, whose
   UI is identical).
-- **Visual work:** `opencode/studio-2.0`, stacked on
-  `opencode/phase4b-daily-coaching-correctness`; draft PR targets the 4B branch
-  so its diff is reviewable independently of Phase 4B.
-- **Android signed acceptance APK:** **not produced** — no signing
-  credentials/keystore are configured in this environment; `android/local.properties`
-  contains only `sdk.dir`. Physical-device sensor/permission/alarm acceptance
-  and store publication were not performed and are not claimed.
+- **Visual work:** `opencode/studio-2.0`, rebased onto merged `main@ce839593`
+  and carrying Phase 4B + Studio 2.0 together as the 0.39.0 release candidate.
+- **Android signed artifact:** built locally with the established private
+  project signing identity and Garmin Personal API compiled in; verified as
+  `app.openhybrid.android` 0.39.0/1659, non-debuggable, targetSdk 36,
+  certificate
+  `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
+  Signed public APK: `4,607,222` bytes; SHA-256
+  `d4ced325a3faa1dbf0166a7794a35feacd7df673b869062dbfbd0ecaf54a73c1`.
+  Private AAB retained and never published. Physical-device
+  sensor/permission/alarm acceptance and store publication were not performed
+  and are not claimed; the API 36 emulator verified a signed 0.38.0 → 0.39.0
+  in-place upgrade with preserved app-private and SharedPreferences markers.
 
 ## 1. What Studio 2.0 delivers
 
@@ -97,8 +107,8 @@ See [RESPONSIVE.md](RESPONSIVE.md) for full detail. Highlights:
 - **Performance:** shared CSS layer + small inline icon additions; no runtime
   framework/dependency added. Baseline performance check result in
   [VERIFICATION.md](VERIFICATION.md).
-- **Draft boundary:** nothing merged to `main`, deployed to production, tagged,
-  signed, published or started in 4C; Phase 4B candidate PR #25 remains draft.
+- **Scope boundary:** no Phase 4C or self-hosting work was started. The 0.39.0
+  release combines merged Phase 4B (PR #25) with Studio 2.0 (PR #26).
 
 ## 5. Verification summary
 
@@ -123,6 +133,9 @@ artifacts. In brief:
 - `node scripts/backup-import-browser-check.mjs --required`: **PASS** — full
   backup/import safety and layout coverage; restore verification waits for the
   scheduled document reload instead of racing a fixed timeout.
+- `node scripts/set-row-browser-check.mjs --required`: **PASS** after waiting
+  for Home hydration following reload before cockpit navigation (stabilizing a
+  race observed once in CI).
 - Studio 2.0 gallery: **67 matched before/after scenes, 0 failures/overflow**;
   refreshed rendered PNGs inspected, including corrected tablet Home,
   mobile/desktop cockpit and desktop/mobile Home.
@@ -137,8 +150,9 @@ artifacts. In brief:
   PWA/demo, 0.37.1 upgrade path and 320px/200% planned/routine/empty workouts
   (`evidence/phase3-rehearsal.txt`).
 
-Signed Android APK / physical-device acceptance: **not available / not
-performed** (see limitations in [ACCESSIBILITY.md](ACCESSIBILITY.md)).
+Signed Android candidate verification passed (`verify-android-release.mjs
+--require-garmin-personal`); physical-device acceptance remains deferred and is
+not claimed (see limitations in [ACCESSIBILITY.md](ACCESSIBILITY.md)).
 
 ## 6. Review map
 

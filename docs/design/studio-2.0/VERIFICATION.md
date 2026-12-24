@@ -100,15 +100,16 @@ are indexed in [`screenshots/README.md`](screenshots/README.md).
 
 ## 4. Limitations and human gates
 
-- **Signed Android APK not produced:** no signing keystore/credentials are
-  available in the environment (`android/local.properties` has only
-  `sdk.dir`). No private APK was built/signed; physical Android/Garmin device
-  sensor/permission/alarm/background/lifecycle acceptance was not executed.
-  Publication, store listing, signing and deployment remain explicit
-  maintainer/owner gates and were not performed.
-- **Not merged/deployed/published/tagged:** both Phase 4B PR #25 and the Studio
-  2.0 draft PR remain draft. No production Cloudflare deploy, GitHub release,
-  Play Store upload or Phase 4C work occurred.
+- **Physical-device acceptance deferred:** the signed Android 0.39.0/1659
+  candidate was built locally with the project signing identity and verified
+  (package/version, targetSdk 36, non-debuggable, certificate, compiled Garmin
+  markers, embedded runtime, API 36 emulator 0.38.0 → 0.39.0 signed upgrade and
+  instrumentation). Physical Android/Garmin device sensor/permission/alarm/
+  background/lifecycle acceptance was not executed and is not claimed; store
+  publication remains paused.
+- **Release scope:** 0.39.0 combines merged Phase 4B (PR #25) and Studio 2.0
+  (PR #26); no intermediate 0.38.2 release, Play Store upload or Phase 4C work
+  occurred.
 - **Browser coverage:** real Chromium/Playwright was used for all automated
   browser checks; Firefox/WebKit and physical mobile/tablet hardware were not
   available in this environment (GL/WebKit/font differences are device-

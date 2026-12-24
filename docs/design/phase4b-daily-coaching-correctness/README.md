@@ -1,17 +1,17 @@
 # Phase 4B — Daily coaching correctness (0.38.2 / versionCode 1658)
 
-**Status:** release-candidate implementation on branch
-`opencode/phase4b-daily-coaching-correctness` rebased onto merged `main@41f37ea1`
-(privacy remediation 0.38.1/1657 already merged).
-**Not merged, not deployed, not tagged and not published.** Version/schema:
-**0.38.2**, Android explicit `versionCode` **1658**, schema remains **v23**
-(no storage migration, no new persisted fields, no new network/account/
-permission or dependency); generated build identifier
-`bf67b3949a4f3`, service-worker cache
-`openhybrid-v122-merge-h06a8b4e63f7c`. The private signed Garmin-enabled acceptance APK
-could not be prepared in this environment because no signing credentials are
-present (`android/local.properties` contains only `sdk.dir`; no keystore
-environment variables); physical-device acceptance was not performed.
+**Status:** implemented on `opencode/phase4b-daily-coaching-correctness`,
+merged through protected `main` as `ce839593081e142caa8b483bb8f4078f15c9e020`
+(PR #25), and **delivered in the 0.39.0 public beta** together with Studio 2.0
+(final release commit `3b16fe763897f6e899492e2533acfb58cc3ad2e6`, tag `v0.39.0`;
+production Worker `006386f0-1587-456f-b5a5-b0ecc0a6522b`).
+No intermediate 0.38.2 release was published. The candidate work ran on schema
+**v23** (no storage migration, no new persisted fields, no new network/account/
+permission or dependency) with explicit `versionCode` **1658**; the released
+0.39.0 bundle carries explicit `versionCode` **1659** and reuses the same pure
+effective-day/day-disposition code. The signed Garmin-enabled Android 0.39.0
+candidate was built locally with the project signing identity and verified;
+physical-device acceptance remains deferred and is not claimed.
 
 ## 1. Outcome
 
@@ -208,10 +208,10 @@ existing backup/import/restore/precache/fixture suites remain green.
   and **4D recovery/risk policy** (D-05/D-06/D-16, Garmin sleep sources,
   load-group cap, descriptive fatigue copy, HRV/sleep baseline work) remain
   future milestones; this PR does not claim them.
-- **No signed Android APK/AAB**: signing infrastructure/credentials were not
-  available in the candidate environment; no APK was built or published and no
-  physical-device acceptance is claimed. Android release verification and
-  publication remain owner-controlled gates.
-- **No merge, deployment, tag or release** occurred. Production web and Android
-  public beta remain 0.38.0/1656 until explicit owner approval on a verified
-  exact head.
+- **No separate 0.38.2 artifact**: the 4B branch itself was not signed or
+  published as a standalone release. Its implementation was verified, merged
+  into protected `main` via PR #25 and delivered inside the 0.39.0/1659 public
+  beta bundle with the project signing identity; physical-device acceptance
+  remains deferred and is not claimed.
+- **Release sequence:** no intermediate 0.38.2 release was published; the
+  merged 4B work shipped together with Studio 2.0 in 0.39.0.
