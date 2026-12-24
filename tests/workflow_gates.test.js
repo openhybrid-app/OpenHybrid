@@ -48,8 +48,8 @@ test('failure injection: a skipped browser installation/report/check is rejected
   assert.match(validateWorkflowSources(noReport).join('\n'), /verifiable report/);
 
   const noAttempt = { ...sources, verify: sources.verify
-    .replace('browser-report-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}', 'browser-report-${{ matrix.shard }}')
-    .replace('shard-${SHARD}-attempt-${RUN_ATTEMPT}.json', 'shard-${SHARD}.json') };
+    .replaceAll('browser-report-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}', 'browser-report-${{ matrix.shard }}')
+    .replaceAll('shard-${SHARD}-attempt-${RUN_ATTEMPT}.json', 'shard-${SHARD}.json') };
   assert.match(validateWorkflowSources(noAttempt).join('\n'), /run id and attempt/);
   assert.match(validateWorkflowSources(noAttempt).join('\n'), /attempt-scoped filename/);
 });
@@ -268,8 +268,8 @@ test('failure injection: build-only, identity, revalidation and pre-release cont
   assert.match(validateWorkflowSources(noVersionRevalidation).join('\n'), /version ordering/);
 
   const unconditionalPublish = { ...sources, release: sources.release.replace(
-    "      - name: Publish GitHub Release\n        if: needs.guard.outputs.publish == 'true'",
-    '      - name: Publish GitHub Release',
+    "      - name: Publish GitHub Release\n        id: publish_release\n        if: needs.guard.outputs.publish == 'true'",
+    '      - name: Publish GitHub Release\n        id: publish_release',
   ) };
   assert.match(validateWorkflowSources(unconditionalPublish).join('\n'), /authorised publish decision/);
 
@@ -301,6 +301,165 @@ test('failure injection: build-only, identity, revalidation and pre-release cont
   assert.match(validateWorkflowSources(noPrivateNotice).join('\n'), /non-private distribution/);
 });
 
+
+test('failure injection: short-lived artifact retention policy cannot regress', () => {
+  const longBrowser = { ...sources, verify: sources.verify.replace(
+    'retention-days: 1',
+    'retention-days: 90',
+  ) };
+  assert.match(validateWorkflowSources(longBrowser).join('\n'), /successful runs for 1 day/);
+
+  const unconditionalBrowserFailure = { ...sources, verify: sources.verify.replace(
+    '      - name: Upload failed shard report\n        if: failure()',
+    '      - name: Upload failed shard report\n        if: always()',
+  ) };
+  assert.match(validateWorkflowSources(unconditionalBrowserFailure).join('\n'), /failed report for diagnostics/);
+
+  const noAndroidDiagnostics = { ...sources, verify: sources.verify.replace(
+    "      - name: Upload failed Android diagnostics\n        if: failure() && steps.stage_android_diagnostics.outcome == 'success' && steps.privacy_audit_android_diagnostics.outcome == 'success'",
+    '      - name: Upload failed Android diagnostics\n        if: always()',
+  ) };
+  assert.match(validateWorkflowSources(noAndroidDiagnostics).join('\n'), /temporary failure diagnostics only/);
+
+  const longAndroid = { ...sources, verify: sources.verify.replace(
+    '          # for 3 days only; successful verification uploads no APK. The\n          # staged bundle is path-sanitized and privacy-audited before upload.\n          retention-days: 3\n          if-no-files-found: error',
+    '          retention-days: 30\n          if-no-files-found: error',
+  ) };
+  assert.match(validateWorkflowSources(longAndroid).join('\n'), /Android verification diagnostics must be retained for 3 days/);
+
+  const longSemgrep = { ...sources, codeql: sources.codeql.replace(
+    'retention-days: 1',
+    'retention-days: 90',
+  ) };
+  assert.match(validateWorkflowSources(longSemgrep).join('\n'), /Semgrep reports/);
+
+  const unconditionalCandidate = { ...sources, release: sources.release.replace(
+    "      - name: Upload candidate release assets\n        # Build-only manual runs are a temporary QA channel (7 days). A\n        # publishing tag run uses the durable GitHub Release assets instead;\n        # the failure-only recovery upload below covers a failed publication.\n        if: needs.guard.outputs.publish != 'true'\n",
+    '      - name: Upload candidate release assets\n',
+  ) };
+  assert.match(validateWorkflowSources(unconditionalCandidate).join('\n'), /build-only runs/);
+
+  const longCandidate = { ...sources, release: sources.release.replace(
+    '          retention-days: 7\n          if-no-files-found: error',
+    '          retention-days: 30\n          if-no-files-found: error',
+  ) };
+  assert.match(validateWorkflowSources(longCandidate).join('\n'), /retained for 7 days/);
+
+  const noRecovery = { ...sources, release: sources.release.replace(
+    '      - name: Upload failed release recovery assets\n',
+    '      - name: Removed recovery assets\n',
+  ) };
+  assert.match(validateWorkflowSources(noRecovery).join('\n'), /failed publication recovery assets must be retained for 7 days/);
+});
+
+test('failure injection: Android failure diagnostics require sanitized staging and privacy audit before upload', () => {
+  const noStageId = { ...sources, verify: sources.verify.replace('        id: stage_android_diagnostics\n', '') };
+  assert.match(validateWorkflowSources(noStageId).join('\n'), /diagnostic staging outcome/);
+
+  const rawLogStage = { ...sources, verify: sources.verify.replace(
+    'sanitize /tmp/openhybrid-verify-build.log "$DIAG_DIR/gradle.log"',
+    'cp /tmp/openhybrid-verify-build.log "$DIAG_DIR/gradle.log"',
+  ) };
+  assert.match(validateWorkflowSources(rawLogStage).join('\n'), /failure logs must be sanitized/);
+
+  const skippedPrivacyAudit = { ...sources, verify: sources.verify.replace(
+    '      - name: Privacy audit failed Android diagnostics\n        id: privacy_audit_android_diagnostics\n        if: failure() && steps.stage_android_diagnostics.outcome == \'success\'',
+    '      - name: Privacy audit failed Android diagnostics\n        id: privacy_audit_android_diagnostics\n        if: always()',
+  ) };
+  assert.match(validateWorkflowSources(skippedPrivacyAudit).join('\n'), /privacy audit must require successful staging/);
+
+  const missingPrivacyAudit = { ...sources, verify: sources.verify.replace(
+    "        if: failure() && steps.stage_android_diagnostics.outcome == 'success' && steps.privacy_audit_android_diagnostics.outcome == 'success'",
+    "        if: failure() && steps.stage_android_diagnostics.outcome == 'success'",
+  ) };
+  assert.match(validateWorkflowSources(missingPrivacyAudit).join('\n'), /only after staging and privacy audit succeed/);
+
+  const unauditedPrivacyPath = { ...sources, verify: sources.verify.replace(
+    'node scripts/privacy-check.mjs --artifact "$DIAG_DIR"',
+    'node scripts/privacy-check.mjs --artifact "/tmp"',
+  ) };
+  assert.match(validateWorkflowSources(unauditedPrivacyPath).join('\n'), /publication privacy audit before upload/);
+
+  const rawUploadPath = { ...sources, verify: sources.verify.replace(
+    '          path: ${{ runner.temp }}/android-diagnostics\n',
+    '          path: /tmp/openhybrid-verify-build.log\n',
+  ) };
+  assert.match(validateWorkflowSources(rawUploadPath).join('\n'), /staged diagnostic bundle/);
+});
+
+test('failure injection: failed-release recovery is fail-closed on every prerequisite outcome', () => {
+  const removeCondition = (fragment) => {
+    assert.ok(sources.release.includes(fragment), `fixture fragment missing: ${fragment}`);
+    return { ...sources, release: sources.release.replace(fragment, '') };
+  };
+
+  // Privacy audit failure, skipped or unconfirmed prevents recovery upload.
+  assert.match(validateWorkflowSources(removeCondition("            && steps.privacy_audit_release.outcome == 'success'\n")).join('\n'),
+    /recovery upload requires successful artifact privacy audit/);
+  const invertedPrivacy = { ...sources, release: sources.release.replace(
+    "steps.privacy_audit_release.outcome == 'success'",
+    "steps.privacy_audit_release.outcome == 'failure'",
+  ) };
+  assert.match(validateWorkflowSources(invertedPrivacy).join('\n'), /recovery upload requires successful artifact privacy audit/);
+
+  // Signing and integrity failure or skipped verification prevents recovery upload.
+  assert.match(validateWorkflowSources(removeCondition("            && steps.verify_signed.outcome == 'success'\n")).join('\n'),
+    /recovery upload requires successful signing and integrity verification/);
+  const missingVerifyStepId = { ...sources, release: sources.release.replace('        id: verify_signed\n', '') };
+  assert.match(validateWorkflowSources(missingVerifyStepId).join('\n'), /signing and integrity verification must expose its outcome/);
+  const noGarminIntegrityCheck = { ...sources, release: sources.release.replace('            --require-garmin-personal', '') };
+  assert.match(validateWorkflowSources(noGarminIntegrityCheck).join('\n'), /Garmin bridge is compiled/);
+
+  // Asset preparation failure or skipped preparation prevents recovery upload.
+  assert.match(validateWorkflowSources(removeCondition("            && steps.prepare_release.outcome == 'success'\n")).join('\n'),
+    /recovery upload requires successful asset preparation/);
+
+  // Build/signing preparation and trusted tooling prerequisites are explicit.
+  assert.match(validateWorkflowSources(removeCondition("            && steps.decode_keystore.outcome == 'success'\n")).join('\n'),
+    /recovery upload requires successful signing keystore decoding/);
+  assert.match(validateWorkflowSources(removeCondition("            && steps.build_signed.outcome == 'success'\n")).join('\n'),
+    /recovery upload requires successful signed build/);
+  assert.match(validateWorkflowSources(removeCondition("            && steps.install_bundletool.outcome == 'success'\n")).join('\n'),
+    /recovery upload requires successful trusted bundletool installation/);
+
+  // Only actual publication failure after authorised tag publication permits recovery.
+  assert.match(validateWorkflowSources(removeCondition("            && steps.publish_release.outcome == 'failure'\n")).join('\n'),
+    /recovery upload requires actual publication failure/);
+  const publishedSuccess = { ...sources, release: sources.release.replace(
+    "steps.publish_release.outcome == 'failure'",
+    "steps.publish_release.outcome == 'success'",
+  ) };
+  assert.match(validateWorkflowSources(publishedSuccess).join('\n'), /recovery upload requires actual publication failure/);
+  assert.match(validateWorkflowSources(removeCondition("            && needs.guard.outputs.publish == 'true'\n")).join('\n'),
+    /recovery upload requires an authorised publishing run/);
+  assert.match(validateWorkflowSources(removeCondition("            && needs.guard.outputs.mode == 'tag'\n")).join('\n'),
+    /recovery upload requires authorised tag mode/);
+  const looseOrCondition = { ...sources, release: sources.release.replace(
+    "            && steps.publish_release.outcome == 'failure'\n",
+    "            && (steps.publish_release.outcome == 'failure' || failure())\n",
+  ) };
+  assert.match(validateWorkflowSources(looseOrCondition).join('\n'), /fail-closed conjunction of explicit outcomes/);
+
+  // Recovery includes only explicitly approved public release files.
+  const broadRecoveryPath = { ...sources, release: sources.release.replace(
+    '          path: |\n            ${{ runner.temp }}/release-assets/OpenHybrid-${{ needs.guard.outputs.version_name }}.apk\n            ${{ runner.temp }}/release-assets/SHA256SUMS.txt\n',
+    '          path: ${{ runner.temp }}/release-assets\n',
+  ) };
+  assert.match(validateWorkflowSources(broadRecoveryPath).join('\n'), /explicitly approved public APK and checksums/);
+  const aabRecoveryPath = { ...sources, release: sources.release.replace(
+    '            ${{ runner.temp }}/release-assets/SHA256SUMS.txt\n',
+    '            ${{ runner.temp }}/release-assets/SHA256SUMS.txt\n            ${{ runner.temp }}/release-assets/OpenHybrid-${{ needs.guard.outputs.version_name }}.aab\n',
+  ) };
+  assert.match(validateWorkflowSources(aabRecoveryPath).join('\n'), /explicitly approved public APK and checksums/);
+
+  // Build-only candidate behaviour remains distinct from publishing recovery.
+  const candidateOnPublish = { ...sources, release: sources.release.replace(
+    "if: needs.guard.outputs.publish != 'true'",
+    "if: needs.guard.outputs.publish == 'true'",
+  ) };
+  assert.match(validateWorkflowSources(candidateOnPublish).join('\n'), /build-only runs/);
+  assert.match(sources.release, /name:\s*openhybrid-\$\{\{\s*needs\.guard\.outputs\.version_name\s*\}\}-\$\{\{\s*github\.run_id\s*\}\}/);
+});
 
 test('public release assets are APK + checksums only; the AAB is verified but kept private', () => {
   const withAabAsset = { ...sources, release: sources.release.replace(

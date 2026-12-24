@@ -72,10 +72,22 @@ jobs:
             --sarif-output "$RUNNER_TEMP/openhybrid-semgrep.sarif" \
             "${args[@]}" js index.html android/app/src/main .github/workflows
 
-      - name: Save scan report
-        if: always()
+      - name: Save successful scan report
+        if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: semgrep-security-scan
           path: ${{ runner.temp }}/openhybrid-semgrep.sarif
+          # Successful routine reports are retained for 1 day.
+          retention-days: 1
+          if-no-files-found: warn
+
+      - name: Save failed scan report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: semgrep-security-scan
+          path: ${{ runner.temp }}/openhybrid-semgrep.sarif
+          # Failed scan diagnostics are retained for 3 days.
+          retention-days: 3
           if-no-files-found: warn
