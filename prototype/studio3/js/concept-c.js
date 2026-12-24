@@ -450,7 +450,11 @@
           className: 'c-chart', label: metric.title + ', ' + P.periods[state.period].label, area: true, smooth: true,
           xLabels: isNarrow ? 3 : 5, format: (v) => (metric.unit === 't' ? v.toFixed(1) : Math.round(v)),
         }).svg;
-        chart = chart.replace('<svg ', '<svg ').replace('>', '><defs><linearGradient id="cAreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>');
+        const svgOpenEnd = chart.indexOf('>');
+        if (svgOpenEnd !== -1) {
+          const defs = '<defs><linearGradient id="cAreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>';
+          chart = chart.slice(0, svgOpenEnd + 1) + defs + chart.slice(svgOpenEnd + 1);
+        }
 
         const snapshot = P.kpis.map((k) =>
           '<li><span class="c-snap-label">' + esc(k.label) + '</span><strong>' + esc(k.value) + '</strong><span class="c-snap-delta">' + esc(k.delta) + ' <small>' + esc(k.note) + '</small></span></li>'
