@@ -124,7 +124,7 @@ test('search supports synonyms and current values without false equipment matche
 test('legacy leaf routes redirect instead of rendering dead leaves', () => {
   const legacy = Object.fromEntries(SETTINGS_LEGACY_PAGES.map((page) => [page.route, page.redirectTo]));
   assert.deepEqual(legacy, { watches: 'integrations', 'ai-coach': 'data' });
-  assert.equal(SETTINGS_PAGES.length, 13);
+  assert.equal(SETTINGS_PAGES.length, 14);
   assert.ok(!SETTINGS_CATEGORIES.some((category) => category.leaves.includes('connections.coach')));
   assert.ok(!SETTINGS_CATEGORIES.some((category) => category.leaves.includes('connections.watches')));
 });
@@ -153,7 +153,7 @@ test('every renderable setting resolves to a rendered row or honest anchor', () 
       'training.reminders': 'reminders', 'once.units': 'units', 'once.equipment': 'equipment',
       'once.look': 'look-home', 'once.modules': 'modules', 'connections.integrations': 'integrations',
       'connections.diagnostics': 'diagnostics', 'connections.health-connect': 'health-connect',
-      'data.backup': 'data', about: 'about',
+      'data.backup': 'data', appearance: 'appearance', about: 'about',
     };
     const htmlByRoute = new Map();
     for (const route of new Set(Object.values(routeByPage))) {

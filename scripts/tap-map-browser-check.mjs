@@ -378,8 +378,18 @@ async function openOrigin(originId) {
       await clickVisible('#settingsPageHost [data-action="open-settings-profile"]');
     } else {
       const token = originId.slice('settings/'.length);
+      const appearanceSub = ['appearance/home', 'appearance/icons', 'appearance/seasons'].includes(token);
       const category = SETTINGS_CATEGORIES.find((item) => item.id === token);
-      if (category && category.leaves.length === 1) {
+      if (appearanceSub) {
+        // Studio 3.0 Appearance & Personalisation subpages are reached through
+        // the canonical appearance page links (route slash / action dot).
+        const context = token.replace('/', '.');
+        await clickVisible('#settingsPageHost [data-action="open-settings-category"][data-context="personalisation"]');
+        await page.waitForSelector('#settingsPageHost [data-action="open-settings-page"][data-context="appearance"]', { timeout: 4000 });
+        await clickVisible('#settingsPageHost [data-action="open-settings-page"][data-context="appearance"]');
+        await page.waitForSelector(`#settingsPageHost [data-action="open-settings-page"][data-context="${context}"]`, { timeout: 4000 });
+        await clickVisible(`#settingsPageHost [data-action="open-settings-page"][data-context="${context}"]`);
+      } else if (category && category.leaves.length === 1) {
         // Settings 4.0 opens single-leaf categories directly from the landing;
         // their category overview remains a deep-link compatibility route.
         await page.evaluate((route) => { location.hash = `#/settings/${route}`; }, category.route);

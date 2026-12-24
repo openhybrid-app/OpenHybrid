@@ -84,6 +84,9 @@ export const BROWSER_CHECK_TIMEOUT_SECONDS = Object.freeze({
   // Phase 3 boots main, missed-session, quick-builder, break-return, 320px/200%
   // and demo contexts.
   'scripts/phase3-adaptive-browser-check.mjs': 420,
+  // Studio 3.0 production appearance, Home customisation, icons and seasons
+  // boot several synthetic contexts plus a 320px/200% pass.
+  'scripts/studio3-browser-check.mjs': 300,
 });
 
 /**
@@ -116,6 +119,9 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   { script: 'scripts/settings-scroll-browser-check.mjs', seconds: 20.5 },
   { script: 'scripts/settings-interaction-browser-check.mjs', seconds: 26.6 },
   { script: 'scripts/settings-contextual-browser-check.mjs', seconds: 12.1 },
+  // Studio 3.0 production appearance, Home customisation, device-local icons
+  // and seasonal themes across default/new-install/320px 200% contexts.
+  { script: 'scripts/studio3-browser-check.mjs', seconds: 45.0 },
   { script: 'scripts/progress-hub-browser-check.mjs', seconds: 124.0 },
   { script: 'scripts/all-lifts-browser-check.mjs', seconds: 18.7 },
   { script: 'scripts/records-browser-check.mjs', seconds: 10.7 },

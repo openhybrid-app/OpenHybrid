@@ -139,25 +139,25 @@ function humanChangeLine(baseline, today) {
 
 /** Practical one-sentence guidance; no medical claims and no single-reading alarmism. */
 export function practicalSentence(evidence) {
-  if (!evidence || !evidence.baselines) return 'Log a check-in or connect a device to see recovery context here.';
+  if (!evidence || !evidence.baselines) return 'Check in when you’re ready to see your recovery context here.';
   const b = evidence.baselines;
   const limiting = Object.values(b).filter((row) => row && ['meaningful', 'sustained'].includes(row.status) && row.favourable === false);
   const caution = Object.values(b).filter((row) => row && row.status === 'conflicting');
   const positive = Object.values(b).filter((row) => row && ['meaningful', 'sustained'].includes(row.status) && row.favourable === true);
   const anyCurrent = Object.values(b).some((row) => row && row.current && !['missing', 'stale'].includes(row.status));
-  if (!anyCurrent) return 'No recent recovery readings yet — log a check-in or connect a device when you are ready.';
+  if (!anyCurrent) return 'No recent recovery readings yet — check in when you’re ready, or train to how you feel.';
   if (limiting.length) {
     const sore = limiting.find((row) => row.metric === 'soreness');
     const poor = limiting.find((row) => row.metric === 'perceivedRecovery');
     if (sore && (Number(sore.current?.value) >= 4 || sore.status === 'sustained')) {
-      return 'Keep today at planned volume or trim the accessory sets, and avoid chasing a record while you are below usual.';
+      return 'Keep today’s session controlled — keep planned volume or trim the accessory sets if needed, and leave a couple of reps in reserve while you’re below usual.';
     }
-    if (poor) return 'Keep the planned session optional to adjust and stay at the lower end of the rep range.';
-    return 'Keep the planned session optional to adjust and reassess during the warm-up.';
+    if (poor) return 'Keep today’s plan flexible — stay toward the lower end of the rep range and see how the warm-up feels.';
+    return 'Start the planned session and reassess during the warm-up — adjust if you still feel below your usual range.';
   }
-  if (caution.length) return 'Your providers disagree for one reading — check the source before reacting; the session can stay as planned.';
-  if (positive.length) return 'Your recovery signals are in your usual range or better — train as planned.';
-  return 'No meaningful deviation from your usual range today — train as planned.';
+  if (caution.length) return 'Your recovery sources disagree on one reading — check the source before changing today’s plan; for now keep the session as planned.';
+  if (positive.length) return 'You’re ready for today’s plan — train as planned and keep effort honest.';
+  return 'You’re in your usual range today — train as planned and adjust if anything feels off.';
 }
 
 function observationForMetric(metric, baseline, today) {

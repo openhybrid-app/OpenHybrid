@@ -33,6 +33,7 @@ import { normalizeCustomProfile } from '../exercises/custom-exercises.js';
 
 import { isCanonicalShareStudioPrefs, normalizeShareStudioPrefs } from '../share/studio-prefs.js';
 import { normalizeProgressRangeSelection } from '../ui/customize.js';
+import { normalizeStudio3Prefs } from '../theme/tokens.studio3.js';
 import { sanitizeActivityTitles } from '../activities/titles.js';
 import { sanitizeActivityRecordings } from '../activities/recordings.js';
 import { normalizeActivityType } from '../activities/classification.js';
@@ -210,6 +211,10 @@ export function sanitizeImportedStateDetailed(state) {
     if (Object.hasOwn(s, 'shareStudio')) {
       if (!isCanonicalShareStudioPrefs(s.shareStudio)) dropped.push({ kind: 'preference', id: 'shareStudio', reason: 'invalid or unsupported share design fields repaired' });
       s.shareStudio = normalizeShareStudioPrefs(s.shareStudio);
+    }
+    if (Object.hasOwn(s, 'studio3')) {
+      if (!isRecord(s.studio3)) dropped.push({ kind: 'preference', id: 'studio3', reason: 'invalid Studio 3 appearance preferences repaired' });
+      s.studio3 = normalizeStudio3Prefs(isRecord(s.studio3) ? s.studio3 : {});
     }
     // WLC-05 workout logging settings are additive with registry defaults;
     // legacy backups may omit them. Invalid imported values are dropped

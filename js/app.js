@@ -125,6 +125,7 @@ import {
 } from './portability/restore-handoff.js';
 import { initSexGate, syncSexGate, handleSexGateAction } from './profile/sex-gate.js';
 import { initGarminAutoSync, maybeAutoSyncGarmin } from './health/garmin-sync.js';
+import { initStudio3 } from './studio3/runtime.js';
 import {
   initSettings, openSettings, closeSettings, backToSettings, backSettingsRoute, hasSettingsDeepLink, initializeSettingsDeepLink,
   saveName, saveBodyWeight, setWeightUnit,
@@ -264,6 +265,9 @@ document.addEventListener('settings:changed', (event) => {
     }
     if (keys.some((key) => key === 'effortTrackingMode' || key === 'rateWarmupEffort' || key === 'completeSetOnEffort')) {
       try { renderWorkout(); } catch (err) { console.warn('Workout effort refresh failed:', err); }
+    }
+    if (keys.includes('studio3')) {
+      try { hydrateCurrentView(); } catch (err) { console.warn('Studio 3 view refresh failed:', err); }
     }
   } catch (err) {
     console.warn('Settings refresh failed after a settings sync.', err);
@@ -3897,6 +3901,7 @@ async function bootstrapApp() {
     window._hybridGetWorkoutLifecycle = () => getActiveWorkoutGuard();
     window._hybridFlushWorkoutForRestart = () => flushActiveWorkoutForRestart({ skipCommit: _datedWorkoutPreview });
     applySettingsOnBoot(appState);
+    try { initStudio3({ getState: () => appState }); } catch (err) { console.warn('Studio 3 appearance init failed:', err); }
     // A rest that was running when the page unloaded resumes from its absolute
     // end time — backgrounding or a reload must not silently end the countdown.
     // It is reconciled when the athlete selects a workout, not against the boot

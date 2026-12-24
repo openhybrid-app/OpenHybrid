@@ -26,6 +26,7 @@ import { restPresetFor } from './rest-presets.js';
 import { cardsFor, hasCustomHomeOrder, homePreviewDensity, normalizeUi } from '../ui/customize.js';
 import { formatHeightInput } from './numeric.js';
 import { currentExperiencePreset, experiencePresetLabel } from '../experience-presets.js';
+import { defaultStudio3Prefs, normalizeStudio3Prefs, accentDefinition } from '../theme/tokens.studio3.js';
 
 /**
  * @typedef {'text'|'number'|'select'|'toggle'|'time'|'object'|'system'} SettingType
@@ -201,6 +202,8 @@ export const SETTINGS_REGISTRY = freeze([
   { key: 'healthSourcePriority', label: 'Preferred health source', type: 'select', group: 'health', section: 'connections', page: 'connections.diagnostics', default: 'garmin', choices: ['garmin', 'health-connect'], keywords: ['source', 'priority', 'garmin', 'health connect', 'conflict'], summary: (s) => s?.settings?.healthSourcePriority === 'health-connect' ? 'Health Connect first' : 'Garmin Connect first' },
   { key: 'healthConnect.syncFields', path: 'healthConnect.syncFields', storage: 'root', label: 'Health Connect data types', type: 'object', group: 'health', section: 'connections', page: 'connections.health-connect', default: { steps: true, restingHR: true, hrv: true, sleep: true }, keywords: ['health connect', 'steps', 'hrv', 'sleep'], visibleWhen: (s) => moduleOn(s, 'health'), summary: (s) => `${Object.values(s?.healthConnect?.syncFields || {}).filter(Boolean).length} types` },
 
+  { key: 'studio3', label: 'Appearance & Personalisation', type: 'object', group: 'appearance', section: 'once', page: 'appearance', default: defaultStudio3Prefs(), anchor: 'studio3', keywords: ['appearance', 'theme', 'dark', 'light', 'amoled', 'accent', 'colour', 'color', 'custom', 'home layout', 'seasonal', 'christmas', 'halloween', 'icon'], summary: (s) => { const p = normalizeStudio3Prefs(s?.settings?.studio3 || defaultStudio3Prefs()); return `${accentDefinition(p.appearance.accent === 'custom' ? 'teal' : p.appearance.accent).name} · ${p.appearance.mode === 'black' ? 'AMOLED' : titleCase(p.appearance.mode)}${p.season.mode === 'off' ? '' : ' · ' + titleCase(p.season.mode === 'auto' ? 'Automatic season' : p.season.theme)}`; } },
+
   // ── Retired / legacy stores (registered so nothing hides) ────────────────
   { key: 'recoveryFeel', label: 'Recovery feel (retired)', type: 'select', group: 'system', section: 'system', page: 'system', default: null, keywords: ['recovery', 'retired'], deprecated: true, summary: () => 'Retired' },
   { key: 'profileSections', path: 'profileSections', storage: 'root', label: 'Profile sections (legacy)', type: 'object', group: 'system', section: 'system', page: 'system', default: { order: null, hidden: [] }, keywords: ['profile', 'layout', 'legacy'], deprecated: true, summary: () => 'Legacy' },
@@ -243,6 +246,7 @@ export const SETTINGS_PAGES = Object.freeze([
   { id: 'training.reminders', label: 'Reminders', route: 'reminders', section: 'training' },
   { id: 'once.units', label: 'Units & language', route: 'units', section: 'once' },
   { id: 'once.equipment', label: 'Equipment', route: 'equipment', section: 'once' },
+  { id: 'appearance', label: 'Appearance & Personalisation', route: 'appearance', section: 'once' },
   { id: 'once.look', label: 'Look & Home', route: 'look-home', section: 'once' },
   { id: 'once.modules', label: 'Modules', route: 'modules', section: 'once' },
   { id: 'connections.integrations', label: 'Connected services', route: 'integrations', section: 'connections' },
@@ -262,6 +266,9 @@ export const SETTINGS_SUBPAGES = Object.freeze([
   { id: 'connections.garmin', label: 'Garmin Connect', route: 'garmin', section: 'connections' },
   { id: 'connections.health-connect', label: 'Health Connect', route: 'health-connect', section: 'connections' },
   { id: 'connections.matching', label: 'Activity matching', route: 'activity-matching', section: 'connections' },
+  { id: 'appearance.home', label: 'Customise Home', route: 'appearance/home', section: 'once' },
+  { id: 'appearance.icons', label: 'App icon', route: 'appearance/icons', section: 'once' },
+  { id: 'appearance.seasons', label: 'Seasonal themes', route: 'appearance/seasons', section: 'once' },
 ]);
 
 const ALL_PAGES = [...SETTINGS_PAGES, ...SETTINGS_LEGACY_PAGES, ...SETTINGS_SUBPAGES];

@@ -66,8 +66,8 @@ export const SETTINGS_CATEGORIES = Object.freeze([
     label: 'Appearance',
     icon: 'sparkle',
     tone: 'purple',
-    intro: 'Theme, text size, units and how Home and Progress are arranged.',
-    leaves: Object.freeze(['once.look', 'once.units']),
+    intro: 'Theme, accent colour, personalisation, seasonal themes, text size, units and Home layout.',
+    leaves: Object.freeze(['appearance', 'once.look', 'once.units']),
   },
   {
     id: 'data-storage',
@@ -136,6 +136,22 @@ export const SETTINGS_PAGE_META = Object.freeze({
   'once.equipment': {
     icon: 'dumbbell', tone: 'green', module: '',
     keywords: ['equipment', 'gym', 'profiles', 'kit', 'plates', 'barbell', 'dumbbells', 'bands', 'machine stacks', 'rack'],
+  },
+  'appearance': {
+    icon: 'sparkle', tone: 'purple', module: '',
+    keywords: ['appearance', 'personalisation', 'theme', 'dark', 'light', 'amoled', 'black', 'system', 'accent', 'colour', 'color', 'custom colour', 'home layout', 'customise home', 'seasonal themes', 'christmas', 'halloween', 'app icon', 'launcher icon'],
+  },
+  'appearance.home': {
+    icon: 'sliders', tone: 'blue', module: '',
+    keywords: ['customise home', 'readiness', 'performance metrics', 'optional sections', 'reorder', 'hide sections', 'home layout'],
+  },
+  'appearance.icons': {
+    icon: 'grid', tone: 'teal', module: '',
+    keywords: ['app icon', 'launcher icon', 'icons', 'christmas icon', 'halloween icon', 'monochrome', 'adaptive icon'],
+  },
+  'appearance.seasons': {
+    icon: 'sparkle', tone: 'purple', module: '',
+    keywords: ['seasonal themes', 'christmas', 'halloween', 'new year', 'easter', 'birthday', 'festive', 'snowfall', 'seasonal accent'],
   },
   'once.look': {
     icon: 'sparkle', tone: 'blue', module: '',

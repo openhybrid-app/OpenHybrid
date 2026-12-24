@@ -282,6 +282,35 @@ function _inheritedSetFromSession(exCard, parentRow) {
 }
 
 let _restContextInputBound = false;
+let _draftAutosaveTimer = null;
+let _draftAutosaveBound = false;
+const _setCompletionInFlight = new WeakSet();
+
+function _flushDraftAutosave() {
+  if (!_draftAutosaveTimer) return;
+  clearTimeout(_draftAutosaveTimer); _draftAutosaveTimer = null;
+  try { commitWorkoutUIState(); } catch (error) { console.warn('Draft autosave failed:', error); }
+}
+function _scheduleDraftAutosave() {
+  if (_draftAutosaveTimer) clearTimeout(_draftAutosaveTimer);
+  _draftAutosaveTimer = setTimeout(() => {
+    _draftAutosaveTimer = null;
+    try { commitWorkoutUIState(); } catch (error) { console.warn('Draft autosave failed:', error); }
+  }, 800);
+}
+function _bindDraftAutosave() {
+  if (_draftAutosaveBound || typeof document === 'undefined') return;
+  _draftAutosaveBound = true;
+  document.addEventListener('input', (event) => {
+    const target = /** @type {Element|null} */ (event.target);
+    if (!target?.matches) return;
+    if (target.matches('.input-weight-node, .input-set-value-node, .input-side-weight-node, .input-side-value-node, #sessionNotesInput, #sessionGymRpeCockpit, #runInputDist, #runInputTime, #runInputRpeCockpit, #runInputPace, #runInputNotes')) {
+      _scheduleDraftAutosave();
+    }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') _flushDraftAutosave(); });
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', _flushDraftAutosave);
+}
 
 export function initWorkout(getStateFn, getSelectedDayFn, getDaysFn, saveStateFn, switchTabFn, scheduleSaveFn) {
   // The accessors live in js/workout/context.js so modules split out of this
@@ -299,6 +328,7 @@ export function initWorkout(getStateFn, getSelectedDayFn, getDaysFn, saveStateFn
   // next render removes it. Persisting the dismissal is enough here.
   initSwipeRows({ onReveal: () => markSetRowsHintSeen({ dismissVisible: false }) });
   initRestRatingUI();
+  _bindDraftAutosave();
   // Typing a new target must refresh the rest dock as it changes, not only on
   // blur. Presentation only; the row remains the owner of the value.
   const container = document.getElementById('cockpitExercisesContainer');
@@ -1942,6 +1972,7 @@ export function executeOneTapQuickLog(labelNode, liftName, sIdx, options = {}) {
   const wInput = parentRow.querySelector('.input-weight-node');
   const valueInput = _setValueInput(parentRow);
   const checkbox = parentRow.querySelector('.gym-check');
+  if (checkbox && _setCompletionInFlight.has(checkbox)) return false;
   const setShape = parentRow.getAttribute('data-set-mode') || SET_MODE.REPS;
   const rowLoadMode = parentRow.dataset?.loadMode || 'weighted';
   const needsWeight = rowLoadMode === 'weighted';
@@ -2991,6 +3022,12 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 }
 
 export async function toggleGymCheckLoggingState(checkboxNode, options = {}) {
+  if (!checkboxNode || _setCompletionInFlight.has(checkboxNode)) return false;
+  _setCompletionInFlight.add(checkboxNode);
+  try { return await _toggleGymCheckLoggingState(checkboxNode, options); }
+  finally { _setCompletionInFlight.delete(checkboxNode); }
+}
+async function _toggleGymCheckLoggingState(checkboxNode, options = {}) {
   if (!checkboxNode) return;
   const parentRow = checkboxNode.closest('.cockpit-set-row');
   const exCard = checkboxNode.closest('.cockpit-exercise');
@@ -4299,7 +4336,7 @@ async function maybeCompleteSetFromEffort(detail) {
 
   const checkbox = /** @type {HTMLInputElement|null} */ (row.querySelector('.gym-check'));
   if (!checkbox) return false;
-  if (checkbox.checked || row.classList.contains('is-complete')) return false;
+  if (checkbox.checked || row.classList.contains('is-complete') || _setCompletionInFlight.has(checkbox)) return false;
   const weightInput = row.querySelector('.input-weight-node');
   const valueInput = _setValueInput(row);
   const verdict = validateSetEntry({

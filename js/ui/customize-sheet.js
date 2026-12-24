@@ -12,6 +12,7 @@
 // from the Overview — the row stays here and Open still reaches it.
 // =============================================================================
 import { cardsFor, isCardVisible, moveCard, orderedCards, resetSurface, setCardVisible, subCardsFor } from './customize.js';
+import { defaultStudio3Prefs } from '../theme/tokens.studio3.js';
 import { markExperienceCustom } from '../experience-presets.js';
 import {
   progressSection, progressSectionModuleOff, progressSectionSubtitle,
@@ -171,6 +172,14 @@ async function saveUiChange(settings, change) {
   const previousCustom = settings.experienceCustom;
   change();
   markExperienceCustom(_getState?.());
+  // Studio 3's broad section layout and the granular Customise Home controls
+  // share one effective order: an explicit legacy edit clears the Studio 3
+  // section override so the newly saved granular order takes effect.
+  if (_surface === 'home' && settings.studio3?.home) {
+    const defaults = defaultStudio3Prefs().home;
+    settings.studio3.home.sections = defaults.sections.slice();
+    settings.studio3.home.hidden = [];
+  }
   const candidate = settings.ui;
   try {
     if (await _save?.(true, { requireLocal: true }) === true) return true;

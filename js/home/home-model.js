@@ -12,6 +12,7 @@
 // No DOM, no storage, no state mutation.
 // =============================================================================
 import { addDaysISO, daysBetween, localDayKey, startOfProgramWeek } from '../dates.js';
+import { studio3PrefsFromState } from '../theme/tokens.studio3.js';
 import {
   buildHomeWeekStrip, weekProgressLabels,
 } from './week-strip.js';
@@ -535,11 +536,14 @@ export function buildHomePerformanceMetrics({ state, today, tz } = /** @type {an
     },
   ];
 
+  const preferred = new Set(studio3PrefsFromState(state).home.metrics);
+  const chosen = metrics.filter((metric) => preferred.has(metric.id));
+  const visibleMetrics = chosen.length ? chosen : metrics;
   return {
     todayISO, weekStart, weekEnd: addDaysISO(weekStart, 6), elapsedDays, isCompleteWeek,
     weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-    qualifier, metrics,
-    hasAnyData: metrics.some((metric) => metric.sparkline) || hasPreviousWeek,
+    qualifier, metrics: visibleMetrics,
+    hasAnyData: visibleMetrics.some((metric) => metric.sparkline) || hasPreviousWeek,
   };
 }
 

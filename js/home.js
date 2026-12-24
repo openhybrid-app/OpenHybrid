@@ -2,6 +2,7 @@
 // HOME DASHBOARD — coordinator. UI sub-modules live in ./home/
 // ==========================================
 import { hasCustomHomeOrder, isCardVisible, orderedCards } from './ui/customize.js';
+import { studio3PrefsFromState } from './theme/tokens.studio3.js';
 import { getProgramById, saveStateToLocalStorage } from './state.js';
 import { computeHybridScore } from './brain/hybrid-score/hybrid-score.js';
 import { recordDailyScore } from './brain/hybrid-score/history.js';
@@ -391,11 +392,42 @@ function homeRecoveryCardHTML() {
   return homeRecoveryModuleHTML();
 }
 
+const STUDIO3_DEFAULT_SECTIONS = Object.freeze(['week', 'coaching', 'recovery', 'performance', 'recent']);
+function studio3HomeSectionsCustomised(appState) {
+  const home = studio3PrefsFromState(appState).home;
+  return home.hidden.length > 0
+    || home.sections.length !== STUDIO3_DEFAULT_SECTIONS.length
+    || home.sections.some((id, i) => id !== STUDIO3_DEFAULT_SECTIONS[i]);
+}
+
 function renderHomeModules(appState, activeProgram, hybridModel, firstRun, performance = null) {
   const host = document.getElementById('homeModules');
   if (!host) return;
   const ordered = orderedCards('home', appState?.settings)
     .filter((card) => card.id !== 'weekStrip' && isCardVisible(appState?.settings, 'home', card.id));
+  // Studio 3.0 Home customisation: optional sections map onto existing cards
+  // (Today/active recovery stay outside this list and can never be hidden).
+  const s3Home = studio3PrefsFromState(appState).home;
+  const cardMap = { week: ['weekStrip'], coaching: ['insight'], recovery: ['recovery'], performance: ['strengthWeek'], recent: ['recentActivity', 'recentPRs'] };
+  const s3Customised = studio3HomeSectionsCustomised(appState);
+  // Existing granular Customise Home order/hidden stays canonical until the
+  // athlete deliberately uses Studio 3's broader section controls.
+  const hiddenCards = new Set();
+  const sectionPosition = new Map();
+  if (s3Customised) {
+    for (const section of s3Home.hidden) for (const id of (cardMap[section] || [])) hiddenCards.add(id);
+    s3Home.sections.forEach((section, index) => { for (const id of (cardMap[section] || [])) if (!sectionPosition.has(id)) sectionPosition.set(id, index); });
+  }
+  const studio3Ordered = ordered
+    .filter((card) => !hiddenCards.has(card.id))
+    .map((card, index) => ({ card, index }))
+    .sort((a, b) => {
+      if (!s3Customised) return a.index - b.index;
+      const pa = sectionPosition.has(a.card.id) ? sectionPosition.get(a.card.id) : 99;
+      const pb = sectionPosition.has(b.card.id) ? sectionPosition.get(b.card.id) : 99;
+      return pa === pb ? a.index - b.index : pa - pb;
+    })
+    .map((entry) => entry.card);
   // Default order renders Recovery directly under Today (before the weekly
   // overview, performance and historical modules). An explicit custom order is
   // respected in #homeModules exactly as stored.
@@ -410,7 +442,7 @@ function renderHomeModules(appState, activeProgram, hybridModel, firstRun, perfo
   let prs = null;
   let recentActivity = null;
   let muscleMap = null;
-  for (const card of ordered) {
+  for (const card of studio3Ordered) {
     if (recoveryTop && card.id === 'recovery') continue;
     // A brand-new athlete sees the start-here card instead of empty modules.
     // Recovery & wellness is the one honest exception: the baseline-building
@@ -815,6 +847,8 @@ export function renderHome() {
   renderHomeModules(appState, activeProgram, hybridModel, firstRun, performance);
   // Fill module internals after the personalised order is mounted.
   renderHomeBodyweight(document.getElementById('homeBodyweightCard'), appState);
+  const homeWeekStrip = document.getElementById('homeWeekStrip');
+  if (homeWeekStrip) homeWeekStrip.hidden = studio3HomeSectionsCustomised(appState) && studio3PrefsFromState(appState).home.hidden.includes('week');
   const overview = renderHomeWeek(appState, activeProgram, card);
 
   const readinessHost = document.getElementById('homeReadiness');

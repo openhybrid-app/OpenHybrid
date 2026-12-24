@@ -89,6 +89,7 @@ export const SETTINGS_PAGE_DESTINATIONS = Object.freeze({
   'training.reminders': 'settings/training.reminders',
   'once.units': 'settings/once.units',
   'once.equipment': 'settings/once.equipment',
+  appearance: 'settings/appearance',
   'once.look': 'settings/once.look',
   'once.modules': 'settings/once.modules',
   'connections.integrations': 'settings/connections.integrations',
@@ -108,6 +109,9 @@ export const SETTINGS_SUBPAGE_DESTINATIONS = Object.freeze({
   'connections.garmin': 'settings/connections.garmin',
   'connections.health-connect': 'settings/connections.health-connect',
   'connections.matching': 'settings/connections.matching',
+  'appearance.home': 'settings/appearance/home',
+  'appearance.icons': 'settings/appearance/icons',
+  'appearance.seasons': 'settings/appearance/seasons',
 });
 
 export const SETTINGS_CATEGORY_DESTINATIONS = Object.freeze(
@@ -205,6 +209,10 @@ export const DESTINATIONS = Object.freeze([
   { id: 'settings/training.reminders', kind: 'screen', label: 'Reminders', owner: 'js/settings/render.js', parent: settingsParentFor('training.reminders'), module: null, open: { kind: 'hash', value: '/settings/reminders' }, status: 'live' },
   { id: 'settings/once.units', kind: 'screen', label: 'Units & language', owner: 'js/settings/render.js', parent: settingsParentFor('once.units'), module: null, open: { kind: 'hash', value: '/settings/units' }, status: 'live' },
   { id: 'settings/once.equipment', kind: 'screen', label: 'Equipment', owner: 'js/settings/render.js', parent: settingsParentFor('once.equipment'), module: null, open: { kind: 'hash', value: '/settings/equipment' }, status: 'live' },
+  { id: 'settings/appearance', kind: 'screen', label: 'Appearance & Personalisation', owner: 'js/settings/render.js', parent: settingsParentFor('appearance'), module: null, open: { kind: 'hash', value: '/settings/appearance' }, status: 'live' },
+  { id: 'settings/appearance/home', kind: 'screen', label: 'Customise Home', owner: 'js/studio3/appearance-page.js', parent: 'settings/appearance', module: null, open: { kind: 'hash', value: '/settings/appearance/home' }, status: 'live' },
+  { id: 'settings/appearance/icons', kind: 'screen', label: 'App icon', owner: 'js/studio3/appearance-page.js', parent: 'settings/appearance', module: null, open: { kind: 'hash', value: '/settings/appearance/icons' }, status: 'live' },
+  { id: 'settings/appearance/seasons', kind: 'screen', label: 'Seasonal themes', owner: 'js/studio3/appearance-page.js', parent: 'settings/appearance', module: null, open: { kind: 'hash', value: '/settings/appearance/seasons' }, status: 'live' },
   { id: 'settings/once.look', kind: 'screen', label: 'Look & Home', owner: 'js/settings/render.js', parent: settingsParentFor('once.look'), module: null, open: { kind: 'hash', value: '/settings/look-home' }, status: 'live' },
   { id: 'settings/once.modules', kind: 'screen', label: 'Modules', owner: 'js/settings/render.js', parent: settingsParentFor('once.modules'), module: null, open: { kind: 'hash', value: '/settings/modules' }, status: 'live' },
   { id: 'settings/connections.integrations', kind: 'screen', label: 'Connected services', owner: 'js/settings/render.js', parent: settingsParentFor('connections.integrations'), module: 'health', open: { kind: 'hash', value: '/settings/integrations' }, status: 'live' },

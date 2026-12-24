@@ -60,6 +60,8 @@ import { latestWeighIn } from './metrics/bodyweight.js';
 import { listPhotos } from './photos/library.js';
 import { applyPalette, normalizePalette } from './theme.js';
 import { applyThemeTokens } from './theme/tokens.js';
+import { normalizeStudio3Prefs, studio3PrefsFromState } from './theme/tokens.studio3.js';
+import { updateStudio3Prefs } from './studio3/runtime.js';
 import { applyMotionPreference, normalizeMotionPreference } from './ui/motion.js';
 import { applyTextSize } from './ui/text-size.js';
 import { openLicensesSheet, closeLicensesSheet } from './settings/licenses-sheet.js';
@@ -1242,6 +1244,12 @@ function _hideSettings() {
 }
 
 function resolveSettings(page, anchor = '') {
+  // Studio 3 appearance subpages share the /settings/appearance prefix:
+  // #/settings/appearance/home|icons|seasons arrive as page='appearance' + rest[0].
+  if (page === 'appearance' && ['home', 'icons', 'seasons'].includes(anchor)) {
+    const subRoute = `appearance/${anchor}`;
+    if (settingsPageForRoute(subRoute)) { page = subRoute; anchor = ''; }
+  }
   let entry = settingsPageForRoute(page);
   if (entry?.redirectTo) {
     entry = settingsPageForRoute(entry.redirectTo) || entry;
@@ -1346,9 +1354,14 @@ export function closeSettings(options = {}) {
 
 export function backToSettings() {
   if (goBack('settings')) return;
-  const currentPage = settingsRouteFromHash(_settingsRoute)?.page || '';
+  const currentRoute = settingsRouteFromHash(_settingsRoute);
+  const currentPage = currentRoute?.page || '';
   if (['garmin', 'health-connect', 'activity-matching'].includes(currentPage)) {
     showResolvedSettings({ page: 'integrations', anchor: '' });
+    return;
+  }
+  if (currentPage === 'appearance' && currentRoute?.rest?.[0] && ['home', 'icons', 'seasons'].includes(currentRoute.rest[0])) {
+    showResolvedSettings({ page: 'appearance', anchor: '' });
     return;
   }
   showResolvedSettings({ page: '', anchor: '' });
@@ -1931,11 +1944,20 @@ export function setPreviousValuesScope(scope) {
     : 'Last performed: any workout');
 }
 
+function _syncStudio3Appearance(appState, patch) {
+  const current = studio3PrefsFromState(appState);
+  const next = normalizeStudio3Prefs({ ...current, appearance: { ...current.appearance, ...patch } });
+  // Keep the one canonical Studio 3 preference object in step with legacy
+  // Look controls; if the runtime is not initialised (boot) store it directly.
+  if (!updateStudio3Prefs(() => next)) appState.settings.studio3 = next;
+}
+
 export function setTheme(mode) {
   const appState = _ensureSettings();
   appState.settings.theme = mode;
   saveStateToLocalStorage(true);
   _applyTheme(mode);
+  _syncStudio3Appearance(appState, { mode: ['light', 'dark', 'system'].includes(mode) ? mode : 'system' });
   _setToggleActive('[data-action="set-theme"]', `[data-theme-val="${mode}"]`);
   const label = mode === 'light' ? 'Light' : mode === 'system' ? 'System' : 'Dark';
   showToast(`${label} mode`);
@@ -1957,6 +1979,8 @@ export function setPalette(id) {
   appState.settings.palette = palette;
   saveStateToLocalStorage(true);
   applyPalette(document.documentElement, palette);
+  const accent = palette === 'slate' ? 'blue' : palette === 'forest' ? 'forest' : palette === 'ember' ? 'sunset' : 'teal';
+  _syncStudio3Appearance(appState, { accent });
   _setToggleActive('[data-action="set-palette"]', `[data-palette="${palette}"]`);
   showToast(`${palette.charAt(0).toUpperCase() + palette.slice(1)} palette`);
 }
