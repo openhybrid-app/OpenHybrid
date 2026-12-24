@@ -2010,11 +2010,12 @@ clips at 320–430px in Light or Studio dark. Verification:
   artifact/log retention defaults to 14 days, which also governs workflow-run,
   check and commit-status retention. Candidate uploads are skipped on a
   publishing tag run because the GitHub Release already carries the durable
-  APK and checksums. Failed-publication recovery uploads require explicit
-  success outcomes for keystore decoding, signed build, trusted bundletool,
-  signing/integrity verification, asset preparation and artifact privacy audit,
-  plus a failed `publish_release` step on an authorised tag run; they include
-  only the approved APK and checksums. Android failure diagnostics are
+  APK and checksums. Failed-publication recovery uploads explicitly include
+  `failure() && !cancelled()` before requiring success outcomes for keystore
+  decoding, signed build, trusted bundletool, signing/integrity verification,
+  asset preparation and artifact privacy audit, plus a failed `publish_release`
+  step on an authorised tag run; they include only the approved APK and
+  checksums. Android failure diagnostics are
   path-sanitized and must pass the publication privacy audit before their
   3-day upload.
   No tag or publication occurs without

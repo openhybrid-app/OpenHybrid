@@ -421,7 +421,9 @@ jobs:
         # included; never the AAB, keystore, credentials or release notes.
         if: >-
           ${{
-            needs.guard.result == 'success'
+            failure()
+            && !cancelled()
+            && needs.guard.result == 'success'
             && needs.verify.result == 'success'
             && needs.guard.outputs.publish == 'true'
             && needs.guard.outputs.mode == 'tag'

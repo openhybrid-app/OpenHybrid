@@ -369,8 +369,21 @@ export function validateWorkflowSources({ verify, release, codeql, packageJson }
     ["steps.privacy_audit_release.outcome == 'success'", 'recovery upload requires successful artifact privacy audit'],
     ["steps.publish_release.outcome == 'failure'", 'recovery upload requires actual publication failure'],
   ]) requireFragment(errors, recoveryUpload, fragment, message);
-  if (/\|\||\balways\(\)|\bfailure\(\)/.test(recoveryUpload.split('\n').filter((line) => line.includes('if:') || line.trim().startsWith('&&') || line.trim().startsWith('||') || line.includes('${{') || line.includes('}}')).join(' '))) {
-    errors.push('recovery upload condition must be a fail-closed conjunction of explicit outcomes');
+  // Failed-publication recovery runs only after the actual publish step fails.
+  // Include failure() + !cancelled() explicitly: GitHub otherwise applies an
+  // implicit success() status check to `if` conditions that omit a status-check
+  // function, which would prevent this recovery step from ever running.
+  const recoveryConditionMatch = /if:\s*>-?\s*\n\s*\$\{\{([\s\S]*?)\}\}/.exec(recoveryUpload);
+  const recoveryCondition = recoveryConditionMatch ? recoveryConditionMatch[1].replace(/\s+/g, ' ').trim() : '';
+  if (!recoveryCondition) {
+    errors.push('failed publication recovery must use a fail-closed explicit condition');
+  } else {
+    if (!recoveryCondition.startsWith('failure() && !cancelled() && ')) {
+      errors.push('failed publication recovery must begin with the failure() && !cancelled() status-check override');
+    }
+    if (/\|\||\balways\(\)|\bsuccess\(\)/.test(recoveryCondition)) {
+      errors.push('recovery upload condition must be a fail-closed conjunction of explicit outcomes');
+    }
   }
   const recoveryPathsMatch = /path:\s*\|\s*\n([\s\S]*?)\n\s+retention-days:/.exec(recoveryUpload);
   const recoveryPaths = recoveryPathsMatch ? recoveryPathsMatch[1].split('\n').map((line) => line.trim()).filter(Boolean) : [];
