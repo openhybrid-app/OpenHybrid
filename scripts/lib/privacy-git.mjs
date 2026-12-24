@@ -336,7 +336,11 @@ export function scanPrePush(root, remoteName, stdinText, options = {}) {
           findings.push({ kind: 'ref', rule: 'unsupported-remote-object-type' });
           continue;
         }
-        raw = inspectGit(root, ['rev-list', `${remoteSha}..${localSha}`], 'commit-range-resolution-failed');
+        // Only commits newly published by this update are inspected: exclude
+        // the advertised remote head and every commit already reachable from
+        // this remote's tracking branches (e.g. main commits merged into an
+        // older feature branch before rebasing). Fail closed if resolution fails.
+        raw = inspectGit(root, ['rev-list', localSha, '--not', remoteSha, `--remotes=${remotePattern}`], 'commit-range-resolution-failed');
       } else {
         raw = inspectGit(root, ['rev-list', localSha, '--not', `--remotes=${remotePattern}`], 'commit-range-resolution-failed');
       }
