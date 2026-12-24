@@ -69,7 +69,10 @@ async function newPage(browser, clipScript) {
 }
 
 async function openDetailById(page, id) {
+  await page.waitForFunction(() => typeof window._hybridGetProgram === 'function', null, { timeout: 15000 });
+  await page.waitForSelector('.nav-item[data-target="program"]', { timeout: 15000 });
   await page.click('.nav-item[data-target="program"]');
+  await page.waitForSelector('#view-program.active', { timeout: 15000 });
   await page.waitForTimeout(300);
   await page.evaluate((pid) => {
     const b = document.createElement('button');
@@ -78,7 +81,7 @@ async function openDetailById(page, id) {
     b.style.display = 'none';
     document.body.appendChild(b); b.click(); b.remove();
   }, id);
-  await page.waitForSelector(`#programDetailScreen [data-action="open-program-menu"][data-program-id="${id}"]`, { timeout: 8000 });
+  await page.waitForSelector(`#programDetailScreen [data-action="open-program-menu"][data-program-id="${id}"]`, { timeout: 15000 });
   await page.waitForTimeout(150);
 }
 

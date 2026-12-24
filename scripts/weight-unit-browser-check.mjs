@@ -76,6 +76,8 @@ try {
     });
 
     await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#view-home.active', { timeout: 15000 });
+    await page.waitForSelector('#homeBodyweightCard .home-bw__title', { timeout: 15000 });
 
     // ── READ: a stored kilogram value reads as pounds ──────────────────────
     const homeWeight = await page.$eval('#homeBodyweightCard', (card) => ({
