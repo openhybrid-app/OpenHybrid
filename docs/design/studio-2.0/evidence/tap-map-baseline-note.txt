@@ -1,0 +1,15 @@
+Baseline 4B targeted tap-map runs on a clean local 4B checkout (commit 4647b2e8),
+run while confirming whether the two candidate D3 defects pre-existed:
+
+  node scripts/tap-map-browser-check.mjs --required --surface=history --report-dir=browser-reports/tapbase-history
+  tap map: 2/2 origins reached · 8 probed · 6 declared · 1 defects
+    D3  history/detail  share-activity  "Share"  → sheet/unidentified
+
+  node scripts/tap-map-browser-check.mjs --required --surface=progress --report-dir=browser-reports/tapbase-progress
+  tap map: 19/19 origins reached · 166 probed · 7 declared · 1 defects
+    D3  progress/recovery-performance  open-analytics  "← Back to All recovery metrics"  → progress/recovery-metrics
+
+The candidate full run reached all 61/61 origins, probed 431 controls and reported
+the same two D3 defects (no new Studio 2.0 route regressions). These pre-existing
+routing/registry mismatches are outside Studio 2.0's presentation scope and are
+recorded for an independent correctness fix rather than hidden.

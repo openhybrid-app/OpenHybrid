@@ -1,0 +1,7 @@
+
+> openhybrid@0.38.2 tap:map
+> node scripts/tap-map-browser-check.mjs --required
+
+tap map: 61/61 origins reached · 431 probed · 126 declared · 2 defects
+  D3  progress/recovery-performance  open-analytics  "← Back to All recovery metrics"  → progress/recovery-metrics
+  D3  history/detail  share-activity  "Share"  → sheet/unidentified

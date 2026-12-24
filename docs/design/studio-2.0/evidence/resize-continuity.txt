@@ -1,0 +1,38 @@
+
+[1] Active workout input continuity across resize/rotation
+  ok · typed value/exercise count prepared (88.5, 3, 3)
+  ok · phone portrait 390×844: one active view/cockpit, no overflow (overflow=0)
+  ok · phone portrait 390×844: typed weight, exercise count, rail and session preserved (88.5)
+  ok · phone landscape rotation 844×390: one active view/cockpit, no overflow (overflow=0)
+  ok · phone landscape rotation 844×390: typed weight, exercise count, rail and session preserved (88.5)
+  ok · tablet portrait 768×1024: one active view/cockpit, no overflow (overflow=0)
+  ok · tablet portrait 768×1024: typed weight, exercise count, rail and session preserved (88.5)
+  ok · desktop wide 1920×1080: one active view/cockpit, no overflow (overflow=0)
+  ok · desktop wide 1920×1080: typed weight, exercise count, rail and session preserved (88.5)
+  ok · laptop return 1280×900: one active view/cockpit, no overflow (overflow=0)
+  ok · laptop return 1280×900: typed weight, exercise count, rail and session preserved (88.5)
+  ok · no page errors during active workout resize (0)
+
+[2] History master-detail selection + resize
+  ok · master selection swapped record in place (Run → Push + Easy Run)
+  ok · master list remains populated (20 rows)
+  ok · 390px: master hidden, same record detail remains, no overflow
+  ok · 1280px restore: master visible, selected row highlighted, same record
+  ok · no page errors during History resize (0)
+
+[3] Exercise Library master-detail across resize
+  ok · 390px: master hidden, detail remains, no duplicate faces, no overflow
+  ok · 1440px restore: master + detail visible (Back Squat)
+  ok · same exercise detail survives resize
+  ok · no page errors during Library resize (0)
+
+[4] Settings rail, open sheet and sidebar collapse continuity
+  ok · 390px: category rail hidden, Training page remains (Training)
+  ok · 1440px restore: rail visible, Training active, same page
+  ok · Settings overlay closed before sidebar checks
+  ok · sidebar collapse works (84px, aria-expanded=false)
+  ok · sidebar collapse writes nothing to localStorage
+  ok · sidebar expands back to 232px
+  ok · open sheet remains open and single across resize with no overflow
+  ok · no page errors during Settings/sheet/collapse checks (0)
+Studio 2.0 resize/rotation continuity: PASS — 0 failure(s)

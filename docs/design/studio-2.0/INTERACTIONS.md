@@ -1,0 +1,78 @@
+# Studio 2.0 — interaction inventory
+
+Every tappable/clickable/focusable control family rendered by the app is listed
+here with its source surface, target floor, states, pointer/keyboard behavior
+and feedback. Control names come from the shipped DOM/templates and the
+destination/action registries in `js/navigation/destinations.js`; see
+[INVENTORY.md](INVENTORY.md) for all 129 destinations and 29 modal roots.
+
+## 1. Global interaction contract
+
+| Requirement | Implementation |
+|---|---|
+| Hit area | `--s2-control-sm: 44px`, `--s2-control: 48px`; primary CTAs 50–52px; nav items 46–58px; close/icons 44×44; inputs/selects/textarea min-height 44–48px. |
+| Visible state | Default, hover (`:hover` only where pointer/hover exists or safely progressive), pressed (`:active` / tactile scale where legacy), focus-visible (2px `--focus-ring`, offset 2px; inputs border accent + ring), selected (`aria-pressed`, `aria-current`, `.is-active`, `.is-selected`), disabled (`:disabled` / `[aria-disabled]` + not-allowed), loading/status (live regions + visible text/spinner), success/error (semantic tokens + text/label, never colour alone). |
+| Keyboard | Native `<button>`, `<a href>`, `<input>`, `<select>`, `<textarea>`, `<summary>`; `Tab`/`Shift+Tab` follow DOM order; `Enter`/`Space` activate buttons; `Escape` closes the top sheet/dialog via modal stack, or steps History back via `requestActivitiesBack`; browser/native Back uses the same navigation history stack; interactive charts retain arrow-key inspection; no gesture-only path. |
+| Focus management | Modal stack captures previous focus and restores it on close; nested picker/detail restores the obscured dialog; History detail returns to the originating row/list; exercise detail returns to the backing control; station/screen switches focus the subview back control where existing browser checks require it. |
+| Reduced motion | `prefers-reduced-motion: reduce` collapses transitions/animations; sheets/screens do not slide; state remains communicated by labels/borders/colour. |
+| Zoom / reflow | 200% text and 125/150/200% effective zoom are verified in the responsive matrix; layout reflows to one column when effective width is narrow, with no page horizontal overflow (intentional week/day rails scroll horizontally inside their own container with masks). |
+| No dead ends | Every sheet has a visible close control plus Escape/backdrop/Back; every empty/error/offline state has explanatory copy and an action where recovery is possible; disabled controls explain prerequisites via accessible label/context; delete flows offer Undo or confirmation with a named cancel path. |
+| Safe offline/local | No interaction depends on network connectivity; offline indicator is informational. All mutations stay in local state/localStorage/IndexedDB; Studio 2.0 only adds presentation-only sidebar collapse/rail classes (no storage field). |
+
+## 2. Navigation and shell controls
+
+| Control | Where | Size | States / feedback | Keyboard / focus |
+|---|---|---|---|---|
+| `.nav-item` Home/Train/Progress/Plans | mobile bottom nav; tablet rail; desktop sidebar | 56px+ mobile, 58px tablet rail, 46px desktop, 84px collapsed | default muted, hover surface, active accent-subtle + 3px accent bar, current `aria-current="page"`, SVG icon colour follows active | Native buttons; Enter/Space switch tab; focus visible. |
+| `.nav-item--secondary` Settings / Help & support | desktop sidebar secondary group | ≥44px | hover/active/focus-visible | Opens Settings root / About page via existing actions. |
+| `#studioNavToggle` Collapse/Expand | desktop sidebar footer | 44px+ | hover, focus; `aria-expanded` updates; icon flips; label hidden in collapsed rail with aria-label/title retained | Enter/Space toggles `html.studio-nav-collapsed` only (ephemeral DOM class, no persistence write); layout padding transitions unless reduced motion. |
+| Unified Settings back button (`paintSettingsBackLabel`) | Settings panel | 44px | label changes between Home / Settings / category; hover/focus | Returns to parent via existing navigation history; Escape/Back close overlay. |
+| `.s-rail__item` (All settings, Profile, Training, Connected apps, Notifications, Appearance, Data & privacy, About, Back to app) | `#settingsDesktopRail` tablet/desktop | 52–56px tablet icon, 44px+ desktop | hover, focus-visible, `.is-active` + `aria-current="page"`; mobile rail hidden | Native buttons; open existing `openSettings(route)` / `closeSettings()`; no second routes. |
+| `.subview-back-btn` | Train landing/cockpit/library/detail, Progress subviews, Settings, History | 44×44 | quiet hover, pressed scale, focus-visible; label describes destination (`aria-label` dynamic for navigation origin) | Enter/Space goes Back through `pushNavigation`/history; native Back matches. |
+| `.day-pill` / `.workout-day-selector` | cockpit day selector | 44px+ | scrollable row, active action-fill, hover, focus-visible | Native buttons; selection updates day preview. |
+| `.home-week-day`, `.tl-week__day` | Home week rail / Train week | 62–66px min height, ≥44px width; horizontal scroll at 320px with edge mask | today accent, finished/logged/missed/rest/selected distinct via outline/dot/text; hover; focus-visible; disabled past/rest days | Native buttons; Enter/Space selects day; scroll container keyboard-scrollable. |
+| `.home-week__nav-btn` week paging | Home week header | 44×44 | disabled at boundary, hover/focus | Moves week via existing handlers. |
+| `.tl-way-row`, `.tl-recent__row`, `.tl-library-row`, `.home-quick-btn` | Train landing / Home | 52–56px rows | hover tint, focus-visible, selected/chevron | Enter/Space opens existing destination/sheet. |
+
+## 3. Primary actions, forms and destructive flows
+
+| Control | Size | States | Notes |
+|---|---|---|---|
+| `.today-card__primary`, `#startWorkoutBtn`, `.ob-cta`, `.studio-btn--primary`, `.gps-start-btn`, `.recap-done`, `.lib-filter-show`, `.fasting-btn-start` | 50–52px (48px+ preferred) | default teal action-fill/action-ink, hover mix, pressed, focus-visible, disabled if existing; loading uses label/status | One primary action per screen/section; icon arrow/stop/pause uses currentColor SVG. |
+| `.today-card__secondary`, `.btn-ghost`, `.tl-today__secondary`, `.ob-secondary-action`, `.ob-back-link`, `.ob-skip`, `.pg-band__action`, `.pg-custom__cancel`, `.s-reset-page` | ≥44px | quiet transparent/hover surface/focus-visible/disabled | Secondary paths never compete with primary fill. |
+| `.ob-choice-btn`, `.ob-interest-btn`, `.ob-prog-card`, `.ob-sex-btn`, `.s-experience-card`, `.s-equipment-option` | 52–60px | default surface-1/border; hover border-strong; selected accent border + accent-subtle + `aria-pressed`; error text/alert; focus-visible | Onboarding/Profile choices; mandatory sex choice has no default and Continue stays disabled until explicit choice. |
+| `.ob-input`, `.ob-segmented button`, `.s-search`, `#obName`, custom text inputs | ≥44–48px | default surface-2, focus border accent + ring, error alert/hint, disabled | Native inputs/labels; browser autofill/error hints preserved. |
+| `.cockpit-set-row input`, `.input-weight-node`, `.input-reps-node`, `.set-sheet-input`, `#sessionGymRpeCockpit`, `#sessionNotesInput`, run distance/time/pace fields | ≥44px (44px on phone, roomier desktop) | default surface-2 + border; focus ring; set complete success tint/border; error via existing inline/live feedback; disabled | Numeric inputs keep `inputmode`, labels and min/max; tabular numerals; Enter/blur commits via existing handlers. |
+| `.cockpit-set-row` done button (`.gym-check`) | 44×44 | default outline, complete success fill/check, hover, focus-visible | Ticking logs set in existing engine; no false PR invented. |
+| `.set-sheet-btn`, `.effort` buttons, `.plate-sheet` controls, weight presets | ≥44px | selected fill/tint; hover; focus-visible; danger/failure variant has explicit label | Choice updates are selection-only; explicit close/save paths. |
+| `.s-action--danger`, `.activity-action-delete`, `.confirm` modal danger button, `.edit-saved-remove-set`, `.s-reset-page` | ≥44px | danger text/border/fill; hover; focus-visible; disabled while pending | Destructive flows require confirmation (`confirmModal`) or offer Undo where existing; Cancel is clearly labelled and never blocked by hidden focus. |
+| `.profile-pr-set-goal-btn`, `.fhr-edit-btn`, `.app-section-heading__action` (+ Add / Add exercise) | 44×44 | hover surface, focus-visible, icon currentColor | SVG edit/plus/close icons; aria-labels carry action + item name. |
+| `.gps-btn-secondary`, `.gps-btn-stop`, `#qsPauseBtn`, `#gpsPauseBtn`, `#workoutPauseBtn`, rest pause button | ≥44px | running shows pause glyph/“Pause”, paused shows play glyph/“Resume”; `aria-pressed`/`aria-label`/title update; focus-visible; danger stop fill | `data-action` switches to resume on pause; no pause leaks to next set (unit test); SVG icon markup replaced emoji glyphs. |
+
+## 4. Sheets, dialogs, menus, popovers
+
+| Surface family | Close / dismiss | Keyboard | Target / layout |
+|---|---|---|---|
+| `.modal-overlay > .modal-content` (`programRatingModal`, `summaryModal`, `addExerciseModal`, `exerciseDetailModal`, `programCompareModal`, `swapExerciseModal`, `confirmResetModal`, `weekAdvanceModal`, `shareStudio`, `prGoalModal`, workout settings) | Visible close button (`data-action`/`data-modal-close-action`), backdrop where dismissible, Escape; focus return | Modal stack (`js/ui/modal-stack.js`) traps focus, marks top dialog `aria-modal="true"`, makes background inert, restores focus; nested detail restores obscured parent; History/Back uses navigation stack | Mobile sheet/dialog; ≥760px centered panel; ≥1120px exercise detail docks right while library stays visible behind. `role=dialog`, labelled title. |
+| `.bottom-sheet` / `.feat-sheet` / `.fasting-sheet` (`historyDaySheet`, `programWorkoutPicker`, `setSheet`, `effortPicker`, `plateSheet`, `bwSheet`, `measurementsSheet`, `customizeSheet`, `licensesSheet`, `editSavedSheet`, `routineFolder`, `routineCategory`, `lighterWeek`, `quickStart`, `fastingSheet`, `featureSheet`) | Drag-handle/close button, companion backdrop, Escape, Back | Same modal stack; native inputs/selects/radios; summary disclosures; focus-visible rings | 44px rows/actions, 48px fields/CTA; ≥760px width-bounded centered panel with internal scroll and safe-area padding. |
+| `.action-menu` / `#activityActionMenu` / `.tpl-menu` | Toggle trigger (`aria-expanded`), outside click, Escape via Back/close menu | Menu items focusable 44px rows; danger items use danger text; closes and returns focus on Back | Absolute/floating menu with flat surface + border; no hover-only access. |
+| Toast / status / undo / offline / celebration | Toast auto-dismiss plus Undo action where offered; celebration dismiss button + reduced motion; offline indicator informational | `role=alert/status`, `aria-live`; undo button 44px; celebration overlay is a dismissible dialog with keyboard reachable action | Safe-area bottom placement; never blocks critical resume/logging after dismissal; no fake/real data leak. |
+| `weekAdvanceModal` / `confirmResetModal` / rating modal | Cancel + confirm buttons | Focus starts on safe action/top dialog; Escape cancels; destructive confirm names the action | No auto-confirm; errors keep modal open with message. |
+
+## 5. Screen-level interaction notes
+
+- **Home:** decision card primary opens/starts the coherent effective-day action; secondary options disclosure opens inline (not a competing primary); Recovery check-in opens existing wellness flow; Home quick actions use full-row targets; first-run guidance and backup nudge have 44px actions; rest pill Resume returns to the active session without hiding the live rest timer.
+- **Train:** one primary scheduled action; “Choose another workout” opens the existing programme picker; “More ways to train” rows (empty workout, build workout, schedule, routine, library, recent activity) are 56px rows; week days select dates; module-gated rows hide cleanly when modules are off.
+- **Active workout:** sticky header keeps Pause/Fit/Finish visible; exercise rail items are 44px+ and scrollable on phone; set weight/reps inputs are ≥44px with tabular numerals; ticking a set uses explicit done control; suggested next-set “Use” button is ≥44px; rest pill has 44px pause/−30/+30/skip/rating controls; pausing opens a dedicated panel with Resume primary and Review & finish secondary; Finish opens review modal with one primary dock action.
+- **Plans / calendar / editor:** every session/day tile is a button with visible day label/state; move/postpone/skip/copy actions open sheets; programme editor day rows expose an explicit day-open button and 44px overflow menu (drag handles are supplementary); exercise picker rows are 56px with favourite/info 44px; layout scope/deload/prescription controls use native selects/inputs; save/cancel are explicit and dirty state messaging is preserved.
+- **Progress / analytics:** range chips, focus segments, compare periods, chart fullscreen toggle, chart data disclosure, entity links, records/all-lifts sheets, recovery metric rows and History link are all ≥44px; charts keep keyboard arrow inspection; tab/segment active states use fill/tint + `aria-pressed`/`.is-active`; no chart data is invented.
+- **History:** filter/type/source/search controls ≥44px; view toggle list/calendar 44px; day cells and rows are buttons; desktop master list rows remain 58px and selectable; detail tabs (Summary/Breakdown/run metrics) are 44px+; share/rename/edit/delete actions keep existing menus/dialogs; undo bar offers 44px Undo.
+- **Exercise library:** search input 48px with visible focus; tabs/filters and active filter chips ≥44px; anatomy region list buttons ≥44px (supplementary SVG body regions documented in COMPONENTS.md); row open/favourite/info controls 44×44; desktop detail stays alongside list and Back returns focus to the previously opened row; technique modal docks right at desktop and closes with Escape/close button returning focus.
+- **Settings / Profile:** directory rows 64–72px with icon/label/value/chevron; toggles and selects ≥44px; desktop rail categories match all mobile routes; data/backup panels have explicit action buttons and danger separation; Profile stats/badges/PR goal controls follow card/button rules; all destructive data actions keep existing confirmations and error handling.
+- **Onboarding / sex gate:** explicit start, backup restore preview, demo link (isolated sample data), profile name + explicit male/female choice, interest/programme cards with selected state and validation, continue/back/skip 44px+; draft persists on back/restart as before; unresolved legacy imports still prompt the mandatory sex gate on launch with no auto-assignment.
+- **Fasting / demo / share studio:** sheet close and timer controls 44px+; start/stop/detail/adjust/analytics actions labelled; demo chrome close 44px; Share Studio select/action controls 44px+ and local canvas export unchanged.
+
+## 6. Tested interaction paths
+
+- 91 required real-browser checks cover onboarding, mandatory sex gate, navigation, Home/Train, active workout, rest timer, finish review, history, library, exercise detail, settings/data safety, presets, hybrid dashboard, responsiveness/overflow, touch sizes, tap map and accessibility-sensitive behavior.
+- Studio 2.0 additions are covered by `tests/studio_2_inventory.test.js` and the responsive matrix (`scripts/studio-2-capture.mjs --matrix`) auditing 29 viewport/zoom entries × 8 surfaces + 200% text, plus before/after gallery inspection recorded in [README.md](README.md) and [VERIFICATION.md](VERIFICATION.md).
