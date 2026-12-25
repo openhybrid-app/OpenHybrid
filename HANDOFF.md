@@ -63,7 +63,7 @@ Android `versionCode` **1660**, schema **v23** unchanged, internal build
   `openHybrid` brand mark and wordmark; stale Studio 2.0 chrome labels are gone.
 - **Protected merge and checks.** PR #32 passed exact-head Privacy audit, Web
   static verification, Android verification, three real-Chromium browser shards
-  (94 checks), CodeQL/Analyze JavaScript, Semgrep, dependency-review and
+  (95 checks), CodeQL/Analyze JavaScript, Semgrep, dependency-review and
   Required verification before squash merge at `50ac3672`. Post-merge `main`
   Security scanning run `51724383065` passed. Tag-triggered release workflow
   failed closed at the disabled-publication guard as expected (run
@@ -71,7 +71,7 @@ Android `versionCode` **1660**, schema **v23** unchanged, internal build
 - **Local verification.** Clean release-worktree `npm ci` + `npm run verify`
   passed privacy, typecheck, version `0.40.0`/1660, build-id, precache,
   workflow/theme/Studio 3 evidence guards, **4,592 Node tests (0 fail, 0 skip)**
-  and smoke. Local full real-Chromium suite passed **94/94 checks**. Metadata,
+  and smoke. Local full real-Chromium suite passed **95/95 checks**. Metadata,
   copy and real-browser captures refreshed in the post-release docs closeout.
 - **Production web.** Cloudflare Worker version
   `e5536e0f-6c23-4c21-869e-b07afb117a7c` deployed 25 Dec 2026 from
@@ -166,7 +166,7 @@ Android `versionCode` **1660**, schema **v23** unchanged, internal build
   Settings 4.0, Workout Experience 3.0, Plans 3.0, native GPS/FIT/Health
   Connect, optional Android Garmin Connect Personal API build flag, local
   backup/restore and optional encrypted WebDAV backup.
-- Public surfaces include 94 real-Chromium product checks, 524 declared
+- Public surfaces include 95 real-Chromium product checks, 525 declared
   navigation intents, 58 built-in programs, 5,718 exercises (163 reviewed core
   + 5,555 imported, 185 reviewed instruction sets) and schema v23 additive
   migration/backup coverage.
@@ -183,7 +183,7 @@ Android `versionCode` **1660**, schema **v23** unchanged, internal build
   protection, private vulnerability reporting; workflow permissions are
   read-only and no signing secrets are stored in GitHub Actions.
 - Local gates: `npm run verify` (static, Node tests, smoke), `npm run
-  browser:verify` (94 checks), `npm run preflight`, Android Gradle
+  browser:verify` (95 checks), `npm run preflight`, Android Gradle
   tests/lint/assemble and emulator instrumentation. Privacy gates run in
   `npm run verify` and exact-head CI; never bypass pre-commit/commit-msg/pre-push
   hooks.

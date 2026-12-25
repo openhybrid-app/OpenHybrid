@@ -285,6 +285,7 @@ export const DESTINATIONS = Object.freeze([
   { id: 'sheet/backup-remote-history', kind: 'sheet', label: 'Remote backups', owner: 'js/settings/backup-sheets.js', parent: 'settings/data.backup', module: null, status: 'live' },
   { id: 'sheet/backup-contents', kind: 'sheet', label: 'Backup contents', owner: 'js/settings/backup-sheets.js', parent: 'settings/data.backup', module: null, status: 'live' },
   { id: 'sheet/storage-diagnostics', kind: 'sheet', label: 'Storage and recovery', owner: 'js/settings/backup-sheets.js', parent: 'settings/data.backup', module: null, status: 'live' },
+  { id: 'sheet/volume-recovery', kind: 'sheet', label: 'Workout volume check', owner: 'js/workout/volume-recovery-ui.js', parent: 'settings/data.backup', module: null, status: 'live' },
 ]);
 
 /** @type {Readonly<Record<string, Destination>>} */
@@ -326,6 +327,7 @@ export const SHEET_ROOTS = Object.freeze({
   'sheet/backup-remote-history': '#remoteBackupsSheet',
   'sheet/backup-contents': '#backupContentsSheet',
   'sheet/storage-diagnostics': '#storageDiagnosticsSheet',
+  'sheet/volume-recovery': '#volumeRecoverySheet',
 });
 
 /** Destinations no control reaches today. This list may only shrink. */
@@ -475,6 +477,7 @@ export const SHEET_ACTIONS = Object.freeze({
   'open-remote-backups-sheet': 'sheet/backup-remote-history',
   'open-backup-contents-sheet': 'sheet/backup-contents',
   'open-storage-diagnostics-sheet': 'sheet/storage-diagnostics',
+  'open-volume-recovery': 'sheet/volume-recovery',
   'edit-activity': 'history/edit',
   'rate-program': 'sheet/rating',
   'history-calendar-day': 'history/day',

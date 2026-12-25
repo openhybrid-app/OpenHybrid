@@ -794,6 +794,7 @@ function dataPage(state) {
         settingsRow({ label: 'Download previous import backup', icon: 'download', tone: 'orange', summary: 'The copy taken before your last import', nav: true, action: 'download-import-backup', id: 'settingsDownloadBackupBtn' }),
         settingsRow({ label: 'Restore previous import backup', icon: 'activity', tone: 'orange', nav: true, action: 'restore-import-backup', id: 'settingsRestoreBackupBtn' }),
         settingsRow({ label: 'Import from another app', icon: 'download', tone: 'green', summary: 'OpenGym · Strong · Hevy CSV', nav: true, action: 'import-external-csv' }),
+        settingsRow({ label: 'Check workout volume', icon: 'activity', tone: 'teal', summary: 'Preview and recover historical 0 kg calculation snapshots', nav: true, action: 'open-volume-recovery' }),
       ],
       footnote: 'Merge adds missing records; Replace first saves a recoverable copy. Re-importing is safe. FIT activity files import from Connected services.',
     })}

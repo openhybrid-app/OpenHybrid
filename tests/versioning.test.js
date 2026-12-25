@@ -40,7 +40,7 @@ test('the repository version sources are synced and remain pre-1.0 from the 0.9.
   const result = validateVersionSources(sources);
   assert.deepEqual(result.errors, []);
   assert.equal(result.version, sources.packageVersion);
-  assert.equal(sources.packageVersionCode, 1660);
+  assert.equal(sources.packageVersionCode, 1661);
   assert.equal(sources.androidUsesPackageVersionCode, true);
   assert.equal(sources.appVersion, sources.packageVersion);
   assert.equal(sources.lockVersion, sources.packageVersion);

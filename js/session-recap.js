@@ -149,7 +149,7 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
     || (Array.isArray(gymStats.gymSets) && gymStats.gymSets.length > 0);
 
   // ── Strength ──
-  let tonnage = 0, workingSets = 0, warmupSets = 0, totalReps = 0;
+  let tonnage = 0, partialTonnage = 0, workingSets = 0, warmupSets = 0, totalReps = 0;
   const lifts = [];
   const program = resolveProgramForState(state, wd.programId || state?.activeProgramId);
   for (const name in dayLifts) {
@@ -160,12 +160,12 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
     const partialDone = sets.filter((s) => !isValidWorkingSet(s) && hasSetCalculation(s)
       && calculateSet(s).partial && !isWarmupSet(s));
     if (!done.length && !partialDone.length) continue;
-    let liftVol = 0, bestE1 = 0, topSet = null, liftReps = 0, topShape = null;
+    let liftVol = 0, liftPartialVol = 0, bestE1 = 0, topSet = null, liftReps = 0, topShape = null;
     const shapeSource = done.length ? done : partialDone;
     const shape = shapeSource.every((s) => !isRepSet(s)) ? setModeOf(shapeSource[0]) : SET_MODE.REPS;
     for (const partial of partialDone) {
       const calc = calculateSet(partial);
-      liftVol += setVolume(partial);
+      liftPartialVol += setVolume(partial);
       liftReps += calc.totalReps;
     }
     done.forEach((s) => {
@@ -194,6 +194,7 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
       if (est > bestE1) bestE1 = est;
     });
     tonnage += liftVol;
+    partialTonnage += liftPartialVol;
     workingSets += done.length;
     warmupSets += sets.filter((set) => isWarmupSet(set) && isCompletedSet(set)).length;
     totalReps += liftReps;
@@ -401,7 +402,7 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
     });
 
     lifts.push({
-      name, sets: done.length, reps: liftReps, volume: Math.round(liftVol),
+      name, sets: done.length, reps: liftReps, volume: Math.round(liftVol), partialVolume: Math.round(liftPartialVol),
       shape, topSet, topShape, e1rm: Math.round(bestE1), pr, prKinds, e1rmPr,
       setList, previous, next,
     });
@@ -451,7 +452,7 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
   }
 
   const types = [];
-  const hasStrengthWork = workingSets > 0 || hasGymStats;
+  const hasStrengthWork = workingSets > 0 || partialTonnage > 0 || hasGymStats;
   if (hasStrengthWork) types.push('gym');
   if (runOut) types.push(runOut.type);
   const blueprint = program?.days?.[day];
@@ -507,14 +508,14 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
   // builder only assembles the session's factual summary.
   return {
     title, dateISO, types, notes,
-    tonnage: Math.round(tonnage), workingSets, warmupSets, totalReps,
+    tonnage: Math.round(tonnage), partialTonnage: Math.round(partialTonnage), workingSets, warmupSets, totalReps,
     duration: formatSessionDuration(gymStats.time), gymRpe,
     gymHR: gymStats.avgHR || '', gymMaxHR: gymStats.maxHR || '',
     gymCals: gymStats.cals || '', gymTE: gymStats.trainingEffect || gymStats.te || '',
     weightUnit, distanceUnit, hasGymStats,
     lifts, muscles, muscleMap, run: runOut,
     comparison, garmin,
-    empty: workingSets === 0 && !runOut && !hasGymStats,
+    empty: workingSets === 0 && partialTonnage === 0 && !runOut && !hasGymStats,
   };
 }
 
@@ -610,6 +611,7 @@ function _summaryTiles(r) {
   const distUnit = r.distanceUnit || 'km';
   return [
     r.tonnage > 0 ? statTile('Volume', `${Math.round(fromCanonicalWeight(r.tonnage, unit) ?? 0).toLocaleString()} ${unit}`) : '',
+    r.partialTonnage > 0 ? statTile('Partial-side work', `${Math.round(fromCanonicalWeight(r.partialTonnage, unit) ?? 0).toLocaleString()} ${unit}`) : '',
     r.workingSets > 0 ? statTile('Working sets', r.workingSets) : '',
     r.warmupSets > 0 ? statTile('Warm-ups', r.warmupSets) : '',
     r.duration ? statTile('Duration', r.duration) : '',
@@ -638,9 +640,10 @@ function _liftSummaryRows(r) {
     const next = l.next
       ? `<div class="recap-lift__next">Next time: <b>${esc(nextText)}</b>${l.next.rationale ? `<small>${esc(l.next.rationale)}</small>` : ''}</div>`
       : '';
+    const liftVolumeText = Math.round(fromCanonicalWeight(l.volume, unit) ?? 0);
     return `
     <div class="recap-lift">
-      <div class="recap-lift__name">${esc(l.name)}${_prBadges(l)}</div>
+      <div class="recap-lift__name">${esc(l.name)}${_prBadges(l)}<span class="recap-lift__volume">${liftVolumeText > 0 ? `${liftVolumeText.toLocaleString()} ${unit} volume` : ''}</span></div>
       <div class="recap-lift__detail">
         ${l.topSet
           ? (Number(l.topSet.assistKg) > 0 && l.topSet.loadMode === 'assisted'
@@ -757,6 +760,7 @@ function _sessionTotals(r) {
     r.warmupSets > 0 ? statTile('Warm-ups', r.warmupSets) : '',
     r.totalReps > 0 ? statTile('Reps', r.totalReps) : '',
     r.tonnage > 0 ? statTile('Volume', `${Math.round(fromCanonicalWeight(r.tonnage, unit) ?? 0).toLocaleString()} ${unit}`) : '',
+    r.partialTonnage > 0 ? statTile('Partial-side work', `${Math.round(fromCanonicalWeight(r.partialTonnage, unit) ?? 0).toLocaleString()} ${unit}`) : '',
     r.duration ? statTile('Duration', r.duration) : '',
     r.gymHR ? statTile('Avg HR', `${r.gymHR} bpm`) : '',
     r.gymMaxHR ? statTile('Max HR', `${r.gymMaxHR} bpm`) : '',
@@ -882,13 +886,16 @@ function _studioSummary(r, insights, thresholdSec, options) {
   const volume = Math.round(fromCanonicalWeight(r.tonnage, unit) ?? 0).toLocaleString();
   const distance = r.run?.distKm > 0 ? formatRunDistance(r.run.distKm, r.distanceUnit) : '';
   const records = r.lifts.flatMap(l => (l.prKinds || []).map(entry => ({ name: l.name, entry })));
+  const partialVolume = Math.round(fromCanonicalWeight(r.partialTonnage || 0, unit) ?? 0).toLocaleString();
   const hero = r.tonnage > 0 ? ['Training volume', `${volume} ${unit}`]
     : r.workingSets > 0 ? ['Working sets', r.workingSets]
+    : (r.partialTonnage || 0) > 0 ? ['Partial-side work', `${partialVolume} ${unit}`]
     : distance ? ['Distance', distance]
     : r.duration || r.run?.time ? ['Duration', r.duration || r.run?.time] : ['Session', 'Recorded'];
   const metrics = [
     strength && hero[0] !== 'Working sets' && r.workingSets ? _studioMetric('Working sets', r.workingSets) : '',
     r.warmupSets ? _studioMetric('Warm-ups', r.warmupSets) : '',
+    (r.partialTonnage || 0) > 0 && hero[0] !== 'Partial-side work' ? _studioMetric('Partial-side work', `${partialVolume} ${unit}`) : '',
     r.duration && hero[0] !== 'Duration' ? _studioMetric('Strength time', r.duration) : '',
     r.workingSets ? _studioMetric('Exercises', r.lifts.length) : '',
     r.workingSets ? _studioMetric('Records', records.length) : '',

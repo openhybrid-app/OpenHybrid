@@ -1705,20 +1705,63 @@ clips at 320–430px in Light or Studio dark. Verification:
     reference); never relax `script-src`, add telemetry or modify the
     allowlist to silence it.
 - **M3 Workout Logging and Portability contracts (`0.23.0`, additive; no schema migration beyond v21):**
-  - **Loading conventions and frozen snapshots (WLC-02/09):**
+  - **Loading conventions and frozen snapshots (WLC-02/09; corrected 0.40.1):**
     `js/workout/convention-summary.js` owns coherent convention view/labels/
     plain-language explanations and draft normalization;
     `exerciseLoadModelForState` merges catalogue metadata, saved
     `settings.exercisePrefs[key].loadModel` and the active setup's optional
-    `loadModel` override. Generated metadata-only entries start with
-    `requiresConfirmation: true` and calculate `implementsMovedPerRep: 0` until
-    the athlete confirms/saves a convention; custom/unknown exercises use the
-    same editable path. Completion calls `stampCompletedSet` (all newly
-    completed rows, including bilateral and partial independent-side sets) to
-    write `calcVersion: 2` + `calc`; stamped rows are never restamped by later
-    preference/catalogue/setup changes. `conventionModelView`/
-    `coherentConventionDraft` keep bilateral `repEntry: 'standard'` and derive
-    valid snapshots for external/bodyweight/added/assisted/banded classes.
+    `loadModel` override. Metadata-only imported entries are classified by
+    `js/exercises/load-classification.js` using reviewed equipment and name
+    conventions (barbell/EZ combined, paired per-hand dumbbells, single/
+    unilateral/alternating dumbbells, kettlebell, cable/machine stack,
+    plate-loaded, bodyweight, added-weight bodyweight, assisted, banded, timed
+    holds and loaded carries); a legitimate weighted repetition entry ALWAYS
+    calculates non-zero work with its conservative default. `requiresConfirmation`
+    is only a prompt to review an ambiguous convention (custom/unknown or
+    ambiguous `other` equipment), never a zero-volume switch. Band-only entries
+    default to `loadMode: 'banded'` (band work tracked separately, no fabricated
+    external tonnage); assistance, body mass, holds and carries never fabricate
+    tonnage. Custom/unknown exercises use a conservative one-implement combined
+    editable fallback. Explicit user/setup/per-set overrides win for new stamps.
+    Completion calls `stampCompletedSet` (all newly completed rows, including
+    bilateral and partial independent-side sets) to write `calcVersion: 2` +
+    `calc`; stamped rows are never restamped by later preference/catalogue/setup
+    changes. `conventionModelView`/`coherentConventionDraft` keep bilateral
+    `repEntry: 'standard'` and derive valid snapshots for
+    external/bodyweight/added/assisted/banded classes.
+  - **One volume contract (0.40.1):**
+    `js/workout/volume-accounting.js` is the single working-volume policy for
+    active workout header, exercise/set totals, finish review, recap, History,
+    Home, Progress, weekly/monthly/year reports, exercise statistics, Share
+    Studio, exports and coaching/load calculations. Canonical kilograms keep
+    internal precision; presentation converts/rounds. Completed bilateral and
+    fully completed independent-side sets count one working set and their work
+    once. Partial independent-side work (one side complete) is preserved in
+    `partialVolumeKg`/`partialTonnage`, visible as partial work, but is NOT a
+    working set and never inflates working volume or set counts — matching the
+    approved Advanced Programming accounting contract. Warm-ups are excluded
+    from working volume (optional raw warm-up work stays separate). Legacy rows
+    without a version-2 snapshot retain their exact historical basis/per-side
+    formula. Failed/legacy edge calculations never add fabricated bodyweight,
+    assistance, band, time or distance tonnage.
+  - **Historical volume recovery (0.40.1):**
+    `js/workout/volume-recovery.js` detects only completed historical snapshots
+    with the exact old bug signature (`calcVersion: 2`, valid v2 snapshot,
+    external-load weighted repetition, `implementsMovedPerRep: 0`, combined/
+    standard fallback, not warm-up). `previewVolumeRecovery` is read-only and
+    reports old/new totals per workout; known-safe catalogue/user/setup
+    conventions resolve automatically, ambiguous/unknown rows require an
+    explicit `volume-recovery-convention` choice and fail closed until every
+    ambiguity is confirmed. Recovery preserves logged weights, reps, dates,
+    names, notes, PR flags and frozen e1RM/PR policy; only the affected frozen
+    snapshot fields are repaired. In-progress sessions/drafts, invalid snapshots
+    and unaffected rows are skipped. `applyVolumeRecovery` is idempotent and
+    returns an exact before/after backup; `rollbackVolumeRecovery` restores
+    exact prior snapshots and skips rows changed after recovery. Settings →
+    Data & backup → Check workout volume exposes preview, explicit ambiguous
+    confirmation, apply, downloadable/rollback backup, with storage-first save
+    and rollback on persistence failure. No automatic migration runs against
+    owner data.
   - **Independent L/R sides (WLC-03/05/11):**
     `js/workout/independent-sides.js` gates expansion to paired
     unilateral/alternating exercises and provides pure seeding/evidence/side

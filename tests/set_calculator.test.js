@@ -240,9 +240,9 @@ test('versioned warm-ups, unperformed work, odd total reps and bands have conser
   assert.equal(calculateSet(band).bandVolumeKg, 200);
   assert.equal(calculateSet(band).e1rm.eligible, false);
 
-  const unknown = complete({ w: '20', r: '10' }, 'Dumbbell Concentration Curl');
-  assert.equal(calculateSet(unknown).volumeKg, 0);
-  assert.equal(calculateSet(unknown).e1rm.eligible, false);
+  const unilateralSingle = complete({ w: '20', r: '10' }, 'Dumbbell Concentration Curl');
+  assert.equal(calculateSet(unilateralSingle).volumeKg, 400, 'one dumbbell per side × 20 × 10 × 2 sides');
+  assert.equal(calculateSet(unilateralSingle).e1rm.eligible, false, 'rule-derived entries keep conservative e1RM policy');
 });
 
 test('all catalogue entries have an acknowledged metadata source and unreviewed external entries need confirmation', () => {

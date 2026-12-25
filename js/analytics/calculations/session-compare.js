@@ -9,7 +9,7 @@
 // weeks[N-1][day] lines up like-for-like. Metrics are the two the user reads
 // first: the heaviest working set (top set) and total working-set tonnage.
 // =============================================================================
-import { isCompletedSet, isWarmupSet, setVolume } from '../../set-utils.js';
+import { isValidWorkingSet, setVolume } from '../../set-utils.js';
 
 /**
  * Per-exercise summary of one session's working sets: the heaviest working set
@@ -29,7 +29,7 @@ export function summarizeSessionLifts(weekData, day) {
     if (!Array.isArray(sets)) continue;
     let topWeight = 0, topReps = 0, volume = 0, hasWork = false;
     for (const s of sets) {
-      if (!isCompletedSet(s) || isWarmupSet(s)) continue;
+      if (!isValidWorkingSet(s)) continue;
       const w = parseFloat(s.w) || 0;
       const r = parseInt(s.r, 10) || 0;
       volume += setVolume(s);

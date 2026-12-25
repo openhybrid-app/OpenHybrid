@@ -189,6 +189,8 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   { script: 'scripts/m1-data-safety-browser-check.mjs', seconds: 30.0 },
   { script: 'scripts/m1-split-storage-browser-check.mjs', seconds: 25.0 },
   // M1 failed-write rollback matrix and first-week baseline/readiness captures.
+  // 0.40.1 historical 0 kg snapshot recovery workflow (preview, explicit ambiguous convention, backup, rollback).
+  { script: 'scripts/hotfix-volume-recovery-browser-check.mjs', seconds: 16.0 },
   { script: 'scripts/m1-rollback-browser-check.mjs', seconds: 45.0 },
   { script: 'scripts/m1-first-week-browser-check.mjs', seconds: 45.0 },
   // Mandatory Sex: onboarding, existing/legacy profiles, blocking Back/direct/

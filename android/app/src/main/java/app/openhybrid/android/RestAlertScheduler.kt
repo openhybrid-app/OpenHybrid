@@ -175,15 +175,9 @@ object RestAlertScheduler {
 
     private fun postNotification(context: Context, snapshot: RestAlertPlan.Snapshot) {
         if (!notificationsChannelEnabled(context)) return
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        val pi = PendingIntent.getActivity(
-            context,
-            0,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        // Same explicit return-to-workout intent as the ongoing live card, so
+        // both notification paths share one warm/cold-launch contract.
+        val pi = WorkoutLiveNotification.openPendingIntent(context)
         val (alertTitle, alertBody) = WorkoutLiveNotification.restCompletionCopy(context, snapshot.id)
         val builder = NotificationCompat.Builder(context, HybridHealthBridge.NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)

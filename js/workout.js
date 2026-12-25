@@ -57,6 +57,7 @@ import { plannedSetsForLift } from './workout/set-plan.js';
 import { addWarmupRamp, rampSetsFor } from './workout/warmup-ramp.js';
 import { buildSessionReview } from './workout/session-review.js';
 import { buildFinishReviewHTML } from './workout/finish-review.js';
+import { accountStrengthDay, accountStrengthSets } from './workout/volume-accounting.js';
 import { aggregateSetProgress, setProgressCounts, warmupProgressLabel } from './workout/session-progress.js';
 import {
   colorForGroupId, detachMember, groupRestDuration, membersInOrder,
@@ -567,7 +568,7 @@ function _previousSessionPanel(appState, performance, exerciseName, weightUnit, 
   const sourceProgram = getProgramById(performance.programId);
   const title = sourceWeek.sessionTitle || sourceProgram?.days?.[performance.day]?.title || 'Previous workout';
   const sets = performance.workingSets || [];
-  const volume = Math.round(fromCanonicalWeight(sets.reduce((sum, set) => sum + setVolume(set), 0), weightUnit) || 0);
+  const volume = Math.round(fromCanonicalWeight(accountStrengthSets(sets).workingVolumeKg, weightUnit) || 0);
   const shapes = new Set(sets.map((set) => setModeOf(set)));
   const setModes = sets.map((set) => set?.calc?.loadMode || resolvedLoadMode(set, exerciseName, appState));
   const allWeighted = setModes.length > 0 && setModes.every((mode) => mode === 'weighted');
@@ -4013,14 +4014,11 @@ export function openFinishSessionModal() {
   const activeNames = activeSessionLiftNames(appState.weeks[wk], selectedDay, blueprint, { oneOff: !!oneOff });
   const liftsData = Object.fromEntries(activeNames.map((name) => [name, allLiftsData[name]]));
   
-  for (let lift in liftsData) {
-    if (Array.isArray(liftsData[lift])) {
-      liftsData[lift].forEach(s => {
-        // Exclude warmups so the summary tonnage/sets match home & analytics.
-        if (isCompletedSet(s) && !isWarmupSet(s)) { vol += setVolume(s); setsDone++; }
-      });
-    }
-  }
+  // ONE working-volume contract: warm-ups and partial-side work never inflate
+  // this finish summary; it must agree with the recap, History and analytics.
+  const finishTotals = accountStrengthDay(liftsData, { liftNames: activeNames });
+  vol = finishTotals.workingVolumeKg;
+  setsDone = finishTotals.workingSets;
   
   const sumVolEl = document.getElementById('summaryVolume');
   const sumSetsEl = document.getElementById('summarySets');
@@ -4070,6 +4068,19 @@ export function openFinishSessionModal() {
     sumVolEl.textContent = `${Math.round(fromCanonicalWeight(vol, finishUnit) || 0).toLocaleString('en-AU')} ${finishUnit}`;
   }
   if (sumSetsEl) sumSetsEl.textContent = setsDone;
+  const sumExEl = document.getElementById('summaryExercises');
+  if (sumExEl) sumExEl.textContent = String(Object.values(finishTotals.lifts).filter((entry) => entry.workingSets > 0).length);
+  const partialNoteEl = document.getElementById('summaryPartialNote');
+  if (partialNoteEl) {
+    const finishUnit = weightUnitLabel(_getState?.() || {});
+    if (finishTotals.partialVolumeKg > 0) {
+      partialNoteEl.hidden = false;
+      partialNoteEl.textContent = `Partial-side work ${Math.round(fromCanonicalWeight(finishTotals.partialVolumeKg, finishUnit) || 0).toLocaleString('en-AU')} ${finishUnit} is saved separately and excluded from working volume.`;
+    } else {
+      partialNoteEl.hidden = true;
+      partialNoteEl.textContent = '';
+    }
+  }
 
   // Notable progress, computed from the SAME canonical primitives the Strength
   // screen uses, so a "new best" here can never be one the rest of the app

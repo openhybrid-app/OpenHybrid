@@ -87,6 +87,7 @@ import {
   initMeasurementsSheet, openMeasurementsSheet, closeMeasurementsSheet, saveMeasurementsSheet,
   deleteMeasurementEntry, setMeasurementUnit,
 } from './measurements-sheet.js';
+import { openVolumeRecoverySheet } from './workout/volume-recovery-ui.js';
 import { initSessionRecap, openSessionRecap, closeSessionRecap, isSessionRecapOpen, sharePRFromRecap, shareWorkoutFromRecap, recapHistoryDestination } from './session-recap.js';
 import { initDragDrop } from './dragdrop.js';
 import {
@@ -170,6 +171,7 @@ import {
   clearActiveOneOffSession, createOneOffStrengthSession, activeOneOffSession,
 } from './workout/one-off-session.js';
 import { classifyPlannedSession } from './workout/completion-policy.js';
+import { workoutSessionKey } from './workout/session-identity.js';
 import { formatPaceClock } from './workout/run-units.js';
 import { markSessionInProgress } from './workout/session-status.js';
 import { initAutomaticBackups, checkDailyAutomaticBackup } from './portability/auto-backup.js';
@@ -429,6 +431,13 @@ export function switchGlobalAppTab(targetViewID, options = {}) {
   if (document.documentElement.classList.contains('settings-route')) {
     closeSettings({ replaceHash: true });
   }
+  if (activeTab === 'workout' && _trainFace === 'cockpit'
+    && (targetViewID !== 'workout' || (options.trainFace && options.trainFace !== 'cockpit'))) {
+    _lastCockpitScroll = {
+      sessionKey: activeWorkoutTimerKey(),
+      y: typeof window !== 'undefined' && typeof window.scrollY === 'number' ? window.scrollY : 0,
+    };
+  }
   if (activeTab === 'workout' && _trainFace === 'cockpit') dismissWorkoutSwipeRow();
   if (activeTab === 'workout' && _trainFace === 'cockpit' && !options.skipWorkoutCommit && !_datedWorkoutPreview) {
     try { commitWorkoutUIState(); } catch(e) { console.warn(e); }
@@ -526,6 +535,8 @@ export function setCockpitActiveDay(dayKey) {
 // entered from the nav, so the tab always answers "what am I doing today?"
 // before it answers "log this set".
 let _trainFace = 'landing';
+/** Last visible cockpit scroll for the same active session, restored on notification return. */
+let _lastCockpitScroll = { sessionKey: null, y: 0 };
 // The dated week preview stays observational until cockpit input or Start.
 let _datedWorkoutPreview = false;
 
@@ -904,6 +915,73 @@ export function launchActiveWorkoutCockpit(trigger, previewDay = null) {
   if (activeTab === 'workout' && _trainFace === 'cockpit') enter();
   else pushPrimary('cockpit', enter, trigger);
   if (!previewDay) setCockpitActiveDay(selectedDay);
+}
+
+/**
+ * Return to the exact running workout from an ongoing-timer or rest-complete
+ * notification. When the cockpit is already the visible surface this is a
+ * deliberate no-op: no tab switch, render, hydration, scroll reset, timer
+ * rebuild, accordion collapse or input rewrite. From another surface it opens
+ * the one active session and restores the last cockpit scroll for that session.
+ * Completed/discarded sessions are never resurrected.
+ */
+export function returnToActiveWorkoutFromNotification() {
+  const timerKey = getWorkoutTimerSessionKey();
+  if (!timerKey) {
+    // Stale notification after finish/discard: never open an ended workout.
+    if (activeTab !== 'workout') {
+      try { switchGlobalAppTab('workout', { resetScroll: true }); } catch (_) { /* best effort */ }
+    }
+    return false;
+  }
+  let targetWeek = null;
+  let targetDay = null;
+  for (const [weekKey, week] of Object.entries(appState.weeks || {})) {
+    if (!week || typeof week !== 'object') continue;
+    for (const day of DEFAULT_DAYS) {
+      if (workoutSessionKey(appState, weekKey, day) === timerKey) {
+        targetWeek = weekKey;
+        targetDay = day;
+        break;
+      }
+    }
+    if (targetDay) break;
+  }
+  if (targetWeek && targetDay) {
+    const oneOff = targetWeek === appState.activeStrengthSessionKey || String(targetWeek).startsWith('session:');
+    if (!oneOff && String(appState.currentWeek) !== String(targetWeek)) {
+      appState.currentWeek = String(targetWeek);
+      try { verifyWeekStorageSchema(appState.currentWeek); } catch (_) { /* best effort */ }
+    }
+    if (selectedDay !== targetDay) setSelectedDayReconciled(targetDay);
+  }
+  if (document.documentElement.classList.contains('settings-route')) {
+    try { closeSettings({ replaceHash: true }); } catch (_) { /* best effort */ }
+  }
+  const alreadyCockpit = activeTab === 'workout' && _trainFace === 'cockpit' && !_datedWorkoutPreview;
+  if (alreadyCockpit) {
+    // Preserve the exact DOM, inputs, open cards, focus, rest dock and scroll.
+    try {
+      document.dispatchEvent(new CustomEvent('hybrid:workout-return-preserved', {
+        detail: { sessionKey: timerKey },
+      }));
+    } catch (_) { /* best effort */ }
+    return true;
+  }
+  const savedY = _lastCockpitScroll.sessionKey === timerKey ? _lastCockpitScroll.y : null;
+  if (activeTab === 'workout' && _trainFace === 'cockpit') {
+    // A dated preview was showing; return to the real active session.
+    _datedWorkoutPreview = false;
+    setCockpitActiveDay(targetDay || selectedDay);
+  } else {
+    launchActiveWorkoutCockpit();
+  }
+  if (savedY != null && savedY > 0) {
+    const restore = () => { try { window.scrollTo(0, savedY); } catch (_) { /* best effort */ } };
+    restore();
+    try { requestAnimationFrame(restore); } catch (_) { /* best effort */ }
+  }
+  return true;
 }
 
 /**
@@ -2738,6 +2816,10 @@ document.addEventListener('click', (e) => {
   else if (action === 'open-training-context-sheet') openTrainingContextOptions();
   else if (action === 'import-data') triggerImport();
   else if (action === 'restore-import-backup') void restoreImportBackup();
+  else if (action === 'open-volume-recovery') openVolumeRecoverySheet({
+    state: appState, saveState: (suppress, options) => saveStateToLocalStorage(suppress, options),
+    activeSessionKeys: [getWorkoutTimerSessionKey()].filter(Boolean),
+  });
   else if (action === 'import-external-csv') triggerExternalCsvImport();
   else if (action === 'import-fit-files') triggerFitImport();
   else if (action === 'equipment-profile-add') addEquipmentProfileFromUI();
@@ -3849,10 +3931,7 @@ async function bootstrapApp() {
     // Notification "Return to workout" opens the active cockpit, not the Train
     // landing, so the athlete lands back on the set they left.
     document.addEventListener('hybrid:open-workout', () => {
-      try {
-        if (getWorkoutTimerSessionKey()) launchActiveWorkoutCockpit();
-        else switchGlobalAppTab('workout');
-      } catch (_) { /* best effort */ }
+      try { returnToActiveWorkoutFromNotification(); } catch (_) { /* best effort */ }
     });
     document.addEventListener('app:open-recap',   (e) => openSessionRecap(e.detail?.week, e.detail?.day));
     document.addEventListener('app:backdate-session', (e) => startBackdatedSession(e.detail?.date));

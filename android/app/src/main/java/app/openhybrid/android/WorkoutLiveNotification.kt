@@ -37,6 +37,7 @@ object WorkoutLiveNotification {
     const val ACTION_WORKOUT_PAUSE = "app.openhybrid.android.workout.PAUSE"
     const val ACTION_WORKOUT_RESUME = "app.openhybrid.android.workout.RESUME"
     const val ACTION_DISMISSED = "app.openhybrid.android.workout.DISMISSED"
+    const val ACTION_OPEN_WORKOUT = "app.openhybrid.android.OPEN_WORKOUT"
     const val EXTRA_REST_ID = "rest_id"
 
     private const val PREFS = "openhybrid_workout_live"
@@ -244,16 +245,16 @@ object WorkoutLiveNotification {
         return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 
-    private fun openPendingIntent(context: Context): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            action = "app.openhybrid.android.OPEN_WORKOUT"
-        }
-        return PendingIntent.getActivity(
-            context, REQ_OPEN, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+    /** Shared return-to-workout intent used by ongoing and rest-complete alerts. */
+    fun openWorkoutIntent(context: Context): Intent = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        action = ACTION_OPEN_WORKOUT
     }
+
+    fun openPendingIntent(context: Context): PendingIntent = PendingIntent.getActivity(
+        context, REQ_OPEN, openWorkoutIntent(context),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     private fun actionPendingIntent(context: Context, action: String, requestCode: Int, restId: String?): PendingIntent {
         val intent = Intent(context, WorkoutLiveActionReceiver::class.java).apply {

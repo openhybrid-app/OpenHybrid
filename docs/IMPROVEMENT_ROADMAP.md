@@ -7,7 +7,7 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 ## Current delivery view
 
 The current production release is **0.40.0** (Studio 3.0 public beta), schema
-v23, with local-first training data, 94 real-Chromium product checks, 524
+v23, with local-first training data, 95 real-Chromium product checks, 525
 declared navigation intents and a staged production allowlist. No stable 1.0
 acceptance is claimed.
 
@@ -34,7 +34,7 @@ migration or new persisted field; malformed imported appearance preferences are
 sanitised and device-local launcher choice is not backed up or synced.
 Evidence: `docs/design/studio-3.0/`, `docs/design/studio-3.0/phase-4c/`,
 `docs/release-notes/0.40.0.md`; verified by `npm run verify` (4,592 Node
-tests), 94 real-Chromium product checks, Android unit/lint/instrumentation and
+tests), 95 real-Chromium product checks, Android unit/lint/instrumentation and
 signed release verification, local signed 0.39.0 → 0.40.0 emulator upgrade,
 production deployment checks and all exact-head CI/security gates. Public
 release: PR #32 squash-merged at `50ac3672`; annotated tag `v0.40.0`;
@@ -63,7 +63,7 @@ stabilized the set-row reload hydration wait. Evidence:
 `docs/release-notes/0.39.0.md`; verified by `npm run verify` (4,574 Node
 tests), tap map 61/61 origins with 0 defects, backup-import/set-row browser
 checks, Studio gallery/matrix/contrast/performance/resize/phase3 rehearsal,
-94 real-Chromium checks and all exact-head CI/security gates. Production
+95 real-Chromium checks and all exact-head CI/security gates. Production
 acceptance passed 29 web assertions (557/560 asset parity, zero mismatches),
 12 installed 0.38.0 → 0.39.0 PWA upgrade assertions, 27 release acceptance
 assertions, 81 demo isolation assertions and 60 Phase 3 feature/regression

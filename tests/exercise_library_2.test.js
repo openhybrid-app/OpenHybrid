@@ -586,15 +586,18 @@ test('library 2.1 load metadata covers reviewed/promoted exercises without guess
   assert.equal(pair.weightEntryDefault, 'per-implement');
   assert.equal(pair.implementsMovedPerRep, 2);
 
-  // An ambiguous imported entry stays conservative and requires confirmation.
-  const unresolved = catalogueLoadModel('Band Alternate Biceps Curl');
-  assert.equal(unresolved.modelSource, 'generated-default');
-  assert.equal(unresolved.requiresConfirmation, true);
+  // A metadata-only imported band entry is classified deterministically and
+  // defaults to banded resistance (no fabricated external tonnage, no zero bug).
+  const banded = catalogueLoadModel('Band Alternate Biceps Curl');
+  assert.equal(banded.modelSource, 'catalogue-rule');
+  assert.equal(banded.requiresConfirmation, false);
+  assert.equal(banded.defaultLoadMode, 'banded');
 
   const audit = buildLoadAudit(EXERCISES);
   assert.equal(audit.rows.length, EXERCISES.length);
   assert.equal(audit.summary.load.confirmedExternalZeroVolume, 0);
-  assert.ok(audit.summary.load.unresolvedExternalZeroVolume > 0);
+  assert.equal(audit.summary.load.unresolvedExternalZeroVolume, 0);
+  assert.equal(audit.summary.load.legitimateWeightedRepZeroVolume, 0);
   for (const id of Object.keys(TECHNIQUE_IMPORTED)) {
     const row = audit.rows.find((entry) => entry.id === id);
     assert.equal(row.modelSource, 'reviewed-override', `${id} has reviewed load metadata`);

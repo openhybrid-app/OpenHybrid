@@ -152,7 +152,7 @@ export function applySavedWorkoutCorrections(week, day, draft, state) {
 
 function _daySummary(week, day) {
   const lifts = week?.lifts?.[day] || {};
-  let volumeKg = 0, sets = 0, prs = 0, exercises = 0;
+  let volumeKg = 0, partialVolumeKg = 0, sets = 0, prs = 0, exercises = 0;
   for (const list of Object.values(lifts)) {
     if (!Array.isArray(list)) continue;
     let liftWork = false;
@@ -163,14 +163,17 @@ function _daySummary(week, day) {
       if (!performed) continue;
       liftWork = true;
       if (!isWarmupSet(set)) {
-        const partialOnly = !isCompletedSet(set) && hasSetCalculation(set) && calculateSet(set).partial === true;
-        if (!partialOnly) sets += 1;
-        volumeKg += setVolume(set);
+        const partialOnly = hasSetCalculation(set) && calculateSet(set).partial === true && !isCompletedSet(set);
+        if (partialOnly) partialVolumeKg += setVolume(set);
+        else {
+          sets += 1;
+          volumeKg += setVolume(set);
+        }
       }
     }
     if (liftWork) exercises += 1;
   }
-  return { volumeKg, sets, exercises, prs };
+  return { volumeKg, partialVolumeKg, sets, exercises, prs };
 }
 
 
@@ -254,9 +257,9 @@ export function previewSavedWorkoutCorrection(state, weekKey, day, draft) {
   const sidesChanged = JSON.stringify(beforeSides) !== JSON.stringify(afterSides);
   const sideComparabilityChanged = JSON.stringify(beforeSides.map(({ sides, ...rest }) => rest))
     !== JSON.stringify(afterSides.map(({ sides, ...rest }) => rest));
-  const material = before.volumeKg !== after.volumeKg || before.sets !== after.sets
-    || before.exercises !== after.exercises || before.prs !== after.prs || conventionChanged || setupChanged
-    || sideComparabilityChanged;
+  const material = before.volumeKg !== after.volumeKg || before.partialVolumeKg !== after.partialVolumeKg
+    || before.sets !== after.sets || before.exercises !== after.exercises || before.prs !== after.prs
+    || conventionChanged || setupChanged || sideComparabilityChanged;
   return {
     before, after, material, conventionChanged, setupChanged, sidesChanged,
     comparabilityChanged: conventionChanged || sideComparabilityChanged,
@@ -560,6 +563,7 @@ function renderEditPreview() {
   };
   const parts = [];
   if (preview.before.volumeKg !== preview.after.volumeKg) parts.push(`Volume ${fmt(preview.before.volumeKg)} → ${fmt(preview.after.volumeKg)}`);
+  if (preview.before.partialVolumeKg !== preview.after.partialVolumeKg) parts.push(`Partial-side work ${fmt(preview.before.partialVolumeKg)} → ${fmt(preview.after.partialVolumeKg)}`);
   if (preview.before.sets !== preview.after.sets) parts.push(`Sets ${preview.before.sets} → ${preview.after.sets}`);
   if (preview.before.exercises !== preview.after.exercises) parts.push(`Exercises ${preview.before.exercises} → ${preview.after.exercises}`);
   if (preview.before.prs !== preview.after.prs) parts.push(`PRs ${preview.before.prs} → ${preview.after.prs}`);

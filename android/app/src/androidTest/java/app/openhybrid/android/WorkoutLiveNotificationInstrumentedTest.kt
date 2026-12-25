@@ -111,6 +111,18 @@ class WorkoutLiveNotificationInstrumentedTest {
         }
 
     @Test
+    fun ongoingAndRestAlertsShareTheReturnToWorkoutIntent() {
+        val intent = WorkoutLiveNotification.openWorkoutIntent(context)
+        assertEquals(WorkoutLiveNotification.ACTION_OPEN_WORKOUT, intent.action)
+        assertEquals(MainActivity::class.java.name, intent.component?.className)
+        assertTrue(intent.flags and android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP != 0)
+        assertTrue(intent.flags and android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP != 0)
+        val first = WorkoutLiveNotification.openPendingIntent(context)
+        val second = WorkoutLiveNotification.openPendingIntent(context)
+        assertEquals(first, second)
+    }
+
+    @Test
     fun activeCardPostsWithChronometerPauseAndReturnActions() {
         val now = System.currentTimeMillis()
         WorkoutLiveNotification.sync(context, activePayload(now))
