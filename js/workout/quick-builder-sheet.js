@@ -82,7 +82,7 @@ export function openQuickBuilderSheet(options = {}) {
           <label class="feat-field"><span>Preferred type</span><select id="qbType" class="feat-input" aria-label="Preferred exercise type">${typeOptions}</select></label>
         </div>
         <label class="feat-field"><span>Exclusions (comma separated names or muscles)</span><input id="qbExclusions" class="feat-input" type="text" maxlength="160" value="${escapeHtml(inputs.exclusions || '')}" placeholder="e.g. burpees, overhead, jump" aria-label="Exclusions"></label>
-        <p class="feat-note">Uses your active equipment profile. Recent training, upcoming programme sessions and favourites are considered; editing never logs a workout.</p>
+        <p class="feat-note">Uses your active equipment profile. Recent training, upcoming program sessions and favourites are considered; editing never logs a workout.</p>
         <div class="feat-actions-row">
           <button type="button" class="feat-btn feat-btn--secondary" data-sheet-action="generate">Generate preview</button>
           <button type="button" class="feat-btn feat-btn--ghost" data-sheet-action="regenerate">Regenerate</button>

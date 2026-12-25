@@ -82,7 +82,7 @@ export function openActivityRenameModal(options = {}) {
     overlay.innerHTML = `
       <div class="activity-rename-dialog" role="dialog" aria-modal="true" aria-labelledby="activityRenameTitle" aria-describedby="activityRenameCopy">
         <h2 class="activity-rename-title" id="activityRenameTitle">${esc(options.title || 'Rename workout')}</h2>
-        <p class="activity-rename-copy" id="activityRenameCopy">${esc(options.message || 'Only this workout uses this name. Your programme and other sessions keep their own titles.')}</p>
+        <p class="activity-rename-copy" id="activityRenameCopy">${esc(options.message || 'Only this workout uses this name. Your program and other sessions keep their own titles.')}</p>
         <label class="activity-rename-field">
           <span class="activity-rename-label"><span>Workout name</span><span class="activity-rename-count" data-rename-count></span></span>
           <input class="activity-rename-input" type="text" data-rename-input autocomplete="off" autocapitalize="sentences" spellcheck="true"

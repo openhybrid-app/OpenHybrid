@@ -5,7 +5,7 @@
 // The pure model behind Plans → Browse. It replaced a chip wall that could not
 // be reached: the old Discover surface rendered 16 category chips + 5 level
 // chips only while a filter was ALREADY active, and the only elements that set
-// one lived in dead code — so 58 programmes were reachable by A–Z scroll or a
+// one lived in dead code — so 58 programs were reachable by A–Z scroll or a
 // free-text query, and a saved plan could not be found by name at all.
 //
 // Rules:
@@ -21,7 +21,7 @@ import { equipmentFit } from './compare.js';
 import { athleteProfile, programFit } from './recommendation-fit.js';
 import { searchPrograms } from './search.js';
 
-/** Programmes tagged as a single workout rather than a block. */
+/** Programs tagged as a single workout rather than a block. */
 const isWod = (program) => (program?.tags || []).includes('hyrox-wod');
 
 /** The facet vocabulary. `categories` are catalogue category keys. */
@@ -251,7 +251,7 @@ export function filterSummary(filters, state) {
 }
 
 /**
- * Does one programme pass every active facet?
+ * Does one program pass every active facet?
  * @param {any} state
  * @param {any} program
  * @param {ReturnType<typeof defaultBrowseFilters>} filters
@@ -273,7 +273,7 @@ export function matchesFilters(state, program, filters) {
   // so it is excluded only when a level is explicitly requested.
   if (f.level && f.level !== 'all' && facts.level !== f.level) return false;
 
-  // A WOD has no weekly cadence; a "4 days" request is about programmes.
+  // A WOD has no weekly cadence; a "4 days" request is about programs.
   if (f.days && f.days !== 'all') {
     if (facts.wod) return false;
     const dayFacet = BROWSE_DAYS.find((d) => d.id === f.days);

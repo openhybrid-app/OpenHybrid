@@ -1,7 +1,7 @@
 // ==========================================
 // HOME DASHBOARD — coordinator. UI sub-modules live in ./home/
 // ==========================================
-import { hasCustomHomeOrder, isCardVisible, orderedCards } from './ui/customize.js';
+import { isCardVisible, orderedCards } from './ui/customize.js';
 import { getProgramById, saveStateToLocalStorage } from './state.js';
 import { computeHybridScore } from './brain/hybrid-score/hybrid-score.js';
 import { recordDailyScore } from './brain/hybrid-score/history.js';
@@ -352,7 +352,7 @@ function renderHomeGreeting(appState, details = null) {
   if (el) el.textContent = greetingFor(appState?.settings?.name);
   const dateEl = document.getElementById('homeWeekBlockIndicator');
   if (dateEl) dateEl.textContent = formatHomeHeadline(todayKey());
-  // The programme phase belongs to the Today summary facts once, not a second
+  // The program phase belongs to the Today summary facts once, not a second
   // time in the header; keep the header to greeting + calendar day.
   const phaseEl = document.getElementById('homeWeekPhase');
   if (phaseEl) {
@@ -387,31 +387,19 @@ function renderHomeWeek(appState, activeProgram, card) {
   return overview;
 }
 
-function homeRecoveryCardHTML() {
-  return homeRecoveryModuleHTML();
-}
-
 function renderHomeModules(appState, activeProgram, hybridModel, firstRun, performance = null) {
   const host = document.getElementById('homeModules');
   if (!host) return;
-  const ordered = orderedCards('home', appState?.settings)
+  // One canonical card order/visibility source (settings.ui.home), shared with
+  // both Customise Home and Studio 3 grouped section controls. The weekly
+  // calendar is pinned outside this list directly below Today.
+  const studio3Ordered = orderedCards('home', appState?.settings)
     .filter((card) => card.id !== 'weekStrip' && isCardVisible(appState?.settings, 'home', card.id));
-  // Default order renders Recovery directly under Today (before the weekly
-  // overview, performance and historical modules). An explicit custom order is
-  // respected in #homeModules exactly as stored.
-  const customOrder = hasCustomHomeOrder(appState?.settings);
-  const recoveryTop = !customOrder && ordered.some((card) => card.id === 'recovery');
-  const recoveryMount = document.getElementById('homeRecoveryMount');
-  if (recoveryMount) {
-    recoveryMount.innerHTML = recoveryTop ? homeRecoveryCardHTML() : '';
-    recoveryMount.hidden = !recoveryTop;
-  }
   const chunks = [];
   let prs = null;
   let recentActivity = null;
   let muscleMap = null;
-  for (const card of ordered) {
-    if (recoveryTop && card.id === 'recovery') continue;
+  for (const card of studio3Ordered) {
     // A brand-new athlete sees the start-here card instead of empty modules.
     // Recovery & wellness is the one honest exception: the baseline-building
     // readiness row and check-in are useful from day one rather than empty.
@@ -451,7 +439,7 @@ function renderHomeModules(appState, activeProgram, hybridModel, firstRun, perfo
         { const html = homeRecentActivityHTML(recentActivity, appState); if (html) chunks.push(html); }
         break;
       case 'recovery':
-        chunks.push(homeRecoveryCardHTML());
+        chunks.push(homeRecoveryModuleHTML());
         break;
       case 'muscleMap':
         if (!muscleMap) muscleMap = buildHomeMuscleMap(appState, { today: todayKey() });
@@ -779,8 +767,9 @@ export function renderHome() {
   const details = buildHomeTodayDetails({ state: appState, program: activeProgram, card, now: new Date() });
   const recoveryBrief = card.readiness?.brief || null;
   const recoveryDecision = recoveryBrief?.decision || null;
-  const recoveryVisible = moduleEnabled(appState, 'recovery')
-    && isCardVisible(appState.settings, 'home', 'recovery');
+  // Daily readiness is protected above Today whenever the Recovery module is
+  // enabled; hiding the optional Recovery details card never hides readiness.
+  const recoveryVisible = moduleEnabled(appState, 'recovery');
   const recoveryOwnsRecommendation = recoveryVisible && !!recoveryBrief
     && recoveryBrief.dataAvailability?.hasNonLoadSignal === true && !recoveryBrief.baselineBuilding;
   const recoverySuppressesInsight = recoveryVisible && !!recoveryDecision
@@ -815,10 +804,34 @@ export function renderHome() {
   renderHomeModules(appState, activeProgram, hybridModel, firstRun, performance);
   // Fill module internals after the personalised order is mounted.
   renderHomeBodyweight(document.getElementById('homeBodyweightCard'), appState);
+  const homeWeekStrip = document.getElementById('homeWeekStrip');
+  if (homeWeekStrip) homeWeekStrip.hidden = !isCardVisible(appState.settings, 'home', 'weekStrip');
   const overview = renderHomeWeek(appState, activeProgram, card);
 
+  // Protected daily readiness card above Today (distinct from optional Recovery details).
   const readinessHost = document.getElementById('homeReadiness');
-  if (readinessHost) setHTML(readinessHost, readinessRowHTML(card));
+  if (readinessHost) {
+    const showReadiness = moduleEnabled(appState, 'recovery');
+    readinessHost.hidden = !showReadiness;
+    if (showReadiness) {
+      const readinessInner = readinessRowHTML(card);
+      // Protected daily readiness is never an empty silent box: with no
+      // check-in or health signals yet, show an honest prompt and the existing
+      // check-in action rather than fabricating a score.
+      setHTML(readinessHost, readinessInner
+        ? `<section class="home-readiness-card" aria-label="Daily readiness">${readinessInner}</section>`
+        : `<section class="home-readiness-card home-readiness-card--empty" aria-label="Daily readiness">
+            <div class="home-readiness-empty">
+              <span class="home-readiness-empty__copy">
+                <span class="home-readiness-empty__eyebrow">Daily readiness</span>
+                <strong>No check-in yet</strong>
+                <small>Complete today’s check-in to see your readiness.</small>
+              </span>
+              <button type="button" class="home-readiness-empty__btn" data-action="open-wellness-checkin">Check in</button>
+            </div>
+          </section>`);
+    } else readinessHost.innerHTML = '';
+  }
   // Rest days use Check-in as the primary action; don't repeat the same entry
   // in Recovery & wellness. A disabled Recovery module hides its entry point.
   const recoveryEnabled = moduleEnabled(appState, 'recovery');
@@ -827,7 +840,7 @@ export function renderHome() {
   if (checkButton) checkButton.hidden = !recoveryEnabled || checkinIsPrimary;
   const recoverySection = document.getElementById('homeRecovery');
   if (recoverySection) {
-    recoverySection.hidden = !card.readiness && (!recoveryEnabled || checkinIsPrimary);
+    recoverySection.hidden = !recoveryEnabled || (!card.readiness && checkinIsPrimary);
   }
 
   const fallbackInsight = renderSafely('home:fallback-insight', () => buildHomeFallbackInsight({
@@ -851,7 +864,7 @@ export function renderHome() {
   renderHomeVolumeGuide(appState, activeProgram);
 
   // Overtraining escalation (R10) keeps its evidence and dismiss action; the
-  // retired advisory card and direct programme mutation are gone. Wrapped so a
+  // retired advisory card and direct program mutation are gone. Wrapped so a
   // render fault degrades to "card hidden" AND is reported — never a silent
   // disappearance.
   renderSafely('home:overtraining-card',

@@ -26,6 +26,7 @@ import {
   renderConnectedServicesBody, renderConnectedDiagnosticsBody,
   renderGarminDetailBody, renderHealthConnectDetailBody, renderActivityMatchingBody,
 } from '../health/connected-services-view.js';
+import { renderStudio3AppearancePage } from '../studio3/appearance-page.js';
 import { notificationPermissionState, restAlertPermissionState } from '../notifications.js';
 import { describeLastBackup } from '../portability/backup-status.js';
 import { currentExportAdapter, exportAdapterSummary } from '../portability/export-service.js';
@@ -949,6 +950,10 @@ export function renderSettingsPage(host, route, state, store) {
     renderSettingsHome(host, state, store, '');
     return null;
   }
+  if (page.id === 'appearance') return renderStudio3AppearancePage(host, 'appearance', state, store);
+  if (page.id === 'appearance.home') return renderStudio3AppearancePage(host, 'appearance.home', state, store);
+  if (page.id === 'appearance.icons') return renderStudio3AppearancePage(host, 'appearance.icons', state, store);
+  if (page.id === 'appearance.seasons') return renderStudio3AppearancePage(host, 'appearance.seasons', state, store);
   let body = '';
   let intro = '';
   let footer = '';

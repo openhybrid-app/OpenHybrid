@@ -34,6 +34,7 @@ const EXACT = {
   'home': 'home', 'train': 'train', 'progress': 'progress', 'plans': 'plans', 'settings': 'settings',
   'profile': 'profile', 'settings/athlete': 'profile',
   'settings/personalisation': 'settings (preserved) + appearance entry',
+  'settings/appearance': 'appearance', 'settings/appearance/home': 'home-customise', 'settings/appearance/icons': 'icons', 'settings/appearance/seasons': 'seasons',
   'settings/once.look': 'appearance', 'settings/once.units': 'settings', 'settings/once.equipment': 'settings', 'settings/once.modules': 'settings',
   'train/landing': 'train', 'train/library': 'library', 'train/exercise': 'exercise-detail', 'train/cockpit': 'active',
   'progress/hub': 'progress',
@@ -148,6 +149,7 @@ function acceptanceRef(d) {
   if (id.includes('measure') || id.includes('photo') || id === 'progress/measures') return `scripts/measures-browser-check.mjs; scripts/photo-browser-check.mjs; ${base}`;
   if (id.includes('backup') || id.includes('reset')) return `scripts/backup-import-browser-check.mjs; scripts/backup-resilience-browser-check.mjs; scripts/m1-rollback-browser-check.mjs; ${base}`;
   if (id.includes('connected') || id.includes('connections')) return `scripts/connected-services-browser-check.mjs; ${base}`;
+  if (id.startsWith('settings/appearance')) return `scripts/studio3-browser-check.mjs; scripts/settings-nav-browser-check.mjs; ${base}`;
   if (id.includes('settings') || id === 'profile') return `scripts/settings-components-browser-check.mjs; scripts/settings-nav-browser-check.mjs; ${base}`;
   if (id.includes('library') || id === 'train/exercise') return `scripts/library-browser-check.mjs; scripts/exercise-detail-browser-check.mjs; ${base}`;
   if (id.includes('recovery')) return `scripts/recovery-intelligence-browser-check.mjs; scripts/recovery-metric-browser-check.mjs; ${base}`;
@@ -173,29 +175,36 @@ function dispositionFor(d) {
   if (d.id === 'settings') return 'Extend entry point (add Appearance & Personalisation row)';
   if (d.id.startsWith('settings/') && d.id !== 'settings/personalisation' && d.id !== 'settings/once.look') return 'Preserve existing settings destination; visual shell only';
   if (d.id === 'settings/personalisation' || d.id === 'settings/once.look') return 'Preserve existing destination; link to new Appearance entry';
+  if (d.id.startsWith('settings/appearance')) return 'Added additive Studio 3.0 Appearance & Personalisation destination; parent Back chain preserved';
   if (d.id === 'sheet/customize') return 'Preserve route during transition; replace sheet with Home customise after approval';
   return 'Implement in place under Studio 3.0 shell/tokens; no capability removed';
 }
-function statusFor() { return 'Not started — authorised implementation pending staged milestone'; }
+function statusFor(d) {
+  if (d.status === 'alias') return 'Preserved alias — canonical route and Back contract unchanged';
+  if (d.status === 'orphan') return 'Preserved orphan — ratchet count unchanged at 11';
+  if (d.id === 'settings/appearance/icons') return 'Implemented — preference page, icon previews and Android alias bridge; physical Pixel 8 Pro launcher acceptance outstanding';
+  if (d.id.startsWith('settings/appearance')) return 'Implemented — Studio 3.0 M6 production surface, browser-verified with persistence and reduced-motion checks';
+  if (d.id === 'home') return 'Implemented/preserved — Studio 3.0 M2 Home tokens, compact layout, readiness/metrics/section preferences; existing calculations intact';
+  if (d.id === 'train' || d.id === 'train/landing' || d.id === 'train/cockpit') return 'Implemented/preserved — Studio 3.0 M2/M3 shell, active-session autosave, completion dedupe and existing logger modes intact';
+  if (d.id.startsWith('progress/')) return 'Live — Studio 3.0 M4/M5 visual theme and preserved analytical destinations; existing models untouched';
+  if (d.id.startsWith('plans/')) return 'Live — Studio 3.0 M4 visual theme and preserved program editor/calendar/progression behavior';
+  if (d.id.startsWith('settings') || d.id === 'profile') return 'Live — Studio 3.0 M6 theme/settings integration; existing stored fields and backup compatibility preserved';
+  return 'Live — existing production behavior preserved under Studio 3.0 theme integration';
+}
 
 const rows = DESTINATIONS.map((d) => ({
   id: d.id, kind: d.kind, status: d.status, label: d.label, purpose: d.label + (d.note ? ` — ${d.note}` : ''), owner: d.owner, parent: d.parent || null, module: d.module || null,
   navigationPaths: navPaths(d), dataDependencies: dataDeps(d), moduleGates: d.module || 'none',
   deepLinkRequirements: deepLinkReq(d), studioEquivalent: studioEquivalent(d), disposition: dispositionFor(d),
-  milestone: milestoneFor(d), acceptanceTest: acceptanceRef(d), implementationStatus: statusFor(),
+  milestone: milestoneFor(d), acceptanceTest: acceptanceRef(d), implementationStatus: statusFor(d),
   outstandingRisk: riskFor(d),
 }));
 
-const proposed = [
-  { id: 'settings/appearance', parent: 'settings', milestone: 'M6', mapping: 'appearance', notes: 'Appearance & Personalisation: Follow system/Light/Dark/AMOLED, 12 accents + custom, neutral/tinted surfaces, links to Home customise, app icon and seasonal themes. Additive route; no existing route renamed.' },
-  { id: 'settings/appearance/home', parent: 'settings/appearance', milestone: 'M6', mapping: 'home-customise', notes: 'Readiness mode, preferred performance metrics, reorder/hide optional sections with accessible buttons, restore defaults. Old customize sheet retained during transition.' },
-  { id: 'settings/appearance/icons', parent: 'settings/appearance', milestone: 'M6', mapping: 'icons', notes: 'Device-local launcher icon selection. Requires Android activity-alias implementation (ANDROID_ICON_FEASIBILITY.md); never changes automatically.' },
-  { id: 'settings/appearance/seasons', parent: 'settings/appearance', milestone: 'M6', mapping: 'seasons', notes: 'Optional seasonal themes: Off default, Automatic/Always on, Preview, accent override, intensity, animations, show during workouts, restore. Additive preference namespace only.' },
-  { id: 'sheet/custom-colour', parent: 'settings/appearance', milestone: 'M6', mapping: 'custom colour sheet', notes: 'Custom HEX/colour picker/recent/reset/apply/cancel.' },
-  { id: 'sheet/icon-confirm', parent: 'settings/appearance/icons', milestone: 'M6', mapping: 'icon confirm dialog', notes: 'Confirmation before changing launcher icon; blocked/deferred during active workout/GPS.' },
-];
+// Additive Studio 3.0 destinations are now registered in the production
+// registry; inline custom-colour and icon-confirm dialogs are overlays, not
+// separate destinations.
 
-const statusLine = `Production registry at baseline 2ec21376c4e55dc8bc4756ee48a6ed254dbc1d3f: **${counts.total} declared destinations** = **${live} live** (${liveBreakdown.tabs} tabs, ${liveBreakdown.faces} faces, ${liveBreakdown.screens} screens, ${liveBreakdown.sheets} sheets) + **${counts.status.orphan || 0} orphan** + **${counts.status.alias || 0} alias** + **${counts.status.retired || 0} retired**.`;
+const statusLine = `Production registry after Studio 3.0 M1–M6 (branch \`opencode/studio-3.0-phase-4c\`): **${counts.total} declared destinations** = **${live} live** (${liveBreakdown.tabs} tabs, ${liveBreakdown.faces} faces, ${liveBreakdown.screens} screens, ${liveBreakdown.sheets} sheets) + **${counts.status.orphan || 0} orphan** + **${counts.status.alias || 0} alias** + **${counts.status.retired || 0} retired**.`;
 
 const md = `# Studio 3.0 — Destination-level migration register
 
@@ -212,8 +221,10 @@ ${statusLine}
 - Declared module gates: \`${MODULE_GATES.join('`, `')}\`.
 - Declared orphan ratchet (\`DECLARED_ORPHANS\`, ${DECLARED_ORPHANS.length}): ${DECLARED_ORPHANS.map((id) => `\`${id}\``).join(', ')}.
 - Every production destination is retained. No capability is quietly removed,
-  disabled or simplified. All 114 live destinations, 11 orphans and 4 aliases
-  keep their intended behaviour and compatibility.
+  disabled or simplified. All ${live} live destinations, ${counts.status.orphan || 0} orphans and ${counts.status.alias || 0} aliases
+  keep their intended behaviour and compatibility. The four additive
+  Appearance & Personalisation destinations (overview, Home, App icon, Seasonal
+  themes) were added in M6 and are live with parent/Back routes.
 - Phase 4C milestones: **M1** foundation/design system (prerequisite, no
   destination cutover); **M2** shell/primary navigation/Home/Train/active entry;
   **M3** active workout/completion; **M4** Progress/programming; **M5** extended
@@ -251,16 +262,13 @@ ${statusLine}
 |---:|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 ${rows.map((r, i) => `| ${i + 1} | \`${r.id}\` | ${r.purpose.replace(/\|/g, '\\|')} | ${r.kind} | ${r.status} | ${r.parent ? `\`${r.parent}\`` : '—'} | \`${r.owner}\` | ${r.navigationPaths.replace(/\|/g, '\\|')} | ${r.dataDependencies.replace(/\|/g, '\\|')} | ${r.moduleGates} | ${r.deepLinkRequirements.replace(/\|/g, '\\|')} | ${r.studioEquivalent} | ${r.milestone} | ${r.acceptanceTest.replace(/\|/g, '\\|')} | ${r.implementationStatus} | ${r.outstandingRisk.replace(/\|/g, '\\|')} | ${r.disposition} |`).join('\n')}
 
-## Proposed additive destinations (owner-approved subject to production registry compatibility)
+## Additive Studio 3.0 destinations
 
-These are **not** in the production registry or the ${counts.total} count; PR #29
-does not modify production navigation. They will be added with registry tests,
-parent/back entries, touch-target coverage and phase migrations during
-implementation (M6) only after registry compatibility review.
-
-| Proposed ID | Parent | Milestone | Prototype coverage | Notes |
-|---|---|---|---|---|
-${proposed.map((p) => `| \`${p.id}\` | \`${p.parent}\` | ${p.milestone} | ${p.mapping} | ${p.notes} |`).join('\n')}
+The four additive M6 destinations (\`settings/appearance\`,
+\`settings/appearance/home\`, \`settings/appearance/icons\`,
+\`settings/appearance/seasons\`) are now part of the production registry and the
+${counts.total} count above. Custom colour entry and icon confirmation are inline
+dialogs inside the appearance pages, not separate registry destinations.
 
 ## Storage, data safety and rollback notes for adoption
 
@@ -272,18 +280,24 @@ ${proposed.map((p) => `| \`${p.id}\` | \`${p.parent}\` | ${p.milestone} | ${p.ma
 - Launcher icon selection must remain Android/device-local; web/PWA cannot
   change home-screen icons. Native alias implementation is covered by
   ANDROID_ICON_FEASIBILITY.md and M6 physical acceptance.
-- Active-session autosave/resume/recovery, backup/restore and program
-  persistence are shown only as interaction prototypes; production implementation
-  must preserve existing calculation engines, storage owners and historical data.
+- Production M1–M6 keeps the existing calculation engines, storage owners and
+  historical data. Appearance preferences live additively in
+  \`settings.studio3\` (validated, device-local, import-sanitised) with legacy
+  \`theme\`/\`palette\` mirrored; no schema version bump is required because absent
+  preferences derive safely from legacy values. Active-session autosave reuses
+  the existing workout save owner; backup/restore compatibility is unchanged.
+- Rollback: revert the production branch commits; additive \`settings.studio3\`
+  and four destinations disappear while all legacy settings, data and routes
+  remain valid.
 - The 11 orphans and 4 aliases remain frozen at baseline counts.
 
 `;
 
 await writeFile(path.join(OUT, 'DESTINATION_REGISTER.md'), md);
 const json = {
-  generatedFrom: 'js/navigation/destinations.js', baseCommit: '2ec21376c4e55dc8bc4756ee48a6ed254dbc1d3f', counts, liveBreakdown, orphans: DECLARED_ORPHANS,
+  generatedFrom: 'js/navigation/destinations.js', baseCommit: 'ac3ebd78f73e81efc28f1182b812028be49222d8', counts, liveBreakdown, orphans: DECLARED_ORPHANS,
   milestones: { M1: 'Foundation and design system', M2: 'Application shell and primary navigation', M3: 'Active workout and completion', M4: 'Progress and programming', M5: 'Extended application surfaces', M6: 'Settings and personalisation', M7: 'Complete product acceptance' },
-  rows, proposed, prototypeScreens: { phaseB: 23, phaseB1: 27, core: 5, extendedPhaseB1: 22 },
+  rows, proposed: [], prototypeScreens: { phaseB: 23, phaseB1: 27, core: 5, extendedPhaseB1: 22 },
 };
 await writeFile(path.join(OUT, 'DESTINATION_REGISTER.json'), JSON.stringify(json, null, 2) + '\n');
 console.log(`Wrote expanded destination register: ${counts.total} destinations, live ${live} (${liveBreakdown.tabs}/${liveBreakdown.faces}/${liveBreakdown.screens}/${liveBreakdown.sheets}), orphan ${counts.status.orphan}, alias ${counts.status.alias}.`);

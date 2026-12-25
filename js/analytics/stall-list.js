@@ -3,7 +3,7 @@
 // STALL LIST (A1)
 //
 // The cockpit already explains a PROGRESS CHECK. This is the analytics list of
-// the same fact, for the ACTIVE programme only, because `computeDiagnosticForLift`
+// the same fact, for the ACTIVE program only, because `computeDiagnosticForLift`
 // is deliberately scoped to one activation + workout day. Nothing is re-derived:
 // the engine owns the stall decision and its evidence sentence.
 // =============================================================================
@@ -41,7 +41,7 @@ export function buildStallList(state, program) {
         });
         // Same engine route as the logger and Home, including strict TI1 for
         // barbell prescriptions, adaptive decisions for other lifts, setup
-        // comparisons and the active programme's progression precedence.
+        // comparisons and the active program's progression precedence.
         const diagnostic = computeDiagnosticForLift(
           week, day, lift, Number(repGoalFromTarget(target?.reps)) || 0,
           {

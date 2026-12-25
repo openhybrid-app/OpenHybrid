@@ -340,7 +340,7 @@ export function bestRecordFromHistory(exerciseName, rows, state = null) {
  * The best record of each kind from every OTHER session before a date.
  *
  * Uses the canonical exercise history (aliases merged, archived `arch:*` weeks
- * included, dates required), so switching programmes or importing an old log
+ * included, dates required), so switching programs or importing an old log
  * cannot hand out a fresh set of records for a lift the athlete already beat.
  *
  * `reps` returns an ARRAY of buckets (load + load mode) rather than one value:

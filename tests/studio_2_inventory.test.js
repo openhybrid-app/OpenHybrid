@@ -62,7 +62,9 @@ test('aliases consolidate and retired orphans carry an explicit justification', 
 test('Studio 2.0 layer is precached after the legacy layers and defines the responsive shell', () => {
   assert.match(index, /href="\.\/css\/adaptive\.css"[\s\S]*?href="\.\/css\/studio-2\.css"/);
   assert.match(readFileSync(path.join(ROOT, 'scripts/gen-precache.mjs'), 'utf8'), /'\.\/css\/studio-2\.css'/);
+  assert.match(readFileSync(path.join(ROOT, 'scripts/gen-precache.mjs'), 'utf8'), /'\.\/css\/studio3\.css'/);
   assert.match(readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), /"\.\/css\/studio-2\.css"/);
+  assert.match(readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), /"\.\/css\/studio3\.css"/);
   for (const width of ['760px', '1000px', '1120px', '1440px', '1760px', '2400px']) {
     assert.ok(css.includes(`@media (min-width: ${width})`), `missing responsive breakpoint ${width}`);
   }

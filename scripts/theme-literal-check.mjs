@@ -17,6 +17,7 @@ const SKIP = new Set([
   'css/tokens.css',
   'js/theme/tokens.js',
   'css/brand-consistency.css', // brand primitives still carry the approved palette raw values
+  'js/studio3/art.js', // original Studio 3 launcher/seasonal artwork primitives
 ]);
 const roots = ['css', 'js', 'index.html'];
 function files() {

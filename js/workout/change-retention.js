@@ -10,8 +10,8 @@
 // SCOPES
 //   • Today only                 — no persisted change (the session is already saved)
 //   • This routine               — update the routine this session started from
-//   • Future occurrences         — edit the active programme's day template
-//   • Remaining programme weeks  — add per-week overrides for remaining weeks
+//   • Future occurrences         — edit the active program's day template
+//   • Remaining program weeks  — add per-week overrides for remaining weeks
 //
 // Every persisted change returns an undo snapshot; `undoRetainedChanges`
 // restores the exact routine/program identity and structure.
@@ -32,8 +32,8 @@ import { getActiveEquipmentProfile } from '../equipment-profiles.js';
 export const RETENTION_SCOPES = Object.freeze([
   { id: 'today-only', label: 'Today only', description: 'No change to future workouts. Today\'s log is already saved.' },
   { id: 'this-routine', label: 'This routine', description: 'Update the routine this workout was started from.' },
-  { id: 'future-occurrences', label: 'Future occurrences of this workout', description: 'Edit this day in your programme template.' },
-  { id: 'remaining-programme-weeks', label: 'Remaining programme weeks', description: 'Apply only to unstarted/remaining weeks in this block.' },
+  { id: 'future-occurrences', label: 'Future occurrences of this workout', description: 'Edit this day in your program template.' },
+  { id: 'remaining-programme-weeks', label: 'Remaining program weeks', description: 'Apply only to unstarted/remaining weeks in this block.' },
 ]);
 
 function isObject(value) {
@@ -330,7 +330,7 @@ export function detectWorkoutChanges(state, options = /** @type {any} */ ({})) {
 }
 
 function detectOneOffChanges(state, wk, day, options) {
-  // One-off workouts have no programme baseline; only explicit supersets/rest
+  // One-off workouts have no program baseline; only explicit supersets/rest
   // are meaningful to retain when the session came from a routine.
   const weekData = state.weeks[wk];
   const dayMeta = weekData.liftMeta?.[day] || {};
@@ -392,13 +392,13 @@ export function retentionOptions(state, { weekKey, day, changes = [], routineId 
       return {
         ...scope,
         available: hasPlan,
-        reason: hasPlan ? '' : 'No active programme to update.',
+        reason: hasPlan ? '' : 'No active program to update.',
         note: program ? '' : 'Built-in plan: a personal copy will be created to keep history intact.',
       };
     }
     if (scope.id === 'remaining-programme-weeks') {
       const hasPlan = !!state?.activeProgramId;
-      return { ...scope, available: hasPlan, reason: hasPlan ? '' : 'No active programme to update.' };
+      return { ...scope, available: hasPlan, reason: hasPlan ? '' : 'No active program to update.' };
     }
     return { ...scope, available: false, reason: '' };
   });
@@ -419,12 +419,12 @@ export function retentionOptions(state, { weekKey, day, changes = [], routineId 
 function ensureEditableProgram(state, fallbackProgram) {
   if (!state) return { ok: false, reason: 'No state.' };
   const activeId = state.activeProgramId;
-  if (!activeId) return { ok: false, reason: 'No active programme to update.' };
+  if (!activeId) return { ok: false, reason: 'No active program to update.' };
   const existing = (state.customPrograms || []).find((program) => program?.id === activeId);
   if (existing) {
     return { ok: true, program: existing, forked: false, addedProgramId: null };
   }
-  if (!fallbackProgram) return { ok: false, reason: 'Programme could not be resolved.' };
+  if (!fallbackProgram) return { ok: false, reason: 'Program could not be resolved.' };
   const source = clone(fallbackProgram);
   const newId = `program_personal_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
   const personal = {
@@ -688,7 +688,7 @@ export function applyRetainedChanges(state, options = /** @type {any} */ ({})) {
       scope,
       applied: retainableSelected,
       forked: editable.forked,
-      message: `${editable.forked ? 'Created a personal copy and kept' : 'Kept'} ${retainableSelected.length} change${retainableSelected.length === 1 ? '' : 's'} for ${scope === 'future-occurrences' ? 'future occurrences' : 'the remaining programme weeks'}.`,
+      message: `${editable.forked ? 'Created a personal copy and kept' : 'Kept'} ${retainableSelected.length} change${retainableSelected.length === 1 ? '' : 's'} for ${scope === 'future-occurrences' ? 'future occurrences' : 'the remaining program weeks'}.`,
       snapshot,
     };
   }

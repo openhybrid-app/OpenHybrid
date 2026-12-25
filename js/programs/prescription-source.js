@@ -47,7 +47,7 @@ export function explainLiftPrescription(state, program, dayKey, liftName, weekKe
     inherited = false;
   } else if (isJtShedProgram(program) || isShedPplulProgram(program)) {
     source = 'program-model';
-    sourceLabel = 'Programme model';
+    sourceLabel = 'Program model';
   } else if (target?.reps !== undefined && !String(blueprint?.desc || '').trim()) {
     source = 'week-modifier';
     sourceLabel = `Week ${weekKey} target`;
@@ -83,7 +83,7 @@ export function explainLiftPrescription(state, program, dayKey, liftName, weekKe
     progressionStyle: styleSource.value,
     progressionSource: styleSource.source === 'override' ? 'lift prescription'
       : styleSource.source === 'workout' ? 'workout override'
-        : styleSource.source === 'program' ? 'programme style'
+        : styleSource.source === 'program' ? 'program style'
           : styleSource.source === 'exercise' ? 'exercise preference'
             : styleSource.source === 'global' ? 'app default' : 'built-in default',
     progressionInherited: styleSource.source !== 'override' && styleSource.source !== 'workout',

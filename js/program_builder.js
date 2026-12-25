@@ -79,7 +79,7 @@ let deloadEvery = 0;
 // reorder, rest-day, copy-day and progression. Interaction principle 5 prefers
 // Undo over repeated confirmation dialogs, and the builder previously had the
 // dialogs without the Undo. Single level, in memory, cleared when a different
-// programme is opened.
+// program is opened.
 let editorUndo = null;
 let saveFailed = false;
 let saveInFlight = null;
@@ -300,7 +300,7 @@ export function openBuilder(programId) {
   planDetailsOpen = false;
   previewWeek = '1';
   reconciliation = { updatedDays: 0, preservedDays: 0 };
-  // Per-programme state: an Undo from the last programme must never be offered
+  // Per-programme state: an Undo from the last program must never be offered
   // against this one, and Simple is the default entry point for every plan.
   progressionMode = 'simple';
   scopeWeek = null;
@@ -502,7 +502,7 @@ function renderPlanScreen(program) {
   `;
 }
 
-/** Analysis: live programme check plus the logger checks/preview in one tab. */
+/** Analysis: live program check plus the logger checks/preview in one tab. */
 function renderAnalysisScreen(program) {
   const weekKey = String(appState.currentWeek || '1');
   const analysis = analyseProgramDraft(program, { weekKey });
@@ -539,7 +539,7 @@ function renderAnalysisScreen(program) {
       <section class="program-editor__analysis" aria-labelledby="builderAnalysisTitle">
         <div class="program-editor__section-heading">
           <div><div class="program-editor__eyebrow">LIVE ANALYSIS · WEEK ${escapeHtml(weekKey)}</div>
-            <h2 id="builderAnalysisTitle">Programme check</h2>
+            <h2 id="builderAnalysisTitle">Program check</h2>
             <p>Projected from your prescription as you edit. These are descriptive planning facts, not optimal-volume claims.</p></div>
         </div>
         <div class="program-editor__analysis-grid">
@@ -635,7 +635,7 @@ function renderSchedule(program) {
         <label class="program-editor__field"><span>Session name</span><input type="text" maxlength="70" value="${escapeHtml(day.title || '')}" data-action="b-day-title" data-day="${selectedDay}" placeholder="e.g. Upper strength"></label>
         <label class="program-editor__field"><span>Progression for this workout <small>Optional override</small></span>
           <select data-action="b-day-progression" data-day="${selectedDay}">
-            <option value=""${!day.progressionStyle ? ' selected' : ''}>Inherit (programme style → exercise → app default)</option>
+            <option value=""${!day.progressionStyle ? ' selected' : ''}>Inherit (program style → exercise → app default)</option>
             ${PROGRESSION_STYLES.map((style) => `<option value="${escapeHtml(style.id)}"${day.progressionStyle === style.id ? ' selected' : ''}>${escapeHtml(style.label)}</option>`).join('')}
           </select>
         </label>
@@ -705,7 +705,7 @@ function renderProgression(program) {
         <div class="program-editor__week-list">
           ${weekKeys(program).map((week) => renderWeekRow(program, week, activePreservedBeforeWeek(program))).join('')}
         </div>`}
-      <p class="program-editor__scope-note">Changes here apply to the plan template whenever this programme week occurs; per-date exceptions aren’t stored. Use Home to move or skip one session.</p>
+      <p class="program-editor__scope-note">Changes here apply to the plan template whenever this program week occurs; per-date exceptions aren’t stored. Use Home to move or skip one session.</p>
     </section>
   `;
 }
@@ -714,7 +714,7 @@ function renderProgression(program) {
  * Simple progression — 4C's "broad progression" for the Simple editor.
  *
  * One question ("how should this get harder?") instead of a grid that asks for
- * 3 numbers × every week before the programme exists. It writes the same
+ * 3 numbers × every week before the program exists. It writes the same
  * `weeklyVolModifiers` the Advanced grid writes, so nothing new is stored and the
  * ADR gate on per-lift prescription DATA is untouched.
  *
@@ -898,7 +898,7 @@ function ensureTargetSheet() {
           <label><span>Target RIR min</span><input id="bTargetRirMin" type="number" min="0" max="4" step="0.5" inputmode="decimal" placeholder="Optional"></label>
           <label><span>Target RIR max</span><input id="bTargetRirMax" type="number" min="0" max="4" step="0.5" inputmode="decimal" placeholder="Optional"></label>
           <label><span>Progression</span><select id="bTargetProgression">
-            <option value="">Inherit workout / programme</option>
+            <option value="">Inherit workout / program</option>
             ${PROGRESSION_STYLES.map((style) => `<option value="${escapeHtml(style.id)}">${escapeHtml(style.label)}</option>`).join('')}
           </select></label>
           <label><span>Applies to</span><select id="bTargetScope"></select></label>
@@ -1542,7 +1542,7 @@ function copyDay(targetDay) {
   }
 }
 
-/** Completed programme weeks of the active activation (never overwritten in bulk). */
+/** Completed program weeks of the active activation (never overwritten in bulk). */
 function activePreservedBeforeWeek(program) {
   if (!program || appState.activeProgramId !== program.id) return 1;
   return Math.max(1, Math.round(Number(appState.currentWeek) || 1));

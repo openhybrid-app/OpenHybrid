@@ -4,7 +4,7 @@
 //
 // A custom title is stored separately from every underlying owner:
 //   • state.activityTitles[activityKey] = { title, updatedAt }
-//   • underlying programme day title, imported week.sessionTitle, Garmin
+//   • underlying program day title, imported week.sessionTitle, Garmin
 //     sourceTitle and activity type stay untouched.
 // Reset removes only the custom entry and falls back to the existing original /
 // programme-derived / system fallback title.

@@ -177,7 +177,7 @@ try {
       failures.push(`duration progress must name elapsed % and weeks finished (${b.progressAria} / ${b.durationLabel} / ${b.durationCaption})`);
     }
     if (b.pctOccurrences !== 1) failures.push(`the untouched hero has ${b.pctOccurrences} percentage values, expected only duration 25%`);
-    if (!b.stats.some((line) => /Programme adherence/.test(line) && /No sessions due yet/.test(line))) {
+    if (!b.stats.some((line) => /Program adherence/.test(line) && /No sessions due yet/.test(line))) {
       failures.push(`programme adherence must be distinct from this week, stats: ${b.stats.join(' | ')}`);
     }
     if (!b.stats.some((line) => /0 of 3 sessions finished this week/.test(line))) failures.push(`this week's real finish completion is missing, stats: ${b.stats.join(' | ')}`);
@@ -198,7 +198,7 @@ try {
     if (wed.day !== 'Wed' || wed.short !== 'Pull B' || !/Wednesday: Pull B — planned/.test(wed.accessible)) {
       failures.push(`Wednesday schedule slot is missing Pull B: ${JSON.stringify(wed)}`);
     }
-    if (b.primaryAction !== 'open-program-detail' || !/View programme/i.test(b.primaryLabel)) {
+    if (b.primaryAction !== 'open-program-detail' || !/View program/i.test(b.primaryLabel)) {
       failures.push(`the focal action must open the programme detail, got "${b.primaryAction}" / "${b.primaryLabel}"`);
     }
     if (b.editAction !== 'open-builder') failures.push(`custom plan should offer Edit plan, got "${b.editAction}"`);
@@ -276,7 +276,7 @@ try {
     const b = await page.evaluate(readBanner);
     console.log('finished today:', JSON.stringify(b));
     if (b.state !== 'today_done') failures.push(`a finished session must read as done, got "${b.state}"`);
-    if (!b.stats.some((line) => /Programme adherence/.test(line) && /100% · 1 of 1 session logged/.test(line))) {
+    if (!b.stats.some((line) => /Program adherence/.test(line) && /100% · 1 of 1 session logged/.test(line))) {
       failures.push(`programme adherence did not move with the logged planned session, stats: ${b.stats.join(' | ')}`);
     }
     if (!b.stats.some((line) => /1 of 3 sessions finished this week/.test(line))) failures.push(`week session completion did not move, stats: ${b.stats.join(' | ')}`);
@@ -284,7 +284,7 @@ try {
       failures.push(`finished Monday schedule slot must show its completed state: ${JSON.stringify(b.pattern[0])}`);
     }
     if (b.startLikeAction) failures.push('a finished session must not add a competing Start action');
-    if (b.primaryAction !== 'open-program-detail') failures.push('View programme stays the focal action after a session');
+    if (b.primaryAction !== 'open-program-detail') failures.push('View program stays the focal action after a session');
     if (errors.length) failures.push(`finished: browser errors: ${errors.join(' | ')}`);
     await context.close();
   }
@@ -307,7 +307,7 @@ try {
       library: document.getElementById('programLibraryScreen')?.style.display || '',
       title: document.querySelector('#programDetailScreen .plan-head')?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 80) || '',
     }));
-    if (detailOpen.detail !== 'block' || detailOpen.library !== 'none') failures.push('View programme did not open the programme detail');
+    if (detailOpen.detail !== 'block' || detailOpen.library !== 'none') failures.push('View program did not open the program detail');
     if (!/Banner Check Plan/.test(detailOpen.title)) failures.push(`detail did not render the active plan: ${detailOpen.title}`);
     if (errors.length) failures.push(`resume: browser errors: ${errors.join(' | ')}`);
     await context.close();

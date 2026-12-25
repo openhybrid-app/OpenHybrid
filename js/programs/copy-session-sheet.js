@@ -4,7 +4,7 @@
 //
 // Copy a planned session to any future date (including another week) and edit
 // a copied session's independent title/exercises/targets without touching the
-// original programme or any other scheduled session.
+// original program or any other scheduled session.
 // =============================================================================
 import { escapeHtml } from '../util.js';
 import { closeManagedModal, openManagedModal } from '../ui/modal-stack.js';

@@ -38,6 +38,7 @@ const CORE = [
   './icon-maskable-512.png',
   './css/adaptive.css',
   './css/studio-2.css',
+  './css/studio3.css',
   './css/analytics.css',
   './css/brand-consistency.css',
   './css/connected-services.css',

@@ -1545,6 +1545,9 @@ try {
       const nav = document.querySelector('.bottom-nav');
       const metrics = document.querySelector('#homeModules .home-metrics');
       const metricsRect = metrics?.getBoundingClientRect();
+      const leadModule = document.querySelector('#homeModules .home-module');
+      const leadRect = leadModule?.getBoundingClientRect();
+      const leadTitle = leadModule?.querySelector('.home-module__title');
       const clipped = [...document.querySelectorAll('#view-home .today-card__title, #view-home .today-card__meta, #view-home .home-week__title, #view-home .home-today-fact strong, #view-home .home-today-fact > span')]
         .filter((el) => { const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getClientRects().length > 0 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1); })
         .map((el) => String(el.className));
@@ -1555,6 +1558,9 @@ try {
         primaryHeight: primary?.getBoundingClientRect().height || 0,
         metricsTop: metricsRect ? Math.round(metricsRect.top) : null,
         metricsHeight: metricsRect ? Math.round(metricsRect.height) : 0,
+        leadModuleTop: leadRect ? Math.round(leadRect.top) : null,
+        leadModuleHeight: leadRect ? Math.round(leadRect.height) : 0,
+        leadTitleSize: leadTitle ? parseFloat(getComputedStyle(leadTitle).fontSize) : 0,
         navTop: Math.round(nav?.getBoundingClientRect().top || innerHeight),
         actionsBeforeWeek: !!primary && !!week && primary.getBoundingClientRect().bottom <= week.getBoundingClientRect().top + 1,
         primaryBeforeDock: !!primary && primary.getBoundingClientRect().bottom <= (nav?.getBoundingClientRect().top || innerHeight),
@@ -1569,8 +1575,9 @@ try {
     ok(layout.primaryHeight >= 48, `${width}/${theme}: primary CTA meets 48px (${layout.primaryHeight})`);
     ok(layout.actionsBeforeWeek && layout.primaryBeforeDock,
       `${width}/${theme}: the Today action precedes the week overview and clears the dock`);
-    ok(layout.metricsHeight > 0 && layout.metricsTop != null && layout.metricsTop < layout.navTop,
-      `${width}/${theme}: weekly performance metrics begin in the first viewport without shrinking type (${layout.metricsTop}/${layout.navTop})`);
+    ok(layout.leadModuleHeight > 0 && layout.leadModuleTop != null && layout.leadModuleTop < layout.navTop
+      && layout.leadTitleSize >= 13,
+      `${width}/${theme}: the leading Coaching module begins in the first viewport without shrinking type (${layout.leadModuleTop}/${layout.navTop}, ${layout.leadTitleSize}px)`);
     ok(layout.smallTargets.length === 0, `${width}/${theme}: all Home controls meet 44px (${layout.smallTargets.join(', ')})`);
     for (const surface of ['home', 'train']) {
       if (surface === 'train') await page.locator('.nav-item[data-target="workout"]').click();
@@ -1578,23 +1585,19 @@ try {
         const style = getComputedStyle(card);
         let grouped;
         let button;
-        if (surface === 'home') {
-          button = card.querySelector('.home-today-title-btn');
-          grouped = style.backgroundImage === 'none' && style.boxShadow === 'none'
-            && (style.backgroundColor === 'rgba(0, 0, 0, 0)' || style.backgroundColor === 'transparent')
-            && parseFloat(style.borderLeftWidth) === 0;
-        } else {
-          const sample = document.createElement('span');
-          sample.style.backgroundColor = 'var(--surface-1)';
-          sample.style.borderColor = 'var(--divider)';
-          card.append(sample);
-          const tokens = getComputedStyle(sample);
-          grouped = style.backgroundImage === 'none' && style.backgroundColor === tokens.backgroundColor
-            && style.boxShadow === 'none' && style.borderLeftColor === tokens.borderLeftColor
-            && style.borderLeftWidth === '1px' && parseFloat(style.paddingInlineStart) >= 12;
-          sample.remove();
-          button = card.querySelector('.today-card__show-all');
-        }
+        const sample = document.createElement('span');
+        sample.style.backgroundColor = 'var(--surface-1)';
+        sample.style.borderColor = 'var(--divider)';
+        card.append(sample);
+        const tokens = getComputedStyle(sample);
+        const borderless = style.borderTopWidth === '0px' && style.borderRightWidth === '0px'
+          && style.borderBottomWidth === '0px' && style.borderLeftWidth === '0px';
+        grouped = style.backgroundImage === 'none' && style.backgroundColor === tokens.backgroundColor
+          && style.boxShadow === 'none' && borderless
+          && parseFloat(style.borderTopLeftRadius) >= 12
+          && parseFloat(style.paddingInlineStart) >= 12;
+        sample.remove();
+        button = surface === 'home' ? card.querySelector('.home-today-title-btn') : card.querySelector('.today-card__show-all');
         const glyphs = button ? button.querySelectorAll('svg') : [];
         const icon = glyphs[0] ? getComputedStyle(glyphs[0]) : null;
         return grouped && glyphs.length === 1 && !!icon && icon.borderRightWidth === '0px' && icon.borderBottomWidth === '0px';
@@ -1717,12 +1720,12 @@ try {
         `${width}px: both editorial lanes keep a readable measure (${layout.session.w}/${layout.modules.w})`);
       ok(!!layout.rail && layout.rail.x < layout.session.x && layout.rail.w >= 88,
         `${width}px: the responsive Studio 2.0 rail stays left of the content (${Math.round(layout.rail?.w || 0)}px)`);
-      ok(layout.titleSize >= 36 && layout.primaryWidth <= 322,
+      ok(layout.titleSize >= 27 && layout.titleSize <= 34 && layout.primaryWidth <= 322,
         `${width}px: display title and capped primary action suit the desktop lane (${layout.titleSize}px/${layout.primaryWidth}px)`);
-      ok(layout.metrics && layout.metrics.x >= layout.modules.x - 1 && layout.metrics.y <= layout.modules.y + 2,
-        `${width}px: weekly performance metrics lead the right dashboard lane`);
-      ok(layout.coaching && layout.coaching.x >= layout.modules.x - 1,
-        `${width}px: coaching aligns inside the right module lane`);
+      ok(layout.coaching && layout.coaching.x >= layout.modules.x - 1 && layout.coaching.y <= layout.modules.y + 2,
+        `${width}px: Coaching leads the right dashboard lane`);
+      ok(layout.metrics && layout.metrics.x >= layout.modules.x - 1,
+        `${width}px: weekly performance metrics stay inside the right dashboard lane`);
     } else {
       ok(!!layout.session && !!layout.week && !!layout.modules
         && layout.week.y > layout.session.y && layout.modules.y > layout.week.y,
@@ -1810,8 +1813,13 @@ try {
     // Turn bodyweight back on and move the first module down one slot.
     await page.evaluate(() => document.querySelector('#customizeSheet input[data-customize-card="bodyweight"]')?.click());
     await page.waitForFunction(() => !!document.getElementById('homeBodyweightCard'));
-    await page.click('#customizeSheet [data-customize-move="weekStrip"][data-dir="1"]');
-    await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key) || '{}').settings?.ui?.home?.order?.[1] === 'strengthWeek', STORAGE_KEY);
+    const pinnedControls = await page.evaluate(() => ({
+      up: !!document.querySelector('#customizeSheet [data-customize-move="weekStrip"][data-dir="-1"]')?.disabled,
+      down: !!document.querySelector('#customizeSheet [data-customize-move="weekStrip"][data-dir="1"]')?.disabled,
+    }));
+    ok(pinnedControls.up && pinnedControls.down, 'the pinned weekly calendar cannot be displaced in Customise Home');
+    await page.click('#customizeSheet [data-customize-move="insight"][data-dir="1"]');
+    await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key) || '{}').settings?.ui?.home?.order?.[1] === 'recovery', STORAGE_KEY);
     const changed = await page.evaluate((key) => {
       const s = JSON.parse(localStorage.getItem(key) || '{}');
       return {
@@ -1820,9 +1828,9 @@ try {
         weeks: s.weeks,
       };
     }, STORAGE_KEY);
-    ok(changed.ui.home.order[0] === 'recovery' && changed.ui.home.order[1] === 'strengthWeek' && changed.ui.home.order[2] === 'weekStrip'
+    ok(changed.ui.home.order[0] === 'weekStrip' && changed.ui.home.order[1] === 'recovery' && changed.ui.home.order[2] === 'insight'
       && !changed.ui.home.hidden.includes('bodyweight'),
-      'switching and reordering Home modules persists the new order and visibility');
+      'switching and reordering Home modules persists the canonical pinned-week order and visibility');
     ok(JSON.stringify(changed.ui.progress.hidden) === JSON.stringify(initial.ui.progress.hidden)
       && Array.isArray(changed.ui.progress.order) && changed.ui.progress.order.length === 9,
       'Home customisation preserves Progress preferences (hidden choices and band list)');
@@ -1841,7 +1849,8 @@ try {
       bodyweight: !!document.getElementById('homeBodyweightCard'),
       rows: document.querySelectorAll('#view-home .today-card__preview-row').length,
     }), STORAGE_KEY);
-    ok(reloaded.stored?.[0] === 'recovery' && reloaded.firstModule === 'recovery'
+    ok(reloaded.stored?.[0] === 'weekStrip' && reloaded.stored?.[1] === 'recovery' && reloaded.stored?.[2] === 'insight'
+      && reloaded.firstModule === 'recovery'
       && reloaded.bodyweight && reloaded.rows === 0 && reloaded.density === 'compact',
       `online reload preserves Home order, visible modules and the compact card (${JSON.stringify(reloaded)})`);
 
@@ -1892,7 +1901,8 @@ try {
         bodyweight: !!document.getElementById('homeBodyweightCard'),
       };
     }, STORAGE_KEY);
-    ok(!reset.hasDensity && reset.hidden?.length === 0 && reset.order?.[0] === 'recovery' && reset.bodyweight,
+    ok(!reset.hasDensity && reset.hidden?.length === 0
+      && reset.order?.[0] === 'weekStrip' && reset.order?.[1] === 'insight' && reset.order?.[2] === 'recovery' && reset.bodyweight,
       `Reset restores Home defaults and clears the explicit legacy density (${JSON.stringify(reset)})`);
     ok(JSON.stringify(reset.progress.hidden) === JSON.stringify(initial.ui.progress.hidden)
       && Array.isArray(reset.progress.order) && reset.progress.order.length === 9,

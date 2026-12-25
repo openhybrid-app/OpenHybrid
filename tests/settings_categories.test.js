@@ -220,7 +220,7 @@ test('search synonyms, category labels and live value previews stay truthful', (
 test('legacy Watches and AI Coach routes resolve as redirects, not category leaves', () => {
   assert.deepEqual(
     SETTINGS_PAGES.map((page) => page.id).sort(),
-    ['about', 'connections.diagnostics', 'connections.integrations', 'data.backup', 'once.equipment', 'once.look', 'once.modules', 'once.units', 'training.progression', 'training.reminders', 'training.schedule', 'training.timers', 'training.workout'],
+    ['about', 'appearance', 'connections.diagnostics', 'connections.integrations', 'data.backup', 'once.equipment', 'once.look', 'once.modules', 'once.units', 'training.progression', 'training.reminders', 'training.schedule', 'training.timers', 'training.workout'],
   );
   assert.equal(settingsCategoryForPage('connections.watches'), null);
   assert.equal(settingsCategoryForPage('connections.coach'), null);

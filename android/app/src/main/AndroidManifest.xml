@@ -93,17 +93,151 @@
             </intent-filter>
         </receiver>
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Required launcher activity: MAIN/LAUNCHER forces exported=true on API 31+; it holds no privileged control plane. -->
+        <!-- Studio 3.0 launcher aliases target MainActivity directly. MainActivity
+             remains enabled and keeps its task/WebView identity across icon
+             switches; only launcher aliases are enabled/disabled per selection. -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | MainActivity stays exported for existing explicit shortcuts and non-launcher intents; launcher entries are activity aliases targeting it directly. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+
+
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
+        <activity-alias
+            android:name=".LauncherIconOriginal"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
+        <activity-alias
+            android:name=".LauncherIconStudio"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_studio"
+            >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
+        <activity-alias
+            android:name=".LauncherIconMidnight"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_midnight"
+            >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
+        <activity-alias
+            android:name=".LauncherIconArctic"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_arctic"
+            >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
+        <activity-alias
+            android:name=".LauncherIconSignatureTeal"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_signature_teal"
+            >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
+        <activity-alias
+            android:name=".LauncherIconPerformanceBlue"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_performance_blue"
+            >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
+        <activity-alias
+            android:name=".LauncherIconStealth"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_stealth"
+            >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
+        <activity-alias
+            android:name=".LauncherIconChristmas"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_christmas"
+            >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
+        <activity-alias
+            android:name=".LauncherIconHalloween"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_halloween"
+            >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!--
             Required by Health Connect: an activity-alias that handles the

@@ -149,7 +149,7 @@ export function openScheduleSheet(options = {}) {
             <span class="feat-schedule-row__day">${escapeHtml(DAY_LABELS[slot.day] || slot.day)}</span>
             <span class="feat-schedule-row__main"><strong>${escapeHtml(slot.title)}</strong><small>${escapeHtml(slot.date || '')}${slot.fixed ? ' · Fixed' : ' · Flexible'}${slot.unavailable ? ' · Unavailable' : ''}${slot.recovery ? ' · Recovery' : ''}</small></span>
             <span class="feat-pill feat-pill--${escapeHtml(slot.status)}">${statusLabel(slot)}</span>
-          </li>`).join('')}</ul>` : '<p class="feat-note">No sessions are defined for this programme week.</p>'}
+          </li>`).join('')}</ul>` : '<p class="feat-note">No sessions are defined for this program week.</p>'}
         ${plan.conflicts.length ? `<div class="feat-warning" role="note">${plan.conflicts.map((conflict) => `<p>${escapeHtml(conflict.message)}</p>`).join('')}</div>` : ''}
       </div>`;
 
@@ -183,7 +183,7 @@ export function openScheduleSheet(options = {}) {
               ${preview?.changes?.length ? changesHTML(preview.changes, { editable: true }) : ''}
               ${preview?.notes?.length ? `<ul class="feat-bullets">${preview.notes.map((note) => `<li>${escapeHtml(note)}</li>`).join('')}</ul>` : ''}
               ${preview?.warnings?.length ? `<div class="feat-warning" role="note">${preview.warnings.map((warning) => `<p>${escapeHtml(warning)}</p>`).join('')}</div>` : ''}
-              ${preview?.preservesHistory ? '<p class="feat-note">Logged sets, completed sessions, active programme identity, progression and deload state are untouched.</p>' : ''}
+              ${preview?.preservesHistory ? '<p class="feat-note">Logged sets, completed sessions, active program identity, progression and deload state are untouched.</p>' : ''}
             </div>
             <div class="feat-actions-row">
               <button type="button" class="feat-btn feat-btn--primary" data-sheet-action="apply-plan" data-option="${escapeHtml(selectedOption.id)}" ${selectedOption.id === 'continue' || preview?.impossible ? 'disabled' : ''}>${selectedOption.id === 'continue' ? 'Keep schedule' : 'Apply change'}</button>

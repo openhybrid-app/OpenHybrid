@@ -98,9 +98,9 @@ function homeRow(card, order) {
     </div>
     ${order ? `<div class="customize-order">
       <button type="button" class="customize-order__btn" data-customize-move="${card.id}" data-dir="-1"
-        aria-label="Move ${card.label} up" ${order.first ? 'disabled' : ''}>↑</button>
+        aria-label="Move ${card.label} up" ${order.pinned || order.first || order.afterPinned ? 'disabled' : ''}>↑</button>
       <button type="button" class="customize-order__btn" data-customize-move="${card.id}" data-dir="1"
-        aria-label="Move ${card.label} down" ${order.last ? 'disabled' : ''}>↓</button>
+        aria-label="Move ${card.label} down" ${order.pinned || order.last ? 'disabled' : ''}>↓</button>
     </div>` : ''}
     <label class="s-switch">
       <input type="checkbox" data-customize-card="${card.id}" ${visible ? 'checked' : ''} aria-label="Show ${card.label}">
@@ -125,9 +125,12 @@ function render() {
     }) + subCardsFor(card.id).map((detail) => progressRow(detail, { sub: true })).join('')).join('');
   } else {
     const ordered = orderedCards('home', state?.settings);
-    list.innerHTML = `<p class="customize-home-note">Today stays pinned at the top. Use the arrows to move a module, or switch it off to hide it.</p>`
+    list.innerHTML = `<p class="customize-home-note">Today and the weekly calendar stay pinned at the top. Use the arrows to move other modules, or switch any optional module off to hide it.</p>`
       + ordered.map((card, index) => homeRow(card, {
-        first: index === 0, last: index === ordered.length - 1,
+        first: index === 0,
+        last: index === ordered.length - 1,
+        pinned: card.id === 'weekStrip',
+        afterPinned: index === 1,
       })).join('');
   }
 }
@@ -171,6 +174,8 @@ async function saveUiChange(settings, change) {
   const previousCustom = settings.experienceCustom;
   change();
   markExperienceCustom(_getState?.());
+  // Studio 3 and Customise Home now share the single canonical ui.home
+  // order/hidden source; there is no duplicate Studio 3 section list to sync.
   const candidate = settings.ui;
   try {
     if (await _save?.(true, { requireLocal: true }) === true) return true;
@@ -249,10 +254,13 @@ export function initCustomizeSheet(getStateFn, saveFn, onChangeFn) {
       if (state && id) {
         const surface = _surface;
         void (async () => {
+          if (surface === 'home' && id === 'weekStrip') return;
+          const before = JSON.stringify(state.settings?.ui?.home?.order || []);
           const saved = await saveUiChange(state.settings, () => moveCard(state.settings, id, direction, surface));
           if (!saved) showToast('Couldn’t save changes', true);
+          const changed = surface !== 'home' || JSON.stringify(state.settings?.ui?.home?.order || []) !== before;
+          if (changed) _onChange?.(surface);
           render();
-          _onChange?.(surface);
         })();
       }
     }

@@ -19,6 +19,7 @@
         Splash theme — shown by the system during cold-start before onCreate runs.
         Transitions to Theme.HybridApp via postSplashScreenTheme.
     -->
+
     <style name="Theme.HybridApp.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/bg_dark</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>

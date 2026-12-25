@@ -69,10 +69,10 @@ test('search opens the exact row, not merely the card', () => {
   assert.equal(firstMatchingRow(section, 'missing'), null);
 });
 
-test('the 13 canonical Settings pages are unique and every route resolves', () => {
-  assert.equal(SETTINGS_PAGES.length, 13);
-  assert.equal(new Set(SETTINGS_PAGES.map((page) => page.id)).size, 13);
-  assert.equal(new Set(SETTINGS_PAGES.map((page) => page.route)).size, 13);
+test('the 14 canonical Settings pages are unique and every route resolves', () => {
+  assert.equal(SETTINGS_PAGES.length, 14);
+  assert.equal(new Set(SETTINGS_PAGES.map((page) => page.id)).size, 14);
+  assert.equal(new Set(SETTINGS_PAGES.map((page) => page.route)).size, 14);
   for (const page of SETTINGS_PAGES) {
     assert.ok(page.label.trim(), `${page.id} has no label`);
     assert.ok(['training', 'once', 'connections', 'data', 'about'].includes(page.section), `${page.id} has an unknown section`);

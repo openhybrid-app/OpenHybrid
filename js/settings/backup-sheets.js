@@ -93,11 +93,11 @@ export function askEncryptedExportOptions() {
       <legend class="bkp-field__label">What should it include?</legend>
       <label class="bkp-choice">
         <input type="radio" name="encryptedExportKind" value="comprehensive" checked>
-        <span><strong>Comprehensive</strong><small>Training, settings, programmes, activity summaries, GPS routes and sensor streams.</small></span>
+        <span><strong>Comprehensive</strong><small>Training, settings, programs, activity summaries, GPS routes and sensor streams.</small></span>
       </label>
       <label class="bkp-choice">
         <input type="radio" name="encryptedExportKind" value="compact">
-        <span><strong>Compact</strong><small>Training, settings, programmes and activity summaries, without large GPS route maps or sensor streams. Smaller and faster.</small></span>
+        <span><strong>Compact</strong><small>Training, settings, programs and activity summaries, without large GPS route maps or sensor streams. Smaller and faster.</small></span>
       </label>
     </fieldset>
     <label class="bkp-field">
@@ -511,7 +511,7 @@ export function openBackupContentsSheet(options = {}) {
   const coverage = options.coverage || buildBackupCoverage({ backupKind: kind });
   const rows = describeBackupCoverage(coverage, { backupKind: kind });
   const root = ensureRoot('backupContentsSheet', 'Backup contents', `
-    <p class="bkp-copy">Every OpenHybrid backup contains training history, active session drafts, programmes, routines, custom exercises, equipment and setup profiles, preferences, body and recovery records, calculation snapshots, personal records, activity summaries and relationships. Larger physiological datasets are optional for compact backups.</p>
+    <p class="bkp-copy">Every OpenHybrid backup contains training history, active session drafts, programs, routines, custom exercises, equipment and setup profiles, preferences, body and recovery records, calculation snapshots, personal records, activity summaries and relationships. Larger physiological datasets are optional for compact backups.</p>
     <div class="bkp-coverage" role="list">
       ${rows.map((row) => `<div class="bkp-coverage__row" role="listitem">
         <div><strong>${esc(row.label)}</strong><small>${esc(row.detail)}</small></div>

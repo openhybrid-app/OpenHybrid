@@ -60,6 +60,8 @@ import { latestWeighIn } from './metrics/bodyweight.js';
 import { listPhotos } from './photos/library.js';
 import { applyPalette, normalizePalette } from './theme.js';
 import { applyThemeTokens } from './theme/tokens.js';
+import { normalizeStudio3Prefs, studio3PrefsFromState } from './theme/tokens.studio3.js';
+import { updateStudio3Prefs } from './studio3/runtime.js';
 import { applyMotionPreference, normalizeMotionPreference } from './ui/motion.js';
 import { applyTextSize } from './ui/text-size.js';
 import { openLicensesSheet, closeLicensesSheet } from './settings/licenses-sheet.js';
@@ -1091,7 +1093,7 @@ function _initDesktopSettingsRail() {
     rail.dataset.studioRail = '1';
     const item = (iconName, label, attrs = '', extraClass = '') => `<button type="button" class="s-rail__item${extraClass}" aria-label="${String(label ?? '')}" ${attrs}><span class="s-rail__icon" aria-hidden="true">${settingsIcon(iconName, { size: 18 })}</span><span class="s-rail__label">${String(label ?? '')}</span></button>`;
     rail.innerHTML = `
-      <div class="s-rail__brand" aria-hidden="true"><span class="s-rail__brand-word">open<span>Hybrid</span></span><span class="s-rail__brand-tag">Studio 2.0</span></div>
+      <div class="s-rail__brand" aria-hidden="true"><span class="s-rail__brand-lockup"><span class="brand-mark"><i></i><i></i><b></b></span><span class="s-rail__brand-word">open<span>Hybrid</span></span></span><span class="s-rail__brand-tag">Studio 3.0</span></div>
       <p class="s-rail__section">Settings</p>
       <button type="button" class="s-rail__item" data-settings-rail="home" aria-label="All settings"><span class="s-rail__icon" aria-hidden="true">${settingsIcon('sliders', { size: 18 })}</span><span class="s-rail__label">All settings</span></button>
       ${SETTINGS_CATEGORIES.map((category) => item(category.icon, category.label, `data-settings-rail="${String(category.route)}"`)).join('')}
@@ -1242,6 +1244,12 @@ function _hideSettings() {
 }
 
 function resolveSettings(page, anchor = '') {
+  // Studio 3 appearance subpages share the /settings/appearance prefix:
+  // #/settings/appearance/home|icons|seasons arrive as page='appearance' + rest[0].
+  if (page === 'appearance' && ['home', 'icons', 'seasons'].includes(anchor)) {
+    const subRoute = `appearance/${anchor}`;
+    if (settingsPageForRoute(subRoute)) { page = subRoute; anchor = ''; }
+  }
   let entry = settingsPageForRoute(page);
   if (entry?.redirectTo) {
     entry = settingsPageForRoute(entry.redirectTo) || entry;
@@ -1346,9 +1354,14 @@ export function closeSettings(options = {}) {
 
 export function backToSettings() {
   if (goBack('settings')) return;
-  const currentPage = settingsRouteFromHash(_settingsRoute)?.page || '';
+  const currentRoute = settingsRouteFromHash(_settingsRoute);
+  const currentPage = currentRoute?.page || '';
   if (['garmin', 'health-connect', 'activity-matching'].includes(currentPage)) {
     showResolvedSettings({ page: 'integrations', anchor: '' });
+    return;
+  }
+  if (currentPage === 'appearance' && currentRoute?.rest?.[0] && ['home', 'icons', 'seasons'].includes(currentRoute.rest[0])) {
+    showResolvedSettings({ page: 'appearance', anchor: '' });
     return;
   }
   showResolvedSettings({ page: '', anchor: '' });
@@ -1931,11 +1944,20 @@ export function setPreviousValuesScope(scope) {
     : 'Last performed: any workout');
 }
 
+function _syncStudio3Appearance(appState, patch) {
+  const current = studio3PrefsFromState(appState);
+  const next = normalizeStudio3Prefs({ ...current, appearance: { ...current.appearance, ...patch } });
+  // Keep the one canonical Studio 3 preference object in step with legacy
+  // Look controls; if the runtime is not initialised (boot) store it directly.
+  if (!updateStudio3Prefs(() => next)) appState.settings.studio3 = next;
+}
+
 export function setTheme(mode) {
   const appState = _ensureSettings();
   appState.settings.theme = mode;
   saveStateToLocalStorage(true);
   _applyTheme(mode);
+  _syncStudio3Appearance(appState, { mode: ['light', 'dark', 'system'].includes(mode) ? mode : 'system' });
   _setToggleActive('[data-action="set-theme"]', `[data-theme-val="${mode}"]`);
   const label = mode === 'light' ? 'Light' : mode === 'system' ? 'System' : 'Dark';
   showToast(`${label} mode`);
@@ -1957,6 +1979,8 @@ export function setPalette(id) {
   appState.settings.palette = palette;
   saveStateToLocalStorage(true);
   applyPalette(document.documentElement, palette);
+  const accent = palette === 'slate' ? 'blue' : palette === 'forest' ? 'forest' : palette === 'ember' ? 'sunset' : 'teal';
+  _syncStudio3Appearance(appState, { accent });
   _setToggleActive('[data-action="set-palette"]', `[data-palette="${palette}"]`);
   showToast(`${palette.charAt(0).toUpperCase() + palette.slice(1)} palette`);
 }
@@ -3811,13 +3835,13 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
       if (summary.complete) {
         previewLines.push(summary.routesIncluded !== false && summary.streamsIncluded !== false
           ? 'Complete backup archive — training, custom names, recordings, GPS routes and sensor streams are included. Progress photo images use the separate photo ZIP.'
-          : 'Compact backup archive — training, settings, programmes and activity summaries are included. GPS routes and sensor streams are not included; routes and streams already on this device are kept on Replace. Progress photo images use the separate photo ZIP.');
+          : 'Compact backup archive — training, settings, programs and activity summaries are included. GPS routes and sensor streams are not included; routes and streams already on this device are kept on Replace. Progress photo images use the separate photo ZIP.');
       } else {
         previewLines.push('Partial backup archive — only complete sections are applied; unverified routes or sensor streams already on this device are preserved.');
       }
       previewLines.push(`Format: ${restorePreviewModel.formatLabel} · ${restorePreviewModel.kindLabel} · created ${restorePreviewModel.createdAtLabel} · from openHybrid ${restorePreviewModel.appVersionLabel}`);
       previewLines.push(`Encryption: ${restorePreviewModel.encryptionLabel}`);
-      previewLines.push(`Workouts: ${restorePreviewModel.counts.workouts} · Activities: ${restorePreviewModel.counts.activities} · Programmes: ${restorePreviewModel.counts.programmes} · Routines: ${restorePreviewModel.counts.routines} · Custom exercises: ${restorePreviewModel.counts.customExercises}`);
+      previewLines.push(`Workouts: ${restorePreviewModel.counts.workouts} · Activities: ${restorePreviewModel.counts.activities} · Programs: ${restorePreviewModel.counts.programmes} · Routines: ${restorePreviewModel.counts.routines} · Custom exercises: ${restorePreviewModel.counts.customExercises}`);
       previewLines.push(`Health data: ${restorePreviewModel.healthCoverage.summary}`);
       previewLines.push(`Sensor streams: ${restorePreviewModel.sensorCoverage.summary} · GPS routes: ${restorePreviewModel.gpsCoverage.summary}`);
       previewLines.push(`Date range: ${restorePreviewModel.dateRange.summary} · Restore size: ${restorePreviewModel.estimates.summary}`);

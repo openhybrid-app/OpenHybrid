@@ -5,7 +5,7 @@
 // Pure grouping for the Plans landing. The surface used to be a two-tab library
 // (Discover | My Plans) whose counts summed four lists, so a plan that was both
 // saved and completed counted twice, and a bookmark for a deleted plan rendered
-// as the default programme. This module answers only: "what does this athlete
+// as the default program. This module answers only: "what does this athlete
 // already have, once each?" — the view owns presentation and the recommendation
 // row keeps its own model (`recommendations.js` + `active-plan-banner.js`).
 //
@@ -16,7 +16,7 @@ import { isDraftProgram, isImportedProgram } from './studio-model.js';
 
 /**
  * Resolve a stored id to display metadata. Deliberately does NOT fall back to
- * the default programme: a bookmark or completion for a deleted id must drop
+ * the default program: a bookmark or completion for a deleted id must drop
  * out, never masquerade as something the athlete can train.
  * @param {any} state
  * @param {string} id
@@ -103,7 +103,7 @@ export function planLibraryGroups(state) {
 }
 
 /**
- * The one-line facts a plan row shows. Catalog programmes carry rich metadata;
+ * The one-line facts a plan row shows. Catalog programs carry rich metadata;
  * personal plans carry only a 7-day template, so the day count is derived from
  * it rather than from a decorative `sessionsPerWeek`.
  * @param {any} program

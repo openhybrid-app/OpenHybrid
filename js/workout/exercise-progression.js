@@ -6,7 +6,7 @@
 // and the independent effort range. Precedence (highest first):
 //   1. specialised authored progression models (handled by the engine's
 //      J&T/Shed routes, which never enter this generic resolver);
-//   2. explicit programme/exercise prescriptions (an explicit call override or
+//   2. explicit program/exercise prescriptions (an explicit call override or
 //      the plan's own target/prescription);
 //   3. explicit programme-wide style (`program.progressionStyle`);
 //   4. individual exercise preference (`exercisePrefs[key].progressionStyle`);

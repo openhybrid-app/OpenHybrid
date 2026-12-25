@@ -1,10 +1,14 @@
-# Studio 3.0 — Phase A exploration, Phase B consolidated B+, Phase B.1 refinement
+# Studio 3.0 — Phase A exploration, Phase B consolidated B+, Phase B.1 refinement and Phase 4C production
 
 **Status:** Phase A delivered; Phase B consolidated OpenHybrid Performance (B+)
-prototype/evidence preserved; **Phase B.1 refinement, personalisation, app icon
-picker, seasonal themes and curated evidence delivered for owner approval**. No
-production runtime, schema, manifest, merge, deployment, tag, release or Phase
-4C work has been performed. Production remains OpenHybrid **0.39.0**.
+prototype/evidence preserved; Phase B.1 refinement, personalisation, app icon
+picker, seasonal themes and curated evidence delivered for owner approval.
+**Phase 4C production implementation M1–M6 now lives on the stacked draft
+branch `opencode/studio-3.0-phase-4c`** ([phase-4c/PRODUCTION_REPORT.md](phase-4c/PRODUCTION_REPORT.md)).
+PR #29 remains prototype/design only. No merge, deployment, release, tag,
+signing change or physical-device acceptance is claimed. The branch carries the
+next unreleased candidate **0.40.0 / versionCode 1660** (published production
+remains **0.39.0 / 1659**); schema remains **v23**.
 
 ## Phase B.1 — refinement + personalisation (current review package)
 
@@ -26,10 +30,13 @@ production runtime, schema, manifest, merge, deployment, tag, release or Phase
    fallback, shortcuts, upgrades, deep links, notifications, GPS/workout
    interruption); **no production manifest changes**.
 5. **[phase-b.1/DESTINATION_REGISTER.md](phase-b.1/DESTINATION_REGISTER.md)** —
-   every production destination mapped; reconciled **129 total = 114 live
-   (4 tabs, 5 faces, 55 screens, 50 sheets) + 11 orphan + 4 alias**; Phase B
-   was 23 screens (the 24 in the Phase B parity audit was an error); B.1 is
-   27 (5 core + 22 extended).
+   every production destination mapped. Phase B.1 closeout reconciled **129
+   total = 114 live (4 tabs, 5 faces, 55 screens, 50 sheets) + 11 orphan + 4
+   alias**; the Phase 4C production branch adds four M6 Appearance destinations
+   and the regenerated register now covers **133 = 118 live (4/5/59/50) + 11
+   orphan + 4 alias** with M1–M6 implementation statuses. Phase B was 23 screens
+   (the 24 in the Phase B parity audit was an error); B.1 is 27 (5 core + 22
+   extended).
 6. **[phase-b.1/VERIFICATION.md](phase-b.1/VERIFICATION.md)**,
    **[PHYSICAL_ACCEPTANCE.md](phase-b.1/PHYSICAL_ACCEPTANCE.md)**,
    **[ROADMAP.md](phase-b.1/ROADMAP.md)** — exact coverage/risk matrix, physical

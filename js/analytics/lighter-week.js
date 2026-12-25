@@ -198,8 +198,8 @@ export function evaluateLighterWeek(model, { program, state, todayISO } = /** @t
       liftIndex: cohort.liftIndex,
     };
     // TI4 evaluates every qualifying cohort independently; one canonical lift
-    // still appears once. Greater unrounded decline and then programme order
-    // choose between two programme days.
+    // still appears once. Greater unrounded decline and then program order
+    // choose between two program days.
     const existing = qualifying.get(candidate.exerciseId);
     if (!existing || candidate.decline > existing.decline
       || (candidate.decline === existing.decline
@@ -222,7 +222,7 @@ export function evaluateLighterWeek(model, { program, state, todayISO } = /** @t
   if (distinct < MIN_LIFTS) return no('evidence', { ...evidence, summary: '', lifts: [] });
   if (blocked) return no(blocked, evidence);
 
-  // The target must be the untouched upcoming programme week on the current
+  // The target must be the untouched upcoming program week on the current
   // activation, resolved from the same anchor the plan uses.
   const activationId = state.activeActivationId
     || (Array.isArray(state.activations) ? state.activations[0]?.id : null);

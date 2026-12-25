@@ -7,7 +7,7 @@
 // athlete's previous performance — it never calculates a load of its own.
 //
 // Precedence is deliberate and honest:
-//   1. a current-activation engine suggestion (the programme supports one);
+//   1. a current-activation engine suggestion (the program supports one);
 //   2. the current plan's explicit starting load;
 //   3. historical performance, as an explicit copy-only fallback.
 //

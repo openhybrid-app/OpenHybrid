@@ -22,12 +22,13 @@ import { PROGRESS_SECTIONS, PROGRESS_SECTION_CHILDREN } from '../analytics/progr
 import { DEFAULT_RANGE_ID, isRangeId, validateCustomRange } from '../analytics/ranges.js';
 
 export const HOME_CARDS = Object.freeze([
-  // Default reading order: Today → Recovery → This week → weekly performance
-  // and historical modules. Recovery sits directly under the workout decision.
-  { id: 'recovery', label: 'Recovery & wellness', note: 'Readiness, limiting signal and check-in' },
-  { id: 'weekStrip', label: 'Weekly overview', note: 'Seven-day calendar with interactive daily detail' },
-  { id: 'strengthWeek', label: 'Weekly performance', note: 'Strength volume, training time, sessions and conditioning' },
+  // Approved Studio 3.0 reading order: Today → week strip (pinned) → coaching →
+  // recovery details → performance → recent and optional historical modules.
+  // Readiness itself is protected above Today and is not an optional card.
+  { id: 'weekStrip', label: 'Weekly overview', note: 'Seven-day calendar directly below Today; can be hidden but stays pinned' },
   { id: 'insight', label: 'Training intelligence', note: 'One evidence-backed coaching action' },
+  { id: 'recovery', label: 'Recovery details', note: 'Daily check-in and recovery shortcuts' },
+  { id: 'strengthWeek', label: 'Weekly performance', note: 'Strength volume, training time, sessions and conditioning' },
   { id: 'recentActivity', label: 'Recent activity', note: 'Latest logged or imported sessions' },
   { id: 'recentPRs', label: 'Recent personal records', note: 'Latest genuine strength records' },
   { id: 'muscleMap', label: 'Muscle map', note: 'Muscles worked in your last strength session' },
@@ -36,6 +37,16 @@ export const HOME_CARDS = Object.freeze([
   { id: 'bodyweight', label: 'Bodyweight', note: 'Latest weigh-in and 30-day trend' },
   { id: 'volumeGuide', label: 'Muscle volume', note: 'Focus-muscle coverage for the week' },
 ]);
+
+/** The approved Studio 3.0 grouped section controls map onto canonical card ids. */
+export const HOME_SECTION_GROUPS = Object.freeze([
+  Object.freeze({ id: 'week', pinned: true, label: 'Weekly training calendar', hint: 'Stays directly below Today · show or hide', cardIds: Object.freeze(['weekStrip']) }),
+  Object.freeze({ id: 'coaching', pinned: false, label: 'Coaching note', hint: 'One actionable recommendation', cardIds: Object.freeze(['insight']) }),
+  Object.freeze({ id: 'recovery', pinned: false, label: 'Recovery details', hint: 'Daily check-in and recovery shortcuts', cardIds: Object.freeze(['recovery']) }),
+  Object.freeze({ id: 'performance', pinned: false, label: 'Performance metrics', hint: 'Selected metrics with compact trends', cardIds: Object.freeze(['strengthWeek']) }),
+  Object.freeze({ id: 'recent', pinned: false, label: 'Recent activity & records', hint: 'Latest workouts and records', cardIds: Object.freeze(['recentActivity', 'recentPRs']) }),
+]);
+export const HOME_PINNED_CARD = 'weekStrip';
 
 /** The pre-0.29 default order. Existing profiles carrying only this order are
  * upgraded to the new default; any deliberately customised order is kept. */
@@ -230,7 +241,9 @@ export function normalizeUi(value) {
   // Modules added in a later release append to an existing athlete's order;
   // their saved choices are never reset by a catalogue expansion.
   for (const card of HOME_CARDS) if (!homeOrder.includes(card.id)) homeOrder.push(card.id);
-  out.home.order = homeOrder;
+  // The weekly calendar is always pinned first so it renders directly below
+  // Today when visible; other saved preferences retain their relative order.
+  out.home.order = [HOME_PINNED_CARD, ...homeOrder.filter((id) => id !== HOME_PINNED_CARD)];
 
   // The preview density is carried through only when it is a valid, explicit
   // choice. Absent or invalid values stay absent so a legacy record never
@@ -346,12 +359,80 @@ export function moveCard(settings, id, direction, surface = 'progress') {
   const order = [...ui[bucketName].order];
   const from = order.indexOf(id);
   if (from < 0) return ui;
-  const to = Math.max(0, Math.min(order.length - 1, from + direction));
-  if (to === from) return ui;
-  order.splice(to, 0, ...order.splice(from, 1));
+  if (surface === 'home') {
+    // Weekly calendar is pinned first; no card may move above it or displace it.
+    if (id === HOME_PINNED_CARD) return ui;
+    const to = Math.max(1, Math.min(order.length - 1, from + direction));
+    if (to === from) return ui;
+    order.splice(to, 0, ...order.splice(from, 1));
+  } else {
+    const to = Math.max(0, Math.min(order.length - 1, from + direction));
+    if (to === from) return ui;
+    order.splice(to, 0, ...order.splice(from, 1));
+  }
   ui[bucketName].order = order;
   if (settings) settings.ui = ui;
   return ui;
+}
+
+/** Grouped Studio 3 section view backed by the same canonical order/hidden arrays. */
+export function homeSectionGroups(settings) {
+  const ui = normalizeUi(settings?.ui);
+  const order = ui.home.order;
+  const hidden = new Set(ui.home.hidden);
+  const groups = HOME_SECTION_GROUPS.map((group) => {
+    const memberPositions = group.cardIds.map((id) => order.indexOf(id)).filter((idx) => idx >= 0);
+    const hiddenCount = group.cardIds.filter((id) => hidden.has(id)).length;
+    return {
+      ...group,
+      visible: hiddenCount < group.cardIds.length,
+      allVisible: hiddenCount === 0,
+      hiddenCount,
+      position: memberPositions.length ? Math.min(...memberPositions) : Number.MAX_SAFE_INTEGER,
+    };
+  });
+  return groups.sort((a, b) => (a.pinned ? -1 : b.pinned ? 1 : a.position - b.position));
+}
+
+/** Move one grouped section one slot among the non-pinned optional groups. */
+export function moveHomeSection(settings, groupId, direction) {
+  const ui = normalizeUi(settings?.ui);
+  const group = HOME_SECTION_GROUPS.find((entry) => entry.id === groupId);
+  if (!group || group.pinned) return ui;
+  const groups = homeSectionGroups(settings).filter((entry) => !entry.pinned);
+  const index = groups.findIndex((entry) => entry.id === groupId);
+  const other = groups[index + (direction < 0 ? -1 : 1)];
+  if (index < 0 || !other) return ui;
+  const order = ui.home.order;
+  const memberIds = new Set([...group.cardIds, ...other.cardIds]);
+  const remaining = order.filter((id) => !memberIds.has(id));
+  const thisCards = order.filter((id) => group.cardIds.includes(id));
+  const otherCards = order.filter((id) => other.cardIds.includes(id));
+  const otherFirst = Math.min(...other.cardIds.map((id) => order.indexOf(id)).filter((idx) => idx >= 0));
+  const beforeCount = order.slice(0, otherFirst).filter((id) => remaining.includes(id)).length;
+  const beforeRemaining = remaining.slice(0, beforeCount);
+  const afterRemaining = remaining.slice(beforeCount);
+  const nextOrder = direction < 0
+    ? [...beforeRemaining, ...thisCards, ...otherCards, ...afterRemaining]
+    : [...beforeRemaining, ...otherCards, ...thisCards, ...afterRemaining];
+  const nextUi = normalizeUi({ ...ui, home: { ...ui.home, order: nextOrder } });
+  if (settings) settings.ui = nextUi;
+  return nextUi;
+}
+
+/** Show/hide every card belonging to a grouped section (week allowed to hide). */
+export function setHomeSectionVisible(settings, groupId, visible) {
+  const group = HOME_SECTION_GROUPS.find((entry) => entry.id === groupId);
+  const ui = normalizeUi(settings?.ui);
+  if (!group) return ui;
+  const hidden = new Set(ui.home.hidden);
+  for (const id of group.cardIds) {
+    if (visible) hidden.delete(id);
+    else hidden.add(id);
+  }
+  const nextUi = normalizeUi({ ...ui, home: { ...ui.home, hidden: [...hidden] } });
+  if (settings) settings.ui = nextUi;
+  return nextUi;
 }
 
 /** @param {any} settings @param {'home'|'progress'} surface */

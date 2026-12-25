@@ -1200,7 +1200,7 @@ async function renameActivityRow(row) {
     title: 'Rename workout',
     value: row.customTitle || row.title,
     originalTitle: row.baseTitle,
-    message: 'Only this activity uses this name. Your programme, imports and other sessions keep their own titles.',
+    message: 'Only this activity uses this name. Your program, imports and other sessions keep their own titles.',
     canReset: true,
     hasCustomTitle: !!row.customTitle,
   });
@@ -1244,7 +1244,7 @@ async function renameActiveWorkout() {
     title: 'Rename workout',
     value: existingCustom || effectiveBase,
     originalTitle: baseTitle,
-    message: 'Only this workout uses this name. Your programme and other sessions keep their own titles.',
+    message: 'Only this workout uses this name. Your program and other sessions keep their own titles.',
     canReset: true,
     hasCustomTitle: !!existingCustom,
   });

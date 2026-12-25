@@ -129,6 +129,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Repair the Studio 3.0 device-local launcher alias state on every launch.
+        Studio3LauncherIconBridge.repair(this)
 
         // Edge-to-edge: WebView draws behind status/navigation bars.
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -308,6 +310,7 @@ class MainActivity : AppCompatActivity() {
             addJavascriptInterface(autoBackupBridge, "HybridAutoBackupBridge")
             addJavascriptInterface(remoteBackupBridge, "HybridRemoteBackupBridge")
             addJavascriptInterface(stateMirrorBridge, "HybridStateMirrorBridge")
+            addJavascriptInterface(Studio3LauncherIconBridge(this@MainActivity), "HybridLauncherIconBridge")
             // Personal Garmin Personal API bridge exists ONLY in opt-in personal
             // builds; the public default build exposes no such capability.
             if (BuildConfig.GARMIN_PERSONAL_API) {

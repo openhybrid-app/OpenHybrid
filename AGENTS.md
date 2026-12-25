@@ -128,7 +128,7 @@ Do not create parallel progress, audit, or checklist trackers.
 | `npm run precache:gen` | Regenerate `sw.js` after shipped changes; review generated output. |
 | `npm run version:check` | Verify `package.json` version/versionCode and mirrors stay synced. |
 | `npm run verify` | Required before commit: typecheck, version/build-id/precache/workflow/theme guards, Node tests and smoke. |
-| `npm run browser:verify` | 91 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs`; bounded timeout/retry. |
+| `npm run browser:verify` | 94 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs`; bounded timeout/retry. |
 | `npm run preflight` | `verify` plus the full browser suite; required for high-risk changes (storage/schema, PWA/SW, Android/release/signing, shared UI/navigation/theme, CI). |
 | `npm run contrast:audit`, `npm run perf:baseline`, `npm run tap:map` | Extra audits for visual/performance/navigation changes. |
 

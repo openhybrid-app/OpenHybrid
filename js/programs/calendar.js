@@ -248,10 +248,10 @@ export function renderPlansCalendar() {
     </div>
     <header class="plans-cal__head">
       <span class="plans-ov__eyebrow">Training calendar</span>
-      <h1 class="plans-cal__title">${escapeHtml(catalog?.name || program.name || 'Active programme')}</h1>
+      <h1 class="plans-cal__title">${escapeHtml(catalog?.name || program.name || 'Active program')}</h1>
       <p class="plans-cal__sub">${escapeHtml(model.isDeload ? 'Deload week' : model.phaseLabel)} · Week ${weekNumber} of ${totalWeeks} · ${escapeHtml(rangeLabel)}</p>
     </header>
-    <div class="plans-cal__weeknav" role="group" aria-label="Programme week navigation">
+    <div class="plans-cal__weeknav" role="group" aria-label="Program week navigation">
       <button type="button" class="plans-cal__nav-btn" data-action="plans-calendar-week" data-delta="-1" aria-label="Previous week" ${weekNumber <= 1 ? 'disabled' : ''}>‹</button>
       <div class="plans-cal__weeklabel">
         <strong>Week ${weekNumber} of ${totalWeeks}</strong>
@@ -272,8 +272,8 @@ export function renderPlansCalendar() {
       <details class="plans-cal__start-edit">
         <summary><span>Start date</span><b>${escapeHtml(model.activationStartDate ? formatPlanDate(model.activationStartDate) : 'Not set')}</b></summary>
         <label>
-          <span>Programme start date</span>
-          <input type="date" data-action="plans-calendar-set-start-date" value="${escapeHtml(model.activationStartDate || '')}" aria-label="Programme start date">
+          <span>Program start date</span>
+          <input type="date" data-action="plans-calendar-set-start-date" value="${escapeHtml(model.activationStartDate || '')}" aria-label="Program start date">
         </label>
         <p>Moving the start date shifts the calendar; logged workouts keep their real dates.</p>
       </details>
@@ -335,7 +335,7 @@ export async function handleCalendarAction(action, el) {
     const input = /** @type {HTMLInputElement} */ (el);
     const result = setActiveProgramStartDate(input?.value || '');
     if (!result.ok) { showToast(result.reason || 'Could not change the start date', true); renderPlansCalendar(); return; }
-    showToast('Programme start date updated');
+    showToast('Program start date updated');
     try { document.dispatchEvent(new CustomEvent('app:training-changed')); } catch (_) { /* ignore */ }
     renderPlansCalendar();
     return;

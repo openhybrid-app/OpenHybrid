@@ -260,8 +260,8 @@ export function priorActivationSummaries(state) {
 /**
  * Effective activation membership of one stored week. An explicit stored
  * `activationId` always wins. Legacy/unstamped weeks belong to the active
- * activation when their programme matches the active programme (including
- * weeks without a programme id); otherwise they keep the historical
+ * activation when their program matches the active program (including
+ * weeks without a program id); otherwise they keep the historical
  * `'current'` bucket. This is the one rule used by activation lists, slot
  * filtering, adherence and PR attribution.
  * @param {any} state

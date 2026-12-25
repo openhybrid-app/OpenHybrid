@@ -93,6 +93,14 @@ export function closeConfirmResetModal() {
 }
 
 export function executeResetActiveDayMetrics() {
+  try { document.dispatchEvent(new Event('workout:draft-clear')); } catch (_) { /* non-DOM */ }
+  // Leave a focused cockpit field before clearing: removing it during the
+  // rerender otherwise fires focusout, whose save handler would re-commit the
+  // discarded draft straight back into the freshly cleared day.
+  try {
+    const active = /** @type {HTMLElement|null} */ (document.activeElement);
+    if (active && typeof active.blur === 'function' && active.closest?.('#view-workout')) active.blur();
+  } catch (_) { /* non-DOM */ }
   const appState = _getState();
   const selectedDay = activeWorkoutDay(appState, _getSelectedDay());
   const wk = activeWorkoutWeekKey(appState);

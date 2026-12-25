@@ -151,7 +151,7 @@ test('Hybrid and Running configure modules and layout, and every preset keeps re
   const hybridUi = normalizeUi(state.settings.ui);
   assert.equal(hybridUi.home.hidden.length, 0);
   assert.equal(hybridUi.progress.hidden.length, 0);
-  assert.equal(hybridUi.home.order[0], 'recovery');
+  assert.equal(hybridUi.home.order[0], 'weekStrip');
 
   applyExperiencePreset(state, 'running');
   assert.equal(currentExperiencePreset(state), 'running');

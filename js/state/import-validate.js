@@ -32,7 +32,8 @@ import { isSetupId } from '../workout/setup-id.js';
 import { normalizeCustomProfile } from '../exercises/custom-exercises.js';
 
 import { isCanonicalShareStudioPrefs, normalizeShareStudioPrefs } from '../share/studio-prefs.js';
-import { normalizeProgressRangeSelection } from '../ui/customize.js';
+import { normalizeProgressRangeSelection, normalizeUi } from '../ui/customize.js';
+import { normalizeStudio3Prefs } from '../theme/tokens.studio3.js';
 import { sanitizeActivityTitles } from '../activities/titles.js';
 import { sanitizeActivityRecordings } from '../activities/recordings.js';
 import { normalizeActivityType } from '../activities/classification.js';
@@ -211,6 +212,10 @@ export function sanitizeImportedStateDetailed(state) {
       if (!isCanonicalShareStudioPrefs(s.shareStudio)) dropped.push({ kind: 'preference', id: 'shareStudio', reason: 'invalid or unsupported share design fields repaired' });
       s.shareStudio = normalizeShareStudioPrefs(s.shareStudio);
     }
+    if (Object.hasOwn(s, 'studio3')) {
+      if (!isRecord(s.studio3)) dropped.push({ kind: 'preference', id: 'studio3', reason: 'invalid Studio 3 appearance preferences repaired' });
+      s.studio3 = normalizeStudio3Prefs(isRecord(s.studio3) ? s.studio3 : {});
+    }
     // WLC-05 workout logging settings are additive with registry defaults;
     // legacy backups may omit them. Invalid imported values are dropped
     // (falling back to the safe default) and reported, never adopted.
@@ -273,6 +278,13 @@ export function sanitizeImportedStateDetailed(state) {
         progress.range = normalized;
       }
       s.ui = { ...s.ui, progress };
+    }
+    if (isRecord(s.ui)) {
+      // Canonicalise the shared Home/Progress layout on import: the weekly
+      // calendar stays pinned first while other saved relative order, hidden
+      // choices and valid Progress preferences survive; unknown ids drop.
+      const normalized = normalizeUi(s.ui);
+      s.ui = { ...s.ui, home: normalized.home, progress: normalized.progress };
     }
     if (s.avatarDataUrl != null && !isSafeImageDataUrl(s.avatarDataUrl)) {
       delete s.avatarDataUrl; // drop hostile/oversized avatar rather than import it

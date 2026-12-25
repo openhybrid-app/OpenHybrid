@@ -326,7 +326,7 @@ function renderScheduleOverview(program, week, appState, draft) {
   const conditioning = pattern.filter((day) => day.run);
   const next = programNextMilestone(program, week);
   return `<div class="detail-section studio-detail-overview">
-    <div class="detail-section-title">Programme overview</div>
+    <div class="detail-section-title">Program overview</div>
     <div class="studio-detail-facts">
       <div><small>Training days</small><strong>${training.length} per week</strong></div>
       <div><small>This week's plan</small><strong>Week ${week} of ${Number(program.totalWeeks || program.durationWeeks) || 1}</strong></div>
@@ -381,10 +381,10 @@ function renderPlanAnalytics(program, appState, week) {
   const muscleRows = model.muscles.rows.slice(0, 6);
   const muscleMax = Math.max(1, ...muscleRows.map((row) => Math.max(row.planned, row.actual)));
   return `<div class="detail-section studio-detail-analytics" aria-labelledby="planAnalyticsTitle">
-    <div class="detail-section-title" id="planAnalyticsTitle">Programme analytics</div>
+    <div class="detail-section-title" id="planAnalyticsTitle">Program analytics</div>
     <p class="studio-detail-note">Planning and adherence view. Estimates are labelled; logged totals come from saved sets and activities.</p>
     <div class="studio-detail-facts">
-      <div><small>Programme adherence</small><strong>${escapeHtml(model.progress.adherence.label || 'No sessions due yet')}</strong></div>
+      <div><small>Program adherence</small><strong>${escapeHtml(model.progress.adherence.label || 'No sessions due yet')}</strong></div>
       <div><small>Planned vs logged sets</small><strong>${model.totals.plannedSets} planned · ${model.totals.actualSets} logged</strong></div>
       <div><small>Block trend</small><strong>${escapeHtml(model.trend.label)}</strong></div>
     </div>

@@ -15,7 +15,7 @@ import { todayKey } from '../dates.js';
 const WEEK_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 /**
- * Programmes that actually fit THIS athlete, most fitting first.
+ * Programs that actually fit THIS athlete, most fitting first.
  *
  * Every entry carries the reasons it was chosen, and an entry with no true
  * personal reason is not returned at all — so an athlete who has told the app
@@ -43,7 +43,7 @@ export function getRecommendations(appState, limit = 6) {
     .sort((a, b) => b.fit.score - a.fit.score)
     .slice(0, limit);
 
-  // The headline reason is chosen across the whole row, not per programme: five
+  // The headline reason is chosen across the whole row, not per program: five
   // cards all reading "Matches your endurance goal" is true and useless.
   const headlines = distinguishingReasons(ranked.map(({ fit }) => fit.reasons));
 

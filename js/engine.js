@@ -987,14 +987,14 @@ export function resolveNextProgressionSlot(state, input) {
 // ==========================================
 // TI1 DIAGNOSTIC ADAPTER
 //
-// Only catalogue-confirmed barbell work inside a resolved programme day takes
+// Only catalogue-confirmed barbell work inside a resolved program day takes
 // the strict route. Everything else keeps its previous behaviour: J&T/Shed and
 // other authored models, dumbbells, machines, bodyweight and one-off sessions.
 // A barbell prescription that cannot be evaluated is suppressed with honest
 // copy rather than falling back to a generic historical recommendation.
 // ==========================================
 function computeTi1Diagnostic(appState, currentWeekString, dayKey, liftName, opts) {
-  // The strict path is entered only by a caller that has resolved the programme
+  // The strict path is entered only by a caller that has resolved the program
   // and destination (the cockpit). Home/stall analytics keep their existing
   // bounded stall reading and legacy callers are unchanged.
   if (!opts?.program) return null;
@@ -1232,7 +1232,7 @@ function adaptiveOccurrenceForRow(state, program, row, liftName) {
  * Adaptive progression for one authored non-barbell/custom lift under an
  * explicit state snapshot. Authored J&T/Shed models and strict TI1 barbell work
  * keep their existing owners; this returns null for them so their callers can
- * route unchanged. Read-only: it never mutates state or the programme.
+ * route unchanged. Read-only: it never mutates state or the program.
  *
  * @param {any} appState
  * @param {any} [input]
@@ -1260,7 +1260,7 @@ export function evaluateAdaptiveLift(appState, input = {}) {
   const weekNumber = progressionInteger(weekKey) ?? (weekMatch ? Number(weekMatch[1]) : null);
   const modifier = getWeekModifier(program, weekNumber ?? weekKey);
   if (!blueprint.lifts.includes(liftName)) {
-    return { ...base, focusNote: 'This exercise is not part of the saved programme prescription, so no automatic progression is suggested.' };
+    return { ...base, focusNote: 'This exercise is not part of the saved program prescription, so no automatic progression is suggested.' };
   }
   const origin = progressionOrigin(currentWeek, dayKey, liftName);
   const roleRows = Array.isArray(currentWeek?.lifts?.[dayKey]?.[liftName])
@@ -1428,7 +1428,7 @@ export function evaluateAdaptiveLift(appState, input = {}) {
 
 /**
  * Adaptive progression for non-barbell / custom exercises under a resolved
- * programme. Authored J&T/Shed models and strict TI1 barbell work keep their
+ * program. Authored J&T/Shed models and strict TI1 barbell work keep their
  * existing owners. The result is advisory and never mutates state.
  */
 function computeAdaptiveDiagnostic(appState, currentWeekString, dayKey, liftName, opts) {
@@ -2006,7 +2006,7 @@ function withInheritedProgressionModel(program) {
  * `duplicateCustomProgram` deep-clones the catalog entry into `customPrograms`,
  * so a fork made before its source gained a `progressionModel` has no hook and
  * every lift on every day collapses to the one shared week modifier — a Shed
- * PPLUL fork showed "4 × 8" for the whole programme, deadlift included, when the
+ * PPLUL fork showed "4 × 8" for the whole program, deadlift included, when the
  * spec calls for distinct per-lift prescriptions. The fork lives in the
  * athlete's own state, so no app update reaches it.
  *

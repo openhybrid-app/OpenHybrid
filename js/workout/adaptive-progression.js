@@ -1102,7 +1102,7 @@ export function evaluateAdaptiveProgression(input = {}) {
     return reject('insufficient-evidence', 'The last workout is not marked finished, so no automatic change is suggested.');
   }
   if (currentMeta.origin) {
-    return reject('uncomparable', 'A substituted or role-specific exercise is not compared against the programme lift.');
+    return reject('uncomparable', 'A substituted or role-specific exercise is not compared against the program lift.');
   }
   if (currentMeta.plannedSets != null) {
     const planned = num(currentMeta.plannedSets);
@@ -1118,16 +1118,16 @@ export function evaluateAdaptiveProgression(input = {}) {
       return reject('uncomparable', 'More than one stored exercise identity matches this day, so no automatic change is suggested.');
     }
     if (input.exerciseName && !sameExerciseIdentity(currentMeta.storedExerciseNames[0], input.exerciseName)) {
-      return reject('uncomparable', 'The stored exercise identity does not match this programme exercise.');
+      return reject('uncomparable', 'The stored exercise identity does not match this program exercise.');
     }
   }
   if (currentMeta.exerciseName && input.exerciseName && !sameExerciseIdentity(currentMeta.exerciseName, input.exerciseName)) {
-    return reject('uncomparable', 'The stored exercise identity does not match this programme exercise.');
+    return reject('uncomparable', 'The stored exercise identity does not match this program exercise.');
   }
   if (!prescriptionMatches(currentMeta.target, {
     shape, targetLow, targetHigh, targetSets, targetEffort, historyEffortTarget,
   }, workingSets)) {
-    return reject('uncomparable', 'The last workout used a different prescription than the current programme target, so no automatic change is suggested.');
+    return reject('uncomparable', 'The last workout used a different prescription than the current program target, so no automatic change is suggested.');
   }
 
   for (const { set } of rawWorking) {

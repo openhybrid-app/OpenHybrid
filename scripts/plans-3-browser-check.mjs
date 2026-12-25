@@ -353,7 +353,7 @@ try {
     rows: document.querySelectorAll('.plans-analytics-row').length,
     muscles: document.querySelectorAll('.plans-analytics-muscle').length,
   }));
-  ok(/Programme analytics/.test(analytics.text) && /Programme adherence/.test(analytics.text) && /Planned vs logged sets/.test(analytics.text)
+  ok(/Program analytics/.test(analytics.text) && /Program adherence/.test(analytics.text) && /Planned vs logged sets/.test(analytics.text)
     && /Strength and conditioning balance/.test(analytics.text) && analytics.rows > 1,
   `detail shows plan analytics for active plan (${analytics.rows} rows, ${analytics.muscles} muscles)`);
   await page.click('.detail-back-btn');

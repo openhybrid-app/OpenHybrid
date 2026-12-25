@@ -3,7 +3,7 @@
 // PLANS 2.0 — PROGRAMME STUDIO (js/programs/library.js)
 // -----------------------------------------------------------------------------
 // One destination for structure, discovery and management:
-//   • My plans — the active programme as the focal card, then saved/custom/
+//   • My plans — the active program as the focal card, then saved/custom/
 //     imported/draft/finished plans and archived recovery, plus the offline
 //     programme-exchange entry.
 //   • Discover — personalised recommendations with stated reasons, curated
@@ -163,7 +163,7 @@ export function showLibraryTab(tab = 'my') {
   }
 }
 
-// ── Active programme hero ────────────────────────────────────────────────────
+// ── Active program hero ────────────────────────────────────────────────────
 
 export function renderActiveProgramBanner() {
   const banner = document.getElementById('activeProgBanner');
@@ -219,7 +219,7 @@ export function renderActiveProgramBanner() {
   const milestoneText = `${milestonePrefix}${milestone.label}`;
   const custom = isCustomProgram(activeId);
   const editAction = custom ? 'open-builder' : 'edit-active-program';
-  const editLabel = custom ? 'Edit plan' : 'Edit programme';
+  const editLabel = custom ? 'Edit plan' : 'Edit program';
   const schedule = model.schedule.map((slot) => {
     const statusText = slot.isRest
       ? 'rest day'
@@ -253,7 +253,7 @@ export function renderActiveProgramBanner() {
     <div class="active-prog-card studio-active" data-plan-state="${escapeHtml(model.session.state)}">
       <div class="studio-active__top">
         <div class="active-prog-left">
-          <span class="studio-active__eyebrow">Active programme</span>
+          <span class="studio-active__eyebrow">Active program</span>
           <h2 class="active-prog-name studio-active__name">${escapeHtml(model.name)}</h2>
           <p class="active-prog-meta studio-active__meta">${escapeHtml(goal)} · ${frequency} day${frequency === 1 ? '' : 's'}/week</p>
         </div>
@@ -268,14 +268,14 @@ export function renderActiveProgramBanner() {
         <p class="studio-active__progress-meta"><span>${escapeHtml(model.week.label)}</span><span>${escapeHtml(model.week.caption)}</span></p>
       </div>
       <div class="studio-active__stats">
-        <span><small>Programme adherence</small><b>${escapeHtml(model.adherence?.label || 'No sessions due yet')}</b></span>
+        <span><small>Program adherence</small><b>${escapeHtml(model.adherence?.label || 'No sessions due yet')}</b></span>
         <span><small>This week</small><b>${escapeHtml(model.thisWeek?.label || 'No planned sessions this week')}</b></span>
         <span><small>Next milestone</small><b>${escapeHtml(milestoneText)}</b></span>
       </div>
       <div class="studio-active__actions">
-        <button type="button" class="studio-btn studio-btn--primary" data-action="open-program-detail" data-program-id="${escapeHtml(activeId)}">View programme</button>
+        <button type="button" class="studio-btn studio-btn--primary" data-action="open-program-detail" data-program-id="${escapeHtml(activeId)}">View program</button>
         <button type="button" class="studio-btn" data-action="${editAction}" data-program-id="${escapeHtml(activeId)}">${editLabel}</button>
-        <button type="button" class="studio-btn studio-btn--icon" data-action="open-plan-menu" data-program-id="${escapeHtml(activeId)}" aria-haspopup="menu" aria-expanded="false" aria-label="Active programme actions">•••</button>
+        <button type="button" class="studio-btn studio-btn--icon" data-action="open-plan-menu" data-program-id="${escapeHtml(activeId)}" aria-haspopup="menu" aria-expanded="false" aria-label="Active program actions">•••</button>
       </div>
     </div>`;
 }
@@ -377,15 +377,15 @@ function renderMyPlans() {
 function exchangeEntryNode() {
   const section = document.createElement('section');
   section.className = 'plans-exchange';
-  section.setAttribute('aria-label', 'Bring a programme from an AI coach');
+  section.setAttribute('aria-label', 'Bring a program from an AI coach');
   section.innerHTML = `
     <div class="plans-exchange__copy">
-      <span class="plans-exchange__eyebrow">External AI programme exchange</span>
-      <strong>Have a programme from an external coach or AI?</strong>
+      <span class="plans-exchange__eyebrow">External AI program exchange</span>
+      <strong>Have a program from an external coach or AI?</strong>
       <p>Export your training context, copy the compatible prompt, then paste the returned plan here. Everything stays on this device; nothing is sent automatically.</p>
     </div>
     <div class="plans-exchange__actions">
-      <button type="button" class="studio-btn" data-action="open-training-context-sheet">Open programme exchange</button>
+      <button type="button" class="studio-btn" data-action="open-training-context-sheet">Open program exchange</button>
       <button type="button" class="studio-btn studio-btn--quiet" data-action="open-plan-paste">Paste returned plan</button>
     </div>`;
   return section;
@@ -431,12 +431,12 @@ function emptyPlansCard() {
   title.textContent = 'No saved or personal plans yet';
   const sub = document.createElement('p');
   sub.className = 'plans-empty__sub';
-  sub.textContent = 'Discover a programme that fits your goal and kit, build your own, or bring one in from an external plan file.';
+  sub.textContent = 'Discover a program that fits your goal and kit, build your own, or bring one in from an external plan file.';
   const browse = document.createElement('button');
   browse.type = 'button';
   browse.className = 'plans-empty__cta';
   browse.dataset.action = 'open-browse';
-  browse.textContent = 'Discover programmes';
+  browse.textContent = 'Discover programs';
   const create = document.createElement('button');
   create.type = 'button';
   create.className = 'plans-empty__cta plans-empty__cta--quiet';
@@ -534,7 +534,7 @@ function renderBrowseEntry() {
   container.innerHTML = `
     <button type="button" class="plans-browse-entry" data-action="open-browse">
       <span class="plans-browse-entry__text">
-        <strong>Discover programmes</strong>
+        <strong>Discover programs</strong>
         <span>${PROGRAM_CATALOG.length} plans with fit reasons, filters and comparisons</span>
       </span>
       <span class="plans-browse-entry__chevron" aria-hidden="true">›</span>
@@ -791,7 +791,7 @@ function renderRoutinesTab() {
   const intro = document.createElement('div');
   intro.className = 'studio-routines-intro';
   intro.innerHTML = `
-    <p class="studio-tab-intro">Routines are reusable single-session templates. Start one any time without changing your active programme.</p>
+    <p class="studio-tab-intro">Routines are reusable single-session templates. Start one any time without changing your active program.</p>
     <div class="studio-inline-actions">
       <button type="button" class="studio-btn studio-btn--primary" data-action="create-routine">New routine</button>
       <button type="button" class="studio-btn" data-action="import-routine-json">Import routine (.json)</button>
@@ -881,7 +881,7 @@ function collectionsHTML() {
         </span>
       </button>`;
   }).join('');
-  return `<section class="studio-collections" aria-label="Programme collections">
+  return `<section class="studio-collections" aria-label="Program collections">
     <div class="studio-collections__head">
       <h2>Explore by collection</h2>
       <button type="button" class="v7-quiet studio-collection-all${active === 'all' ? ' is-active' : ''}" data-action="browse-facet" data-facet="collection" data-value="all">All ${PROGRAM_CATALOG.length}</button>
@@ -1197,7 +1197,7 @@ function renderFilterSheet() {
     ${filterGroup('Training split', BROWSE_SPLITS, 'split', filters.split)}
     ${filterGroup('Emphasis', BROWSE_EMPHASES, 'emphasis', filters.emphasis)}
     ${filterGroup('Session duration', BROWSE_DURATIONS, 'duration', filters.duration)}
-    ${filterGroup('Programme length', BROWSE_LENGTHS, 'length', filters.length)}
+    ${filterGroup('Program length', BROWSE_LENGTHS, 'length', filters.length)}
     ${filterGroup('Feature', BROWSE_FEATURES.map(({ id, label }) => ({ id, label })), 'feature', filters.feature)}
     ${equipmentGroup}
   `;
@@ -1362,7 +1362,7 @@ export function handleLibraryAction(action, el, event) {
         { label: 'Import plan (.json)', action: 'import-plan-json' },
         { label: 'Paste plan JSON', action: 'open-plan-paste' },
         { label: 'Import routine (.json)', action: 'import-routine-json' },
-        { label: 'Open programme exchange', action: 'open-training-context-sheet' },
+        { label: 'Open program exchange', action: 'open-training-context-sheet' },
       ], { label: 'Create' });
       break;
     }

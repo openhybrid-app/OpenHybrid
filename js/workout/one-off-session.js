@@ -43,7 +43,7 @@ export function activeWorkoutDay(state, fallbackDay) {
  *
  * The cockpit reads the week and the day as one pair. Resolving the day from
  * `activeWorkoutDay()` alone ignores which week the caller already chose, so a
- * one-off session and a programme day can be paired wrongly and a tick and its
+ * one-off session and a program day can be paired wrongly and a tick and its
  * untick can touch different stored slots. Both paths resolve through this.
  *
  * @param {any} state

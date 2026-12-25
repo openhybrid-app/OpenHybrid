@@ -2,7 +2,7 @@
 // =============================================================================
 // PROGRAM PLAN ANALYTICS (js/programs/plan-analytics.js)
 //
-// Read-only planning/adherence insights for the active programme. Reuses the
+// Read-only planning/adherence insights for the active program. Reuses the
 // canonical owners instead of creating parallel math:
 //   • program-progress.js       duration elapsed + adherence rule
 //   • plan-calendar.js          dated statuses (planned/moved/skipped/missed)
@@ -75,7 +75,7 @@ function emptyWeekRow(weekNumber, start, end, phaseLabel, isDeload) {
  */
 export function buildPlanAnalytics({ state, program, catalog = null, now = new Date(), tz = undefined, weekNumber = null } = /** @type {any} */ ({})) {
   if (!state || !program) {
-    return { available: false, reason: 'No active programme', weeks: [], totals: null };
+    return { available: false, reason: 'No active program', weeks: [], totals: null };
   }
   const today = localDayKey(now, tz) || localDayKey(new Date()) || '';
   const totalWeeks = Math.max(1, parseInt(String(catalog?.durationWeeks ?? program.totalWeeks ?? program.durationWeeks ?? 1), 10) || 1);

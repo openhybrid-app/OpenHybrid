@@ -116,7 +116,7 @@ test('recent training and upcoming programme influence recommendations', () => {
   };
   const draft = buildQuickWorkoutDraft({ state, program: state.customPrograms[0], availableMinutes: 30, focus: 'upper', today: '2026-12-01' });
   assert.ok(draft.considerations.some((line) => /recent training/i.test(line)));
-  assert.ok(draft.considerations.some((line) => /upcoming programme/i.test(line)));
+  assert.ok(draft.considerations.some((line) => /upcoming program/i.test(line)));
   const chestFirst = draft.exercises.find((exercise) => exercise.name.includes('Bench Press'));
   if (chestFirst) assert.match(chestFirst.considerations || chestFirst.reason, /|/);
   // No movement primary muscles repeated across the draft.

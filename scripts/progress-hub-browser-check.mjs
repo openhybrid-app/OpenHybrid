@@ -1419,7 +1419,7 @@ try {
         errorHidden: document.querySelector('#pcError')?.hidden ?? true,
         text: document.querySelector('#pcResults')?.textContent || '',
       }));
-      if (!activation.errorHidden || !/Programme adherence/.test(activation.text)) {
+      if (!activation.errorHidden || !/Program adherence/.test(activation.text)) {
         failures.push('compare sheet: activation comparison did not render adherence context');
       }
     }

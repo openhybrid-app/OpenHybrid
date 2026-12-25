@@ -2,7 +2,7 @@
 // RETURN AFTER A BREAK SHEET (js/workout/return-sheet.js)
 //
 // Optional, declinable adjustments after an extended gap. Evidence is shown in
-// plain language; no medical claims or automatic programme rewrites.
+// plain language; no medical claims or automatic program rewrites.
 // =============================================================================
 import { appState, saveStateToLocalStorage, showToast, getProgramById } from '../state.js';
 import { escapeHtml } from '../util.js';
@@ -83,7 +83,7 @@ export function openReturnSheet() {
     key: 'return-break',
     title: 'Returning after a break?',
     eyebrow: 'Return after a break',
-    intro: 'Optional adjustments you can accept or decline. Your programme and progression stay untouched unless you apply one.',
+    intro: 'Optional adjustments you can accept or decline. Your program and progression stay untouched unless you apply one.',
     bodyHTML: renderBody(),
     footerHTML: '<button type="button" class="feat-btn feat-btn--ghost" data-sheet-action="close">Not now</button>',
     onChange(target) {

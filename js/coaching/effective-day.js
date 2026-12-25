@@ -5,9 +5,9 @@
 // One pure, deterministic, read-only model for "what actually exists on this
 // calendar date?" It composes the existing canonical owners rather than
 // re-deriving their facts:
-//   • programmes/plan-dates.js      — programme week anchor for a date
-//   • programmes/week-overrides.js  — effective day blueprint for that week
-//   • programmes/phase.js           — canonical phase/deload truth
+//   • programs/plan-dates.js      — program week anchor for a date
+//   • programs/week-overrides.js  — effective day blueprint for that week
+//   • programs/phase.js           — canonical phase/deload truth
 //   • schedule/week.js + adaptive   — stamped moves/skips/rotation
 //   • workout/planned-session.js    — kind/label
 //   • workout/completion-policy.js  — completion state for each session
@@ -119,9 +119,9 @@ function resolveProgrammeWeek({ state, program, dateISO }) {
         return { weekNumber: week, weekStartISO: start, anchored: true, activation, duration, inProgramme: true };
       }
     }
-    // The date falls outside this activation's programme duration. Do not map
+    // The date falls outside this activation's program duration. Do not map
     // it onto today's display week: historical/future dates outside the run
-    // have no programme slot (only stored history/one-offs remain factual).
+    // have no program slot (only stored history/one-offs remain factual).
     return {
       weekNumber: null,
       weekStartISO: startOfProgramWeek(dateISO),
@@ -265,7 +265,7 @@ export function resolveEffectiveDay(input = /** @type {any} */ ({})) {
       const targetDay = EFFECTIVE_DAY_DAYS.includes(rotatedDay) ? rotatedDay : day;
 
       // Explicit user-scheduled moves/skips win over rotation/default when the
-      // stamp belongs to this activation/programme (existing week.js owners).
+      // stamp belongs to this activation/program (existing week.js owners).
       let skipped = false;
       let movedTo = null;
       for (const key of scheduleKeys) {
@@ -566,7 +566,7 @@ export function resolveEffectiveDay(input = /** @type {any} */ ({})) {
   // for callers with a malformed record: do not invent one.
 
   // -------------------------------------------------------------------------
-  // Unfinished programme carryover (prior dates) when resolving today
+  // Unfinished program carryover (prior dates) when resolving today
   // -------------------------------------------------------------------------
   if (!historical && dateISO === todayISO && program) {
     const currentNumericWeek = String(Math.max(1, parseInt(String(state?.currentWeek || '1'), 10) || 1));
@@ -580,14 +580,14 @@ export function resolveEffectiveDay(input = /** @type {any} */ ({})) {
         if (!slotDate || slotDate >= dateISO) continue;
         const completion = safeCompletion(state, program, weekKey, day);
         const explicit = explicitSessionStatus(week, day);
-        // An unfinished programme session must actually have planned work in
+        // An unfinished program session must actually have planned work in
         // progress (or an explicit in_progress lifecycle). A stray run logged on
         // a lifting-only day or a completed older week is history, not an
         // unfinished planned session.
         const open = explicit === SESSION_STATUS.IN_PROGRESS
           || (inCurrentWeek && completion?.requiredLogged === true && !completion?.finished && explicit !== SESSION_STATUS.FINISHED);
         if (!open) continue;
-        if (items.some((item) => slotSignature(item) === `${weekKey}:${day}:programme`)) continue;
+        if (items.some((item) => slotSignature(item) === `${weekKey}:${day}:program`)) continue;
         const blueprint = dayBlueprintForWeek(program, weekKey, day) || {};
         const kind = classifyPlannedSession(blueprint);
         const title = String(blueprint.title || kind.label || day);

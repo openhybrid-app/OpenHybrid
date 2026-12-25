@@ -39,7 +39,7 @@ export function openCompareModal(programAId) {
   openCompareSheet();
 }
 
-/** Discover entry point: choose programme A, then B, without needing a row first. */
+/** Discover entry point: choose program A, then B, without needing a row first. */
 export function openComparePicker() {
   _aId = null;
   openCompareSheet();
@@ -53,7 +53,7 @@ function openCompareSheet() {
   if (wrap) wrap.style.display = '';
   if (input) {
     input.value = '';
-    input.placeholder = _aId ? 'Pick a program to compare against…' : 'Search programmes…';
+    input.placeholder = _aId ? 'Pick a program to compare against…' : 'Search programs…';
   }
   renderComparePicker('');
   modal.classList.add('active');
@@ -69,18 +69,18 @@ export function renderComparePicker(query) {
   const body = document.getElementById('compareBody');
   if (!body) return;
   const list = compareCandidates(query);
-  const aName = _aId ? getProgramById(_aId)?.name || 'Programme A' : '';
+  const aName = _aId ? getProgramById(_aId)?.name || 'Program A' : '';
   body.innerHTML = `
     <p class="studio-compare-intro">${_aId
       ? `Comparing <strong>${escapeHtml(aName)}</strong> against&hellip;`
-      : 'Choose the first programme to compare.'}</p>
+      : 'Choose the first program to compare.'}</p>
     <div class="studio-compare-picker">
       ${list.length ? list.map((program) => `
         <button type="button" class="studio-compare-option" data-action="compare-pick" data-program-id="${escapeHtml(program.id)}">
           <span class="studio-compare-option__copy"><strong>${escapeHtml(program.name || 'Plan')}</strong>
             <small>${escapeHtml(CATEGORIES[program.category]?.label || program.category || 'Plan')}${program.difficulty ? ` · ${escapeHtml(DIFFICULTY_LABELS[program.difficulty]?.label || program.difficulty)}` : ''}${program.durationWeeks ? ` · ${program.durationWeeks} wks` : ''}</small></span>
           <span aria-hidden="true">›</span>
-        </button>`).join('') : '<p class="studio-detail-note">No programmes match.</p>'}
+        </button>`).join('') : '<p class="studio-detail-note">No programs match.</p>'}
     </div>`;
 }
 
@@ -106,7 +106,7 @@ function renderComparison(aId, bId) {
   const pa = getProgramById(aId);
   const pb = getProgramById(bId);
   if (!pa || !pb) {
-    body.innerHTML = `<p class="studio-detail-note">That programme could not be compared.</p>`;
+    body.innerHTML = `<p class="studio-detail-note">That program could not be compared.</p>`;
     return;
   }
   const cmp = buildComparison(pa, pb);
@@ -147,8 +147,8 @@ function renderComparison(aId, bId) {
       </div>
       ${statRows}
       ${metricRows ? `<div class="studio-compare-section-label">Training focus</div>${metricRows}` : ''}
-      <p class="studio-detail-note">Unavailable properties are shown as —. Weekly muscle volume and exercise selection are projected from the programme prescription, not completed training evidence.</p>
-      <button type="button" class="studio-btn studio-btn--quiet studio-compare-reset" data-action="compare-reset">← Compare a different programme</button>
+      <p class="studio-detail-note">Unavailable properties are shown as —. Weekly muscle volume and exercise selection are projected from the program prescription, not completed training evidence.</p>
+      <button type="button" class="studio-btn studio-btn--quiet studio-compare-reset" data-action="compare-reset">← Compare a different program</button>
     </div>`;
 }
 

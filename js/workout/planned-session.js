@@ -53,7 +53,7 @@ export function classifyPlannedSession(blueprint) {
   };
 }
 
-// A hybrid programme names the day's run in its title ("Push A + Easy Run").
+// A hybrid program names the day's run in its title ("Push A + Easy Run").
 // A strength-only record must not claim that run (docs/UI_REVIEW.md B4): if the
 // blueprint prescribes a run and none was logged, drop the run-shaped segments
 // of the title. The separator is the plan author's, not ours; a title with no

@@ -125,6 +125,7 @@ import {
 } from './portability/restore-handoff.js';
 import { initSexGate, syncSexGate, handleSexGateAction } from './profile/sex-gate.js';
 import { initGarminAutoSync, maybeAutoSyncGarmin } from './health/garmin-sync.js';
+import { initStudio3 } from './studio3/runtime.js';
 import {
   initSettings, openSettings, closeSettings, backToSettings, backSettingsRoute, hasSettingsDeepLink, initializeSettingsDeepLink,
   saveName, saveBodyWeight, setWeightUnit,
@@ -264,6 +265,9 @@ document.addEventListener('settings:changed', (event) => {
     }
     if (keys.some((key) => key === 'effortTrackingMode' || key === 'rateWarmupEffort' || key === 'completeSetOnEffort')) {
       try { renderWorkout(); } catch (err) { console.warn('Workout effort refresh failed:', err); }
+    }
+    if (keys.includes('studio3') || keys.includes('ui')) {
+      try { hydrateCurrentView(); } catch (err) { console.warn('Studio 3 view refresh failed:', err); }
     }
   } catch (err) {
     console.warn('Settings refresh failed after a settings sync.', err);
@@ -982,7 +986,7 @@ export async function selectProgramWorkout(day) {
   closeProgramWorkoutPicker();
   setCockpitActiveDay(day);
   // Reconcile once more with the pre-clear identity, so a legacy rest on a
-  // one-off cannot survive by matching only the post-clear programme key.
+  // one-off cannot survive by matching only the post-clear program key.
   reconcileRestWorkoutSession({ previousKey, nextKey: activeWorkoutTimerKey() });
   launchActiveWorkoutCockpit();
   return true;
@@ -1190,8 +1194,8 @@ function explicitStatusForCopy(week, day) {
 }
 
 // Save a finished strength session as a reusable ROUTINE. A routine is a session
-// template, not a programme: it is appended to its own root array (never
-// customPrograms), writes no week slot, and leaves the active programme and all
+// template, not a program: it is appended to its own root array (never
+// customPrograms), writes no week slot, and leaves the active program and all
 // logged history exactly where they are. History stays open behind the prompt.
 export async function saveActivityAsRoutine(activityId, slot) {
   closeActivityMenu();
@@ -1288,7 +1292,7 @@ export async function startRoutine(routineId) {
   setSelectedDay(session.day);
   // Start means START: the copied session is opened in progress, with the same
   // one-tap sequence the cockpit's Start button uses, so the athlete never lands
-  // on a second "Start Workout" gate. The programme and its weeks are untouched;
+  // on a second "Start Workout" gate. The program and its weeks are untouched;
   // the only new week key is this one-off session.
   markSessionInProgress(session.week, session.day);
   saveStateToLocalStorage(true);
@@ -1559,7 +1563,7 @@ export function closeRoutineFolderSheet() {
 // ── Routine categories ───────────────────────────────────────────────────────
 //
 // A category is optional metadata for finding a routine again. It never changes
-// the session, the folder, the programme or logged training.
+// the session, the folder, the program or logged training.
 
 function renderRoutineCategoryChoices(routine) {
   const list = document.getElementById('routineCategoryList');
@@ -2499,7 +2503,7 @@ document.addEventListener('click', (e) => {
         { label: 'Rename', action: 'rename-routine', routineId },
         { label: categoryLabel ? `Category: ${categoryLabel}` : 'Category', action: 'open-routine-category', routineId },
         { label: 'Routine note', action: 'edit-routine-note', routineId },
-        { label: 'Add to active programme', action: 'add-routine-to-program', routineId },
+        { label: 'Add to active program', action: 'add-routine-to-program', routineId },
         { label: 'Export routine (.json)', action: 'export-routine-json', routineId },
         ...(hasFolders ? [{ label: 'Move to folder', action: 'move-routine-to-folder', routineId }] : []),
         { label: 'Delete', action: 'delete-routine', routineId, danger: true },
@@ -2526,8 +2530,8 @@ document.addEventListener('click', (e) => {
   }
   else if (action === 'add-routine-to-program') {
     addRoutineToActiveProgram(target.getAttribute('data-routine-id')).catch((error) => {
-      console.warn('Add routine to programme failed:', error);
-      showToast('The routine could not be added to the programme', true);
+      console.warn('Add routine to program failed:', error);
+      showToast('The routine could not be added to the program', true);
     });
   }
   else if (action === 'export-routine-json') {
@@ -3383,7 +3387,7 @@ async function createRoutineFromActivePlan() {
   }
   const name = await textPromptModal({
     title: 'New routine',
-    message: `Starts from ${active.days[dayKey].title || 'your next training day'} in ${active.name || 'your active plan'}. Routines are reusable sessions and never change your programme.`,
+    message: `Starts from ${active.days[dayKey].title || 'your next training day'} in ${active.name || 'your active plan'}. Routines are reusable sessions and never change your program.`,
     label: 'Routine name',
     value: `${active.days[dayKey].title || 'Workout'} routine`,
     maxLength: 60,
@@ -3455,14 +3459,14 @@ async function addRoutineToActiveProgram(routineId) {
   const source = sourceDay ? routine.days?.[sourceDay] : null;
   const lifts = Array.isArray(source?.lifts) ? source.lifts.filter((name) => typeof name === 'string' && name.trim()) : [];
   if (!sourceDay || !source || !lifts.length) { showToast('This routine has no exercises to add', true); return; }
-  // Editing an active built-in makes it an editable personal programme first;
+  // Editing an active built-in makes it an editable personal program first;
   // this preserves the active run and every logged week.
   if (!isCustomProgram(appState.activeProgramId)) {
     ensureActiveProgramEditable();
     updateLibraryState(appState);
   }
   const program = getProgramById(appState.activeProgramId);
-  if (!program) { showToast('The active programme could not be opened for editing', true); return; }
+  if (!program) { showToast('The active program could not be opened for editing', true); return; }
   const targetDay = DEFAULT_DAYS.find((day) => {
     const blueprint = program.days?.[day];
     const hasLifts = Array.isArray(blueprint?.lifts) && blueprint.lifts.length > 0;
@@ -3488,7 +3492,7 @@ async function addRoutineToActiveProgram(routineId) {
   if (routine.prescriptions?.[sourceDay]) {
     program.prescriptions[targetDay] = JSON.parse(JSON.stringify(routine.prescriptions[sourceDay]));
   }
-  try { reconcileActiveProgramEdits(program.id); } catch (error) { console.warn('Programme reconcile after routine add failed:', error); }
+  try { reconcileActiveProgramEdits(program.id); } catch (error) { console.warn('Program reconcile after routine add failed:', error); }
   const saved = await saveStateToLocalStorage(true, { requireLocal: true });
   if (saved === false) {
     program.days[targetDay] = previous.day;
@@ -3498,7 +3502,7 @@ async function addRoutineToActiveProgram(routineId) {
     return;
   }
   renderLibrary();
-  showToast(`Added to ${program.name || 'your programme'} · ${targetDay}`);
+  showToast(`Added to ${program.name || 'your program'} · ${targetDay}`);
 }
 
 async function exportRoutineJson(routineId) {
@@ -3897,6 +3901,7 @@ async function bootstrapApp() {
     window._hybridGetWorkoutLifecycle = () => getActiveWorkoutGuard();
     window._hybridFlushWorkoutForRestart = () => flushActiveWorkoutForRestart({ skipCommit: _datedWorkoutPreview });
     applySettingsOnBoot(appState);
+    try { initStudio3({ getState: () => appState }); } catch (err) { console.warn('Studio 3 appearance init failed:', err); }
     // A rest that was running when the page unloaded resumes from its absolute
     // end time — backgrounding or a reload must not silently end the countdown.
     // It is reconciled when the athlete selects a workout, not against the boot

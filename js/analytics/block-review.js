@@ -2,7 +2,7 @@
 // =============================================================================
 // BLOCK REVIEW (TI3)
 //
-// "Was enough of the programme followed to interpret lift outcomes?" — a
+// "Was enough of the program followed to interpret lift outcomes?" — a
 // read-only review of the four COMPLETED calendar weeks before this one.
 //
 // Three separate stories, never conflated:
@@ -187,7 +187,7 @@ function finishedForSlot(state, program, slot, blueprint) {
   if (typeof finishedAt === 'string' && Number.isFinite(Date.parse(finishedAt))) return true;
   try {
     // A moved session is stored on the target weekday. Substitute the planned
-    // blueprint for completion semantics without mutating the programme.
+    // blueprint for completion semantics without mutating the program.
     const completionProgram = slot.day === blueprint?.day
       ? program
       : { ...program, days: { ...(program?.days || {}), [slot.day]: blueprint } };
@@ -292,7 +292,7 @@ export function buildBlockReview(state, { todayISO, weeks = BLOCK_WEEKS, program
   const activationStartDate = localDayKey(activation?.startDate) || localDayKey(activation?.startedAt);
   // The activation's own start is the schedule anchor. The current week counter
   // is deliberately not used here: a stale auto-advance or a paused run must
-  // not invent past programme slots. Without this anchor the schedule is
+  // not invent past program slots. Without this anchor the schedule is
   // unavailable, while recorded work remains visible.
   const activationAnchor = activationStartDate ? startOfProgramWeek(activationStartDate) : null;
   const programHasStrength = !!program && DAY_KEYS.some((day) => plannedLiftsFor(program, day).length > 0);
@@ -382,7 +382,7 @@ export function buildBlockReview(state, { todayISO, weeks = BLOCK_WEEKS, program
         if (startOwner.has(programWeekStart) && startOwner.get(programWeekStart) !== weekNumber) {
           conflict = true;
         }
-        // Validate moves for this programme week; an invalid target makes the
+        // Validate moves for this program week; an invalid target makes the
         // date's identity untrustworthy.
         const moves = weekMoves(state, programWeekStart);
         for (const [movedDay, target] of Object.entries(moves)) {
@@ -482,7 +482,7 @@ export function buildBlockReview(state, { todayISO, weeks = BLOCK_WEEKS, program
     const hasPlannedStrength = (slot) => {
       try {
         // A moved planned day is stored on its target weekday; evaluate the
-        // planned blueprint at that stored slot without mutating the programme.
+        // planned blueprint at that stored slot without mutating the program.
         const completionProgram = slot.day === opportunity.day
           ? program
           : { ...program, days: { ...(program?.days || {}), [slot.day]: opportunity.blueprint } };

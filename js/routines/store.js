@@ -3,11 +3,11 @@
 // ROUTINE STORE (js/routines/store.js)
 //
 // A routine is a reusable SESSION TEMPLATE — one saved day of exercises with the
-// sets, reps, load and rest that were actually trained. It is NOT a programme:
+// sets, reps, load and rest that were actually trained. It is NOT a program:
 // it never enters `customPrograms`, never resolves through `getProgramById` /
 // `resolveProgramForState`, never renders as a `.prog-card`, and never calls
 // `startProgramActivation` / `reseedActiveProgramIntoWeek`. Starting one creates
-// an ordinary one-off session; the active programme is left alone.
+// an ordinary one-off session; the active program is left alone.
 //
 // The root arrays and the id namespaces live in this LEAF module (no workout
 // imports) so `js/state.js` can guarantee them on boot without pulling the

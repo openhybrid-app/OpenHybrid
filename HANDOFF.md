@@ -139,7 +139,7 @@ cache **`openhybrid-v122-merge-h96727c5454dc`**.
   Garmin Connect Personal API build flag, local backup/restore and optional
   encrypted WebDAV backup.
 - Public surfaces include 91 real-Chromium product checks, 524 declared
-  navigation intents, 58 built-in programmes, 5,718 exercises (163 reviewed core
+  navigation intents, 58 built-in programs, 5,718 exercises (163 reviewed core
   + 5,555 imported, 185 reviewed instruction sets) and schema v23 additive
   migration/backup coverage.
 - Settings → About retains help/support channels, optional Support OpenHybrid

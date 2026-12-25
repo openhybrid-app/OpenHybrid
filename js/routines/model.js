@@ -6,11 +6,11 @@
 // back into a source week that `createOneOffStrengthSession` can copy.
 //
 // What is saved is what was trained: exercise membership and order come from the
-// same `buildSavedWorkoutDraft` the History editor uses (so later programme
+// same `buildSavedWorkoutDraft` the History editor uses (so later program
 // scaffolding on the same date is not mistaken for part of the session), and only
 // completed working sets count. `prescriptions` is authoritative for
 // sets/reps/load/rest; `days[].lifts` stays bare strings exactly like a
-// programme, so nothing downstream has to learn a second shape.
+// program, so nothing downstream has to learn a second shape.
 //
 // What is deliberately NOT saved: completion flags, PR badges, warm-up rows,
 // J&T role stamps, target-weight ghosts, per-set effort/notes, session notes and

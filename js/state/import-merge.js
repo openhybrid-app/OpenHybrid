@@ -2,7 +2,7 @@
 // =============================================================================
 // IMPORT MERGE (js/state/import-merge.js)
 //
-// Section 0 of the analytics programme: an import used to be replace-only. This
+// Section 0 of the analytics program: an import used to be replace-only. This
 // module adds the other half — MERGE — plus the one description of what a file
 // contains that the preview, the result sheet and the error log all read.
 //

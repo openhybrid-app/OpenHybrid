@@ -212,17 +212,25 @@ try {
     // ── 4. A display setting changed in another tab repaints this one ──────
     if (width === 390) {
       const second = await context.newPage();
+      const secondErrors = [];
+      second.on('pageerror', (error) => secondErrors.push(String(error)));
       await second.goto(base, { waitUntil: 'networkidle' });
-      await second.waitForTimeout(500);
+      // Wait for the second tab to finish boot hydration before the first tab
+      // writes; a slow CI runner can otherwise miss/overwrite the first storage
+      // event while its own boot save is still settling.
+      await second.waitForFunction(() => !!document.querySelector('.view-container.active'), null, { timeout: 20000 });
+      await second.waitForTimeout(400);
       await page.evaluate(async () => {
         const settings = await import('./js/settings.js');
         settings.setTheme('light');
       });
-      await second.waitForTimeout(700);
+      await second.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 6000 })
+        .catch(() => {});
       const synced = await second.evaluate(() => ({
         theme: document.documentElement.dataset.theme,
         background: getComputedStyle(document.body).backgroundColor,
       }));
+      ok(secondErrors.length === 0, `390px · second tab boot has no page errors (${secondErrors.slice(0, 2).join('; ')})`);
       ok(synced.theme === 'light', `390px · a theme changed in another tab repaints this one (got ${synced.theme})`);
       await second.close();
     }

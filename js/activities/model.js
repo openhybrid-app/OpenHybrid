@@ -3,7 +3,7 @@
 // ACTIVITY HISTORY MODEL
 // One row per real activity. Strength and every run/walk/imported activity
 // remain independent, even when they share a calendar day. Custom titles come
-// from `state.activityTitles`; underlying programme/import/type owners stay
+// from `state.activityTitles`; underlying program/import/type owners stay
 // untouched.
 // =============================================================================
 import { isValidWorkingSet, setVolume } from '../set-utils.js';

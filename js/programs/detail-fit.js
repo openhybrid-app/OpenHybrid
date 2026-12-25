@@ -2,17 +2,17 @@
 // =============================================================================
 // PROGRAMME DETAIL — "WHO IT'S FOR"
 // -----------------------------------------------------------------------------
-// Phase 4B asks programme detail to answer "who is this for" FIRST. The page
+// Phase 4B asks program detail to answer "who is this for" FIRST. The page
 // could not answer it at all: the closest it came was a marketing tagline and a
 // "What you'll achieve" list, neither of which knows anything about the athlete
 // reading them.
 //
 // The app already scores exactly this. `programFit` (recommendation-fit.js) is
-// the same model the Plans recommendations use, so a programme cannot be
+// the same model the Plans recommendations use, so a program cannot be
 // described as fitting here and unfitting there.
 //
 // The one deliberate difference: the recommendation ROW shows reasons only and
-// drops an unfitting programme entirely — an invented recommendation is worse
+// drops an unfitting program entirely — an invented recommendation is worse
 // than none. On the detail page the athlete has *chosen* to look, so the
 // CAUTIONS are the most useful thing on the screen ("Needs cables, bands",
 // "Built for advanced athletes"). Withholding them here would be the dishonest
@@ -31,7 +31,7 @@ const LEVEL_AUDIENCE = Object.freeze({
 });
 
 /**
- * Who the programme is written for, and whether that is this athlete.
+ * Who the program is written for, and whether that is this athlete.
  *
  * `audience` is a property of the PROGRAMME and always renders. `verdict`,
  * `reasons` and `cautions` are about the athlete and only appear once there is
@@ -51,7 +51,7 @@ export function buildWhoItsFor(program, state, derived = {}) {
   const audience = audienceLine(program);
   const profile = athleteProfile(state, derived);
   // Nothing the athlete has told us ⇒ nothing to compare against. Say what the
-  // programme is for and stop; a "great fit" badge with no basis is the exact
+  // program is for and stop; a "great fit" badge with no basis is the exact
   // claim Phase 4A removed from the recommendations row.
   if (!profile?.goal && !profile?.level && !hasEquipmentAnswer(profile)) {
     return { audience, verdict: null, reasons: [], cautions: [] };
@@ -75,8 +75,8 @@ function hasEquipmentAnswer(profile) {
 }
 
 /**
- * The programme's own audience, from its authored level — never from the
- * athlete. A programme is written for whoever it is written for whether or not
+ * The program's own audience, from its authored level — never from the
+ * athlete. A program is written for whoever it is written for whether or not
  * the person reading matches.
  */
 function audienceLine(program) {
@@ -90,7 +90,7 @@ function audienceLine(program) {
 
 /**
  * One word for the fit, decided by the SAME personal score that orders the
- * recommendations — not by counting reasons, which would call a programme with
+ * recommendations — not by counting reasons, which would call a program with
  * three weak matches and one disqualifying caution a good fit.
  *
  * @returns {{ tone:'fits'|'stretch'|'mismatch', label:string }}
@@ -98,7 +98,7 @@ function audienceLine(program) {
 function verdictFor(fit, reasons, cautions) {
   const score = Number(fit?.personalScore) || 0;
   if (!reasons.length) return { tone: 'mismatch', label: 'Not a match for your profile' };
-  if (score <= 0) return { tone: 'mismatch', label: 'Probably not your programme' };
+  if (score <= 0) return { tone: 'mismatch', label: 'Probably not your program' };
   if (cautions.length) return { tone: 'stretch', label: 'Fits, with caveats' };
   return { tone: 'fits', label: 'Fits your profile' };
 }

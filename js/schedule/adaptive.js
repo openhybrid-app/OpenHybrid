@@ -666,7 +666,7 @@ function buildShiftRemaining({ state, program, session, todayISO, prefs }) {
     }
   }
   // Shift the missed session and the remaining flexible sessions of ITS
-  // programme week, in sequence. Other weeks' sessions and all fixed activities
+  // program week, in sequence. Other weeks' sessions and all fixed activities
   // remain where they are; a spill may use a free date in the following week
   // but never displaces an existing session.
   const ordered = allSlots
@@ -826,7 +826,7 @@ export function previewSchedulePlan({ state, program, adjustments = [], today = 
     preservesHistory: true,
     progressionUnchanged: true,
     historyNote: 'Logged sets, completed sessions and archived weeks are never changed by scheduling.',
-    progressionNote: 'Programme activation, progression and deload state are left unchanged; missed sessions never advance progression.',
+    progressionNote: 'Program activation, progression and deload state are left unchanged; missed sessions never advance progression.',
   };
 }
 

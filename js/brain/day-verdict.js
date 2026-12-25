@@ -4,12 +4,12 @@
 //
 // One coherent coaching decision for a resolved EffectiveDay. It composes:
 //   • session state/identity from effective-day.js and completion owners,
-//   • programme context (canonical phase/deload),
+//   • program context (canonical phase/deload),
 //   • evidence-gated coaching constraints (readiness, baseline, risk),
 //   • presentation fields (copy, reasons, confidence, suppression placeholder).
 //
 // Precedence is layered, not a single weekday-first-match:
-//   calendar-day resolution → individual session state → programme context
+//   calendar-day resolution → individual session state → program context
 //   → coaching constraints → decision + presentation.
 // Multi-session hybrid days are supported; completed morning work never hides
 // an active/planned afternoon session, and an unfinished carryover remains the

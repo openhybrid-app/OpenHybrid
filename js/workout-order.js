@@ -373,7 +373,7 @@ export function applyExerciseAlternative(weekData, day, sourceName, newName, blu
 
   if (!weekData.liftMeta) weekData.liftMeta = {};
   if (!weekData.liftMeta[day]) weekData.liftMeta[day] = {};
-  // The alternative is not authored in the programme, so its materialised row
+  // The alternative is not authored in the program, so its materialised row
   // count is the plan for this session. `plannedSets` keeps the card label and
   // the rows from disagreeing (the same field the athlete's ✕ uses).
   weekData.liftMeta[day][newName] = {

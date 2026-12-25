@@ -4,7 +4,7 @@
 //
 // Pure helper shared by alternative ranking, catalogue curation and coverage
 // reports. It counts how often each canonical exercise appears in the bundled
-// plan/template catalogue; it never invents programme usage or personal data.
+// plan/template catalogue; it never invents program usage or personal data.
 // =============================================================================
 import { PROGRAMS } from '../constants.js';
 import { PROGRAM_CATALOG } from '../programs/catalog.js';
@@ -47,7 +47,7 @@ export function bundledProgramCount(value) {
   return bundledProgramFrequency().byId.get(item.id) || 0;
 }
 
-/** Unique resolved canonical exercise IDs used by bundled programmes, most frequent first. */
+/** Unique resolved canonical exercise IDs used by bundled programs, most frequent first. */
 export function bundledProgramExerciseIds() {
   return [...bundledProgramFrequency().byId.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))

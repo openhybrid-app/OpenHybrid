@@ -128,7 +128,7 @@ export function homeWeekOverviewHTML(overview, options = {}) {
 
   const countText = counts.planned
     ? labels.finished
-    : (overview.hasProgram ? 'Recovery week' : 'No programme');
+    : (overview.hasProgram ? 'Recovery week' : 'No program');
   const showLogged = counts.planned && counts.logged !== counts.finished;
   const nextText = overview.nextPlanned && options.suppressNext !== true
     ? `Next up · ${escapeHtml(overview.nextPlanned.label)}${overview.nextPlanned.title ? ` · ${escapeHtml(overview.nextPlanned.title)}` : ''}`
@@ -296,8 +296,7 @@ export function homeMuscleMapHTML(model) {
  * the canonical handlers after mount so their behaviour is unchanged.
  */
 export function homeRecoveryModuleHTML() {
-  return homeModuleHTML('recovery', `<div class="home-module__head"><h2 class="home-module__title">Recovery</h2></div>
-    <div id="homeReadiness" class="home-recovery-readiness"></div>
+  return homeModuleHTML('recovery', `<div class="home-module__head"><h2 class="home-module__title">Recovery details</h2><button type="button" class="v7-quiet home-module__link" data-action="open-analytics" data-context="recovery">Recovery ${icon('chevron-right', { size: 16 })}</button></div>
     <button class="v7-row v7-row--button home-quick-btn home-recovery-checkin" id="qaCheckin" data-action="open-wellness-checkin" data-module="recovery" aria-label="Daily wellness check-in">
       <span class="v7-row__icon home-quick-btn__icon" data-icon="heart" aria-hidden="true">${icon('heart', { size: 20 })}</span>
       <span class="v7-row__copy"><strong id="qaCheckinLabel">Daily check-in</strong><small class="home-quick-btn__sub" id="qaCheckinSub">Sleep · mood · soreness</small></span>

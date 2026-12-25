@@ -4,7 +4,7 @@
 //
 // One honest, conservative estimate shared by Home and Train. It is a
 // presentation aid, never a prescription or a logged duration:
-//   • a catalogue programme's authored session window (min–max) is preferred;
+//   • a catalogue program's authored session window (min–max) is preferred;
 //   • otherwise the estimate sums each lift's prescribed sets, its effective
 //     rest (lift target → exercise override → 90 s default) and a small
 //     per-set work allowance, plus setup/warm-up time;

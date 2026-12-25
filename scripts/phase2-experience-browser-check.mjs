@@ -181,7 +181,7 @@ const normalizedUi = (ui) => pageNormalize(ui);
 function pageNormalize(ui) {
   const homeHidden = Array.isArray(ui?.home?.hidden) ? [...new Set(ui.home.hidden)] : [];
   const progressHidden = Array.isArray(ui?.progress?.hidden) ? [...new Set(ui.progress.hidden)] : [];
-  const homeDefault = ['recovery', 'weekStrip', 'strengthWeek', 'insight', 'recentActivity', 'recentPRs', 'muscleMap', 'enduranceWeek', 'hybridBalance', 'bodyweight', 'volumeGuide'];
+  const homeDefault = ['weekStrip', 'insight', 'recovery', 'strengthWeek', 'recentActivity', 'recentPRs', 'muscleMap', 'enduranceWeek', 'hybridBalance', 'bodyweight', 'volumeGuide'];
   const progressDefault = ['pulse', 'readiness', 'exercises', 'muscles', 'body', 'reviews', 'balance', 'endurance', 'fasting'];
   const complete = (order, all) => {
     const out = [];
@@ -189,8 +189,11 @@ function pageNormalize(ui) {
     for (const id of all) if (!out.includes(id)) out.push(id);
     return out;
   };
+  // The approved Studio 3.0 reading order pins the weekly calendar first while
+  // preserving the relative order of every other saved module.
+  const homeOrder = complete(ui?.home?.order, homeDefault);
   return {
-    home: { hidden: homeHidden, order: complete(ui?.home?.order, homeDefault) },
+    home: { hidden: homeHidden, order: ['weekStrip', ...homeOrder.filter((id) => id !== 'weekStrip')] },
     progress: { hidden: progressHidden, order: complete(ui?.progress?.order, progressDefault) },
   };
 }

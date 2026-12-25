@@ -1229,6 +1229,8 @@ try {
         scrollY: window.scrollY,
       };
     });
+    await page.locator('#homeTodayCard [data-action="workout-options"]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(60);
     const closed0 = await readMenu();
     ok(closed0.expanded === 'false' && closed0.popup === 'menu' && closed0.triggerHeight >= 44 && !closed0.menu && !closed0.inlinePanel,
       `${label}: starts closed as a 44px contextual menu with no inline disclosure panel`);
