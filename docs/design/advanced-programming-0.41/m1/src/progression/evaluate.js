@@ -404,6 +404,7 @@ export function evaluateProgression(input = {}) {
     });
   const policy = basePolicyResolution.policy;
   const evidenceAnchorSets = selectAnchors(sets, policy);
+  const contextDeload = context.deload === true || context.deload?.active === true || context.isDeload === true;
   const compatibilityContext = {
     setupId: destination.setupId ?? null,
     equipmentProfileId: destination.equipmentProfileId ?? null,
@@ -412,6 +413,7 @@ export function evaluateProgression(input = {}) {
     basis: destination.basis ?? null,
     loadClass: destination.loadClass ?? null,
     calcCohort: destination.calcCohort ?? null,
+    deload: contextDeload,
   };
   const goal = goalOf(context.trainingGoal ?? destination.goal);
   const goalBonus = goalBonusFor(goal);
@@ -822,7 +824,7 @@ export function evaluateProgression(input = {}) {
     } else if (method === 'bodyweight') {
       const maxReps = policy.maxReps ?? 20;
       if (allHit && true) {
-        const next = bounds.high + 1;
+        const next = Math.max(bounds.high + 1, latestSummaryRaw.minReps + 1);
         if (next <= maxReps) {
           baseAction = 'increase-reps'; baseStatus = 'actionable'; baseRule = 'bodyweight/rep-increase';
           setRepsBase(next, null);
@@ -866,7 +868,7 @@ export function evaluateProgression(input = {}) {
           base.targetAssistKg = nextBand ? round2(Number(bandWeights[nextBand])) : 0;
         } else {
           const maxReps = policy.maxReps ?? 20;
-          const next = bounds.high + 1;
+          const next = Math.max(bounds.high + 1, latestSummaryRaw.minReps + 1);
           if (next <= maxReps) {
             baseAction = 'increase-reps'; baseStatus = 'actionable'; baseRule = 'assisted/rep-increase';
             setRepsBase(next, null);
@@ -930,7 +932,7 @@ export function evaluateProgression(input = {}) {
     : null;
 
   // Stage D — guard precedence.
-  const deload = context.deload === true || context.deload?.active === true || context.isDeload === true;
+  const deload = contextDeload;
   const lastCleanForReturn = context.lastCleanTrainingDate && String(context.lastCleanTrainingDate).match(/^\d{4}-\d{2}-\d{2}$/)
     ? context.lastCleanTrainingDate
     : evidence.latest.sessionDate;
