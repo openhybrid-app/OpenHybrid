@@ -1,3 +1,11 @@
+> **Review evidence preserved — superseded by the consolidated 0.41.0 candidate.**
+> Following independent review, 0.40.1 is **not released**. This directory is
+> retained as the historical hotfix review evidence (original PR #37 work);
+> the same data/UI/Android corrections continue on the 0.41.0 foundation with
+> further classification and recovery-integrity remediation. The privately
+> signed 1661 build remains preserved outside the repository and is not
+> published.
+
 # OpenHybrid 0.40.1 hotfix — candidate record
 
 **Status:** **Unreleased draft PR candidate** on `opencode/hotfix-0.40.1`, branched

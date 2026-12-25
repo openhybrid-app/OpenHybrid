@@ -17,6 +17,11 @@
 
 ## Current production baseline
 
+- **Unreleased candidate:** consolidated **0.41.0 / versionCode 1662** draft
+  foundation (PR #37 branch converted, accepted M1/M2 consolidated on the
+  integration branch, schema v23). Private 0.40.1/1661 artifacts are preserved
+  but never published; production remains 0.40.0/1660 until explicit release
+  approval.
 - Public version **0.40.0**, schema **v23**, Android `versionCode` **1660**,
   package `app.openhybrid.android`.
 - Repository source baseline: **0.40.0** (release commit

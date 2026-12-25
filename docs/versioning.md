@@ -41,6 +41,14 @@ PR #32 (release commit/tag `v0.40.0` at
 `50ac3672e1d8507f74803e8bebcc75eed3de35cb`). The 0.34.0 through 0.39.0 releases
 and assets remain preserved for upgrade/rollback testing.
 
+The unpublished 0.40.1 hotfix candidate was privately signed as **1661**
+(`opencode/hotfix-0.40.1`, commit `be669dff`); independent review directed a
+single consolidated **0.41.0** release instead. The 1661 artifact remains
+preserved privately and is never published standalone. The consolidated 0.41.0
+foundation candidate uses **1662** so it upgrades over both public 1660 and
+private 1661 installations; production remains 0.40.0/1660 until explicit
+release authorisation.
+
 ## Increment rules
 
 - Production web/Android changes require a newer `version` and a strictly
