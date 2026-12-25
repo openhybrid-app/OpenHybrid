@@ -326,8 +326,10 @@ test('catalogue classification stats and old-defect coverage are deterministic',
       if (!(calc.volumeKg > 0)) newWeightedZero += 1;
     }
   }
-  // 3,025 legacy imported external repetition entries once required
-  // confirmation and silently zeroed; 0 still do after the classification fix.
-  assert.equal(oldGeneratedExternalReps, 3025, 'legacy zero-snapshot external repetition entries');
+  // The original hotfix audit identified 3,025 legacy imported external
+  // repetition entries once requiring confirmation; 0.41.0 reclassifies three
+  // support-equipment bodyweight rows as bodyweight-only rather than imported
+  // external load, leaving 3,022 external repetition rule rows and 0 zero.
+  assert.equal(oldGeneratedExternalReps, 3022, 'legacy zero-snapshot external repetition entries');
   assert.equal(newWeightedZero, 0);
 });

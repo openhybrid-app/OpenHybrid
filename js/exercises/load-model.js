@@ -36,13 +36,18 @@ const BASE = Object.freeze({
 });
 
 function freezeModel(model) {
-  const unilateral = model.laterality !== 'bilateral';
+  const laterality = model.laterality === 'unilateral' || model.laterality === 'alternating'
+    ? model.laterality : 'bilateral';
+  const unilateral = laterality !== 'bilateral';
   return Object.freeze({
     ...model,
-    sideStructure: unilateral ? model.sideStructure : 'paired',
-    sideUnit: unilateral ? model.sideUnit : null,
+    laterality,
+    sideStructure: unilateral ? (model.sideStructure || 'paired') : 'paired',
+    sideUnit: unilateral ? (model.sideUnit ?? null) : null,
     repEntryDefault: unilateral ? (model.repEntryDefault === 'total' ? 'total' : 'per-side') : 'standard',
-    weightEntryDefault: model.implementsMovedPerRep > 1 ? model.weightEntryDefault : 'combined',
+    weightEntryDefault: Number(model.implementsMovedPerRep) > 1
+      ? (model.weightEntryDefault || 'per-implement') : 'combined',
+    requiresConfirmation: model.requiresConfirmation === true,
   });
 }
 
@@ -495,7 +500,12 @@ export function catalogueLoadModel(nameOrId) {
   if (!entry) return freezeModel({ ...BASE, e1rmPolicy: 'suppress', requiresConfirmation: true });
   let model;
   if (CORE_OVERRIDES[entry.id]) model = CORE_OVERRIDES[entry.id];
-  else if (GENERATED_ASSISTED_IDS.includes(entry.id)) model = GENERATED_ASSISTED_MODEL;
+  else if (GENERATED_ASSISTED_IDS.includes(entry.id)) {
+    // Keep the reviewed assistance classification but derive side handling
+    // from the movement name (single-arm assisted pull-ups are unilateral).
+    const generated = generateCatalogueLoadModel(entry);
+    model = freezeModel({ ...generated, loadClass: 'assisted-bodyweight', supportsAssistance: true, requiresConfirmation: false, modelSource: 'reviewed-override' });
+  }
   else if (GENERATED_OVERRIDES[entry.id]) model = GENERATED_OVERRIDES[entry.id];
   else if (LIBRARY_21_OVERRIDES[entry.id]) model = LIBRARY_21_OVERRIDES[entry.id];
   else model = entry.sourceId ? generatedDefault(entry) : coreDefault(entry);
