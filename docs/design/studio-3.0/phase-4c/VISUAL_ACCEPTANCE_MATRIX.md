@@ -1,6 +1,6 @@
 # Studio 3.0 Phase 4C — Visual acceptance matrix
 
-Status: corrective production pass on draft PR #32 (candidate **0.40.0 / Android versionCode 1660**, schema **v23**). Published production remains 0.39.0; no merge, deploy, release, tag or signing change is claimed. Physical Pixel 8 Pro acceptance remains a human gate.
+Status: approved Studio 3.0 corrective production pass, shipped as **0.40.0 / Android versionCode 1660** (schema **v23**) through PR #32 (`50ac3672`, annotated tag `v0.40.0`), deployed to production web and published as a GitHub pre-release. The preserved 0.39.0 release/assets remain unchanged. Physical Pixel 8 Pro acceptance and live Garmin/Health Connect validation remain separate post-release human gates.
 
 
 Fresh local gallery (outside Git): `~/Library/Application Support/OpenHybrid/studio3-evidence-archive/phase-4c-corrective-2026-12-25_03-42-59/index.html` — 168 images / 13.84 MiB, generated 2026-12-25T03:48:18.876Z from synthetic fixture (`scripts/lib/synthetic-athlete.mjs (fictional synthetic athlete, fixed clock)`). Capture issues: 0.

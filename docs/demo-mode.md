@@ -1,10 +1,12 @@
 # Interactive public demo — architecture and dataset
 
-**Status:** shipped in 0.36.0 and deployed live in production **0.39.0** (24
-December 2026) at <https://openhybrid.app/demo>; verified by production
-acceptance (81 demo isolation assertions plus 27 release and 60 Phase 3
-assertions on 0.39.0) and the demo browser check (which mirrors Cloudflare's
-`/index.html` → `/` canonicalisation). The demo seeds the **Hybrid** experience
+**Status:** shipped in 0.36.0 and deployed live in production **0.40.0** (25
+December 2026) at <https://openhybrid.app/demo>; verified by 0.40.0 live
+deployment checks (canonical redirects, offline/reload, responsive
+phone/tablet/desktop, isolated synthetic profile, no external requests or page
+errors), the preserved 0.39.0 production acceptance (81 demo isolation
+assertions plus 27 release and 60 Phase 3 assertions) and the demo browser check
+(which mirrors Cloudflare's `/index.html` → `/` canonicalisation). The demo seeds the **Hybrid** experience
 and **Standard** view; visitors can switch all four experiences and
 Standard/Focus/Compact views, choose equipment-aware weights from the demo
 routine, use adaptive scheduling, three maintained gym environments, ranked
@@ -112,8 +114,9 @@ Demo mode never reads, modifies, merges, clears or exposes a real user's data.
 - Native Android demo support is the same browser implementation inside the
   WebView; native connected-service and GPS features stay disabled.
 - Public deployment and README/organisation-profile publication were completed
-  for 0.38.0 and updated for 0.39.0; the owner disabled Cloudflare Web
-  Analytics automatic injection and production `/` and `/demo` responses
-  checked on 24 December 2026 contain no beacon reference (strict CSP remains
-  `script-src 'self'`). The 0.39.0 demo also inherits the Studio 2.0 responsive
-  shell and flat token styling while preserving per-tab isolation.
+  for 0.38.0, updated for 0.39.0 and updated for 0.40.0; the owner disabled
+  Cloudflare Web Analytics automatic injection and production `/` and `/demo`
+  responses checked on 25 December 2026 contain no beacon reference (strict
+  CSP remains `script-src 'self'`). The 0.40.0 demo inherits the Studio 3.0
+  responsive shell, appearance defaults and flat token styling while preserving
+  per-tab isolation and keeping native integrations disabled or simulated.

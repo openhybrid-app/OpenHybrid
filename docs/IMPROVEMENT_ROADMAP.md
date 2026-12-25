@@ -6,12 +6,46 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 
 ## Current delivery view
 
-The current production release is **0.39.0** (Daily Coaching Correctness &
-Studio 2.0 public beta), schema v23, with local-first training data, 92
-real-Chromium product checks, 524 declared navigation intents and a staged
-production allowlist. No stable 1.0 acceptance is claimed.
+The current production release is **0.40.0** (Studio 3.0 public beta), schema
+v23, with local-first training data, 94 real-Chromium product checks, 524
+declared navigation intents and a staged production allowlist. No stable 1.0
+acceptance is claimed.
 
-**Delivered 0.39.0 (Phase 4B + Studio 2.0):** Phase 4B adds one pure read-only
+**Delivered 0.40.0 (Studio 3.0):** the approved B.1 production layer in
+`css/studio3.css` replaces legacy gradients, heavy outlines and oversized
+headings across live destinations with flat tone-separated surfaces, compact
+sentence-case hierarchy, one primary action, quiet controls and readable
+charts/ledgers. Appearance & Personalisation adds live preview, Follow
+system/Light/Dark/true-black AMOLED, surface style, twelve curated accents plus
+custom colour, Customise Home, App icon and Seasonal themes. Android provides
+nine original `activity-alias` launcher icons targeting `MainActivity` directly
+with API 33+ atomic switching, verification, serialisation, rollback and launch
+repair; web/PWA is explicitly preview-only. Seasonal themes are off by default,
+never change launcher icons and suppress during active workouts/GPS. Daily
+readiness is protected above Today with honest no-data/limited states; the
+weekly calendar is pinned directly beneath Today; grouped Studio 3 controls and
+Customise Home share one canonical order/visibility source without disturbing
+Progress layout preferences. Active-workout completion uses a persistent
+identity guard for exactly-once logging across manual/one-tap/RIR and
+independent L/R sides; typed drafts debounce, flush on hidden/pagehide, remain
+session-scoped and cancel/blur safely on discard or finish. English UI uses
+Program/Programs with stored identifiers preserved. Schema remains v23 with no
+migration or new persisted field; malformed imported appearance preferences are
+sanitised and device-local launcher choice is not backed up or synced.
+Evidence: `docs/design/studio-3.0/`, `docs/design/studio-3.0/phase-4c/`,
+`docs/release-notes/0.40.0.md`; verified by `npm run verify` (4,592 Node
+tests), 94 real-Chromium product checks, Android unit/lint/instrumentation and
+signed release verification, local signed 0.39.0 → 0.40.0 emulator upgrade,
+production deployment checks and all exact-head CI/security gates. Public
+release: PR #32 squash-merged at `50ac3672`; annotated tag `v0.40.0`;
+production Worker `e5536e0f-6c23-4c21-869e-b07afb117a7c` serves build
+`bf6a12e927efd` / cache `openhybrid-v122-merge-hd900c0c36b21`; GitHub
+pre-release publishes `OpenHybrid-0.40.0.apk` (`4,672,477` bytes; SHA-256
+`86096b091878c1f4077e0e5e4d51d15d378a65bbe0c72aaf484c1fe139c4af25`) and
+`SHA256SUMS.txt`; AAB retained privately. Physical Pixel 8 Pro acceptance and
+live Garmin/Health Connect validation remain post-release manual gates.
+
+**Delivered 0.39.0 (Phase 4B + Studio 2.0, preserved):** Phase 4B adds one pure read-only
 EffectiveDay resolver and shared DayDisposition consumed by Home, Today,
 coaching, notifications, Train/cockpit, Weekly Review, strength insights and
 the week strip. It closes baseline bypass by recent RPE entries, deload/rest
@@ -105,19 +139,20 @@ completion and offline reload. Evidence:
 `docs/screenshots/readme/README.md`.
 
 The canonical repository and security/CI baseline are established on the public repository; production web at
-`https://openhybrid.app` runs 0.39.0 (build `bc550779f037b`, cache
-`openhybrid-v122-merge-h96727c5454dc`, Worker version
-`006386f0-1587-456f-b5a5-b0ecc0a6522b`, deployed 24 Dec 2026 from verified
-`main@3b16fe763897f6e899492e2533acfb58cc3ad2e6`, annotated tag `v0.39.0`). The
-signed Garmin-enabled **Android 0.39.0 — Daily Coaching Correctness & Studio
-2.0** APK is published as GitHub pre-release `v0.39.0` with checksums and
-release notes; the AAB remains private. The 0.38.0 (`v0.38.0`), 0.37.1
-(`v0.37.1`), 0.37.0 (`v0.37.0`) and earlier 0.36.1/0.36.0/0.35.0/0.34.0
-releases are preserved unchanged. Physical-device acceptance, live Garmin/Health Connect validation
-and store-oriented legal review remain post-release/open gates. Official
-support/contact channels (`contact@`, `support@`, `security@openhybrid.app`)
-and optional Support OpenHybrid (`https://ko-fi.com/openhybrid`) are centralised
-in `js/support.js` and `SUPPORT.md`; links open externally only when selected.
+`https://openhybrid.app` runs 0.40.0 (build `bf6a12e927efd`, cache
+`openhybrid-v122-merge-hd900c0c36b21`, Worker version
+`e5536e0f-6c23-4c21-869e-b07afb117a7c`, deployed 25 Dec 2026 from verified
+`main@50ac3672e1d8507f74803e8bebcc75eed3de35cb`, annotated tag `v0.40.0`). The
+signed Garmin-enabled **Android 0.40.0 — Studio 3.0** APK is published as GitHub
+pre-release `v0.40.0` with checksums and release notes; the AAB remains
+private. The 0.39.0 (`v0.39.0`), 0.38.0 (`v0.38.0`), 0.37.1 (`v0.37.1`),
+0.37.0 (`v0.37.0`) and earlier 0.36.1/0.36.0/0.35.0/0.34.0 releases are
+preserved unchanged. Physical-device acceptance, live Garmin/Health Connect
+validation and store-oriented legal review remain post-release/open gates.
+Official support/contact channels (`contact@`, `support@`,
+`security@openhybrid.app`) and optional Support OpenHybrid
+(`https://ko-fi.com/openhybrid`) are centralised in `js/support.js` and
+`SUPPORT.md`; links open externally only when selected.
 
 **Delivered Phase 1 (0.36.0) and hotfix (0.36.1):** isolated interactive public
 demo at `/demo` and Welcome `Try Demo` (deterministic fictional 16-week athlete,
@@ -168,10 +203,10 @@ after deployment/download, and release notes are in `docs/release-notes/0.35.0.m
 
 ## Active engineering priorities
 
-1. **Device validation:** post-release physical Android acceptance for
-   insets/cutout/keyboard, notifications/lock-screen/OEM behaviour, pause/rest
-   persistence, Live Updates promotion/fallback and live Garmin/Health Connect
-   behaviour.
+1. **Device validation:** post-release physical Pixel 8 Pro acceptance for
+   0.40.0 Studio 3.0 appearance, launcher-icon switching, active-workout/rest/
+   GPS continuity, insets/cutout/keyboard, notifications/lock-screen/OEM
+   behaviour and live Garmin/Health Connect behaviour.
 2. **Release reliability:** maintain the protected `main` checks, Dependabot
    and security scanning, signed release provenance, checksums and rollback
    capability (previous production Worker version and preserved candidates).
@@ -194,11 +229,12 @@ Existing [product decisions](../PRODUCT.md), [versioning rules](versioning.md)
 and [release gates](DEPLOYMENT.md) still apply. A proposed milestone does
 not authorise implementation of parked features, publication or deployment.
 
-**Version reconciliation (23 December 2026):** actual public releases continued
+**Version reconciliation (25 December 2026):** actual public releases continued
 the pre-1.0 public beta — `0.34.0`, `0.35.0`, `0.36.0`, `0.36.1`, `0.37.0`,
 the `0.37.1` layout hotfix, **0.38.0** Adaptive Planning & Workout
-Flexibility and **0.39.0** Daily Coaching Correctness & Studio 2.0 (which
-includes merged Phase 4B without a separate 0.38.2 release). The
+Flexibility, **0.39.0** Daily Coaching Correctness & Studio 2.0 (which
+includes merged Phase 4B without a separate 0.38.2 release) and **0.40.0**
+Studio 3.0. The
 `1.1.0`–`1.38.0` labels in the older planning tables below were placeholders
 from the 0.33.1 baseline, not a claim that stable 1.x releases started. Phase 2
 combined the "Choose how much to see" and "Log comfortably" outcomes in the
@@ -235,13 +271,12 @@ An athlete should be able to open the app, know what to do today, log it offline
 
 **Publish each accepted minor version after 1.0.** The version after 1.9.0 is 1.10.0. Reserve the last digit for fixes. A minor milestone describes a finished user outcome. Integrate related work on a branch so a single milestone can contain several reviewed changes. If production changes land separately, follow the repository version rules and update this table to the actual shipped numbers.
 
-The signed Android **0.39.0 — Daily Coaching Correctness & Studio 2.0 Public
-Beta** is the current published GitHub pre-release (`v0.39.0`); the earlier
-0.38.0, 0.37.1, 0.37.0, 0.36.1, 0.36.0, 0.35.0 and 0.34.0 releases remain
-preserved. Its release notes record the outstanding post-release
-device/live-testing and legal gates. Play Store publication remains paused,
-AABs stay private, and the roadmap itself authorises no further deployment or
-publication.
+The signed Android **0.40.0 — Studio 3.0 Public Beta** is the current published
+GitHub pre-release (`v0.40.0`); the earlier 0.39.0, 0.38.0, 0.37.1, 0.37.0,
+0.36.1, 0.36.0, 0.35.0 and 0.34.0 releases remain preserved. Its release notes
+record the outstanding post-release device/live-testing and legal gates. Play
+Store publication remains paused, AABs stay private, and the roadmap itself
+authorises no further deployment or publication.
 
 ### Rules that keep the app small
 
@@ -267,6 +302,7 @@ publication.
 | 0.37.0 / 0.37.1 | **Choose how much to see and log comfortably.** Strategy and everyday-training refinement: optional Strength / Hybrid / Running / Custom experiences over existing modules, cards, shortcuts and Progress sections; Standard / Focus / Compact workout presentations sharing one session; equipment-aware weight choices, fast direct entry and completed-set corrections. Existing users keep their layout, records and history; switching back restores Custom. The 0.37.1 hotfix keeps routine header controls inside the card at narrow widths and 200% text. | **Published 23 Dec 2026** (v0.37.0 and v0.37.1 hotfix) |
 | 0.38.0 | **Adapt your training when life gets in the way.** Adaptive scheduling and missed-session previews with Undo; multiple training environments per gym with completed-set context and no GPS; ranked exercise substitutions with honest starting-load guidance; fit-to-time adaptation with before/after previews and adapted-session records; optional keep-useful-changes scopes; deterministic offline quick builder; optional return-after-a-break guidance. Local-first deterministic heuristics — no medical or validated individual-prescription claims. | **Published 24 Dec 2026** (v0.38.0) |
 | 0.39.0 | **Make every day's coaching truthful and the workspace calmer.** Phase 4B effective-day/shared disposition correctness (honest baseline, deload, rest/skip/move, override, adapted/return and weekly-review adherence; no persisted fields) + Studio 2.0 semantic design system, SVG icons, responsive phone/tablet/desktop shell, Settings rail, master-detail History/Library, active-workout cockpit and accessible 200% text/320px reflow. | **Published 24 Dec 2026** (v0.39.0) |
+| 0.40.0 | **A calmer, personal Studio 3.0.** Refactored B.1 presentation layer across live destinations; Appearance & Personalisation with Light/Dark/true-black AMOLED, surface styles, twelve accents plus custom colour, live preview and restore; nine original device-local Android launcher icons with verified switching/rollback and preview-only web/PWA; optional seasonal themes; protected readiness, pinned weekly calendar and one canonical Home customisation source; Program/Programs wording; active-workout autosave and exactly-once logging reliability. Schema v23, no destructive migration. | **Published 25 Dec 2026** (v0.40.0) |
 | 0.37.1 (planned) | **Bring your history.** Improve Hevy, Strong and OpenGym fidelity, add FitNotes and JEFIT, preserve supersets and resolve ambiguous exercises. Preview, undo and re-import without duplicates. Test an upgrade with existing history. | Pre-release |
 | 0.37.2 (planned) | **Paste a workout.** Parse common shorthand, aliases, kg/lb, RIR/RPE, bodyweight and circuits locally. Preview unresolved rows. Start, backfill or save as a routine. No silent guesses. | Pre-release |
 | 0.37.3 (planned) | **Rest and finish reliably.** Add per-exercise timers, transition rests, overtime, sound and vibration controls. Keep a single timer by default. Offer to trim an unusually long idle tail. Verify screen-off, pause and resume on Android. | Pre-release |

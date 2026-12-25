@@ -2,13 +2,14 @@
 
 **Status:** Phase A delivered; Phase B consolidated OpenHybrid Performance (B+)
 prototype/evidence preserved; Phase B.1 refinement, personalisation, app icon
-picker, seasonal themes and curated evidence delivered for owner approval.
-**Phase 4C production implementation M1–M6 now lives on the stacked draft
-branch `opencode/studio-3.0-phase-4c`** ([phase-4c/PRODUCTION_REPORT.md](phase-4c/PRODUCTION_REPORT.md)).
-PR #29 remains prototype/design only. No merge, deployment, release, tag,
-signing change or physical-device acceptance is claimed. The branch carries the
-next unreleased candidate **0.40.0 / versionCode 1660** (published production
-remains **0.39.0 / 1659**); schema remains **v23**.
+picker, seasonal themes and curated evidence preserved. **Phase 4C production
+implementation M1–M6 shipped as OpenHybrid 0.40.0 — Studio 3.0** through PR #32
+(squash merge `50ac3672`, annotated tag `v0.40.0`, deployed to production web,
+published as a GitHub pre-release; [phase-4c/PRODUCTION_REPORT.md](phase-4c/PRODUCTION_REPORT.md)).
+Schema remains **v23**; the 0.39.0 release and all earlier assets remain
+preserved. Physical Pixel 8 Pro acceptance and live Garmin/Health Connect
+validation remain separate post-release manual gates and are not represented as
+completed.
 
 ## Phase B.1 — refinement + personalisation (current review package)
 

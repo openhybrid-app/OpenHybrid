@@ -1,5 +1,94 @@
 # Changelog
 
+## 0.40.0 — Studio 3.0
+
+- **Studio 3.0 visual and interaction refresh.** A refactored B.1 presentation
+  layer in `css/studio3.css` replaces legacy gradients, heavy outlines and
+  oversized headings with flat tone-separated surfaces, compact sentence-case
+  hierarchy, one teal primary action, quiet secondary controls and readable
+  charts/ledgers across Home, Train, the active workout logger, Progress,
+  Plans, History, Exercise Library, Recovery, Settings, onboarding and shared
+  sheets/dialogs. No new runtime framework, font, remote resource, backend or
+  network dependency was added.
+- **Appearance & Personalisation.** Settings gains live preview, Follow
+  system/Light/Dark/true-black AMOLED, neutral or tinted surfaces, twelve
+  curated accent colours plus custom colour (picker, HEX validation, recent
+  colours, apply/cancel and reset), Customise Home, App icon and Seasonal
+  themes routes. Preferences stay device-local, work offline, adapt semantic
+  colours for contrast and survive backup/import round-trips.
+- **Nine original Android launcher icons.** Original, Studio, Midnight,
+  Arctic, Signature Teal, Performance Blue, Stealth, Christmas and Halloween
+  are available as selectable Android launcher icons. Every entry is an `activity-alias` targeting `MainActivity`
+  directly; the bridge discovers disabled aliases, uses API 33+ atomic
+  switching where available, verifies exactly one enabled alias, serialises
+  calls and rolls back on failure. Web/PWA is explicitly preview-only.
+- **Optional seasonal themes.** Off by default; optional Christmas, New Year,
+  Halloween or Easter accents and restrained decoration with preview,
+  subtle/festive intensity, motion controls, active-workout/GPS suppression
+  and restore. Seasonal themes never change the launcher icon automatically.
+- **Home readiness, pinned week and unified customisation.** Daily readiness is
+  protected above Today with honest no-check-in/limited-signal states; the
+  weekly calendar is pinned directly below Today; grouped Studio 3.0 controls
+  and Customise Home edit one canonical `settings.ui.home.order`/`.hidden`
+  source, with restore defaults and preserved Progress layout preferences.
+  Removed duplicate contradictory Studio 3 Home order/hidden state.
+- **Active-workout reliability corrections.** Completion uses a persistent
+  identity guard (session/week/day/lift/set/side) across manual tick, one-tap
+  and RIR auto-completion so re-rendered rows cannot complete twice. Typed
+  drafts debounce 800 ms, flush immediately on hidden/pagehide and remain
+  scoped to the captured session context; Discard cancels pending saves, blurs
+  before rerender and cannot resurrect cleared drafts; Finish is guarded to
+  one transition and stale drafts cannot write into another or finished
+  session.
+- **Terminology and branding.** English UI, navigation, settings, coaching,
+  dialogs, accessibility labels and current docs use **Program / Programs**
+  while preserving persisted identifiers/import keys/API contracts. The
+  Home header and desktop sidebar/settings rail use the current `openHybrid`
+  brand mark and wordmark; stale Studio 2.0 chrome labels are replaced.
+- **Schema and data safety.** Schema remains **v23** with no migration or new
+  persisted field. Existing profiles, programs, routines, equipment, history,
+  backups, connected-health preferences and layout choices remain compatible;
+  malformed imported Studio 3 preferences are sanitised and device-local
+  launcher state is never propagated by backup.
+- **Published:** PR #32 squash-merged on protected `main` as
+  `50ac3672e1d8507f74803e8bebcc75eed3de35cb` (tree parity
+  `745cff42973af0f2a545c959ddea4e7b8a3fcf6a` with approved candidate head
+  `d90c107459b3480692c77cff3bc1d6e515370b54`); annotated tag `v0.40.0`
+  (tag object `f9e3305b05be57dadd62a2a00556f440abc2934a`) targets that release
+  commit. Production web at <https://openhybrid.app> deployed 25 December 2026
+  as Cloudflare Worker `e5536e0f-6c23-4c21-869e-b07afb117a7c` (message/tag
+  `repo-50ac3672`; previous `006386f0-1587-456f-b5a5-b0ecc0a6522b` preserved
+  for rollback), runtime build `bf6a12e927efd`, service-worker cache
+  `openhybrid-v122-merge-hd900c0c36b21`. GitHub pre-release **OpenHybrid
+  0.40.0 — Studio 3.0** publishes `OpenHybrid-0.40.0.apk` (`4,672,477` bytes;
+  SHA-256
+  `86096b091878c1f4077e0e5e4d51d15d378a65bbe0c72aaf484c1fe139c4af25`) and
+  `SHA256SUMS.txt`; private AAB (`5,669,270` bytes; SHA-256
+  `5eed739bd21c25dba4ae1f279bfdb17f6fe5d2e9bee13b3e77ffbec6d18f81fb`)
+  retained privately, never published.
+- **Verification:** clean release-worktree `npm run verify` passed privacy,
+  typecheck, version `0.40.0`/1660, build-id, precache, workflow, theme and
+  Studio 3 evidence guards, **4,592 Node tests** and smoke; local real-Chromium
+  product suite passed **94/94** checks. Exact-head GitHub checks on the
+  approved PR head (three browser shards, Android verification, Web static,
+  Privacy audit, CodeQL/Analyze JavaScript, Semgrep, dependency-review and
+  Required verification) passed; post-merge `main` Security scanning passed;
+  tag-triggered release workflow failed closed at the disabled-publication
+  guard as expected. Gradle clean `testReleaseUnitTest`, `lintRelease`,
+  `assembleRelease` and `bundleRelease -Popenhybrid.garminPersonal=true`
+  passed; `verify-android-release.mjs --require-garmin-personal` verified
+  `app.openhybrid.android` 0.40.0/1660, targetSdk 36, non-debuggable, compiled
+  Garmin Personal API/Health Connect/GPS markers, certificate
+  `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7` and
+  embedded runtime. Connected API 36 emulator tests recorded 25 passed,
+  3 design-skipped and 0 failures; signed public 0.39.0 → 0.40.0 in-place
+  emulator install and same-version private acceptance compatibility passed.
+  Production deployment/live verification confirmed 0.40.0 build/cache
+  identity, strict CSP/security headers, canonical redirects, `/demo`, seeded
+  profile reload/offline reload, no external requests or page errors and
+  phone/tablet/desktop responsive layouts. See
+  [`docs/release-notes/0.40.0.md`](docs/release-notes/0.40.0.md).
+
 ## 0.39.0 — Daily Coaching Correctness & Studio 2.0
 
 - **One effective day and one shared decision (Phase 4B).** A pure, read-only

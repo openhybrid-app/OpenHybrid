@@ -1,12 +1,10 @@
 # openHybrid README screenshot gallery
 
-Fresh 0.39.0 captures (24 December 2026) of the running application at 390×844 CSS px, 2× DPR
-for the main gallery, plus Studio 2.0 desktop/tablet captures and refreshed
-Phase 3 adaptive-planning sheets. Every capture uses one coherent, entirely
-fictional athlete and synthetic data — no real training records, health
-readings, GPS routes or photos. The live run uses the Android native GPS bridge
-contract with a fictional park loop on the app’s normal OpenStreetMap tile
-surface.
+Fresh Studio 3.0 (0.40.0) captures of the running application (2026-12-16 pinned deterministic clock) at 390×844 CSS px, 2× DPR.
+Every capture uses one coherent, entirely fictional athlete and synthetic data —
+no real training records, health readings, GPS routes or photos. The live run
+uses the Android native GPS bridge contract with a fictional park loop on the
+app’s normal OpenStreetMap tile surface.
 
 | File | Screen | Theme | Notes |
 | --- | --- | --- | --- |
@@ -27,8 +25,8 @@ surface.
 | [recovery-dark.png](recovery-dark.png) | Recovery — readiness trend against personal baselines | dark |  |
 | [training-load-dark.png](training-load-dark.png) | Training load — separate resistance, conditioning and external-sport dimensions | dark |  |
 | [exercise-analytics-light.png](exercise-analytics-light.png) | Exercise analytics — estimated 1RM, trend and comparable setup history | light |  |
-| [plans-light.png](plans-light.png) | Plans — active programme, explained recommendations and browse | light |  |
-| [plans-dark.png](plans-dark.png) | Plans — programme studio in Studio dark | dark |  |
+| [plans-light.png](plans-light.png) | Plans — active program, explained recommendations and browse | light |  |
+| [plans-dark.png](plans-dark.png) | Plans — program studio in Studio dark | dark |  |
 | [library-light.png](library-light.png) | Exercise library — 5,718 entries with reviewed guides and anatomy | light |  |
 | [library-dark.png](library-dark.png) | Exercise library — 5,718 entries with reviewed guides and anatomy | dark |  |
 | [exercise-detail-dark.png](exercise-detail-dark.png) | Exercise overview — anatomy, best/last history and technique actions | dark |  |
@@ -42,32 +40,41 @@ surface.
 
 - Every capture: 0 horizontal overflow, 0 uncaught browser errors.
 
-## Studio 2.0 and adaptive-planning captures
 
-These supplementary files were refreshed for 0.39.0 and are referenced by the
-README. They use the same synthetic athlete and deterministic clock.
+## Studio 3.0 desktop, appearance and adaptive-planning captures
+
+These supplementary captures are referenced by the README and use the same coherent fictional athlete, deterministic synthetic data and Studio 3.0 production build. Desktop captures are 1440×900; phone captures are 390×844 unless noted.
 
 | File | Screen | Theme | Notes |
 | --- | --- | --- | --- |
-| [studio-home-desktop.png](studio-home-desktop.png) | Studio 2.0 desktop Home — persistent sidebar, editorial dashboard and week ahead | dark | 1440×900 desktop shell. |
-| [studio-history-desktop.png](studio-history-desktop.png) | Studio 2.0 History — persistent list beside the open workout detail | dark | 1280×900 master-detail. |
-| [studio-library-desktop.png](studio-library-desktop.png) | Studio 2.0 Exercise Library — list beside detail and docked technique guide | light | 1440×900 master-detail. |
-| [workout-focus-dark.png](workout-focus-dark.png) | Studio 2.0 active workout on mobile — exercise rail, previous values, set rows and rest dock | dark | Refreshed 0.39.0 capture. |
-| [workout-compact-dark.png](workout-compact-dark.png) | Studio 2.0 active workout on desktop — exercise rail, central logging and Session Overview | dark | Refreshed 0.39.0 capture. |
-| [presets-light.png](presets-light.png) | Studio 2.0 Settings — light desktop workspace with persistent category rail | light | Refreshed 0.39.0 capture. |
-| [weight-choices-light.png](weight-choices-light.png) | Studio 2.0 desktop active workout in Light theme | light | Refreshed 0.39.0 capture. |
-| [progress-light.png](progress-light.png) | Studio 2.0 Progress — light mobile dashboard | light | Refreshed 0.39.0 capture. |
-| [adaptive-schedule-light.png](adaptive-schedule-light.png) | Adaptive scheduling — missed-session previews and preferences | light | Refreshed 0.39.0 Phase 3 capture. |
-| [adaptive-schedule-dark.png](adaptive-schedule-dark.png) | Adaptive scheduling — Studio dark | dark | Refreshed 0.39.0 Phase 3 capture. |
-| [adaptive-schedule-320-200pct.png](adaptive-schedule-320-200pct.png) | Adaptive scheduling — 320px at 200% text | dark | Refreshed 0.39.0 Phase 3 capture. |
-| [environments-dark.png](environments-dark.png) | Gym and equipment environments — Studio dark | dark | Refreshed 0.39.0 Phase 3 capture. |
-| [environments-light.png](environments-light.png) | Gym and equipment environments — Light | light | Refreshed 0.39.0 Phase 3 capture. |
-| [fit-time-dark.png](fit-time-dark.png) | Fit to time — before/after shortened-session preview | dark | Refreshed 0.39.0 Phase 3 capture. |
-| [fit-time-light.png](fit-time-light.png) | Fit to time — Light | light | Refreshed 0.39.0 Phase 3 capture. |
-| [quick-builder-dark.png](quick-builder-dark.png) | Quick workout builder — deterministic offline draft | dark | Refreshed 0.39.0 Phase 3 capture. |
-| [quick-builder-light.png](quick-builder-light.png) | Quick workout builder — Light | light | Refreshed 0.39.0 Phase 3 capture. |
-| [swap-substitution-dark.png](swap-substitution-dark.png) | Swap Exercise — ranked alternatives and load guidance | dark | Refreshed 0.39.0 Phase 3 capture. |
-| [finish-keep-changes-dark.png](finish-keep-changes-dark.png) | Finish review — Keep useful changes | dark | Refreshed 0.39.0 Phase 3 capture. |
-| [return-after-break-dark.png](return-after-break-dark.png) | Return after a break — dated evidence and optional adjustments | dark | Refreshed 0.39.0 Phase 3 capture on an isolated synthetic inactive-history fixture. |
+| [studio-home-desktop.png](studio-home-desktop.png) | Studio 3.0 desktop Home — persistent sidebar, readiness, Today, pinned week and dashboard modules | dark | 1440×900 desktop shell. |
+| [studio-plans-desktop.png](studio-plans-desktop.png) | Studio 3.0 desktop Plans — active program, schedule and progress overview | dark | 1440×900 desktop shell. |
+| [studio-progress-desktop.png](studio-progress-desktop.png) | Studio 3.0 desktop Progress — momentum chart, pinned exercises and summary | dark | 1440×900 desktop shell. |
+| [studio-history-desktop.png](studio-history-desktop.png) | Studio 3.0 History at desktop width | dark | 1440×900. |
+| [studio-library-desktop.png](studio-library-desktop.png) | Studio 3.0 Exercise Library at desktop width | dark | 1440×900. |
+| [studio-settings-desktop.png](studio-settings-desktop.png) | Studio 3.0 Settings in Studio dark | dark | 1440×900 desktop settings rail. |
+| [studio-active-desktop.png](studio-active-desktop.png) | Studio 3.0 desktop active strength workout | dark | 1440×900 desktop cockpit. |
+| [workout-focus-dark.png](workout-focus-dark.png) | Studio 3.0 active strength workout on mobile | dark | Focused exercise card, suggestion, set rows and inputs. |
+| [workout-compact-dark.png](workout-compact-dark.png) | Studio 3.0 desktop active strength workout | dark | Desktop cockpit reference. |
+| [presets-light.png](presets-light.png) | Studio 3.0 Settings in Light theme | light | Mobile light settings. |
+| [progress-light.png](progress-light.png) | Studio 3.0 Progress in Light theme | light | Mobile momentum dashboard. |
+| [appearance-dark.png](appearance-dark.png) | Appearance & Personalisation — Live preview, modes, surface style and accents | dark | Appearance page. |
+| [appearance-light.png](appearance-light.png) | Appearance & Personalisation in Light theme | light | Appearance page. |
+| [customise-home-dark.png](customise-home-dark.png) | Customise Home — protected readiness, metrics and grouped sections | dark | Unified Home customisation. |
+| [app-icons-dark.png](app-icons-dark.png) | App icon — nine original icons with preview-only web notice | dark | Preview-only on web/PWA. |
+| [seasonal-themes-dark.png](seasonal-themes-dark.png) | Seasonal themes — optional controlled seasonal appearance | dark | Off by default. |
+| [onboarding-dark.png](onboarding-dark.png) | Onboarding welcome — get started, demo and restore from backup | dark | Fresh-install welcome. |
+| [adaptive-schedule-light.png](adaptive-schedule-light.png) | Adaptive scheduling — missed-session previews and preferences | light | Studio 3.0 capture. |
+| [adaptive-schedule-dark.png](adaptive-schedule-dark.png) | Adaptive scheduling — Studio dark | dark | Studio 3.0 capture. |
+| [adaptive-schedule-320-200pct.png](adaptive-schedule-320-200pct.png) | Adaptive scheduling — 320px at 200% text | dark | Reflow capture. |
+| [environments-dark.png](environments-dark.png) | Gym and equipment environments — Studio dark | dark | Studio 3.0 capture. |
+| [environments-light.png](environments-light.png) | Gym and equipment environments — Light | light | Studio 3.0 capture. |
+| [fit-time-dark.png](fit-time-dark.png) | Fit to time — before/after shortened-session preview | dark | Studio 3.0 capture. |
+| [fit-time-light.png](fit-time-light.png) | Fit to time — Light | light | Studio 3.0 capture. |
+| [quick-builder-dark.png](quick-builder-dark.png) | Quick workout builder — deterministic offline draft | dark | Studio 3.0 capture. |
+| [quick-builder-light.png](quick-builder-light.png) | Quick workout builder — Light | light | Studio 3.0 capture. |
+| [swap-substitution-dark.png](swap-substitution-dark.png) | Swap Exercise — ranked alternatives and load guidance | dark | Studio 3.0 capture. |
+| [finish-keep-changes-dark.png](finish-keep-changes-dark.png) | Finish review — Keep useful changes | dark | Studio 3.0 capture. |
+| [return-after-break-dark.png](return-after-break-dark.png) | Return after a break — dated evidence and optional adjustments | dark | Studio 3.0 capture on an isolated synthetic inactive-history fixture. |
 
-All captures reported 0 page-level horizontal overflow and 0 uncaught browser errors.
+All Studio 3.0 captures reported 0 page-level horizontal overflow and 0 uncaught browser errors. Older unused gallery files are retained only as historical local captures and are not referenced by the README.

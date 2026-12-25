@@ -13,38 +13,38 @@ start a redesign, new analytics family or broader feature expansion without
 reviewed maintainer scope. Running expansion is limited to maintaining the
 existing native GPS run recording, FIT import/detail and regression checks.
 
-Current release: **0.39.0** (Daily Coaching Correctness & Studio 2.0; schema
-v23, Android `versionCode` 1659) — production web at
-[openhybrid.app](https://openhybrid.app/) with the interactive public demo at
+Current release: **0.40.0** (Studio 3.0; schema v23, Android `versionCode` 1660)
+— production web at [openhybrid.app](https://openhybrid.app/) with the
+interactive public demo at
 [openhybrid.app/demo](https://openhybrid.app/demo) and the signed
-Garmin-enabled Android **0.39.0 — Daily Coaching Correctness & Studio 2.0**
-GitHub [pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.39.0).
-Phase 4B makes one read-only effective-day resolver and shared daily decision
-drive Home, Today, coaching, reminders, Train/cockpit and Weekly Review, so
-deload weeks, rest days, skipped or moved sessions, retained overrides and
-adapted/return workouts stay honest without push/PR contradictions. Studio 2.0
-adds one semantic token and inline-SVG design system with phone/tablet/desktop
-responsive navigation, Settings category rail, History/Library master-detail,
-a clearer active-workout cockpit and ≥44px accessible controls across Light
-and Studio dark. Schema v23, local-first privacy and existing 0.38.0 data
-remain preserved, alongside Phase 3 adaptive planning and Phase 2
-personalisation. The 0.38.0, 0.37.1, 0.37.0 and earlier public releases/assets
-remain preserved. There is no Play Store listing and no stable `v1.0.0`
-release.
-
+Garmin-enabled Android **0.40.0 — Studio 3.0** GitHub
+[pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.40.0).
+Studio 3.0 refreshes the production presentation in the approved B.1 language
+and adds Appearance & Personalisation: Light/Dark/AMOLED and surface styles,
+twelve curated accents plus custom colour, nine device-local Android launcher
+icons with verified switching and rollback (preview-only on web), optional
+seasonal themes, protected daily readiness, a pinned weekly calendar, unified
+Home customisation, Program/Programs wording and active-workout autosave/
+exactly-once logging corrections. Schema v23, local-first privacy and existing
+0.39.0 data remain preserved, alongside Phase 4B daily coaching correctness,
+Studio 2.0's responsive shell and the preserved Phase 3 adaptive planning and
+Phase 2 personalisation features. The 0.39.0, 0.38.0, 0.37.1, 0.37.0 and
+earlier public releases/assets remain preserved. There is no Play Store listing
+and no stable `v1.0.0` release; physical Pixel 8 Pro acceptance and live
+Garmin/Health Connect validation remain separate manual gates.
 ## Near-term priorities
 
-1. Post-release physical Android device validation (Pixel 8 Pro) and
-   accessibility improvements.
+1. Post-release physical Android device validation (Pixel 8 Pro) for Studio
+   3.0 appearance, launcher-icon switching, active-workout continuity and
+   accessibility, then issue triage.
 2. Live Garmin/Health Connect validation, rollback readiness and issue triage
-   for the 0.39.0 public beta. Keep Cloudflare Web Analytics disabled for
+   for the 0.40.0 public beta. Keep Cloudflare Web Analytics disabled for
    `openhybrid.app` (owner disabled it; production `/` and `/demo` verified no
    beacon reference and strict CSP remains in place).
 3. Maintenance of data compatibility, offline PWA behaviour, security
    hardening and the exercise catalogue.
 4. Complete privacy/legal review before any store listing; keep Play Store
    publication paused and retain AAB releases privately.
-
 ## Non-goals
 
 - Account system, backend, cloud sync, advertising, analytics SDK or telemetry.
