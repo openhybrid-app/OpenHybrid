@@ -1,0 +1,219 @@
+{
+  "generatedBy": "docs/design/advanced-programming-0.41/tools/audit-current-behaviour.mjs",
+  "baseline": "public/main 0.40.0 (schema v23, versionCode 1660)",
+  "syntheticOnly": true,
+  "probes": {
+    "bench_105x5_5_4_4_target_4x5": {
+      "input": "Barbell Bench Press 105 kg × 5,5,4,4 · target 4×5 · 2.5 kg step",
+      "action": "rep-up",
+      "weightKg": 105,
+      "reps": 5,
+      "reasonCode": "rep-increase",
+      "rationale": "Your lowest set was 4 reps at this weight. Aim for 5 next time."
+    },
+    "squat_120x5_3_3_target_3x5": {
+      "input": "Squat 120 kg × 5,3,3 · target 3×5 · 2.5 kg step",
+      "action": "rep-up",
+      "weightKg": 120,
+      "reps": 4,
+      "rationale": "Chase 4 reps at 120 before adding load.",
+      "note": "The existing pure rule holds 120 kg and raises the next minimum target by one rep to 4; it does not prescribe 5 immediately and it has no stored long-term 140 kg goal."
+    },
+    "dumbbell_cap_30kg": {
+      "action": "hold",
+      "outcome": "maintain-load",
+      "displayedWeight": 30,
+      "reason": "No available equipment step above 30 kg. Keep the load and repeat 8 reps."
+    },
+    "dumbbell_2_5kg_increment": {
+      "allowed_25_to_27_5": {
+        "action": "load-up",
+        "displayedWeight": 27.5,
+        "reps": 8,
+        "reason": "All 3 sets reached 8 reps at 25 kg. Add load to 27.5 kg and reset to 8 reps."
+      },
+      "blocked_20_to_22_5": {
+        "action": "hold",
+        "displayedWeight": 20,
+        "reps": 8,
+        "reason": "Next 22.5 kg is +2.5 kg (12.5%) above 20 kg — above the usual 10% guide for this compound lift. Keep 20 kg and repeat 8 reps, or add a smaller step if you have one."
+      }
+    },
+    "machine_cross_environment": {
+      "activeEnvironment": "gym_a",
+      "priorSetEnvironment": "gym_b",
+      "action": "load-up",
+      "summary": "55 kg × 8",
+      "displayedWeight": 55,
+      "reason": "All 2 sets reached 8 reps at 50 kg. Add load to 55 kg and reset to 8 reps.",
+      "note": "Exercise history and the logger previous-values panel support equipmentProfileId filtering, but the progression evaluator does not pass it, so this recommendation compares the Gym B load while Gym A is active."
+    },
+    "bodyweight_weighted_assisted": {
+      "bodyweight": {
+        "action": "rep-up",
+        "outcome": "increase-reps",
+        "reps": 11,
+        "reason": "Completed 10 reps on every set. Aim for 11 reps next session."
+      },
+      "weighted": {
+        "action": "hold",
+        "outcome": "equipment-step",
+        "displayedWeight": 10,
+        "reason": "Next 12.5 kg is +2.5 kg (25%) above 10 kg — too large a single-session jump for this compound lift. Keep 10 kg and repeat 5 reps, or add a smaller step if you have one."
+      },
+      "assisted": {
+        "action": "reduce-assistance",
+        "outcome": "reduce-assistance",
+        "assistKg": 17.5,
+        "displayedWeight": null,
+        "reason": "All 3 sets reached 8 reps with 20 kg assistance. Reduce assistance one step and repeat 8 reps."
+      }
+    },
+    "drop_set_interaction": {
+      "extra_drop_row": {
+        "action": "uncomparable",
+        "outcome": "maintain-load",
+        "reason": "This session logged 4 working sets against a 3-set prescription, so no automatic change is suggested."
+      },
+      "drop_in_prescribed_count": {
+        "action": "uncomparable",
+        "outcome": "maintain-load",
+        "reason": "Working sets used different loads, so no single next load is recommended from them."
+      },
+      "note": "Set type D is only excluded from supersets/rest and PR badges; the progression validators filter warm-ups only, so a drop row contributes a set and/or mixed load and suppresses the next recommendation."
+    },
+    "prescription_structure": {
+      "savedTargetKeys": [
+        "sets",
+        "reps",
+        "restSec",
+        "tempo"
+      ],
+      "setPlanPersisted": false,
+      "liftTargetKeys": [
+        "sets",
+        "reps",
+        "weight",
+        "restSec",
+        "tempo"
+      ],
+      "materializedRowKeys": [
+        "w",
+        "r",
+        "c"
+      ],
+      "note": "Generic prescriptions keep one sets/reps pair per exercise. tempo is persisted in the target sidecar but is not copied into materialised set rows; setPlan is discarded by setLiftTarget; back-off percentages exist only in the built-in J&T model."
+    },
+    "jt_training_max": {
+      "t1": {
+        "label": "10RM + 3×6 @ 70% (+)",
+        "load": null,
+        "needsTrainingMax": true
+      },
+      "t2a": {
+        "label": "4 × 10 @ 50%",
+        "load": null,
+        "needsTrainingMax": true
+      },
+      "note": "The J&T model returns needsTrainingMax=true and load=null when no training-max option is supplied; no stored training-max field or settings/program editor surface passes one."
+    },
+    "partial_session": {
+      "action": "insufficient-evidence",
+      "outcome": "insufficient-evidence",
+      "reason": "Only 2 of 3 prescribed working sets are complete. No change is suggested until the prescription is finished."
+    },
+    "repeated_misses": {
+      "action": "review-volume",
+      "outcome": "review-volume",
+      "reason": "Target was missed in 3 comparable sessions at the same load with no rep progress. Keep the plan steady and review volume and recovery before changing it."
+    },
+    "return_thresholds": [
+      {
+        "days": 12,
+        "stage": "normal"
+      },
+      {
+        "days": 14,
+        "stage": "normal"
+      },
+      {
+        "days": 15,
+        "stage": "ease-back"
+      },
+      {
+        "days": 21,
+        "stage": "ease-back"
+      },
+      {
+        "days": 41,
+        "stage": "ease-back"
+      },
+      {
+        "days": 42,
+        "stage": "restart"
+      }
+    ],
+    "effort_reader_inconsistency": {
+      "imported_rir_6": {
+        "adaptive_readSetEffort": {
+          "rated": false,
+          "rir": null,
+          "rpe": null,
+          "failure": false,
+          "invalid": true,
+          "conflict": false
+        },
+        "strict_engine_progressionEffortReading": {
+          "rated": true,
+          "rir": 6,
+          "failure": false
+        }
+      },
+      "boundary_rir_4": {
+        "adaptive_readSetEffort": {
+          "rated": true,
+          "rir": 4,
+          "rpe": 6,
+          "failure": false,
+          "invalid": false,
+          "conflict": false
+        },
+        "strict_engine_progressionEffortReading": {
+          "rated": true,
+          "rir": 4,
+          "failure": false
+        }
+      }
+    },
+    "long_term_goal": {
+      "prGoalsStored": "state.prGoals is an exercise target-weight map used by the profile/records presentation; progression does not read it.",
+      "suggestionForBench": {
+        "action": "rep-up",
+        "weightKg": 105,
+        "reps": 5
+      },
+      "note": "No distance-to-goal, training-max management, or goal-aware intermediate step is applied by the decision."
+    }
+  },
+  "findings": [],
+  "assertions": {
+    "passed": 15,
+    "labels": [
+      "bench fixture returns rep-up 105x5",
+      "squat fixture returns rep-up 120x4",
+      "dumbbell cap holds at 30 kg",
+      "dumbbell 2.5 kg owned step allowed at 25->27.5",
+      "dumbbell 20->22.5 blocked by legacy ratio heuristic",
+      "cross-environment machine bug reproduced: Gym B load produces Gym A load-up",
+      "bodyweight rep-up 10->11 and weighted/assisted distinct modes",
+      "drop rows make generic progression uncomparable (A2)",
+      "legacy target discards setPlan and does not materialise tempo (A4)",
+      "J&T training max is unwired (A3)",
+      "partial session is insufficient evidence",
+      "repeated misses return review-volume",
+      "return thresholds 14 normal / 15-41 ease-back / 42 restart",
+      "effort readers disagree on imported RIR 6 but agree on boundary RIR 4 (A7)",
+      "long-term goal is not used by progression (A11)"
+    ]
+  }
+}

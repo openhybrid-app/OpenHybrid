@@ -1,0 +1,237 @@
+{
+  "generatedBy": "docs/design/advanced-programming-0.41/tools/m1-evidence.mjs",
+  "syntheticOnly": true,
+  "stage": "M1 dormant pure foundations (no production UI/state/schema activation)",
+  "baseline": "public/main 0.40.0 (8bbcd2423df834efc8ce82a392d085e57501f261); corrected Phase 1 parent 2e9573ece44cde71684d9c21e30265d0134a17a7",
+  "modules": [
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/prescription/identity.js",
+      "lines": 265,
+      "bytes": 12381
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/prescription/model.js",
+      "lines": 703,
+      "bytes": 29132
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/prescription/legacy.js",
+      "lines": 286,
+      "bytes": 13229
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/prescription/resolve.js",
+      "lines": 486,
+      "bytes": 21048
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/prescription/snapshot.js",
+      "lines": 219,
+      "bytes": 9900
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/prescription/migration-rehearsal.js",
+      "lines": 185,
+      "bytes": 8484
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/progression/effort.js",
+      "lines": 270,
+      "bytes": 10737
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/progression/policy.js",
+      "lines": 388,
+      "bytes": 17434
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/progression/training-max.js",
+      "lines": 221,
+      "bytes": 9686
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/progression/rounding.js",
+      "lines": 423,
+      "bytes": 19360
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/progression/evidence.js",
+      "lines": 422,
+      "bytes": 20054
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/progression/anchor-matching.js",
+      "lines": 710,
+      "bytes": 33318
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/progression/set-accounting.js",
+      "lines": 423,
+      "bytes": 17995
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/progression/evaluate.js",
+      "lines": 1733,
+      "bytes": 87693
+    }
+  ],
+  "tests": {
+    "files": [
+      "tests/m1_identity.test.js",
+      "tests/m1_prescription_model.test.js",
+      "tests/m1_legacy_adapter_and_resolution.test.js",
+      "tests/m1_rounding_effort_accounting.test.js",
+      "tests/m1_evidence_policy_precedence.test.js",
+      "tests/m1_scenarios.test.js",
+      "tests/m1_training_max_migration_perf.test.js",
+      "tests/m1_independent_review_remediation.test.js",
+      "tests/m1_extended_edge_audit.test.js",
+      "tests/m1_final_review_remediation.test.js"
+    ],
+    "total": 85,
+    "pass": 85,
+    "fail": 0,
+    "names": [
+      "policy precedence: set > block > program > exercise > global > default; invalid skipped with chain",
+      "evidence comparability rejects environment/setup/target/convention/slot/scope and blocked latest",
+      "malformed/conflicting effort values are neutral in evaluation, never hard or zero RIR",
+      "guard precedence truth table: all 96 combinations produce the table winner",
+      "stage E/F override + feasibility table: all 20 cells preserve original and honest equipmentVerified",
+      "extended audit: explicit training-max references win, stay scope/date exact and never fall back",
+      "extended audit: invalid dates, superseding scope, malformed effort targets and strict plan repair",
+      "extended audit: duplicate/missing session identities, contradictory completion flags and snapshot validation",
+      "extended audit: restart needs-input is honestly equipment-unverified and legacy/malformed structure accounting stays bounded",
+      "extended audit invariants: missing required anchor, invalid override binding and unrelated history never mutate an automatic increase",
+      "extended audit: missing load metrics, performed-set identities and assisted evidence fail closed without unsupported progress",
+      "extended audit invariants: identical valid inputs are order independent and structurals remain deterministic",
+      "final M1 regression: performed class/role must match the prescribed anchor or support set",
+      "final M1 regression: performed shape, measurement fields and load mode must match prescribed evidence",
+      "final M1 regression: set-level convention, basis and equipment identity are validated",
+      "final M1 regression: structured segment evidence and independent sides are validated independently",
+      "final M1 regression: unrelated, support and warm-up incompleteness cannot block completed anchors",
+      "final M1 regression: contradictory role evidence is excluded consistently from stalls and progression",
+      "deterministic ids and prefix validation",
+      "unique id retry and collision repair",
+      "scheduled occurrence and recommendation ids are deterministic",
+      "copying a plan preserves references while issuing fresh ids",
+      "override scope/expiry rules are explicit",
+      "discard/restart mints a new session occurrence and old overrides do not carry",
+      "independent defect 1: missing session binding, unknown IDs, mismatched cross-block and warm-up-only targets are ignored without mutation",
+      "independent defect 1: override target scope validates cross-block, ambiguity, warm-up and field/mode compatibility",
+      "independent defect 1: valid explicit set/block and default primary-block overrides remain scoped and preserve original",
+      "independent defect 2: missing, extra, duplicate, block-mismatched and unrelated structured evidence cannot generate an increase",
+      "independent defect 2: structured identity matching is one-to-one, order independent and permits genuine legacy fallback only with compatible structure",
+      "independent defect 2: repeated exercise blocks keep distinct identities and foreign-block evidence cannot contaminate the evaluated block",
+      "independent defect 3: only the latest otherwise-comparable incomplete occurrence hard-blocks; older incomplete rows are excluded",
+      "independent defect 3: same-day ties, date ties and stall windows treat incomplete evidence deterministically",
+      "legacy straight-set adapter reproduces liftTarget parity and stays read-only",
+      "legacy adapter notes/alternatives, time/distance and unsupported prose handling",
+      "legacy mirror is derived read-only and reports advanced omissions",
+      "effective resolution handles training-max percentages, back-off references, inheritance and rounding",
+      "resolution reports missing TM/reference and honors deload volume/load rules",
+      "snapshots are immutable, keyed by session occurrence and independent for same-day sessions",
+      "legacy straight-set progression parity with existing strict/shared rules",
+      "canonical plan normalization and strict validation accept valid structured shapes",
+      "load, rep and effort target bounds reject invalid values",
+      "shape/segment coherence, tempo/rest/time/distance and references fail closed in strict validation",
+      "normalization repairs duplicate/invalid ids and reports every repair",
+      "bounds enforce per-block set caps and sanitize text",
+      "policy normalization, aliases, inheritance and deload normalization",
+      "plate/ladder/step rounding, requested vs applied and tie-lower",
+      "step guards, total-load ratio, bodyweight modes and display units",
+      "equipment feasibility exact checks support owned rungs/plates/step grid",
+      "unified effort reader treats malformed/conflicting values neutral and never clamps",
+      "effort evaluation coverage and target/hard rules",
+      "structured contribution matrix: warmups, straight sets, structures, no combined PR/e1RM",
+      "independent sides, incomplete sets and aggregate totals",
+      "legacy accounting preserves existing drop-set and straight-set calculations",
+      "S01 bench 105x5,5,4,4 target 4x5 returns increase-reps 105x5",
+      "S01 hard effort and partial session guards",
+      "S02 squat 120x5,3,3 target 3x5 returns increase-reps 120x4",
+      "S03 dumbbell cap at 30 holds and retains requested step",
+      "S04 dumbbell 25->27.5 allowed absolute, 20->22.5 blocked by legacy guard",
+      "S05 machine stack owned rung 50->55",
+      "S06 different machines are baseline, not compared across environment",
+      "S07 bodyweight pull-ups increase reps with zero tonnage/no fake load",
+      "S08 weighted pull-ups total-load ratio allows 10->12.5 added kg; legacy blocks",
+      "S09 assisted pull-ups reduce assistance; band order and hard hold",
+      "S10 8-12 double progression exact rep-step behavior",
+      "S11 top set + percentage back-offs with TM, rounding and TM cycle preview",
+      "set structure and progression method are independent: top set + back-offs under Double progression",
+      "S12 failed AMRAP holds target and grants no TM update; success steps once",
+      "S13 repeated stalls: unrated reduces volume, hard reduces weight, progress is not stall",
+      "S14 return staging thresholds 14/15/42 and ease-back hold",
+      "S15 reduced training marker excluded; last clean date drives ease-back without medical inference",
+      "S16 deload held; completion resumes progression or configured same-load hold",
+      "S17 missed workouts do not advance or fabricate; 21-day gap eases back",
+      "S18/S20 new exercise or activation is baseline; edited target mismatch new baseline",
+      "S19 adapted session excluded, never used for increase; older clean evidence applies",
+      "S21 alternating gyms use environment-scoped evidence independently",
+      "S22 recovery hold converts increase to maintain, override remains explicit",
+      "S23 recipe configurations: triple, hypertrophy, percentage block, time/distance, Greyskull reset",
+      "override stage: scope mismatch/expiry/invalid and feasibility warning preserve original",
+      "training-max records validate bounds, dates, sources and sanitized notes",
+      "training-max active selection is exact, dated, program-scoped and deterministic",
+      "training-max append is immutable, superseding and bounded",
+      "migration rehearsal is additive, isolated, preserves drafts/archives and is idempotent",
+      "migration rehearsal repairs corrupt fields with report and rejects unusable/future states",
+      "migration rehearsal restores a v23 backup into a v24 app without mutating live state",
+      "multi-year history performance and deterministic evaluation"
+    ]
+  },
+  "scenarioCoverage": {
+    "S01": "S01 hard effort and partial session guards",
+    "S02": "S02 squat 120x5,3,3 target 3x5 returns increase-reps 120x4",
+    "S03": "S03 dumbbell cap at 30 holds and retains requested step",
+    "S04": "S04 dumbbell 25->27.5 allowed absolute, 20->22.5 blocked by legacy guard",
+    "S05": "S05 machine stack owned rung 50->55",
+    "S06": "S06 different machines are baseline, not compared across environment",
+    "S07": "S07 bodyweight pull-ups increase reps with zero tonnage/no fake load",
+    "S08": "S08 weighted pull-ups total-load ratio allows 10->12.5 added kg; legacy blocks",
+    "S09": "S09 assisted pull-ups reduce assistance; band order and hard hold",
+    "S10": "S10 8-12 double progression exact rep-step behavior",
+    "S11": "S11 top set + percentage back-offs with TM, rounding and TM cycle preview",
+    "S12": "S12 failed AMRAP holds target and grants no TM update; success steps once",
+    "S13": "S13 repeated stalls: unrated reduces volume, hard reduces weight, progress is not stall",
+    "S14": "S14 return staging thresholds 14/15/42 and ease-back hold",
+    "S15": "S15 reduced training marker excluded; last clean date drives ease-back without medical inference",
+    "S16": "S16 deload held; completion resumes progression or configured same-load hold",
+    "S17": "S17 missed workouts do not advance or fabricate; 21-day gap eases back",
+    "S18": "S18/S20 new exercise or activation is baseline; edited target mismatch new baseline",
+    "S19": "S19 adapted session excluded, never used for increase; older clean evidence applies",
+    "S20": "S18/S20 new exercise or activation is baseline; edited target mismatch new baseline",
+    "S21": "S21 alternating gyms use environment-scoped evidence independently",
+    "S22": "S22 recovery hold converts increase to maintain, override remains explicit",
+    "S23": "S23 recipe configurations: triple, hypertrophy, percentage block, time/distance, Greyskull reset"
+  },
+  "truthTables": {
+    "guardRowsVerified": 96,
+    "overrideFeasibilityCellsVerified": 20,
+    "test": "guard precedence truth table / stage E/F override + feasibility table"
+  },
+  "executableProbes": {
+    "modelValidationOk": true,
+    "legacyAdapterOk": true,
+    "effortInvalidNeutral": true,
+    "dropAccountingOneSetEquivalent": true,
+    "migrationRehearsalIsolated": true,
+    "anchorMatchingOneToOneModulePresent": true
+  },
+  "performance": {
+    "fixtureSessions": 468,
+    "fixtureSets": 1404,
+    "firstEvaluationMs": 7.14,
+    "secondEvaluationMs": 2.5,
+    "evidenceLookupMs": 1.76,
+    "deterministicResult": true,
+    "deterministicAction": "increase-weight",
+    "evidenceComparableCount": 468
+  },
+  "localVerification": {
+    "command": "npm run verify",
+    "result": "PASS — privacy, typecheck, version 0.40.0/1660, build-id, precache, workflow, theme guard and all tests; see M1-IMPLEMENTATION.md for exact run record",
+    "m1TestCommand": "node --test tests/m1_identity.test.js tests/m1_prescription_model.test.js tests/m1_legacy_adapter_and_resolution.test.js tests/m1_rounding_effort_accounting.test.js tests/m1_evidence_policy_precedence.test.js tests/m1_scenarios.test.js tests/m1_training_max_migration_perf.test.js tests/m1_independent_review_remediation.test.js tests/m1_extended_edge_audit.test.js tests/m1_final_review_remediation.test.js",
+    "isolatedTypecheckCommand": "npx tsc -p docs/design/advanced-programming-0.41/m1/tsconfig.json",
+    "isolatedTypecheckResult": "PASS (exit 0)"
+  }
+}
