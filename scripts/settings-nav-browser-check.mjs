@@ -48,6 +48,15 @@ const state = {
 };
 
 const browser = await chromium.launch({ headless: true, executablePath });
+/** Wait for boot hydration before clicking the Home gear; a slow CI runner
+ * can otherwise click static scaffolding before the app modules are ready. */
+async function openSettingsFromBoot(page) {
+  await page.waitForSelector('#view-home.active .today-card', { timeout: 60000 });
+  await page.waitForSelector('#homeSettingsBtn', { state: 'visible', timeout: 30000 });
+  await page.click('#homeSettingsBtn');
+  await page.waitForSelector('#settingsOverlay.active', { timeout: 30000 });
+}
+
 const failures = [];
 const ok = (condition, label) => { if (condition) console.log(`  ok · ${label}`); else { failures.push(label); console.error(`FAIL: ${label}`); } };
 const contrastRatio = (foreground, background) => {
@@ -122,9 +131,7 @@ try {
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   await page.goto(base, { waitUntil: 'networkidle' });
-  await page.waitForSelector('#homeWeekStrip');
-  await page.click('#homeSettingsBtn');
-  await page.waitForSelector('#settingsOverlay.active');
+  await openSettingsFromBoot(page);
 
   const home = await page.evaluate(() => ({
     categories: [...document.querySelectorAll('#settingsPageHost [data-action="open-settings-category"]')].map((el) => el.getAttribute('data-context')),
@@ -404,8 +411,7 @@ try {
     && reset.filter((preset) => preset.selected).length === 1,
     'reset restores the Standard selected state');
   await page.goto(base, { waitUntil: 'networkidle' });
-  await page.click('#homeSettingsBtn');
-  await page.waitForSelector('#settingsOverlay.active');
+  await openSettingsFromBoot(page);
   await openPage(page, 'training.timers');
   const reloaded = await presetState();
   ok(reloaded.find((preset) => preset.name === 'hypertrophy')?.selected === true
@@ -667,12 +673,7 @@ try {
     p.on('pageerror', (error) => navErrors.push(String(error)));
     const openSettings = async () => {
       await p.goto(base, { waitUntil: 'load' });
-      // Wait for Home hydration and the real Settings gear, not just static
-      // scaffolding: a slow runner can otherwise click before modules boot.
-      await p.waitForSelector('#view-home.active .today-card', { timeout: 60000 });
-      await p.waitForSelector('#homeSettingsBtn', { state: 'visible', timeout: 30000 });
-      await p.click('#homeSettingsBtn');
-      await p.waitForSelector('#settingsOverlay.active', { timeout: 30000 });
+      await openSettingsFromBoot(p);
     };
 
     await openSettings();
@@ -989,8 +990,7 @@ try {
     const errs = [];
     p2.on('pageerror', (error) => errs.push(String(error)));
     await p2.goto(base, { waitUntil: 'networkidle' });
-    await p2.click('#homeSettingsBtn');
-    await p2.waitForSelector('#settingsOverlay.active');
+    await openSettingsFromBoot(p2);
     for (const id of ['training.workout', 'training.timers', 'once.units', 'once.look', 'once.equipment']) {
       await openPage(p2, id);
       const overflow = await p2.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
@@ -1032,8 +1032,7 @@ try {
     p.on('pageerror', (error) => errs.push(String(error)));
     await p.goto(base, { waitUntil: 'networkidle' });
     await p.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-    await p.click('#homeSettingsBtn');
-    await p.waitForSelector('#settingsOverlay.active');
+    await openSettingsFromBoot(p);
     await openPage(p, 'once.units');
     const units = await p.evaluate(() => {
       const suffix = document.getElementById('settingsThresholdPaceUnit');
