@@ -29,8 +29,8 @@
 - `builder-repeated` — two ordered Bench Press blocks with distinct block IDs.
 - `builder-skill-targets` — warm-ups + AMRAP + failure targets.
 - `builder-structure-lab` — myo-reps + cluster structures.
-- `builder-detail` — expanded set detail form: role/class, shape, load target, reps, rest, tempo, RIR effort, progression role/eligibility, note.
-- `builder-segment-detail` — structured segment editor for drop chain.
+- `builder-detail` — expanded set detail form: role/class, shape, load target (all kinds), reps, rest, tempo, explicit RIR/RPE effort with convention toggle, progression role/eligibility, per-set progression policy, note.
+- `builder-segment-detail` — structured segment editor for drop chain with typed load kinds and inherited option.
 
 ### Validation & states
 - `builder-validation` — invalid tempo shows inline/actionable validation summary and disables Save; one issue only, draft unchanged.
@@ -47,8 +47,8 @@
 
 ## Functional interaction verification
 
-`node docs/design/advanced-programming-0.41/tools/m2-verify.mjs` runs **29/29 checks** in real Chromium:
-examples library; builder structure-vs-method separation; templates apply/Undo/Cancel; add/duplicate/reorder/remove/Undo/save; per-set details and sanitisation; invalid tempo form; dedicated validation state repair; empty draft revival; repeated blocks; structured segment add/kind-error/fix/remove; all example previews; JSON export/import clean, legacy, dirty and invalid; custom accent/tinted surfaces/AMOLED/200% text/reduced motion; keyboard Tab; accessible names and 44px targets; no external requests or console/page errors.
+`node docs/design/advanced-programming-0.41/tools/m2-verify.mjs` runs **32/32 checks** in real Chromium:
+examples library; builder structure-vs-method separation; templates apply/Undo/Cancel; add/duplicate/reorder/remove/Undo/save; per-set details and sanitisation; explicit RPE authoring/conversion/toggle and invalid range; typed segment loads (training-max %, relative kg, inherited) and per-set progression policy validation; complete block metadata authoring (notes/alternatives/rest/tempo/group/TM/effort/progression/deload); invalid tempo form; dedicated validation state repair; empty draft revival; repeated blocks; structured segment add/kind-error/fix/remove; all example previews; JSON export/import clean, legacy, dirty and invalid; custom accent/tinted surfaces/AMOLED/200% text/reduced motion; keyboard Tab; accessible names and 44px targets; no external requests or console/page errors.
 
 ## Visual inspection notes
 

@@ -3,7 +3,7 @@
   "harness": "docs/design/advanced-programming-0.41/m2/harness/index.html",
   "server": "local 127.0.0.1 static server (no external requests)",
   "browser": "Playwright Chromium (repository runtime resolver)",
-  "passed": 29,
+  "passed": 32,
   "failed": 0,
   "checks": [
     "examples library lists empty plus 11 genuine synthetic authoring examples",
@@ -15,6 +15,9 @@
     "Cancel changes restores the original draft without a write",
     "add, duplicate, reorder, remove, undo and save update draft with stable unique identities",
     "set detail edits reps/range/rest/RIR/tempo/note, sanitizes text and rejects invalid tempo without mutating draft",
+    "explicit RPE authoring converts canonically, toggles to RIR without losing effort and rejects invalid ranges",
+    "typed segment loads and per-set progression policy author/edit/preserve with validation and inherited selector",
+    "block metadata authors notes/alternatives/rest/tempo/group/TM/effort/progression/deload and rejects invalid values",
     "invalid draft shows validation summary, disables Save and becomes valid after correction",
     "empty draft disables Save, shows an empty state and revives from Add working set",
     "repeated exercise blocks render as ordered block tabs and duplicate with fresh identities",

@@ -16,6 +16,7 @@ function expandExample(example, overrides = {}) {
     dayKey: example.dayKey,
     sessionDate: example.sessionDate,
     trainingMaxes: example.trainingMaxes,
+    loadConventions: example.loadConventions,
     equipment: example.equipment,
     context: example.context,
     ...overrides,
@@ -25,6 +26,7 @@ function expandExample(example, overrides = {}) {
 function performedFromPreview(set, overrides = {}) {
   const performed = {
     class: set.class, shape: set.shape, loadMode: set.loadMode, completed: true,
+    ...(set.loadConvention ? { loadModel: set.loadConvention } : {}),
     ...overrides,
   };
   if (set.shape === 'reps') performed.reps = overrides.reps ?? set.reps;
@@ -45,6 +47,7 @@ function performedFromPreview(set, overrides = {}) {
       loadKg: segment.appliedLoadKg ?? undefined,
       durationSec: segment.durationSec ?? undefined,
       distanceM: segment.distanceM ?? undefined,
+      ...(segment.loadConvention ? { loadModel: segment.loadConvention } : {}),
     }));
   }
   return performed;
@@ -346,7 +349,7 @@ test('M2 canonical accounting invariants and legacy straight-set parity hold on 
   const dropSet = expandExample(buildM2Example('dumbbell-drop-chain')).blocks[0].sets[0];
   const dropAccount = accountPerformedSet(performedFromPreview(dropSet, { segmentReps: [12, 12, 12] }));
   assert.equal(dropAccount.workingSets, 1);
-  assert.equal(dropAccount.volumeKg, 810);
+  assert.equal(dropAccount.volumeKg, 1620, 'paired dumbbells per implement: (30+22.5+15) x 12 x 2 implements');
   assert.equal(dropAccount.e1rmEligible, true);
   assert.equal(dropAccount.progressionAnchorEligible, false);
   assert.equal(dropAccount.recordKind, 'e1rm');
@@ -354,7 +357,7 @@ test('M2 canonical accounting invariants and legacy straight-set parity hold on 
   const restSet = expandExample(buildM2Example('lateral-rest-pause')).blocks[0].sets[0];
   const restAccount = accountPerformedSet(performedFromPreview(restSet, { segmentReps: [8, 4, 5] }));
   assert.equal(restAccount.workingSets, 1);
-  assert.equal(restAccount.volumeKg, 204);
+  assert.equal(restAccount.volumeKg, 408, 'paired dumbbell lateral raise counts both implements');
   assert.equal(restAccount.e1rmEligible, true);
   const restSegments = performedFromPreview(restSet, { segmentReps: [8, 4, 5] }).segments;
   assert.equal(restSegments.reduce((total, segment) => total + (segment.reps || 0), 0), 17, 'separated reps summed only for volume, not PR/e1RM');
@@ -363,8 +366,8 @@ test('M2 canonical accounting invariants and legacy straight-set parity hold on 
   const structure = expandExample(buildM2Example('structure-lab'));
   const myo = accountPerformedSet(performedFromPreview(structure.blocks[0].sets[0], { segmentReps: [8, 5] }));
   const cluster = accountPerformedSet(performedFromPreview(structure.blocks[1].sets[0], { segmentReps: [3, 3, 3] }));
-  assert.deepEqual([myo.workingSets, myo.volumeKg], [1, 260]);
-  assert.deepEqual([cluster.workingSets, cluster.volumeKg], [1, 90]);
+  assert.deepEqual([myo.workingSets, myo.volumeKg], [1, 520], 'paired dumbbell curls count both implements');
+  assert.deepEqual([cluster.workingSets, cluster.volumeKg], [1, 90], 'weighted bodyweight counts added load only');
   assert.equal(myo.prEligible && cluster.prEligible, true);
 
   const targets = expandExample(buildM2Example('skill-targets'));
@@ -385,17 +388,22 @@ test('M2 canonical accounting invariants and legacy straight-set parity hold on 
   assert.deepEqual([assisted.workingSets, assisted.volumeKg, assisted.prEligible, assisted.e1rmEligible], [1, 0, false, false]);
 
   const unilateral = expandExample(buildM2Example('unilateral-lunge')).blocks[0].sets[0];
+  assert.equal(unilateral.loadConvention.weightEntry, 'per-implement');
+  assert.equal(unilateral.loadConvention.implementsMovedPerRep, 2);
+  assert.equal(unilateral.loadConvention.sideLogging, 'independent');
   const bothSides = accountPerformedSet({
     class: 'working', shape: 'reps', loadMode: 'weighted', loadKg: 10, completed: true,
+    loadModel: unilateral.loadConvention,
     sides: { left: { completed: true, reps: 8, loadKg: 10 }, right: { completed: true, reps: 8, loadKg: 10 } },
   });
   const oneSide = accountPerformedSet({
     class: 'working', shape: 'reps', loadMode: 'weighted', loadKg: 10, completed: true,
+    loadModel: unilateral.loadConvention,
     sides: { left: { completed: true, reps: 8, loadKg: 10 }, right: { completed: false, reps: 4, loadKg: 10 } },
   });
   assert.equal(unilateral.note.includes('both sides'), true);
-  assert.deepEqual([bothSides.workingSets, bothSides.volumeKg], [1, 160]);
-  assert.deepEqual([oneSide.workingSets, oneSide.completed, oneSide.partial, oneSide.partialVolumeKg], [0, false, true, 80]);
+  assert.deepEqual([bothSides.workingSets, bothSides.volumeKg], [1, 320], 'each side: 10 kg per hand x 2 implements x 8 reps; both sides sum once');
+  assert.deepEqual([oneSide.workingSets, oneSide.completed, oneSide.partial, oneSide.partialVolumeKg], [0, false, true, 160], 'partial side preserves only completed-side work separately');
 
   const timed = expandExample(buildM2Example('timed-carry'));
   const timedAccount = accountPerformedSet(performedFromPreview(timed.blocks[0].sets[0], { durationSec: 45 }));

@@ -10,6 +10,7 @@
 // =============================================================================
 import { resolveEffectivePrescription } from '../../m1/src/prescription/resolve.js';
 import { resolveLoadNearest } from '../../m1/src/progression/rounding.js';
+import { resolveActiveTrainingMax, resolveExplicitTrainingMax } from '../../m1/src/progression/training-max.js';
 
 const ANCHOR_CLASSES = new Set(['working', 'top', 'amrap', 'failure']);
 const STRUCTURE_CLASSES = new Set(['drop', 'restPause', 'myoRep', 'cluster']);
@@ -122,7 +123,9 @@ function roundSegmentLoad(requestedKg, equipment, unit) {
   };
 }
 
-function resolveSegmentLoad(rawLoad, parent, refs, equipment, unit) {
+function resolveSegmentLoad(rawLoad, parent, refs, equipment, unit, options = {}) {
+  const deloadFactor = Number.isFinite(Number(options.deloadFactor)) ? Number(options.deloadFactor) : 1;
+  const resolveRounded = (requestedRaw) => roundSegmentLoad(requestedRaw, equipment, unit);
   if (!rawLoad || rawLoad.kind === 'unspecified') {
     const inherited = resolvedSetLoad(parent.resolved, parent.appliedLoadKg);
     return {
@@ -141,13 +144,17 @@ function resolveSegmentLoad(rawLoad, parent, refs, equipment, unit) {
     return { status: 'resolved', loadMode: 'bodyweight', requestedKg: null, appliedKg: null, loadKg: null, assistKg: null, band: null, rounding: null, warnings: [] };
   }
   if (rawLoad.kind === 'assisted') {
-    return { status: 'resolved', loadMode: 'assisted', requestedKg: null, appliedKg: null, loadKg: null, assistKg: rawLoad.assistKg ?? null, band: rawLoad.band ?? null, rounding: null, warnings: [] };
+    const bandWeights = equipment?.bandWeights || options.context?.bandWeights || { L: 10, M: 20, H: 30 };
+    const assist = rawLoad.assistKg != null ? round2(rawLoad.assistKg) : round2(Number(bandWeights[rawLoad.band] ?? 0));
+    return { status: 'resolved', loadMode: 'assisted', requestedKg: null, appliedKg: null, loadKg: null, assistKg: assist, band: rawLoad.band ?? null, bandResistanceKg: assist, rounding: null, warnings: [] };
   }
   if (rawLoad.kind === 'banded') {
-    return { status: 'resolved', loadMode: 'banded', requestedKg: null, appliedKg: null, loadKg: null, assistKg: null, band: rawLoad.band ?? null, bandResistanceKg: rawLoad.resistanceKg ?? null, rounding: null, warnings: [] };
+    const bandWeights = equipment?.bandWeights || options.context?.bandWeights || { L: 10, M: 20, H: 30 };
+    const resistance = rawLoad.resistanceKg != null ? round2(rawLoad.resistanceKg) : round2(Number(bandWeights[rawLoad.band] ?? 0));
+    return { status: 'resolved', loadMode: 'banded', requestedKg: null, appliedKg: null, loadKg: null, assistKg: null, band: rawLoad.band ?? null, bandResistanceKg: resistance, rounding: null, warnings: [] };
   }
   if (rawLoad.kind === 'addedLoad') {
-    const rounded = roundSegmentLoad(rawLoad.kg, equipment, unit);
+    const rounded = resolveRounded(Number(rawLoad.kg) * deloadFactor);
     return {
       status: rounded.ok ? 'resolved' : 'needs-input',
       loadMode: 'addedLoad', requestedKg: rounded.requestedKg, appliedKg: rounded.appliedKg, loadKg: rounded.appliedKg,
@@ -156,7 +163,76 @@ function resolveSegmentLoad(rawLoad, parent, refs, equipment, unit) {
     };
   }
   if (rawLoad.kind === 'absolute') {
-    const rounded = roundSegmentLoad(rawLoad.kg, equipment, unit);
+    const rounded = resolveRounded(Number(rawLoad.kg) * deloadFactor);
+    return {
+      status: rounded.ok ? 'resolved' : 'needs-input',
+      loadMode: 'weighted', requestedKg: rounded.requestedKg, appliedKg: rounded.appliedKg, loadKg: rounded.appliedKg,
+      assistKg: null, band: null, rounding: rounded,
+      warnings: rounded.ok ? [] : [`equipment:${rounded.blockedReason || 'blocked'}`],
+    };
+  }
+  if (rawLoad.kind === 'trainingMaxPercent') {
+    const context = options.context || {};
+    const block = options.block || {};
+    const query = {
+      exerciseId: block.exerciseId,
+      setupId: block.setupId ?? options.setupId ?? null,
+      equipmentProfileId: context.equipmentProfileId ?? options.equipmentProfileId ?? null,
+      programId: context.programId ?? options.programId ?? null,
+      sessionDate: options.sessionDate || context.sessionDate || '',
+    };
+    const trainingMaxes = options.trainingMaxes || context.trainingMaxes || [];
+    const explicitId = rawLoad.trainingMaxId ?? block.trainingMaxId ?? null;
+    const tm = explicitId
+      ? resolveExplicitTrainingMax(trainingMaxes, query, explicitId)
+      : resolveActiveTrainingMax(trainingMaxes, query);
+    if (!tm) {
+      return {
+        status: 'needs-training-max', loadMode: 'weighted',
+        requestedKg: null, appliedKg: null, loadKg: null, assistKg: null, band: null,
+        rounding: null, trainingMaxId: explicitId,
+        warnings: [explicitId
+          ? `needs-training-max: explicit ${explicitId} is missing, mismatched or not yet effective`
+          : 'needs-training-max: no active matching training max record'],
+      };
+    }
+    const rounded = resolveRounded(tm.valueKg * Number(rawLoad.percent) / 100 * deloadFactor);
+    return {
+      status: rounded.ok ? 'resolved' : 'needs-input',
+      loadMode: 'weighted', requestedKg: rounded.requestedKg, appliedKg: rounded.appliedKg, loadKg: rounded.appliedKg,
+      assistKg: null, band: null, rounding: rounded, trainingMaxId: tm.trainingMaxId,
+      warnings: rounded.ok ? [] : [`equipment:${rounded.blockedReason || 'blocked'}`],
+    };
+  }
+  if (rawLoad.kind === 'oneRmPercent') {
+    const context = options.context || {};
+    const oneRm = Number(context.oneRmKg);
+    if (!(oneRm > 0)) {
+      return {
+        status: 'needs-input', loadMode: 'weighted',
+        requestedKg: null, appliedKg: null, loadKg: null, assistKg: null, band: null,
+        rounding: null, warnings: ['needs-one-rm-reference'],
+      };
+    }
+    const rounded = resolveRounded(oneRm * Number(rawLoad.percent) / 100 * deloadFactor);
+    return {
+      status: rounded.ok ? 'resolved' : 'needs-input',
+      loadMode: 'weighted', requestedKg: rounded.requestedKg, appliedKg: rounded.appliedKg, loadKg: rounded.appliedKg,
+      assistKg: null, band: null, rounding: rounded,
+      warnings: rounded.ok ? [] : [`equipment:${rounded.blockedReason || 'blocked'}`],
+    };
+  }
+  if (rawLoad.kind === 'previous') {
+    const context = options.context || {};
+    const previous = Number(context.previousLoadKg);
+    if (!(previous > 0)) {
+      return {
+        status: 'needs-input', loadMode: 'weighted',
+        requestedKg: null, appliedKg: null, loadKg: null, assistKg: null, band: null,
+        rounding: null, warnings: ['needs-previous-load'],
+      };
+    }
+    const rounded = resolveRounded(previous * deloadFactor);
     return {
       status: rounded.ok ? 'resolved' : 'needs-input',
       loadMode: 'weighted', requestedKg: rounded.requestedKg, appliedKg: rounded.appliedKg, loadKg: rounded.appliedKg,
@@ -200,12 +276,13 @@ function segmentLoadSummary(loadTarget, load) {
   return load.appliedKg != null ? `${round2(load.appliedKg)} kg · inherited` : 'Load inherited';
 }
 
-function materializeSegments(set, parent, refs, equipment, unit) {
+function materializeSegments(set, parent, refs, equipment, unit, options = {}) {
+  const convention = options.loadConvention || null;
   const rawSegments = Array.isArray(set.segments) ? set.segments : [];
   if (!rawSegments.length) return [];
   return rawSegments.map((segment, index) => {
     const loadTarget = segment.load || null;
-    const load = resolveSegmentLoad(loadTarget, parent, refs, equipment, unit);
+    const load = resolveSegmentLoad(loadTarget, parent, refs, equipment, unit, options);
     const repsTarget = segment.reps ? clone(segment.reps) : null;
     const materialized = {
       segmentId: segment.segmentId,
@@ -214,11 +291,14 @@ function materializeSegments(set, parent, refs, equipment, unit) {
       status: load.status,
       loadMode: load.loadMode,
       loadTarget: clone(loadTarget),
+      loadConvention: convention ? clone(convention) : null,
       requestedLoadKg: load.requestedKg,
       appliedLoadKg: load.appliedKg,
       loadKg: load.appliedKg,
+      trainingMaxId: load.trainingMaxId ?? null,
       assistKg: load.assistKg ?? null,
       band: load.band ?? null,
+      bandResistanceKg: load.bandResistanceKg ?? null,
       rounding: load.rounding ?? null,
       equipmentVerified: load.rounding ? load.rounding.equipmentVerified : true,
       repsTarget,
@@ -250,7 +330,8 @@ function isAnchorCandidate(set) {
  * Expand one program/day into a deterministic, deep-frozen preview. No state,
  * storage, DOM or persistence writes occur.
  * @param {{ program:any, weekKey?:string|number, dayKey?:string, sessionDate:string,
- *   unit?:'kg'|'lbs', trainingMaxes?:any[], equipment?:any, context?:any, idFactory?:Function }} input
+ *   unit?:'kg'|'lbs', trainingMaxes?:any[], loadConventions?:Record<string, any>,
+ *   equipment?:any, context?:any, idFactory?:Function }} input
  */
 export function expandSetPlanForPreview(input = /** @type {any} */ ({})) {
   const resolution = resolveEffectivePrescription(input);
@@ -263,6 +344,20 @@ export function expandSetPlanForPreview(input = /** @type {any} */ ({})) {
   const sessionDate = String(input.sessionDate || '');
   const equipment = resolution.equipment || null;
   const unit = resolution.unit || 'kg';
+  const inputContext = input.context && typeof input.context === 'object' ? input.context : {};
+  const loadConventions = input.loadConventions && typeof input.loadConventions === 'object'
+    ? input.loadConventions : (inputContext.loadConventions && typeof inputContext.loadConventions === 'object' ? inputContext.loadConventions : {});
+  const deloadRule = resolution.deloadApplied ? resolution.deloadRule : null;
+  const deloadFactor = deloadRule && deloadRule.loadReduce === 'percent' ? 1 - Number(deloadRule.loadPercent) / 100 : 1;
+  const segmentContext = {
+    context: inputContext,
+    trainingMaxes: input.trainingMaxes || inputContext.trainingMaxes || [],
+    equipmentProfileId: resolution.equipmentProfileId,
+    setupId: resolution.setupId,
+    programId: inputContext.programId ?? resolution.blocks?.[0]?.policy?.programId ?? null,
+    sessionDate,
+    deloadFactor,
+  };
   const dayBlocks = resolution.blocks.map((block, blockIndex) => ({ block, blockIndex }));
   const exerciseCounts = new Map();
   for (const { block } of dayBlocks) exerciseCounts.set(block.exerciseId, (exerciseCounts.get(block.exerciseId) || 0) + 1);
@@ -273,6 +368,8 @@ export function expandSetPlanForPreview(input = /** @type {any} */ ({})) {
     exerciseInstances.set(block.exerciseId, instance);
     const repeated = count > 1;
     const blockLabel = repeated ? `${block.exerciseName} · Block ${instance}` : block.exerciseName;
+    const blockConvention = loadConventions[block.exerciseId] && typeof loadConventions[block.exerciseId] === 'object'
+      ? clone(loadConventions[block.exerciseId]) : null;
     const refs = new Map();
     const blockSets = block.sets.map((set) => {
       const resolved = set.resolved || {};
@@ -294,7 +391,7 @@ export function expandSetPlanForPreview(input = /** @type {any} */ ({})) {
         appliedLoadKg: set.appliedLoadKg ?? loadInfo.appliedLoadKg ?? null,
         resolved,
       };
-      const segments = materializeSegments(set, parent, refs, equipment, unit);
+      const segments = materializeSegments(set, parent, refs, equipment, unit, { ...segmentContext, block, set, loadConvention: blockConvention });
       const repsTarget = resolved.repsTarget ? clone(resolved.repsTarget) : (set.requested?.reps ? clone(set.requested.reps) : null);
       const targetSummary = formatSetTargetSummary({
         shape: set.shape, repsTarget,
@@ -336,6 +433,7 @@ export function expandSetPlanForPreview(input = /** @type {any} */ ({})) {
         targetSummary,
         loadSummary,
         loadTarget: clone(loadTarget),
+        loadConvention: blockConvention ? clone(blockConvention) : null,
         requestedLoadKg: set.requestedLoadKg ?? resolved.requestedLoadKg ?? null,
         appliedLoadKg: parent.appliedLoadKg,
         loadKg: loadInfo.loadKg,
@@ -356,6 +454,8 @@ export function expandSetPlanForPreview(input = /** @type {any} */ ({})) {
         restSec: resolved.restSec ?? null,
         tempo: resolved.tempo ?? null,
         note: set.note ?? null,
+        structureOptions: clone(set.structureOptions ?? null),
+        progressionPolicy: clone(set.progression ?? null),
         policy: set.policy ? {
           preset: set.policy.policy?.preset ?? null,
           source: set.policy.source ?? null,
@@ -378,6 +478,9 @@ export function expandSetPlanForPreview(input = /** @type {any} */ ({})) {
       groupKind: block.groupKind ?? null,
       notes: block.notes ?? null,
       alternatives: block.alternatives ?? null,
+      trainingMaxId: block.trainingMaxId ?? null,
+      effortTarget: clone(block.effortTarget ?? null),
+      deloadRule: clone(block.deloadRule ?? null),
       setupId: block.setupId ?? null,
       policy: block.policy ? {
         preset: block.policy.policy?.preset ?? block.policy.policy?.preset ?? null,

@@ -63,18 +63,44 @@ function emptyResult(accountingMode, set) {
   };
 }
 
-function tonnageMultiplier(basis) {
+function tonnageMultiplier(basis, convention = null) {
+  // Production 0.40.1 loading conventions are explicit: a paired dumbbell
+  // convention multiplies by its declared implements only when the entry is
+  // per-implement; combined entries are never doubled; weighted bodyweight
+  // counts added load only; bodyweight/assisted/banded never contribute
+  // external tonnage. Legacy `basis:'each'` remains readable for old rows.
+  if (isRecord(convention)) {
+    const loadClass = convention.loadClass == null ? 'external-load' : String(convention.loadClass);
+    if (loadClass !== 'external-load') {
+      return convention.optionalAddedResistance === true ? 1 : 0;
+    }
+    const implementsMoved = finite(convention.implementsMovedPerRep);
+    if (implementsMoved != null) {
+      if (!(implementsMoved > 0)) return 0;
+      return String(convention.weightEntry || convention.weightEntryDefault || 'combined') === 'per-implement'
+        ? implementsMoved : 1;
+    }
+    if (convention.weightEntry != null || convention.weightEntryDefault != null) {
+      return String(convention.weightEntry || convention.weightEntryDefault) === 'per-implement' ? 2 : 1;
+    }
+  }
   return basis === 'each' ? 2 : 1;
 }
 
-function volumeForParts({ shape, reps, loadKg, loadMode, basis }) {
+function conventionFor(set, fallback = null) {
+  if (isRecord(set?.loadModel)) return set.loadModel;
+  if (isRecord(set?.loadConvention)) return set.loadConvention;
+  return isRecord(fallback) ? fallback : null;
+}
+
+function volumeForParts({ shape, reps, loadKg, loadMode, basis, convention = null }) {
   if (shape !== 'reps') return 0;
   const r = integer(reps);
   if (r == null || r < 1) return 0;
   if (loadMode !== 'weighted' && loadMode !== 'addedLoad') return 0;
   const load = finite(loadKg);
   if (load == null || !(load > 0)) return 0;
-  return Math.round(load * r * tonnageMultiplier(basis) * 100) / 100;
+  return Math.round(load * r * tonnageMultiplier(basis, convention) * 100) / 100;
 }
 
 function recordEligibility({ shape = 'reps', reps = 0, loadKg = 0, loadMode = 'weighted', durationSec = 0, distanceM = 0 } = {}) {
@@ -126,8 +152,9 @@ function accountIndependentSides(set, base) {
   });
   const lm = sideMetrics(lDone ? left : {});
   const rm = sideMetrics(rDone ? right : {});
-  const partialVolume = volumeForParts({ shape, reps: lm.reps, loadKg: lm.loadKg, loadMode, basis: 'standard' })
-    + volumeForParts({ shape, reps: rm.reps, loadKg: rm.loadKg, loadMode, basis: 'standard' });
+  const convention = conventionFor(set);
+  const partialVolume = volumeForParts({ shape, reps: lm.reps, loadKg: lm.loadKg, loadMode, basis: 'standard', convention })
+    + volumeForParts({ shape, reps: rm.reps, loadKg: rm.loadKg, loadMode, basis: 'standard', convention });
   if (!(lDone && rDone)) {
     return { ...base, completed: false, partial: true, partialVolumeKg: Math.round(partialVolume * 100) / 100 };
   }
@@ -190,7 +217,8 @@ function segmentMetrics(segment, parent, shape, loadMode) {
   const durationSec = shape === 'time' ? (finite(segment.durationSec ?? segment.sec) || 0) : 0;
   const distanceM = shape === 'distance' ? (finite(segment.distanceM ?? segment.dist) || 0) : 0;
   const basis = String(segment.basis || parent.basis || 'standard');
-  return { reps: reps ?? 0, loadKg, durationSec, distanceM, basis, loadMode };
+  const convention = conventionFor(segment, conventionFor(parent));
+  return { reps: reps ?? 0, loadKg, durationSec, distanceM, basis, loadMode, convention };
 }
 
 function accountStructure(set, base) {
@@ -205,7 +233,7 @@ function accountStructure(set, base) {
   const segmentSummaries = [];
   for (const segment of completedSegments) {
     const m = segmentMetrics(segment, set, shape, loadMode);
-    const segVolume = volumeForParts({ shape, reps: m.reps, loadKg: m.loadKg, loadMode, basis: m.basis });
+    const segVolume = volumeForParts({ shape, reps: m.reps, loadKg: m.loadKg, loadMode, basis: m.basis, convention: m.convention });
     volume += segVolume;
     workSeconds += m.durationSec;
     distanceM += m.distanceM;
@@ -294,7 +322,7 @@ export function accountPerformedSet(set, options = {}) {
     result.workingSets = 1;
     result.workingSetEquivalents = 1;
     result.setEquivalents = 1;
-    result.volumeKg = volumeForParts({ shape, reps, loadKg: load, loadMode: base.loadMode, basis: base.basis });
+    result.volumeKg = volumeForParts({ shape, reps, loadKg: load, loadMode: base.loadMode, basis: base.basis, convention: conventionFor(set) });
     result.externalVolumeKg = result.volumeKg;
     result.muscleCredits = 1;
     const elig = recordEligibility({ shape, reps, loadKg: load, loadMode: base.loadMode });

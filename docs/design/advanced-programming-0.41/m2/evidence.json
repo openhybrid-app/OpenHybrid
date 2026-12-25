@@ -6,13 +6,18 @@
   "inventory": [
     {
       "path": "docs/design/advanced-programming-0.41/m2/src/set-plan-authoring.js",
-      "lines": 801,
-      "bytes": 43791
+      "lines": 876,
+      "bytes": 47491
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m2/src/set-plan-fields.js",
+      "lines": 531,
+      "bytes": 25219
     },
     {
       "path": "docs/design/advanced-programming-0.41/m2/src/set-plan-expansion.js",
-      "lines": 441,
-      "bytes": 21447
+      "lines": 544,
+      "bytes": 27298
     },
     {
       "path": "docs/design/advanced-programming-0.41/m2/src/set-plan-json.js",
@@ -21,8 +26,8 @@
     },
     {
       "path": "docs/design/advanced-programming-0.41/m2/src/examples.js",
-      "lines": 353,
-      "bytes": 17187
+      "lines": 411,
+      "bytes": 20848
     },
     {
       "path": "docs/design/advanced-programming-0.41/m2/harness/index.html",
@@ -36,8 +41,8 @@
     },
     {
       "path": "docs/design/advanced-programming-0.41/m2/harness/m2-harness.js",
-      "lines": 940,
-      "bytes": 62234
+      "lines": 1079,
+      "bytes": 73577
     },
     {
       "path": "docs/design/advanced-programming-0.41/tools/m2-harness-server.mjs",
@@ -46,8 +51,8 @@
     },
     {
       "path": "docs/design/advanced-programming-0.41/tools/m2-verify.mjs",
-      "lines": 407,
-      "bytes": 24542
+      "lines": 520,
+      "bytes": 33275
     },
     {
       "path": "docs/design/advanced-programming-0.41/tools/m2-render-gallery.mjs",
@@ -58,12 +63,20 @@
   "tests": {
     "files": [
       "tests/m2_authoring_model.test.js",
-      "tests/m2_expansion_json_accounting.test.js"
+      "tests/m2_expansion_json_accounting.test.js",
+      "tests/m2_authoring_corrections.test.js"
     ],
-    "total": 13,
-    "pass": 13,
+    "total": 20,
+    "pass": 20,
     "fail": 0,
     "names": [
+      "M2 segment editor converts and preserves every typed load target and rep shape",
+      "M2 rep target conversion preserves fixed/range/AMRAP/legacy text",
+      "M2 explicit RIR/RPE authoring converts canonically, validates and toggles without losing effort",
+      "M2 typed segment loads survive edit, save, duplicate, reorder, export/import, preview and Undo",
+      "M2 block and set authoring exposes every supported canonical field and preserves it",
+      "M2 preview resolves every segment load kind with inherited and reference semantics",
+      "M2 synthetic fixtures propagate corrected production loading conventions without blind doubling or zeroing",
       "M2 templates cover every approved set structure and build valid canonical plans",
       "M2 authoring operations edit sets immutably with stable identities and deterministic undo/cancel copies",
       "M2 structured segments can be added, edited, reordered and removed while preserving valid kinds",
@@ -492,9 +505,9 @@
   "performance": {
     "fixtureBlocks": 8,
     "fixtureSets": 160,
-    "exportMs": 1.93,
-    "importMs": 2.02,
-    "expandMs": 6.42,
+    "exportMs": 2.09,
+    "importMs": 2.28,
+    "expandMs": 8.22,
     "deterministicRoundtrip": true,
     "summary": {
       "blockCount": 8,
@@ -517,7 +530,7 @@
   },
   "harness": {
     "path": "docs/design/advanced-programming-0.41/m2/evidence/harness-verification.json",
-    "passed": 29,
+    "passed": 32,
     "failed": 0,
     "externalRequests": 0,
     "consoleOrPageErrors": 0,
@@ -531,6 +544,9 @@
       "Cancel changes restores the original draft without a write",
       "add, duplicate, reorder, remove, undo and save update draft with stable unique identities",
       "set detail edits reps/range/rest/RIR/tempo/note, sanitizes text and rejects invalid tempo without mutating draft",
+      "explicit RPE authoring converts canonically, toggles to RIR without losing effort and rejects invalid ranges",
+      "typed segment loads and per-set progression policy author/edit/preserve with validation and inherited selector",
+      "block metadata authors notes/alternatives/rest/tempo/group/TM/effort/progression/deload and rejects invalid values",
       "invalid draft shows validation summary, disables Save and becomes valid after correction",
       "empty draft disables Save, shows an empty state and revives from Add working set",
       "repeated exercise blocks render as ordered block tabs and duplicate with fresh identities",
@@ -590,7 +606,7 @@
     ]
   },
   "localVerification": {
-    "m2TestCommand": "node --test tests/m2_authoring_model.test.js tests/m2_expansion_json_accounting.test.js",
+    "m2TestCommand": "node --test tests/m2_authoring_model.test.js tests/m2_expansion_json_accounting.test.js tests/m2_authoring_corrections.test.js",
     "isolatedTypecheckCommand": "npx tsc -p docs/design/advanced-programming-0.41/m2/tsconfig.json",
     "isolatedTypecheckResult": "PASS (exit 0)",
     "harnessVerifyCommand": "node docs/design/advanced-programming-0.41/tools/m2-verify.mjs",

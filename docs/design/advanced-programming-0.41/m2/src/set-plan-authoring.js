@@ -13,7 +13,7 @@ import {
   DAY_KEYS, STRUCTURE_CLASSES, MAX_SETS_PER_BLOCK, MAX_SEGMENTS_PER_SET,
   MAX_REST_SEC, MAX_TEMPO, MAX_NOTE, MAX_SET_NOTE,
   normalizeProgramPrescriptionPlan, validateProgramPrescriptionPlan,
-  sanitizeText,
+  sanitizeText, normalizeEffortTarget, normalizeLoadTarget,
 } from '../../m1/src/prescription/model.js';
 import { isValidId, newUniqueId } from '../../m1/src/prescription/identity.js';
 
@@ -210,6 +210,12 @@ function templateReps(value, fallback = 5) {
   return Number.isInteger(n) && n > 0 ? { kind: 'fixed', reps: n } : { kind: 'fixed', reps: fallback };
 }
 
+function canonicalEffortOrRaw(value) {
+  if (value == null) return null;
+  const normalized = normalizeEffortTarget(value);
+  return normalized ? { rirMin: normalized.rirMin, rirMax: normalized.rirMax } : clone(value);
+}
+
 function baseSet(setId, cls, shape, load, reps, extra = {}) {
   return {
     setId, order: 0, class: cls, shape, load,
@@ -218,7 +224,7 @@ function baseSet(setId, cls, shape, load, reps, extra = {}) {
     distanceM: shape === 'distance' ? extra.distanceM : null,
     restSec: extra.restSec ?? null,
     tempo: extra.tempo ?? null,
-    effort: extra.effort ?? null,
+    effort: canonicalEffortOrRaw(extra.effort),
     progressionRole: extra.progressionRole ?? undefined,
     progressionEligible: extra.progressionEligible,
     segments: extra.segments,
@@ -452,7 +458,11 @@ function sanitizeSetPatch(patch) {
     if (!SET_PATCH_KEYS.has(key)) continue;
     const value = patch[key];
     if (key === 'note') out.note = value == null ? null : sanitizeText(value, MAX_SET_NOTE) || null;
-    else if (key === 'load' || key === 'reps' || key === 'effort' || key === 'structureOptions' || key === 'progression') out[key] = clone(value);
+    else if (key === 'effort') out[key] = canonicalEffortOrRaw(value);
+    else if (key === 'load') {
+      const normalized = normalizeLoadTarget(value);
+      out[key] = normalized || clone(value);
+    } else if (key === 'reps' || key === 'structureOptions' || key === 'progression') out[key] = clone(value);
     else out[key] = value;
   }
   return out;
@@ -586,8 +596,24 @@ export function applySetPlanOperation(plan, operation, options = {}) {
       if (patch.restSec !== undefined) block.restSec = patch.restSec == null ? null : Number(patch.restSec);
       if (patch.tempo !== undefined) block.tempo = patch.tempo == null ? null : String(patch.tempo);
       if (patch.progression !== undefined) block.progression = clone(patch.progression);
+      if (patch.deloadRule !== undefined) block.deloadRule = clone(patch.deloadRule);
+      if (patch.effortTarget !== undefined) block.effortTarget = patch.effortTarget == null ? null : canonicalEffortOrRaw(patch.effortTarget);
       if (patch.groupId !== undefined) block.groupId = patch.groupId == null ? null : String(patch.groupId);
       if (patch.groupKind !== undefined) block.groupKind = patch.groupKind == null ? null : String(patch.groupKind);
+      if (patch.trainingMaxId !== undefined) block.trainingMaxId = patch.trainingMaxId == null ? null : String(patch.trainingMaxId).trim();
+      if (patch.alternatives !== undefined) {
+        if (patch.alternatives == null) block.alternatives = null;
+        else {
+          const list = Array.isArray(patch.alternatives) ? patch.alternatives : String(patch.alternatives).split(/[,;\n]+/);
+          const clean = [];
+          for (const item of list) {
+            const name = sanitizeText(item, 80);
+            if (name && !clean.includes(name)) clean.push(name);
+            if (clean.length >= 6) break;
+          }
+          block.alternatives = clean.length ? clean : null;
+        }
+      }
       return validateOperationPlan(next, original, op, { blockId: block.blockId });
     }
     if (type === 'replace-block-template') {
@@ -691,6 +717,8 @@ export function applySetPlanOperation(plan, operation, options = {}) {
       const foundSet = findSet(block, op.setId);
       if (foundSet.error) return { ok: false, plan: original, issues: [foundSet.error], issueCount: 1, operation: type };
       const set = foundSet.set;
+      const oldClass = String(set.class);
+      const oldShape = String(set.shape);
       const patch = sanitizeSetPatch(op.patch);
       if (patch.shape && patch.shape !== set.shape) {
         const shape = String(patch.shape);
@@ -706,6 +734,47 @@ export function applySetPlanOperation(plan, operation, options = {}) {
         }
       }
       for (const [key, value] of Object.entries(patch)) set[key] = value;
+      const nextClass = String(set.class);
+      const wasStructured = STRUCTURE_CLASSES.includes(oldClass);
+      const isStructured = STRUCTURE_CLASSES.includes(nextClass);
+      if (wasStructured && !isStructured) {
+        set.segments = null;
+        set.structureOptions = null;
+      } else if (isStructured) {
+        if (!Array.isArray(set.segments) || !set.segments.length) {
+          const shape = String(set.shape || 'reps');
+          const expectedKind = nextClass === 'drop' ? 'drop' : nextClass === 'cluster' ? 'clusterPiece' : 'miniSet';
+          set.segments = [{
+            segmentId: allocateId('pxg', used, idOptions),
+            order: 0,
+            kind: expectedKind,
+            load: null,
+            reps: shape === 'reps' ? clone(set.reps ?? { kind: 'fixed', reps: 5 }) : null,
+            durationSec: shape === 'time' ? Number(set.durationSec ?? 30) : null,
+            distanceM: shape === 'distance' ? Number(set.distanceM ?? 20) : null,
+            restBeforeSec: 15,
+            note: null,
+          }];
+        } else {
+          const expectedKind = nextClass === 'drop' ? 'drop' : nextClass === 'cluster' ? 'clusterPiece' : 'miniSet';
+          const shapeChanged = !!patch.shape && patch.shape !== oldShape;
+          for (const segment of set.segments) {
+            segment.kind = expectedKind;
+            if (shapeChanged) {
+              if (set.shape === 'reps') {
+                segment.durationSec = null; segment.distanceM = null;
+                segment.reps = segment.reps || clone(set.reps || { kind: 'fixed', reps: 5 });
+              } else if (set.shape === 'time') {
+                segment.reps = null; segment.distanceM = null;
+                segment.durationSec = Number(set.durationSec ?? 30);
+              } else {
+                segment.reps = null; segment.durationSec = null;
+                segment.distanceM = Number(set.distanceM ?? 20);
+              }
+            }
+          }
+        }
+      }
       if (set.restSec != null && (Number(set.restSec) < 0 || Number(set.restSec) > MAX_REST_SEC)) {
         return { ok: false, plan: original, issues: [setIssue('invalid-rest', `Rest must be between 0 and ${MAX_REST_SEC} seconds.`, { blockId: block.blockId, setId: set.setId, field: 'restSec' })], issueCount: 1, operation: type };
       }
@@ -756,7 +825,13 @@ export function applySetPlanOperation(plan, operation, options = {}) {
         for (const key of ['kind', 'load', 'reps', 'durationSec', 'distanceM', 'restBeforeSec', 'note']) {
           if (!(key in patch)) continue;
           if (key === 'note') foundSegment.segment.note = patch.note == null ? null : sanitizeText(patch.note, MAX_SET_NOTE) || null;
-          else foundSegment.segment[key] = key === 'reps' || key === 'load' ? clone(patch[key]) : patch[key];
+          else if (key === 'load') {
+            if (patch.load == null) foundSegment.segment.load = null;
+            else {
+              const normalized = normalizeLoadTarget(patch.load);
+              foundSegment.segment.load = normalized || clone(patch.load);
+            }
+          } else foundSegment.segment[key] = key === 'reps' ? clone(patch[key]) : patch[key];
         }
         return validateOperationPlan(next, original, op, { blockId: block.blockId, setId: set.setId, segmentId: op.segmentId });
       }

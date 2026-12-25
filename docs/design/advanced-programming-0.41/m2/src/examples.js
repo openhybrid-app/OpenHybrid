@@ -9,6 +9,45 @@
 import { DAY_KEYS } from '../../m1/src/prescription/model.js';
 import { createDeterministicIdFactory, createTemplateBlock } from './set-plan-authoring.js';
 
+/**
+ * Explicit synthetic loading conventions mirroring corrected production
+ * 0.40.1 catalogue defaults (no zeroing of legitimate weighted entries and no
+ * blind doubling): paired dumbbells entered per implement count both
+ * implements; a single implement is combined; ambiguous entries require an
+ * explicit athlete convention in production rather than guessing. Fixtures
+ * declare the convention they exercise so accounting stays deterministic.
+ */
+export const SYNTHETIC_LOAD_CONVENTIONS = Object.freeze({
+  barbellCombined: Object.freeze({
+    loadClass: 'external-load', loadMode: 'weighted', laterality: 'bilateral', sideStructure: 'paired',
+    implementsMovedPerRep: 1, weightEntry: 'combined', repEntry: 'standard', e1rmPolicy: 'external',
+  }),
+  dumbbellPair: Object.freeze({
+    loadClass: 'external-load', loadMode: 'weighted', laterality: 'bilateral', sideStructure: 'paired',
+    implementsMovedPerRep: 2, weightEntry: 'per-implement', repEntry: 'standard', e1rmPolicy: 'external',
+  }),
+  dumbbellUnilateralPair: Object.freeze({
+    loadClass: 'external-load', loadMode: 'weighted', laterality: 'unilateral', sideStructure: 'paired',
+    sideLogging: 'independent', implementsMovedPerRep: 2, weightEntry: 'per-implement',
+    repEntry: 'per-side', sideUnit: 'leg', e1rmPolicy: 'per-side-external',
+  }),
+  bodyweight: Object.freeze({
+    loadClass: 'weighted-bodyweight', loadMode: 'weighted', laterality: 'bilateral', sideStructure: 'paired',
+    implementsMovedPerRep: 0, weightEntry: 'combined', repEntry: 'standard',
+    optionalAddedResistance: true, supportsAssistance: true, e1rmPolicy: 'suppress',
+  }),
+  weightedBodyweight: Object.freeze({
+    loadClass: 'weighted-bodyweight', loadMode: 'weighted', laterality: 'bilateral', sideStructure: 'paired',
+    implementsMovedPerRep: 0, weightEntry: 'combined', repEntry: 'standard',
+    optionalAddedResistance: true, supportsAssistance: false, e1rmPolicy: 'suppress',
+  }),
+  assistedBodyweight: Object.freeze({
+    loadClass: 'assisted-bodyweight', loadMode: 'assisted', laterality: 'bilateral', sideStructure: 'paired',
+    implementsMovedPerRep: 0, weightEntry: 'combined', repEntry: 'standard',
+    optionalAddedResistance: false, supportsAssistance: true, e1rmPolicy: 'suppress',
+  }),
+});
+
 export const SYNTHETIC_EQUIPMENT = Object.freeze({
   unit: 'kg',
   stepKg: 2.5,
@@ -61,6 +100,7 @@ export function buildM2Example(id) {
     deloadRule: { volumeReduce: 'halve', loadReduce: 'none', durationWeeks: 1, autoApply: false },
   };
   const used = new Set();
+  const loadConventions = {};
   let programId = `prog_m2_${String(id).replace(/[^a-z0-9]/g, '_')}`;
   let name = 'Synthetic M2 Plan';
   let totalWeeks = 4;
@@ -88,6 +128,7 @@ export function buildM2Example(id) {
       parameters: { topLoadKg: 105, reps: 5, backoffCount: 3, backoffPercent: 85, topRestSec: 180, backoffRestSec: 150, tempo: '2-1-2' },
       notes: 'Top set is the anchor. Back-offs stay support and recalculate from the next or held top target.',
     }, used);
+    loadConventions.barbell_bench_press = SYNTHETIC_LOAD_CONVENTIONS.barbellCombined;
   } else if (id === 'squat-double') {
     name = 'Squat Build · Double Progression';
     structure = '3 working sets · 3–5 reps';
@@ -99,6 +140,7 @@ export function buildM2Example(id) {
       templateId: 'double-range', exerciseId: 'barbell_squat', exerciseName: 'Barbell Back Squat',
       parameters: { loadKg: 120, reps: { kind: 'range', min: 3, max: 5 }, setCount: 3, restSec: 180, effort: { rirMin: 1, rirMax: 2 } },
     }, used);
+    loadConventions.barbell_squat = SYNTHETIC_LOAD_CONVENTIONS.barbellCombined;
   } else if (id === 'percentage-block') {
     name = 'Percentage Strength Block';
     structure = 'Top set 87.5% TM + 3 × 85% back-offs';
@@ -115,6 +157,7 @@ export function buildM2Example(id) {
       },
       notes: 'Resolve loads from the active dated training max for the session date.',
     }, used);
+    loadConventions.barbell_bench_press = SYNTHETIC_LOAD_CONVENTIONS.barbellCombined;
     trainingMaxes = [...SYNTHETIC_TMS];
   } else if (id === 'dumbbell-drop-chain') {
     name = 'Dumbbell Drop-Set Session';
@@ -129,6 +172,7 @@ export function buildM2Example(id) {
       parameters: { loadKg: 30, segmentLoads: [30, 22.5, 15], reps: 12, dropRestSec: 10 },
       notes: 'Drop chain counts as one working set-equivalent; segments log inside the parent set.',
     }, used);
+    loadConventions.dumbbell_bench_press = SYNTHETIC_LOAD_CONVENTIONS.dumbbellPair;
   } else if (id === 'lateral-rest-pause') {
     name = 'Lateral Raise Rest-Pause';
     structure = 'Rest-pause · 3 mini-sets';
@@ -141,6 +185,7 @@ export function buildM2Example(id) {
       parameters: { loadKg: 12, activationReps: 8, miniReps: { kind: 'fixed', reps: 4 }, finalReps: { kind: 'amrap', min: 2, cap: 6 }, restPauseSec: 15 },
       notes: 'Control tempo; stop if quality drops.',
     }, used);
+    loadConventions.dumbbell_lateral_raise = SYNTHETIC_LOAD_CONVENTIONS.dumbbellPair;
   } else if (id === 'pullup-modes') {
     name = 'Pull-up Modes';
     structure = 'Bodyweight + assisted straight sets';
@@ -157,6 +202,8 @@ export function buildM2Example(id) {
       parameters: { setCount: 3, assistKg: 20, reps: 8, restSec: 120 },
       notes: 'Reduce assistance as a feasible equipment step before adding reps.',
     }, used);
+    loadConventions.pull_up = SYNTHETIC_LOAD_CONVENTIONS.bodyweight;
+    loadConventions.assisted_pull_up = SYNTHETIC_LOAD_CONVENTIONS.assistedBodyweight;
   } else if (id === 'unilateral-lunge') {
     name = 'Unilateral Split Squat';
     structure = '3 working sets · each side';
@@ -169,6 +216,7 @@ export function buildM2Example(id) {
       parameters: { loadKg: 10, reps: { kind: 'range', min: 8, max: 10 }, setCount: 3, restSec: 90, tempo: '3-1-1' },
       notes: 'Perform all reps on one side, then the other; both sides are required evidence.',
     }, used);
+    loadConventions.dumbbell_split_squat = SYNTHETIC_LOAD_CONVENTIONS.dumbbellUnilateralPair;
   } else if (id === 'timed-carry') {
     name = 'Timed Holds & Loaded Carries';
     structure = 'Timed hold + distance carry';
@@ -186,6 +234,8 @@ export function buildM2Example(id) {
       parameters: { distanceM: 40, loadKg: 20, restSec: 90, tempo: '1-0-1' },
       notes: 'Carry in a controlled posture for the prescribed distance.',
     }, used);
+    loadConventions.plank = SYNTHETIC_LOAD_CONVENTIONS.bodyweight;
+    loadConventions.farmer_carry = SYNTHETIC_LOAD_CONVENTIONS.dumbbellPair;
   } else if (id === 'repeated-bench') {
     name = 'Repeated Bench Press Blocks';
     structure = 'Two ordered Bench Press blocks';
@@ -203,6 +253,7 @@ export function buildM2Example(id) {
       parameters: { loadKg: 80, reps: 8, setCount: 2, restSec: 120, note: 'Second Bench Press block' },
       notes: 'Secondary technique block with its own identities.',
     }, used);
+    loadConventions.barbell_bench_press = SYNTHETIC_LOAD_CONVENTIONS.barbellCombined;
   } else if (id === 'skill-targets') {
     name = 'Targets & Warm-ups';
     structure = 'Warm-ups, AMRAP and failure targets';
@@ -214,15 +265,18 @@ export function buildM2Example(id) {
       templateId: 'warmup-straight', exerciseId: 'barbell_bench_press', exerciseName: 'Barbell Bench Press',
       parameters: { warmupCount: 2, warmupReps: 10, warmupLoadKg: 40, setCount: 3, loadKg: 105, reps: 5, restSec: 150 },
     }, used);
+    loadConventions.barbell_bench_press = SYNTHETIC_LOAD_CONVENTIONS.barbellCombined;
     addBlock(plan, 'mon', id, 1, {
       templateId: 'amrap', exerciseId: 'overhead_press', exerciseName: 'Standing Overhead Press',
       parameters: { loadKg: 50, min: 5, cap: 10, restSec: 150 },
     }, used);
+    loadConventions.overhead_press = SYNTHETIC_LOAD_CONVENTIONS.barbellCombined;
     addBlock(plan, 'mon', id, 2, {
       templateId: 'failure', exerciseId: 'weighted_dip', exerciseName: 'Weighted Dip',
       parameters: { loadKg: 20, reps: 6, restSec: 180 },
       notes: 'Failure target; recorded effort drives guard decisions.',
     }, used);
+    loadConventions.weighted_dip = SYNTHETIC_LOAD_CONVENTIONS.weightedBodyweight;
   } else if (id === 'structure-lab') {
     name = 'Structure Lab · Myo-reps + Cluster';
     structure = 'Myo-reps + cluster structures';
@@ -234,10 +288,12 @@ export function buildM2Example(id) {
       templateId: 'myo-reps', exerciseId: 'dumbbell_curl', exerciseName: 'Dumbbell Curl',
       parameters: { loadKg: 20, activationReps: 8, miniReps: { kind: 'amrap', min: 2, cap: 6 }, myoRestSec: 15 },
     }, used);
+    loadConventions.dumbbell_curl = SYNTHETIC_LOAD_CONVENTIONS.dumbbellPair;
     addBlock(plan, 'mon', id, 1, {
       templateId: 'cluster', exerciseId: 'weighted_pull_up', exerciseName: 'Weighted Pull-Up',
       parameters: { loadKg: 10, clusterCount: 3, segmentReps: 3, clusterRestSec: 15 },
     }, used);
+    loadConventions.weighted_pull_up = SYNTHETIC_LOAD_CONVENTIONS.weightedBodyweight;
   } else {
     throw new Error(`Unknown M2 example: ${String(id)}`);
   }
@@ -267,6 +323,7 @@ export function buildM2Example(id) {
     plan,
     equipment,
     trainingMaxes: [...trainingMaxes],
+    loadConventions,
     context,
   };
 }
@@ -334,6 +391,7 @@ export function createEmptySetPlanExample() {
     sessionDate: '2026-12-20',
     equipment: SYNTHETIC_EQUIPMENT,
     trainingMaxes: [],
+    loadConventions: {},
     context: { programId: 'prog_m2_empty', equipmentProfileId: 'gym_a', setupId: null },
     plan: {
       version: 2,

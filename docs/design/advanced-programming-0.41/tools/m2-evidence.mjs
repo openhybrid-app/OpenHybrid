@@ -15,9 +15,11 @@ const OUT = resolve(ROOT, 'docs/design/advanced-programming-0.41/m2/evidence.jso
 const TEST_FILES = [
   'tests/m2_authoring_model.test.js',
   'tests/m2_expansion_json_accounting.test.js',
+  'tests/m2_authoring_corrections.test.js',
 ].filter((file) => existsSync(resolve(ROOT, file)));
 const INVENTORY = [
   'docs/design/advanced-programming-0.41/m2/src/set-plan-authoring.js',
+  'docs/design/advanced-programming-0.41/m2/src/set-plan-fields.js',
   'docs/design/advanced-programming-0.41/m2/src/set-plan-expansion.js',
   'docs/design/advanced-programming-0.41/m2/src/set-plan-json.js',
   'docs/design/advanced-programming-0.41/m2/src/examples.js',
@@ -74,6 +76,7 @@ const matrixSoFar = {
     const result = expandSetPlanForPreview({
       program: example.program, weekKey: example.weekKey, dayKey: example.dayKey,
       sessionDate: example.sessionDate, trainingMaxes: example.trainingMaxes,
+      loadConventions: example.loadConventions,
       equipment: example.equipment, context: example.context,
     });
     return {
