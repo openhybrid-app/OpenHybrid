@@ -93,28 +93,21 @@
             </intent-filter>
         </receiver>
 
-        <!-- Studio 3.0 launcher aliases target this non-exported transparent
-             trampoline; MainActivity remains the task root and keeps its identity,
-             non-launcher intents and active WebView session across icon switches. -->
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | MainActivity stays exported for existing explicit shortcuts and non-launcher intents; the launcher entry moves through aliases targeting the non-exported trampoline. -->
+        <!-- Studio 3.0 launcher aliases target MainActivity directly. MainActivity
+             remains enabled and keeps its task/WebView identity across icon
+             switches; only launcher aliases are enabled/disabled per selection. -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | MainActivity stays exported for existing explicit shortcuts and non-launcher intents; launcher entries are activity aliases targeting it directly. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode"
             android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".LauncherIconActivity"
-            android:exported="false"
-            android:noHistory="true"
-            android:excludeFromRecents="true"
-            android:taskAffinity=""
-            android:theme="@style/Theme.HybridApp.Transparent" />
 
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it launches only the app's own MainActivity trampoline and carries no privileged control plane. -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
         <activity-alias
             android:name=".LauncherIconOriginal"
-            android:targetActivity=".LauncherIconActivity"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="true"
             android:label="@string/app_name"
@@ -126,10 +119,10 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it launches only the app's own MainActivity trampoline and carries no privileged control plane. -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
         <activity-alias
             android:name=".LauncherIconStudio"
-            android:targetActivity=".LauncherIconActivity"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
             android:label="@string/app_name"
@@ -141,10 +134,10 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it launches only the app's own MainActivity trampoline and carries no privileged control plane. -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
         <activity-alias
             android:name=".LauncherIconMidnight"
-            android:targetActivity=".LauncherIconActivity"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
             android:label="@string/app_name"
@@ -156,10 +149,10 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it launches only the app's own MainActivity trampoline and carries no privileged control plane. -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
         <activity-alias
             android:name=".LauncherIconArctic"
-            android:targetActivity=".LauncherIconActivity"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
             android:label="@string/app_name"
@@ -171,10 +164,10 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it launches only the app's own MainActivity trampoline and carries no privileged control plane. -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
         <activity-alias
             android:name=".LauncherIconSignatureTeal"
-            android:targetActivity=".LauncherIconActivity"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
             android:label="@string/app_name"
@@ -186,10 +179,10 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it launches only the app's own MainActivity trampoline and carries no privileged control plane. -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
         <activity-alias
             android:name=".LauncherIconPerformanceBlue"
-            android:targetActivity=".LauncherIconActivity"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
             android:label="@string/app_name"
@@ -201,10 +194,10 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it launches only the app's own MainActivity trampoline and carries no privileged control plane. -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
         <activity-alias
             android:name=".LauncherIconStealth"
-            android:targetActivity=".LauncherIconActivity"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
             android:label="@string/app_name"
@@ -216,10 +209,10 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it launches only the app's own MainActivity trampoline and carries no privileged control plane. -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
         <activity-alias
             android:name=".LauncherIconChristmas"
-            android:targetActivity=".LauncherIconActivity"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
             android:label="@string/app_name"
@@ -231,10 +224,10 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it launches only the app's own MainActivity trampoline and carries no privileged control plane. -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity | Launcher icon alias: MAIN/LAUNCHER requires exported=true on API 31+; it targets the app's own MainActivity directly and carries no privileged control plane. -->
         <activity-alias
             android:name=".LauncherIconHalloween"
-            android:targetActivity=".LauncherIconActivity"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
             android:label="@string/app_name"

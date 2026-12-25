@@ -10,7 +10,12 @@ import {
   homeTodayCardHTML, homeWeekOverviewHTML, homeRecentActivityHTML,
   homeRecoveryModuleHTML, homeModuleHTML, homePerformanceMetricsHTML,
 } from '../js/home/view-home.js';
-import { moveCard, orderedCards, resetSurface, normalizeUi, HOME_CARDS } from '../js/ui/customize.js';
+import { moveCard, orderedCards, resetSurface, normalizeUi, HOME_CARDS, homeSectionGroups, moveHomeSection, setHomeSectionVisible } from '../js/ui/customize.js';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const TODAY = '2026-08-03'; // Monday
 
@@ -235,27 +240,69 @@ test('recent activity and muscle map reuse canonical owners and escape hostile t
   assert.match(mapHtml, /data-home-card="muscleMap"/);
 });
 
-test('recovery module shell keeps the canonical check-in and readiness hosts', () => {
+test('recovery module shell is optional details while readiness stays protected outside it', () => {
   const html = homeRecoveryModuleHTML();
   assert.match(html, /id="homeRecovery"/);
   assert.match(html, /id="qaCheckin"[^>]*data-action="open-wellness-checkin"/);
   assert.match(html, /data-module="recovery"/);
-  assert.match(html, /id="homeReadiness"/);
+  // Daily readiness is mounted separately above Today; it must not be hidden
+  // by hiding the optional Recovery details module.
+  assert.doesNotMatch(html, /id="homeReadiness"/);
+  const index = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const readinessPos = index.indexOf('id="homeReadiness"');
+  const todayPos = index.indexOf('id="homeTodayCard"');
+  const weekPos = index.indexOf('id="homeWeekStrip"');
+  assert.ok(readinessPos > 0 && readinessPos < todayPos && todayPos < weekPos,
+    'readiness, Today and pinned week order are correct in Home markup');
 });
 
 test('Home module customisation moves, orders and resets without touching stored legacy density', () => {
   const settings = { ui: { home: { hidden: [], previewDensity: 'compact' }, progress: { hidden: [] } } };
   const before = orderedCards('home', settings).map((card) => card.id);
   assert.deepEqual(before, HOME_CARDS.map((card) => card.id));
-  assert.equal(before[0], 'recovery', 'Recovery leads the optional modules by default');
+  assert.equal(before[0], 'weekStrip', 'weekly calendar is pinned first by default');
+  // Neither week itself nor its neighbour can displace the pinned calendar.
+  moveCard(settings, 'weekStrip', 1, 'home');
+  moveCard(settings, 'insight', -1, 'home');
+  assert.deepEqual(orderedCards('home', settings).map((card) => card.id), before);
+  // Legacy/imported orders are normalised with weekStrip pinned first.
+  settings.ui = { ...settings.ui, home: { ...settings.ui.home, order: ['recovery', 'weekStrip', 'strengthWeek'], hidden: [] } };
+  assert.deepEqual(orderedCards('home', settings).map((card) => card.id).slice(0, 3), ['weekStrip', 'recovery', 'strengthWeek']);
   moveCard(settings, 'recovery', 1, 'home');
   const after = orderedCards('home', settings).map((card) => card.id);
-  assert.equal(after.indexOf('recovery'), before.indexOf('recovery') + 1);
+  assert.equal(after.indexOf('weekStrip'), 0, 'moving another module never moves weekStrip');
+  assert.equal(after.indexOf('recovery'), 2, 'moving recovery changes its actual order');
   assert.equal(settings.ui.home.previewDensity, 'compact', 'moving keeps the legacy preference untouched');
   resetSurface(settings, 'home');
   assert.deepEqual(orderedCards('home', settings).map((card) => card.id), HOME_CARDS.map((card) => card.id));
   assert.equal('previewDensity' in settings.ui.home, false);
   assert.equal('order' in normalizeUi({ home: { hidden: [] } }).home, true);
+});
+
+test('Studio 3 grouped Home sections share one canonical order/hidden source and pin week', () => {
+  const settings = { ui: {} };
+  const groups = homeSectionGroups(settings);
+  assert.equal(groups[0].id, 'week');
+  assert.equal(groups[0].visible, true);
+  assert.equal(groups[1].id, 'coaching');
+  // Moving a neighbour cannot displace week; moving a group changes canonical order.
+  moveHomeSection(settings, 'coaching', -1);
+  assert.equal(homeSectionGroups(settings)[0].id, 'week');
+  moveHomeSection(settings, 'recovery', -1);
+  const ordered = orderedCards('home', settings).map((card) => card.id);
+  assert.ok(ordered.indexOf('recovery') < ordered.indexOf('insight'));
+  assert.equal(ordered[0], 'weekStrip');
+  // Hiding a group hides its canonical member cards and survives normalization.
+  setHomeSectionVisible(settings, 'recent', false);
+  const hidden = normalizeUi(settings.ui).home.hidden;
+  assert.ok(hidden.includes('recentActivity') && hidden.includes('recentPRs'));
+  assert.equal(homeSectionGroups(settings).find((g) => g.id === 'recent').visible, false);
+  // Week may be hidden and restored without losing its pinned position.
+  setHomeSectionVisible(settings, 'week', false);
+  assert.ok(normalizeUi(settings.ui).home.hidden.includes('weekStrip'));
+  setHomeSectionVisible(settings, 'week', true);
+  assert.equal(normalizeUi(settings.ui).home.order[0], 'weekStrip');
+  assert.equal(normalizeUi(settings.ui).home.hidden.includes('weekStrip'), false);
 });
 
 

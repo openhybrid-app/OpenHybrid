@@ -4,7 +4,7 @@
 //
 // Pure analysis and presentation helpers for Plans 2.0:
 //   • draft / imported detection for My plans;
-//   • weekly training pattern, projected volume and muscle map for programme
+//   • weekly training pattern, projected volume and muscle map for program
 //     detail (clearly projected, never completed evidence);
 //   • live builder analysis using the same liftTarget/preview owners the logger
 //     uses;
@@ -32,7 +32,7 @@ function safeObject(value) {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
 
-/** A plan with no training day is a draft, never an activatable programme. */
+/** A plan with no training day is a draft, never an activatable program. */
 export function isDraftProgram(program) {
   if (!program || typeof program !== 'object') return true;
   return EDITOR_DAYS.every((day) => {
@@ -45,7 +45,7 @@ export function isImportedProgram(program) {
   return !!(program && typeof program === 'object' && (program.importedAt || program.source === 'imported'));
 }
 
-/** True when the programme has at least one run/conditioning prescription. */
+/** True when the program has at least one run/conditioning prescription. */
 export function hasConditioning(program) {
   return EDITOR_DAYS.some((day) => {
     const blueprint = program?.days?.[day];
@@ -154,7 +154,7 @@ export function programWeeklyPattern(program, weekKey = '1') {
 }
 
 /**
- * How often each exercise appears across the programme week.
+ * How often each exercise appears across the program week.
  * @param {any} program
  * @param {string|number} weekKey
  */
@@ -209,7 +209,7 @@ export function programEquipmentRequirement(program) {
 export function programNextMilestone(program, currentWeek = 1) {
   const current = Math.max(1, parseInt(String(currentWeek || 1), 10) || 1);
   const total = Math.max(1, parseInt(String(program?.totalWeeks || program?.durationWeeks || 1), 10) || 1);
-  if (current >= total) return { label: 'Final week of the programme', week: total, kind: 'final' };
+  if (current >= total) return { label: 'Final week of the program', week: total, kind: 'final' };
   const mods = safeObject(program?.weeklyVolModifiers);
   const phaseAt = (week) => String(mods[String(week)]?.intensityLabel || '').trim();
   const currentPhase = resolveProgramPhase(program, current);
@@ -236,7 +236,7 @@ export function programNextMilestone(program, currentWeek = 1) {
 }
 
 /**
- * Live programme analysis while building. Reuses the lecture preview/liftTarget
+ * Live program analysis while building. Reuses the lecture preview/liftTarget
  * resolver and volume projection owners.
  * @param {any} program
  * @param {{ weekKey?: string|number }} [options]

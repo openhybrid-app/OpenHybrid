@@ -16,7 +16,7 @@
 /** @type {ReadonlyArray<{ id: string, label: string, detail: string }>} */
 export const RESTORE_MERGE_CATEGORIES = Object.freeze([
   { id: 'history', label: 'Training history & activities', detail: 'Logged workouts, runs, activity recordings, GPS routes and sensor streams' },
-  { id: 'plans', label: 'Plans, routines & schedules', detail: 'Personal programmes, routines, folders, schedule moves and custom exercises' },
+  { id: 'plans', label: 'Plans, routines & schedules', detail: 'Personal programs, routines, folders, schedule moves and custom exercises' },
   { id: 'setup', label: 'Exercise library & setup', detail: 'Custom exercises, favourites, equipment profiles, progression and set defaults' },
   { id: 'body', label: 'Body & recovery', detail: 'Weigh-ins, tape/body fat, wellness check-ins, fasting history, provider daily health summaries and photo metadata' },
   { id: 'preferences', label: 'Preferences & dashboard', detail: 'Units, appearance, modules, Profile, PR goals and Home/Progress layout' },

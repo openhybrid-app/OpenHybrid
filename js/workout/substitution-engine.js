@@ -390,7 +390,7 @@ export function buildSubstitutionRecommendations(options) {
     for (const reason of objectiveResult.reasons) reasons.push(reason);
     if (inProgramme) {
       score += 4;
-      reasons.push('Already used in your programme');
+      reasons.push('Already used in your program');
     }
     if (alreadyToday) {
       score -= 12;

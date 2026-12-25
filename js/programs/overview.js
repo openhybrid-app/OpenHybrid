@@ -45,7 +45,7 @@ export function renderPlansOverview() {
   if (!model) { mount.hidden = true; mount.innerHTML = ''; return; }
   const custom = isCustomProgram(activeId);
   const editAction = custom ? 'open-builder' : 'edit-active-program';
-  const editLabel = custom ? 'Edit plan' : 'Edit programme';
+  const editLabel = custom ? 'Edit plan' : 'Edit program';
   const tw = model.thisWeek;
   const statusText = {
     completed: 'Completed', missed: 'Missed', skipped: 'Skipped', in_progress: 'In progress',
@@ -79,8 +79,8 @@ export function renderPlansOverview() {
       <details class="plans-ov__start">
         <summary><span>Start date</span><b>${escapeHtml(model.startDate ? formatPlanDate(model.startDate) : 'Not set')}</b></summary>
         <label class="plans-ov__start-field">
-          <span>Programme start date</span>
-          <input type="date" data-action="plans-calendar-set-start-date" value="${escapeHtml(model.startDate || '')}" aria-label="Programme start date">
+          <span>Program start date</span>
+          <input type="date" data-action="plans-calendar-set-start-date" value="${escapeHtml(model.startDate || '')}" aria-label="Program start date">
         </label>
         <p class="plans-ov__hint">Changing the start date moves the plan calendar. Logged workouts keep their real dates and history is never rewritten.</p>
       </details>
@@ -112,7 +112,7 @@ export function initPlansOverview() {
       return;
     }
     try { document.dispatchEvent(new CustomEvent('app:training-changed')); } catch (_) { /* no DOM */ }
-    showToast('Programme start date updated');
+    showToast('Program start date updated');
     renderPlansOverview();
     // Refresh the calendar if it is open, and the active hero dates.
     try { document.dispatchEvent(new CustomEvent('plans:start-date-changed')); } catch (_) { /* ignore */ }

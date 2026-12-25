@@ -92,10 +92,10 @@ export function openTrainingContextSheet(context) {
       <div class="training-context-actions">
         <button type="button" class="cmodal__btn cmodal__btn--ok" data-tc-action="export-context">Download context</button>
         <button type="button" class="cmodal__btn" data-tc-action="copy-brief">Copy brief</button>
-        <button type="button" class="cmodal__btn" data-tc-action="copy-prompt">Copy AI programme prompt</button>
+        <button type="button" class="cmodal__btn" data-tc-action="copy-prompt">Copy AI program prompt</button>
       </div>
       <details class="training-context-details">
-        <summary>Returned programme JSON Schema &amp; example</summary>
+        <summary>Returned program JSON Schema &amp; example</summary>
         <p class="training-context-hint">For returned <code>openhybrid-plan</code> v2 content. Paste the JSON into Plans → + → Paste plan JSON; it is previewed, saved to My Plans only after confirmation, and never activated automatically.</p>
         <div class="training-context-actions">
           <button type="button" class="cmodal__btn" data-tc-action="copy-schema">Copy plan schema</button>
@@ -243,7 +243,7 @@ export function openTrainingContextSheet(context) {
       if (!built) return;
       void copy(
         buildProgrammeRequestPrompt(built.context, { format: built.format }),
-        'AI programme prompt',
+        'AI program prompt',
       );
       return;
     }

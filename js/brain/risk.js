@@ -140,7 +140,7 @@ export function assessOvertrainingRisk(model, state, days = ['mon','tue','wed','
 
   // Is this week already a planned/applied deload? Then the athlete is already
   // acting — soften the copy (they don't need to be told to deload again).
-  // Canonical phase resolver when the programme is supplied; explicit applied
+  // Canonical phase resolver when the program is supplied; explicit applied
   // deload and disposition facts remain valid fallbacks.
   const wk = String(state?.currentWeek ?? '');
   const phaseDeload = options?.program

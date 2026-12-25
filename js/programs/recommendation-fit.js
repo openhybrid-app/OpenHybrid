@@ -15,11 +15,11 @@
 // The rules this module enforces:
 //
 //  1. A reason must be a TRUE statement about this athlete's own inputs.
-//     "Staff Pick" and "openHybrid Certified" are badges about the programme; they
+//     "Staff Pick" and "openHybrid Certified" are badges about the program; they
 //     say nothing about fit and are no longer reasons. Editorial signal still
 //     breaks ties, but it can never earn a place in the personalised row on its
 //     own and never appears as a reason.
-//  2. If nothing personal matches, the programme is NOT a recommendation.
+//  2. If nothing personal matches, the program is NOT a recommendation.
 //     `eligible` is false, and the caller must not present it as one — showing
 //     an empty row is honest, inventing a reason is not.
 //  3. A mismatch is stated, not hidden. Missing equipment and a level the
@@ -32,7 +32,7 @@ import { equipmentFit } from './compare.js';
 /** Athlete goals, as the onboarding/settings toggles actually store them. */
 export const ATHLETE_GOALS = /** @type {const} */ (['strength', 'hybrid', 'endurance']);
 
-/** Programme categories that serve each athlete goal. */
+/** Program categories that serve each athlete goal. */
 const GOAL_CATEGORIES = {
   strength: ['strength', 'powerlifting', 'hypertrophy', 'bodybuilding'],
   hybrid: ['hybrid', 'hyrox', 'functional', 'general_fitness', 'tactical'],
@@ -43,7 +43,7 @@ const GOAL_LABEL = { strength: 'strength', hybrid: 'hybrid training', endurance:
 
 const LEVEL_ORDER = ['beginner', 'intermediate', 'advanced', 'elite'];
 
-/** Programme equipment tiers an athlete on "home basics" can actually run. */
+/** Program equipment tiers an athlete on "home basics" can actually run. */
 const HOME_FRIENDLY_TIERS = ['home', 'home-gym', 'minimal', 'bodyweight'];
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -74,7 +74,7 @@ export function athleteProfile(state, derived = {}) {
 }
 
 /**
- * Does this programme's own goal vocabulary back up the category match?
+ * Does this program's own goal vocabulary back up the category match?
  * The catalogue's `goals` are free text (~80 tokens), so this is a supporting
  * signal only — never the sole basis for a claimed match.
  */
@@ -88,7 +88,7 @@ function goalTokensMatch(program, goal) {
 }
 
 /**
- * Score one programme against one athlete.
+ * Score one program against one athlete.
  *
  * @param {any} program
  * @param {ReturnType<typeof athleteProfile>} profile
@@ -200,7 +200,7 @@ export function programFit(program, profile) {
 
   // ── Editorial — a tiebreaker, never a reason ─────────────────────────────
   // Deliberately small and kept OUT of `personal`, so it can order two equally
-  // fitting programmes but can never promote an unfitting one into the row.
+  // fitting programs but can never promote an unfitting one into the row.
   let editorial = 0;
   editorial += ((Number(program?.popularity) || 0) / 100) * 6;
   editorial += (Number(program?.rating) || 0) * 1.5;
@@ -297,7 +297,7 @@ export function recommendationBasis(profile) {
  *
  * Taking `reasons[0]` gave every card in the row the same line — "Matches your
  * endurance goal" five times — which is true, and useless for choosing between
- * them. The reason worth showing is the one that sets a programme APART from
+ * them. The reason worth showing is the one that sets a program APART from
  * the others on screen, so the rarest reason wins and the shared goal line is
  * the fallback for a card that has nothing else to say.
  *

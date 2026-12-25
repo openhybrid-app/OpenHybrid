@@ -29,7 +29,7 @@ export const BACKUP_KIND_LABELS = Object.freeze({
 export const BACKUP_CATEGORIES = Object.freeze([
   { id: 'trainingHistory', label: 'Training history', detail: 'Logged strength sets, runs, walks, dates and notes', compact: true, comprehensive: true },
   { id: 'activeWorkouts', label: 'Active workouts', detail: 'The session and draft currently on this device', compact: true, comprehensive: true },
-  { id: 'programsRoutines', label: 'Programmes and routines', detail: 'Personal plans, activations, routines and folders', compact: true, comprehensive: true },
+  { id: 'programsRoutines', label: 'Programs and routines', detail: 'Personal plans, activations, routines and folders', compact: true, comprehensive: true },
   { id: 'exerciseLibrary', label: 'Exercise catalogue customisations', detail: 'Custom exercises, favourites, substitutions and setup profiles', compact: true, comprehensive: true },
   { id: 'preferences', label: 'Preferences and dashboard', detail: 'Units, appearance, equipment, modules and Home layout', compact: true, comprehensive: true },
   { id: 'bodyRecovery', label: 'Body and recovery', detail: 'Weigh-ins, tape/body fat, wellness check-ins and fasting', compact: true, comprehensive: true },

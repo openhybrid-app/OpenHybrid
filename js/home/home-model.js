@@ -548,9 +548,9 @@ export function buildHomePerformanceMetrics({ state, today, tz } = /** @type {an
 }
 
 /**
- * Authored next programme milestone (deload, phase change or final week) for
+ * Authored next program milestone (deload, phase change or final week) for
  * Home's Training Intelligence line. Nothing is invented: only authored week
- * labels/phases in the programme are inspected.
+ * labels/phases in the program are inspected.
  * @param {any} program
  * @param {number|string} currentWeek
  * @param {any} [state]
@@ -560,7 +560,7 @@ export function buildHomeProgramMilestone(program, currentWeek = 1, state = null
   const current = Math.max(1, parseInt(String(currentWeek || 1), 10) || 1);
   const total = Math.max(1, parseInt(String(program?.totalWeeks || program?.durationWeeks || 1), 10) || 1);
   if (current >= total) {
-    return { kind: 'final', week: total, label: 'Final week of the programme', detail: `Week ${total} of ${total}` };
+    return { kind: 'final', week: total, label: 'Final week of the program', detail: `Week ${total} of ${total}` };
   }
   const currentPhase = resolveProgramPhase(program, current, state);
   const mods = program?.weeklyVolModifiers && typeof program.weeklyVolModifiers === 'object' ? program.weeklyVolModifiers : {};
@@ -591,7 +591,7 @@ export function buildHomeProgramMilestone(program, currentWeek = 1, state = null
 /**
  * Actionable fallback for Home Training Intelligence when the today-specific
  * strength coach has no candidate. Priority: schedule adjustment → comparable
- * strength improvement → authored programme milestone → limited-evidence
+ * strength improvement → authored program milestone → limited-evidence
  * recovery observation. Returns `null` when there is nothing grounded to say.
  *
  * @param {{ state:any, program?:any, hybridModel?:any, readiness?:any, overview?:any, today?:string }} input
@@ -629,7 +629,7 @@ export function buildHomeFallbackInsight({ state, program = null, hybridModel = 
       tone: 'coaching',
       action: `${milestone.label}.`,
       evidence: `${milestone.detail}.`,
-      linkLabel: 'View programme',
+      linkLabel: 'View program',
       link: programId ? { action: 'open-program-detail', programId, week: String(milestone.week) } : { action: 'open-analytics', context: 'progress' },
     };
   }

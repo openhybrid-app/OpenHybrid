@@ -18,7 +18,7 @@ const SCOPE_LABELS = Object.freeze({
   'today-only': 'Today only',
   'this-routine': 'This routine',
   'future-occurrences': 'Future occurrences of this workout',
-  'remaining-programme-weeks': 'Remaining programme weeks',
+  'remaining-programme-weeks': 'Remaining program weeks',
 });
 
 function refreshViews() {

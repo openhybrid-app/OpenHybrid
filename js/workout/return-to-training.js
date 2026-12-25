@@ -3,7 +3,7 @@
 // RETURN AFTER A BREAK (js/workout/return-to-training.js)
 //
 // Optional, understandable adjustments after an extended period without logged
-// training. It reads dated local history only and NEVER rewrites programmes,
+// training. It reads dated local history only and NEVER rewrites programs,
 // progression or completed data. Every choice is decline-able and undoable.
 //
 // DISTINGUISHING EVIDENCE
@@ -278,9 +278,9 @@ export function analyzeReturnToTraining(state, options = {}) {
   base.consistency = previousConsistency(app, lastApp.date || todayISO);
   evidence.push(`Last logged session on this device: ${lastApp.date} (${age} days ago).`);
   if (lastApp.activationId && lastApp.activationId === state?.activeActivationId) {
-    evidence.push(`Last session was part of your current programme activation (${lastApp.date}).`);
+    evidence.push(`Last session was part of your current program activation (${lastApp.date}).`);
   } else if (lastApp.activationId) {
-    evidence.push('Last session belonged to an earlier programme activation.');
+    evidence.push('Last session belonged to an earlier program activation.');
   }
   if (base.consistency.sessionsLast28Days > 0) {
     evidence.push(`${base.consistency.label}: ${base.consistency.sessionsLast28Days} session${base.consistency.sessionsLast28Days === 1 ? '' : 's'} in the 28 days before the break.`);
@@ -355,7 +355,7 @@ export function analyzeReturnToTraining(state, options = {}) {
     description: describeChoice(choice.id, base),
   }));
   base.message = stage === 'restart'
-    ? `It has been ${age} days since your last logged session. Your programme and progression have not been changed — choose what feels right for today.`
+    ? `It has been ${age} days since your last logged session. Your program and progression have not been changed — choose what feels right for today.`
     : `It has been ${age} days since your last logged session. You can resume unchanged or ease back in; nothing is rewritten automatically.`;
   return base;
 }
@@ -377,7 +377,7 @@ function describeChoice(choiceId, analysis) {
     return `Use your lightest upcoming session (${rec.lighterSessionTitle || rec.lighterSessionDay}) with ${Math.max(1, rec.setsReduction)} fewer set${Math.max(1, rec.setsReduction) === 1 ? '' : 's'}${rec.weightPct > 0 ? ` and about ${rec.weightPct}% lighter suggested loads` : ''}.`;
   }
   if (choiceId === 'repeat-week') {
-    return 'Re-anchor the current programme week to this calendar week without deleting logged history or rewriting the plan.';
+    return 'Re-anchor the current program week to this calendar week without deleting logged history or rewriting the plan.';
   }
   if (choiceId === 'manual') return 'Choose your own weight reduction and set reduction for the next session.';
   return '';
@@ -489,7 +489,7 @@ export function applyReturnChoice(state, analysis, choiceId, options = {}) {
     delete state.returnPlan;
     return {
       ok: true, choice: 'repeat-week', snapshot,
-      message: `Week ${currentWeek} now starts from this week again. Logged sessions keep their original dates and the programme was not rewritten.`,
+      message: `Week ${currentWeek} now starts from this week again. Logged sessions keep their original dates and the program was not rewritten.`,
       applied: { week: currentWeek, weekStartedAt: state.weekStartedAt },
     };
   }
@@ -546,7 +546,7 @@ export function applyReturnChoice(state, analysis, choiceId, options = {}) {
     choice: choiceId,
     snapshot,
     target: { weekKey: target.weekKey, day: target.day, title: target.title },
-    message: `${choiceId === 'lighter-session' ? 'Lighter session selected' : 'Return adjustment applied'}: ${bits.join(' and ')} for ${target.title}. Nothing else in your programme changed.`,
+    message: `${choiceId === 'lighter-session' ? 'Lighter session selected' : 'Return adjustment applied'}: ${bits.join(' and ')} for ${target.title}. Nothing else in your program changed.`,
     applied: { weightPct, setsReduction, setsTrimmed: appliedSets, weekKey: target.weekKey, day: target.day },
   };
 }

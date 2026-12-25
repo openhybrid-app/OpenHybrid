@@ -56,7 +56,7 @@ function ensureSheet() {
       <div id="plansStartTemplates" class="plans-start-list" hidden></div>
 
       <button type="button" class="plans-start-option" data-start="routine">
-        <strong>Start from a saved routine</strong><span>Turn a reusable session into a new programme you can expand.</span>
+        <strong>Start from a saved routine</strong><span>Turn a reusable session into a new program you can expand.</span>
       </button>
       <div id="plansStartRoutines" class="plans-start-list" hidden></div>
 
@@ -151,7 +151,7 @@ function handleClick(event) {
     if (!program) { showToast('Could not create the plan', true); return; }
     const targetDay = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].find((day) => !Array.isArray(program.days?.[day]?.lifts) || !program.days[day].lifts.length) || 'mon';
     applyRoutineToProgramDay(program, routine, targetDay);
-    program.dossier = { ...(program.dossier || {}), creator: 'You', focus: String(routine.name || 'Routine'), philosophy: 'Started from a saved routine. Expand it into your own programme.' };
+    program.dossier = { ...(program.dossier || {}), creator: 'You', focus: String(routine.name || 'Routine'), philosophy: 'Started from a saved routine. Expand it into your own program.' };
     saveStateToLocalStorage(true);
     createAndOpen(id);
   }

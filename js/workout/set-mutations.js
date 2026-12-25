@@ -714,7 +714,7 @@ function _setAt(liftName, setIndex) {
   const appState = _getState();
   // One active-workout day resolution for the picker and every row mutation:
   // an active one-off session owns its own sessionDay even when the selected
-  // programme day differs.
+  // program day differs.
   const day = activeWorkoutDay(appState, _getSelectedDay());
   const weekKey = activeWorkoutWeekKey(appState);
   return { appState, day, weekKey, sets: appState.weeks?.[weekKey]?.lifts?.[day]?.[liftName] };

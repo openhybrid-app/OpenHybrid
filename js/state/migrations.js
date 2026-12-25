@@ -398,8 +398,8 @@ const MIGRATIONS = [
     }
   },
   // v13 → v14: routines are reusable SESSION TEMPLATES and live in their own root
-  // arrays. They are not programmes, so they never enter `customPrograms` and
-  // every existing programme, week and logged set is untouched. Both arrays are
+  // arrays. They are not programs, so they never enter `customPrograms` and
+  // every existing program, week and logged set is untouched. Both arrays are
   // seeded (and repaired if a snapshot carried a non-array) so readers can rely
   // on `.length` without guarding.
   (state) => {

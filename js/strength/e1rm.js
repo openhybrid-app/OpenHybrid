@@ -125,7 +125,7 @@ export const ESTIMATE_SIMILAR_PCT = 0.03;
 /**
  * Compare two half-period populations of per-date estimates.
  *
- * This is the one reducer shared by the programme block review and the later
+ * This is the one reducer shared by the program block review and the later
  * bodyweight/strength context. It deliberately uses the earlier median to size
  * the similar-estimate band, so a lone high day cannot change the verdict.
  *

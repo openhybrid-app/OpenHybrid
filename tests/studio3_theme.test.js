@@ -48,9 +48,10 @@ test('normalization bounds arbitrary/partial prefs safely without throwing', () 
   assert.ok(p.home.metrics.length <= 4);
   assert.ok(p.home.metrics.includes('volume'));
   assert.equal(new Set(p.home.metrics).size, p.home.metrics.length);
-  assert.equal(p.home.sections[0], 'recent');
-  assert.ok(p.home.sections.length >= 5);
-  assert.deepEqual(p.home.hidden, ['week']);
+  // Home order/visibility lives in the canonical settings.ui.home arrays, not
+  // duplicated inside Studio 3 preferences.
+  assert.equal('sections' in p.home, false);
+  assert.equal('hidden' in p.home, false);
   assert.equal(p.season.mode, 'off');
   assert.equal(p.season.theme, 'christmas');
   assert.equal(p.season.intensity, 'subtle');
@@ -188,10 +189,8 @@ test('M6 Android launcher icon aliases, bridge and drawables are present and con
   const manifest = readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
   const bridge = readFileSync(path.join(ROOT, 'android/app/src/main/java/app/openhybrid/android/Studio3LauncherIconBridge.kt'), 'utf8');
   const main = readFileSync(path.join(ROOT, 'android/app/src/main/java/app/openhybrid/android/MainActivity.kt'), 'utf8');
-  const trampoline = readFileSync(path.join(ROOT, 'android/app/src/main/java/app/openhybrid/android/LauncherIconActivity.kt'), 'utf8');
   const icons = new Set(STUDIO3_ICONS.map((icon) => icon.id));
   assert.equal(icons.size, 9);
-  // Every JS icon has a matching native alias/key; only Original starts enabled.
   const aliasNames = {
     original: 'Original', studio: 'Studio', midnight: 'Midnight', arctic: 'Arctic',
     'signature-teal': 'SignatureTeal', 'performance-blue': 'PerformanceBlue', stealth: 'Stealth',
@@ -203,20 +202,24 @@ test('M6 Android launcher icon aliases, bridge and drawables are present and con
     assert.ok(bridge.includes(`"${id}" to "LauncherIcon${alias}"`), `bridge maps ${id}`);
     const block = aliasBlocks.find((match) => match[1] === alias);
     assert.ok(block, `manifest declares LauncherIcon${alias}`);
-    assert.match(block[2], /android:targetActivity="\.LauncherIconActivity"/);
+    // MainActivity is the direct target; no extra transparent trampoline activity.
+    assert.match(block[2], /android:targetActivity="\.MainActivity"/);
     assert.match(block[2], /<action android:name="android\.intent\.action\.MAIN"/);
     assert.match(block[2], /<category android:name="android\.intent\.category\.LAUNCHER"/);
     assert.match(block[2], /android:exported="true"/);
     assert.equal(/android:enabled="true"/.test(block[2]), id === 'original', `${id} enabled state`);
   }
-  // MainActivity stays enabled and owns all non-launcher intents; the
-  // non-exported trampoline is the single target of the switchable aliases.
-  assert.match(manifest, /android:name="\.LauncherIconActivity"\s+android:exported="false"/);
+  assert.equal(manifest.includes('LauncherIconActivity'), false, 'no extra trampoline activity remains');
+  assert.equal(existsSync(path.join(ROOT, 'android/app/src/main/java/app/openhybrid/android/LauncherIconActivity.kt')), false);
   assert.match(main, /Studio3LauncherIconBridge\.repair\(this\)/);
   assert.match(main, /addJavascriptInterface\(Studio3LauncherIconBridge\(this@MainActivity\), "HybridLauncherIconBridge"\)/);
-  assert.match(trampoline, /Intent\(this, MainActivity::class\.java\)/);
+  // Discovery must include manifest-disabled aliases; switching must verify and may use atomic API.
+  assert.match(bridge, /PackageManager\.MATCH_DISABLED_COMPONENTS/);
+  assert.match(bridge, /getComponentEnabledSetting/);
+  assert.match(bridge, /setComponentEnabledSettings/);
   assert.match(bridge, /PackageManager\.DONT_KILL_APP/);
-  // Each non-original alias has a complete adaptive icon resource set.
+  assert.match(bridge, /verifyOnly\(/);
+  assert.match(bridge, /restoreSnapshot\(/);
   for (const [id, alias] of Object.entries(aliasNames)) {
     if (id === 'original') continue;
     const slug = id.replace(/-/g, '_');

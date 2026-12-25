@@ -156,6 +156,37 @@ export function updateStudio3Prefs(updater) {
   return next;
 }
 
+/**
+ * Reconcile the displayed Studio 3 app-icon preference with the native Android
+ * launcher selection. On web/PWA there is no native bridge, so this is a no-op
+ * and the icon page stays explicitly preview-only. Restoring a backup on a
+ * different device therefore never silently applies another device's launcher.
+ */
+export function syncNativeLauncherIconPreference(state = _getState?.()) {
+  if (!state || typeof window === 'undefined') return null;
+  const bridge = /** @type {any} */ (window).HybridLauncherIconBridge;
+  if (!bridge || typeof bridge.supported !== 'function' || typeof bridge.getSelected !== 'function') return null;
+  let supported = false;
+  let selected = null;
+  try {
+    supported = bridge.supported() === true;
+    if (!supported) return null;
+    selected = bridge.getSelected();
+  } catch { return null; }
+  if (!STUDIO3_ICONS.some((entry) => entry.id === selected)) return null;
+  const current = studio3PrefsFromState(state);
+  if (current.appIcon === selected) return selected;
+  const next = normalizeStudio3Prefs({ ...current, appIcon: selected });
+  const store = settingsStore();
+  if (store?.get('studio3') !== undefined) {
+    try { store.set('studio3', next, { save: true, source: 'studio3-native-sync' }); }
+    catch { return null; }
+  } else if (state.settings) {
+    state.settings.studio3 = next;
+  }
+  return selected;
+}
+
 export function studio3Snapshot() {
   const state = _getState?.();
   const prefs = normalizeStudio3Prefs(studio3PrefsFromState(state));
@@ -179,6 +210,7 @@ export function initStudio3(options) {
   _getState = options?.getState || _getState;
   if (_initialized) { apply(); return; }
   _initialized = true;
+  syncNativeLauncherIconPreference(_getState?.());
   apply();
   document.addEventListener('settings:changed', (event) => {
     const detail = /** @type {CustomEvent} */ (event)?.detail || {};
@@ -207,6 +239,10 @@ export function initStudio3(options) {
     if (keys.includes('studio3') || keys.includes('theme') || keys.includes('palette') || keys.includes('birthDate') || keys.includes('textSize') || keys.includes('reducedMotion')) apply();
   });
   document.addEventListener('app:view-changed', () => setTimeout(apply, 0));
+  document.addEventListener('app:storage-loaded', () => {
+    syncNativeLauncherIconPreference(_getState?.());
+    apply();
+  });
   document.addEventListener('session:finished', () => setTimeout(() => { apply(); decorateSeasonalRecap(); }, 0));
   document.addEventListener('click', () => setTimeout(() => { if (isTrainingSurface() || activeViewId() === 'view-workout') apply(); }, 0));
   window.addEventListener('hashchange', () => setTimeout(apply, 0));
@@ -234,6 +270,7 @@ export function initStudio3(options) {
       accents: STUDIO3_ACCENTS,
       icons: STUDIO3_ICONS,
       validateHex: normalizeHexColor,
+      syncNativeLauncherIconPreference,
     };
   }
 }

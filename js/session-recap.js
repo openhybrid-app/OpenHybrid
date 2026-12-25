@@ -273,7 +273,7 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
     if (program && comparableSetup) {
       const barbell = resolveExercise(name)?.equipment?.includes('barbell') === true;
       const specialized = isJtShedProgram(program) || isShedPplulProgram(program);
-      // A legacy receipt with no activation/programme identity has no reliable
+      // A legacy receipt with no activation/program identity has no reliable
       // comparable occurrence. Authored models keep their existing receipt copy.
       const identified = !!(wd.activationId && wd.programId);
       const setupContext = resolveExerciseSetupContext(state, name, receiptSetupId);
@@ -355,7 +355,7 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
               program,
               // The next planned week may not exist in storage yet (or may be
               // archived with the activation), so carry the receipt's own
-              // activation/programme identity explicitly. Otherwise the evaluator
+              // activation/program identity explicitly. Otherwise the evaluator
               // falls back to the ACTIVE ids and filters out an archived session.
               programId: wd.programId || nextSlot.programId,
               activationId: wd.activationId || nextSlot.activationId,

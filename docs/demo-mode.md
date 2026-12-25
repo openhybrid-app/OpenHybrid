@@ -58,7 +58,7 @@ Demo mode never reads, modifies, merges, clears or exposes a real user's data.
 (`Maya Chen`) relative to the visitor's local today:
 
 - 16-week Hybrid Build plan (current week 13), 12 completed weeks, 3 archived
-  weeks from a paused foundation programme, completed/open/planned days,
+  weeks from a paused foundation program, completed/open/planned days,
   deload weeks, warm-up and working sets, RIR/RPE, occasional missed reps and
   hard sets, substitutions/routines, equipment profile, preferences,
   bodyweight, measurements, wellness check-ins, simulated Health Connect
@@ -82,7 +82,7 @@ Demo mode never reads, modifies, merges, clears or exposes a real user's data.
 - Cross-origin and non-GET `fetch` requests reject in demo mode.
 - UI actions for backups/exports/imports, data reset, connected services, live
   GPS and device photo selection are blocked with an actionable message; core
-  settings, profile preferences, logging, programmes, routines, analytics and
+  settings, profile preferences, logging, programs, routines, analytics and
   history remain fully interactive.
 - The persistent `Demo mode` indicator reserves a top strip (no overlap at
   320px/desktop/200%) and opens a Studio sheet explaining the sample data with

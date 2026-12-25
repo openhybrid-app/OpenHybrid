@@ -113,10 +113,11 @@ try {
   const persisted = await page.evaluate(() => ({ mode: document.documentElement.dataset.appearanceMode, accent: document.documentElement.dataset.s3Accent || null, stored: JSON.parse(localStorage.getItem('hybrid_engine_v2_state')).settings.studio3.appearance }));
   ok(persisted.stored.mode === 'dark' && persisted.stored.accent === 'violet' && persisted.mode === 'dark', `appearance persists across reload (${JSON.stringify(persisted.stored)})`);
 
-  // ── 3. Home customisation page and persistence/wiring ──
+  // ── 3. Home customisation page and canonical layout wiring ──
   await page.click('[data-action="open-settings-page"][data-context="appearance.home"]');
   await page.waitForSelector('#settingsPageHost [data-s3-page="appearance.home"]');
-  ok(await page.locator('.s3-protected').isVisible(), 'Customise Home shows protected Today/active-session notice');
+  ok(await page.locator('.s3-protected').isVisible(), 'Customise Home shows protected readiness/Today/active-session notice');
+  ok(await page.locator('.s3-home-row').count() === 5, 'five canonical Home sections render');
   await page.click('[data-s3-readiness="expanded"]'); await page.waitForTimeout(80);
   ok((await page.evaluate(() => document.documentElement.dataset.s3Readiness)) === 'expanded', 'readiness expanded mode applies to page root');
   // Adjust metrics through the UI and verify the minimum-one guard.
@@ -126,41 +127,51 @@ try {
   ok(metricStatus.includes('Keep at least'), 'metric minimum-one guard explains why the last metric stays');
   await page.click('[data-s3-metric="duration"]'); await page.waitForTimeout(60);
   await page.click('[data-s3-metric="sessions"]'); await page.waitForTimeout(60);
-  ok(await page.locator('[data-s3-move="week"][data-s3-dir="down"]').isDisabled(), 'weekly calendar reorder is disabled because it stays below Today');
-  await page.click('[data-s3-move="coaching"][data-s3-dir="down"]'); await page.waitForTimeout(100);
-  await page.locator('[data-s3-home-show="coaching"]').uncheck(); await page.waitForTimeout(100);
-  const homePrefs = await page.evaluate(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state')).settings.studio3.home);
-  ok(homePrefs.readinessMode === 'expanded' && homePrefs.metrics.length >= 1 && homePrefs.metrics.length <= 4 && homePrefs.sections.indexOf('recovery') < homePrefs.sections.indexOf('coaching') && homePrefs.hidden.includes('coaching'), `home customisation persists order/hidden/metrics (${JSON.stringify(homePrefs)})`);
-  // Home reflects hidden coaching and selected metrics
+  ok(await page.locator('[data-s3-move="week"][data-s3-dir="down"]').isDisabled() && await page.locator('[data-s3-move="week"][data-s3-dir="up"]').isDisabled(), 'weekly calendar reorder is disabled because it stays below Today');
+  await page.click('[data-s3-move="coaching"][data-s3-dir="down"]'); await page.waitForTimeout(120);
+  await page.locator('[data-s3-home-show="coaching"]').uncheck(); await page.waitForTimeout(120);
+  const homeStored = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('hybrid_engine_v2_state')).settings; return { ui: s.ui.home, s3: s.studio3.home }; });
+  ok(homeStored.s3.readinessMode === 'expanded' && homeStored.s3.metrics.length >= 1 && homeStored.s3.metrics.length <= 4 && !('sections' in homeStored.s3) && !('hidden' in homeStored.s3), `canonical Studio 3 home prefs store readiness/metrics only (${JSON.stringify(homeStored.s3)})`);
+  ok(homeStored.ui.order[0] === 'weekStrip' && homeStored.ui.hidden.includes('insight') && homeStored.ui.order.indexOf('recovery') < homeStored.ui.order.indexOf('insight'), `Home customisation writes one canonical ui.home layout (${JSON.stringify(homeStored.ui)})`);
+  // Home reflects hidden coaching and selected metrics.
   await page.locator('[data-action="close-settings"]:visible').first().click(); await page.waitForTimeout(700);
   const homeApplied = await page.evaluate(() => ({
-    insightHidden: !document.querySelector('[data-home-card="insight"]') || document.querySelector('[data-home-card="insight"]')?.hidden,
+    insightCount: document.querySelectorAll('[data-home-card="insight"]').length,
     metrics: [...document.querySelectorAll('.home-metric')].map((el) => el.className),
-    weekHidden: !!document.getElementById('homeWeekStrip')?.hidden,
+    weekVisible: !document.getElementById('homeWeekStrip')?.hidden,
+    readinessBeforeToday: !!(document.getElementById('homeReadiness')?.compareDocumentPosition(document.getElementById('homeTodayCard')) & Node.DOCUMENT_POSITION_FOLLOWING),
+    todayBeforeWeek: !!(document.getElementById('homeTodayCard')?.compareDocumentPosition(document.getElementById('homeWeekStrip')) & Node.DOCUMENT_POSITION_FOLLOWING),
+    weekBeforeModules: !!(document.getElementById('homeWeekStrip')?.compareDocumentPosition(document.getElementById('homeModules')) & Node.DOCUMENT_POSITION_FOLLOWING),
     readiness: document.documentElement.dataset.s3Readiness,
+    recoveryModule: document.querySelectorAll('#homeModules [data-home-card="recovery"]').length,
   }));
-  ok(homeApplied.insightHidden && homeApplied.weekHidden === false, `Home hides optional coaching module from customisation (${JSON.stringify(homeApplied)})`);
-  ok(homeApplied.readiness === 'expanded', 'Home reflects readiness display preference');
+  ok(homeApplied.insightCount === 0, 'Home hides the optional coaching module from grouped customisation');
+  ok(homeApplied.readiness && homeApplied.readinessBeforeToday && homeApplied.todayBeforeWeek && homeApplied.weekBeforeModules && homeApplied.weekVisible, `Home DOM order is readiness → Today → pinned week → modules (${JSON.stringify(homeApplied)})`);
+  ok(homeApplied.recoveryModule === 1, 'optional Recovery details renders as a normal ordered module');
   ok(homeApplied.metrics.length >= 1 && homeApplied.metrics.length <= 4, 'Home shows selected performance metrics');
 
-  // ── 4. Icons page: nine icons, confirm/cancel, reset, device-local pref ──
+  // ── 4. Icons page on web: explicitly preview-only, never claims launcher changed ──
   await page.goto(BASE + '/#/settings/appearance/icons', { waitUntil: 'load' });
   await page.waitForSelector('#settingsPageHost [data-s3-page="appearance.icons"]', { timeout: 15000 });
   ok(await page.locator('.s3-icon-choice').count() === 9, 'nine icon choices rendered');
   ok(await page.locator('[data-s3-mask]').count() === 4 && await page.locator('.s3-mono__frame svg').count() === 1, 'launcher shape and themed icon previews render');
-  await page.click('[data-s3-icon="midnight"]'); await page.waitForTimeout(80);
-  ok(await page.locator('.cmodal').isVisible(), 'icon change asks for confirmation');
+  ok(await page.locator('[data-s3-icon-mode="preview"]').count() === 1 && /Preview only/i.test(await page.locator('#settingsPageHost').innerText()), 'web/PWA icon page is explicitly preview-only');
+  await page.click('[data-s3-icon="midnight"]'); await page.waitForTimeout(120);
+  ok(await page.locator('.cmodal').isVisible(), 'icon preview asks for confirmation');
   if (await page.locator('.cmodal').count()) await page.locator('.cmodal button').first().click();
   await page.waitForTimeout(400);
-  ok((await page.locator('.s3-icon-choice.is-selected').getAttribute('data-s3-icon')) === 'original', 'cancel keeps current app icon');
-  await page.click('[data-s3-icon="midnight"]'); await page.waitForTimeout(80);
+  ok((await page.locator('.s3-icon-choice.is-selected').getAttribute('data-s3-icon')) === 'original', 'cancel keeps current icon preview');
+  await page.click('[data-s3-icon="midnight"]'); await page.waitForTimeout(100);
+  const previewModalText = await page.locator('.cmodal').innerText();
+  ok(/preview only|browser or installed PWA cannot change/i.test(previewModalText), 'web confirmation explains preview-only behaviour');
   await page.locator('.cmodal button').last().click(); await page.waitForTimeout(450);
-  ok((await page.locator('.s3-icon-choice.is-selected').getAttribute('data-s3-icon')) === 'midnight' && (await page.evaluate(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state')).settings.studio3.appIcon)) === 'midnight', 'confirm selects and persists device-local app icon');
-  await page.click('[data-s3-mask="circle"]'); await page.waitForTimeout(60);
+  ok((await page.locator('.s3-icon-choice.is-selected').getAttribute('data-s3-icon')) === 'midnight' && (await page.evaluate(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state')).settings.studio3.appIcon)) === 'midnight', 'confirm selects and persists device-local preview icon');
+  ok(/Previewing.*launcher icon not changed/i.test(await page.locator('#sysToast').innerText()), 'web toast never claims the launcher icon changed');
+  await page.click('[data-s3-mask="circle"]'); await page.waitForTimeout(80);
   ok(await page.locator('.s3-icon-mask--circle').count() >= 1, 'shape preview switches');
-  await page.click('[data-s3-icon-reset]'); await page.waitForTimeout(80);
+  await page.click('[data-s3-icon-reset]'); await page.waitForTimeout(100);
   await page.locator('.cmodal button').last().click(); await page.waitForTimeout(450);
-  ok((await page.locator('.s3-icon-choice.is-selected').getAttribute('data-s3-icon')) === 'original', 'Restore Original resets icon preference');
+  ok((await page.locator('.s3-icon-choice.is-selected').getAttribute('data-s3-icon')) === 'original', 'Restore Original resets icon preview');
 
   // ── 5. Seasonal themes: off default, on/preview/restore, workout suppression, layer ──
   await page.goto(BASE + '/#/settings/appearance/seasons', { waitUntil: 'load' });
@@ -183,6 +194,79 @@ try {
   await page.click('[data-s3-season-restore]').catch(() => {});
   ok(errs.length === 0, `full Studio 3 browser interaction has no page errors (${errs.slice(0, 4).join('; ')})`);
   await context.close();
+
+  // ── 5b. Simulated native bridge: success, verification failure, exception, unsupported, concurrent tap ──
+  const nativeContext = await createBrowserContext(browser, { viewport: { width: 390, height: 844 }, colorScheme: 'dark', timezoneId: SYNTHETIC_TIMEZONE, reducedMotion: 'reduce', deviceScaleFactor: 1 });
+  const nativeSeed = buildSyntheticAthleteState({ theme: 'dark' });
+  await nativeContext.addInitScript(([k, v]) => { try { if (!localStorage.getItem(k)) localStorage.setItem(k, v); } catch { /* ignore */ } }, [SYNTHETIC_STORAGE_KEY, JSON.stringify(nativeSeed)]);
+  await nativeContext.addInitScript(pinClock, SYNTHETIC_CLOCK_MS);
+  await nativeContext.addInitScript(() => {
+    const mock = { selected: 'original', supported: true, mode: 'ok', calls: [], failAfterSelect: false };
+    /** @type {any} */ (window).__launcherMock = mock;
+    /** @type {any} */ (window).HybridLauncherIconBridge = {
+      supported() { return mock.supported === true; },
+      getSelected() { return mock.selected; },
+      setIcon(id) {
+        mock.calls.push(id);
+        if (mock.mode === 'throw') throw new Error('native failure');
+        if (mock.mode === 'false') return false;
+        if (mock.mode === 'mismatch') return true;
+        mock.selected = id;
+        if (mock.failAfterSelect) return true;
+        return true;
+      },
+    };
+  });
+  const nativePage = await nativeContext.newPage(); nativePage.setDefaultTimeout(12000);
+  const nativeErrors = []; nativePage.on('pageerror', (e) => nativeErrors.push(e.message));
+  await nativePage.goto(BASE + '/#/settings/appearance/icons', { waitUntil: 'load' });
+  await nativePage.waitForSelector('#settingsPageHost [data-s3-page="appearance.icons"]', { timeout: 15000 });
+  ok(await nativePage.locator('[data-s3-icon-mode="native"]').count() === 1, 'native bridge switches icon page to native mode');
+  await nativePage.click('[data-s3-icon="studio"]'); await nativePage.waitForTimeout(100);
+  await nativePage.locator('.cmodal button').last().click(); await nativePage.waitForTimeout(450);
+  let nativeState = await nativePage.evaluate(() => { const m = window.__launcherMock; const s = JSON.parse(localStorage.getItem('hybrid_engine_v2_state')).settings.studio3; return { selected: m.selected, calls: m.calls, stored: s.appIcon }; });
+  ok(nativeState.selected === 'studio' && nativeState.calls.length === 1 && nativeState.stored === 'studio', `native success persists only verified selection (${JSON.stringify(nativeState)})`);
+  // Failure paths never commit state or claim success.
+  await nativePage.evaluate(() => { window.__launcherMock.mode = 'false'; });
+  await nativePage.click('[data-s3-icon="arctic"]'); await nativePage.waitForTimeout(100);
+  await nativePage.locator('.cmodal button').last().click(); await nativePage.waitForTimeout(450);
+  nativeState = await nativePage.evaluate(() => ({ selected: window.__launcherMock.selected, stored: JSON.parse(localStorage.getItem('hybrid_engine_v2_state')).settings.studio3.appIcon, toast: document.getElementById('sysToast')?.innerText || '' }));
+  ok(nativeState.selected === 'studio' && nativeState.stored === 'studio' && /Could not change/i.test(nativeState.toast), `native false result does not persist or claim success (${JSON.stringify(nativeState)})`);
+  await nativePage.evaluate(() => { window.__launcherMock.mode = 'mismatch'; });
+  await nativePage.click('[data-s3-icon="arctic"]'); await nativePage.waitForTimeout(100);
+  await nativePage.locator('.cmodal button').last().click(); await nativePage.waitForTimeout(450);
+  nativeState = await nativePage.evaluate(() => ({ selected: window.__launcherMock.selected, stored: JSON.parse(localStorage.getItem('hybrid_engine_v2_state')).settings.studio3.appIcon, toast: document.getElementById('sysToast')?.innerText || '' }));
+  ok(nativeState.selected === 'studio' && nativeState.stored === 'studio' && /Could not confirm/i.test(nativeState.toast), `native verification mismatch does not persist (${JSON.stringify(nativeState)})`);
+  await nativePage.evaluate(() => { window.__launcherMock.mode = 'throw'; });
+  await nativePage.click('[data-s3-icon="arctic"]'); await nativePage.waitForTimeout(100);
+  await nativePage.locator('.cmodal button').last().click(); await nativePage.waitForTimeout(450);
+  nativeState = await nativePage.evaluate(() => ({ selected: window.__launcherMock.selected, stored: JSON.parse(localStorage.getItem('hybrid_engine_v2_state')).settings.studio3.appIcon, toast: document.getElementById('sysToast')?.innerText || '' }));
+  ok(nativeState.selected === 'studio' && nativeState.stored === 'studio' && /Could not change/i.test(nativeState.toast), `native exception keeps previous selection and reports failure (${JSON.stringify(nativeState)})`);
+  // Unsupported native bridge remains preview-only and never invokes setIcon.
+  await nativePage.evaluate(() => { window.__launcherMock.mode = 'ok'; window.__launcherMock.supported = false; window.__launcherMock.calls = []; });
+  await nativePage.goto(BASE + '/#/settings/appearance', { waitUntil: 'load' });
+  await nativePage.waitForSelector('#settingsPageHost [data-s3-page="appearance"]');
+  await nativePage.click('[data-action="open-settings-page"][data-context="appearance.icons"]');
+  await nativePage.waitForSelector('#settingsPageHost [data-s3-page="appearance.icons"]');
+  ok(await nativePage.locator('[data-s3-icon-mode="preview"]').count() === 1, 'unsupported native bridge falls back to preview-only');
+  await nativePage.click('[data-s3-icon="halloween"]'); await nativePage.waitForTimeout(100);
+  await nativePage.locator('.cmodal button').last().click(); await nativePage.waitForTimeout(450);
+  nativeState = await nativePage.evaluate(() => ({ calls: window.__launcherMock.calls.length, toast: document.getElementById('sysToast')?.innerText || '' }));
+  ok(nativeState.calls === 0 && /launcher icon not changed/i.test(nativeState.toast), `unsupported bridge never calls native switch (${JSON.stringify(nativeState)})`);
+  // Reconciliation: a restored/display preference must follow the native selection on this device.
+  await nativePage.evaluate(() => { window.__launcherMock.supported = true; window.__launcherMock.selected = 'original'; window.__launcherMock.mode = 'ok'; });
+  await nativePage.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('hybrid_engine_v2_state'));
+    s.settings.studio3.appIcon = 'halloween';
+    localStorage.setItem('hybrid_engine_v2_state', JSON.stringify(s));
+  });
+  await nativePage.reload({ waitUntil: 'load' });
+  await nativePage.waitForSelector('#settingsPageHost [data-s3-page="appearance.icons"]', { timeout: 15000 });
+  await nativePage.waitForTimeout(300);
+  nativeState = await nativePage.evaluate(() => ({ stored: JSON.parse(localStorage.getItem('hybrid_engine_v2_state')).settings.studio3.appIcon, selected: window.__launcherMock.selected, shown: document.querySelector('.s3-icon-choice.is-selected')?.getAttribute('data-s3-icon') }));
+  ok(nativeState.stored === 'original' && nativeState.shown === 'original' && nativeState.selected === 'original', `native selection reconciles restored preference without switching launcher (${JSON.stringify(nativeState)})`);
+  ok(nativeErrors.length === 0, `native bridge failure/reconciliation tests have no page errors (${nativeErrors.slice(0, 3).join('; ')})`);
+  await nativeContext.close();
 
   // ── 6. Legacy Look controls sync to Studio 3, and active input autosaves ──
   const legacyContext = await createBrowserContext(browser, { viewport: { width: 390, height: 844 }, colorScheme: 'dark', timezoneId: SYNTHETIC_TIMEZONE, reducedMotion: 'reduce', deviceScaleFactor: 1 });

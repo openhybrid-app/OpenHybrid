@@ -4,7 +4,7 @@
 //
 // Optional, fully local, deterministic builder for unplanned sessions. It uses
 // the canonical exercise catalogue, the athlete's active equipment profile,
-// recent logged work, favourites, the active programme and existing
+// recent logged work, favourites, the active program and existing
 // prescriptions. No network, account, AI service or hidden state mutation:
 // a draft is pure data until the athlete explicitly starts or saves it.
 //
@@ -418,7 +418,7 @@ export function buildQuickWorkoutDraft(input = /** @type {any} */ ({})) {
   }
   const considerations = [];
   if (Object.keys(recentLoad).length) considerations.push('Checked recent training so heavily worked muscles are deprioritised.');
-  if (Object.keys(upcoming).length) considerations.push('Looked at your upcoming programme sessions to avoid piling onto the same muscles.');
+  if (Object.keys(upcoming).length) considerations.push('Looked at your upcoming program sessions to avoid piling onto the same muscles.');
   if (normalized.exclusions.length) considerations.push(`Respecting exclusions: ${normalized.exclusions.slice(0, 4).join(', ')}.`);
   const settings = state?.settings || {};
   const profiles = Array.isArray(settings.equipmentProfiles) ? settings.equipmentProfiles : [];

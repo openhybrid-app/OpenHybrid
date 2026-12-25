@@ -510,7 +510,7 @@
 
       <header class="home-header hm-header">
         <div class="home-header-brand hm-brand-row">
-          <span class="home-wordmark" aria-label="openHybrid">open<span>Hybrid</span></span>
+          <span class="home-brand-lockup"><span class="brand-mark" aria-hidden="true"><i></i><i></i><b></b></span><span class="home-wordmark" aria-label="openHybrid">open<span>Hybrid</span></span></span>
           <div class="home-header-actions">
             <button class="home-customize-btn" data-action="open-customize" data-surface="home" aria-label="Customize Home modules">
               <span data-icon="sliders" aria-hidden="true"></span>
@@ -571,13 +571,15 @@
             </button>
           </div>
 
+          <!-- Daily readiness is protected above Today; optional Recovery
+               details live in the personalised module list below. -->
+          <div id="homeReadiness" class="hm-readiness-mount home-recovery-readiness"></div>
+
           <!-- Compact decision-first Today summary. The full prescription lives
                on Train. -->
           <div id="homeTodayCard" class="hm-today-mount"></div>
-          <!-- Default recovery briefing sits directly under today's workout;
-               explicit user module order renders it in #homeModules instead. -->
-          <div id="homeRecoveryMount" class="hm-recovery-mount" hidden></div>
 
+          <!-- Weekly calendar is pinned directly beneath Today when visible. -->
           <section class="home-week hm-week" id="homeWeekStrip" aria-labelledby="homeWeekLabel" data-home-card="weekStrip">
             <div class="home-week__rail" id="homeWeekRail"></div>
           </section>
@@ -1244,7 +1246,7 @@
           <!-- Discover tab: full catalogue, recommendations, collections and comparisons. -->
           <div id="plansBrowseScreen" style="display:none;"></div>
 
-          <!-- My plans tab: the active programme hero, manageable plan library and exchange. -->
+          <!-- My plans tab: the active program hero, manageable plan library and exchange. -->
           <div id="activeProgBanner" class="mb-4" style="display:none;"></div>
           <section id="plansOverview" class="plans-overview" aria-label="Training block overview" hidden></section>
           <section id="plansRecommended" class="plans-section" aria-label="Recommended for you" hidden></section>
@@ -1358,7 +1360,7 @@
 
           <a class="ob-entry-demo" href="./demo">
             <span>Try demo</span>
-            <small>Explore OpenHybrid with sample workouts, programmes and progress — no account, nothing saved to your real data</small>
+            <small>Explore OpenHybrid with sample workouts, programs and progress — no account, nothing saved to your real data</small>
           </a>
 
           <div class="ob-returning-card" aria-labelledby="obReturningTitle">
@@ -1730,8 +1732,8 @@
 
   <nav class="bottom-nav" aria-label="Main Navigation">
     <div class="nav-brand nav-desktop-only" aria-hidden="true">
-      <span class="nav-brand__wordmark">open<span>Hybrid</span></span>
-      <span class="nav-brand__tag">Studio 2.0</span>
+      <span class="nav-brand__lockup"><span class="brand-mark"><i></i><i></i><b></b></span><span class="nav-brand__wordmark">open<span>Hybrid</span></span></span>
+      <span class="nav-brand__tag">Studio 3.0</span>
     </div>
     <p class="nav-section-label nav-desktop-only">Training</p>
     <button class="nav-item active" type="button" data-target="home" data-action="switch-tab" aria-current="page" aria-label="Home"><span class="icon" data-icon="home" aria-hidden="true"></span><span>Home</span></button>

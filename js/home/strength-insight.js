@@ -131,7 +131,7 @@ function scheduledStrengthPlan(state, program, date, todayISO = null) {
   if (!key) return { ambiguous: true, planned: null };
   let effective;
   try {
-    // Planned slot lookup only needs programme/calendar facts, not the full
+    // Planned slot lookup only needs program/calendar facts, not the full
     // stored-history index — avoids O(history) scans per candidate date.
     effective = resolveEffectiveDay({
       state, program, dateISO: key, todayISO: todayISO || key, includeHistory: false,
@@ -140,8 +140,8 @@ function scheduledStrengthPlan(state, program, date, todayISO = null) {
     return { ambiguous: true, planned: null };
   }
   // Effective-day resolves week overrides, moves/skips, rotation and the
-  // programme week together. One-off/manual/activity-only rows are not a
-  // planned strength occurrence of the programme.
+  // program week together. One-off/manual/activity-only rows are not a
+  // planned strength occurrence of the program.
   const gymItems = (effective.items || []).filter((item) =>
     ['planned', 'in_progress', 'completed', 'unfinished_carryover'].includes(item.state)
     && item.kind?.hasGym
@@ -589,7 +589,7 @@ export function buildStrengthInsight(state, model, options = {}) {
   const day = String(options.selectedDay || '');
   if (!day) return null;
   // Home must be showing Today's real scheduled day. A moved-away weekday plan
-  // still exists in the programme, but it is not today's session.
+  // still exists in the program, but it is not today's session.
   if (Object.prototype.hasOwnProperty.call(options, 'scheduledDay')
     && options.scheduledDay !== day) return null;
   const program = homeProgram(state);

@@ -30,7 +30,7 @@
 
 > **Free, open source and private by design.** No account, no subscription, no advertising SDK and no OpenHybrid cloud. Your training history lives on your device in an installable offline web app, with a signed **Android public beta** APK available from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.39.0) and full source in this repository. Licensed **AGPL-3.0-only**.
 >
-> **Want to look around first?** [Try the interactive demo at openhybrid.app/demo](https://openhybrid.app/demo) — a fictional athlete with sample workouts, programmes, runs and progress, isolated from your real data. No account is needed and nothing in the demo touches an existing profile.
+> **Want to look around first?** [Try the interactive demo at openhybrid.app/demo](https://openhybrid.app/demo) — a fictional athlete with sample workouts, programs, runs and progress, isolated from your real data. No account is needed and nothing in the demo touches an existing profile.
 
 <table>
   <tr>
@@ -61,7 +61,7 @@ Most training apps force a choice: a strength logger with running bolted on, or 
 - **Running that belongs in the same app.** Native Android GPS recording with a live map, pause/resume, splits, route history, best efforts, race-time estimates and detailed FIT activity import.
 - **Progression that explains itself.** Deterministic adaptive progression — Double, Linear, Rep-first and Autoregulated styles — with equipment-aware steps, RIR-informed holds and per-exercise setup history. No black-box AI.
 - **The whole hybrid picture.** Unified training load and recovery intelligence from your own personal baselines: strength work, cardio and conditioning, external sport, sleep, resting heart rate, HRV and daily check-ins.
-- **Plans, library and analytics in one place.** 58 built-in programmes, a plan studio, a 5,718-entry exercise library, muscle heatmaps, records, body composition and custom reporting ranges.
+- **Plans, library and analytics in one place.** 58 built-in programs, a plan studio, a 5,718-entry exercise library, muscle heatmaps, records, body composition and custom reporting ranges.
 - **Adaptive when life gets in the way.** Plan around missed sessions, train across multiple gyms, shorten a workout to the time available, choose honest exercise alternatives, keep useful changes, build a quick session and return after a break — local deterministic guidance, no black-box AI.
 - **Studio 2.0, one responsive system.** A calmer, typography-led Light and Studio dark workspace with one inline SVG icon family, teal primary actions, flat divider-led surfaces and proper phone, tablet, laptop and ultrawide layouts — including persistent desktop navigation, Settings category rail, and History/Exercise Library master-detail.
 - **Daily coaching that stays honest.** One read-only effective-day resolver and shared decision now feed Home, Today, coaching, reminders, Train/cockpit and Weekly Review, so deload weeks, rest days, skipped or moved sessions and adapted/return workouts never produce contradictory push, PR or missed-workout advice.
@@ -105,7 +105,7 @@ Choose how much you want to see without losing the record underneath. Experience
 - **Standard, Focus and Compact workout views.** Switch at any time, including mid-workout. Focus leaves only the current exercise with the next set highlighted, previous performance above the rows and the rest dock visible. Compact tightens headers, chrome and rows while keeping inputs, completion, previous values and the rest dock. Typed entries, completed sets, paused rest, scroll position and calculations stay intact across views.
 - **Equipment-aware weight selection.** Set options suggests achievable weights from your active equipment profile: configured bars and plates (including EZ bars), dumbbells, enabled cable/machine stacks, bands converted to your display units, and separate Left/Right suggestions for independent-side work. kg/lb display, bodyweight and assisted rows are supported; manual entry always remains available.
 - **Direct entry and honest corrections.** Type straight into focused weight or rep fields and move through weight → rep → next set with Enter. Correct a completed set without duplicating rows; totals, completed-set counts and personal records update immediately. Independent-side drafts survive reload and reconciliation, and an interrupted session keeps its draft.
-- **Backup and restore continuity.** `.ohb`/JSON restore preserves your experience preset, saved Custom layout, workout view and independent health preferences alongside existing programme, history, equipment and body measurements.
+- **Backup and restore continuity.** `.ohb`/JSON restore preserves your experience preset, saved Custom layout, workout view and independent health preferences alongside existing program, history, equipment and body measurements.
 
 <table>
   <tr>
@@ -179,9 +179,9 @@ Life does not follow a fixed weekly template. Phase 3 adds optional, contextual 
 - **Train across multiple gyms and equipment environments.** Maintain separate environments in **Gym & equipment**, each with its own equipment, increments, machine/bench/seat setup notes and preferred substitutions. Switch as a **This session** temporary choice or **Make default**. Completed sets record the gym they were logged with so performance stays comparable per environment; no GPS or location permission is used.
 - **Fit workouts to the time available.** **Fit to time** previews a shorter remaining session for 15, 20, 30, 45, 60 or custom minutes. It keeps pinned and priority compounds, trims accessory sets or exercises, never increases intensity to compensate, leaves completed sets untouched and refuses impossible windows honestly. Shortened sessions are saved as adapted rather than presented as the full prescription.
 - **Find suitable exercise alternatives.** **Swap Exercise** ranks alternatives by pattern, muscles, available equipment, goal, familiarity/history, preferences and exclusions. Cards explain differences and give own-history or conservative starting-weight guidance — your original exercise's load is not automatically transferred. Save preferred alternatives, exclude unsuitable ones and keep completed sets under their original identity.
-- **Keep useful changes.** The optional **Keep useful changes** section in finish review lets you carry selected durable edits to today only, this routine, future occurrences or remaining programme weeks. Temporary weights, failed reps and recovery adjustments are excluded; completed weeks and history are never rewritten and Undo is available.
-- **Build a quick workout.** **Build a workout** generates a deterministic offline draft from available time, focus, intensity, preferred type and exclusions, considering recent training, upcoming programme work, favourites and history. Regenerate without writing data, adjust or lock exercises, start one independent session or save it as a routine.
-- **Return after a break.** **Return after a break** explains dated on-device inactivity evidence and offers optional adjustments: resume unchanged, reduce weights or sets, choose a lighter return session, repeat the current week or adjust manually. Nothing changes until you choose, and programme templates/history stay untouched. This is a training nudge, not medical advice.
+- **Keep useful changes.** The optional **Keep useful changes** section in finish review lets you carry selected durable edits to today only, this routine, future occurrences or remaining program weeks. Temporary weights, failed reps and recovery adjustments are excluded; completed weeks and history are never rewritten and Undo is available.
+- **Build a quick workout.** **Build a workout** generates a deterministic offline draft from available time, focus, intensity, preferred type and exclusions, considering recent training, upcoming program work, favourites and history. Regenerate without writing data, adjust or lock exercises, start one independent session or save it as a routine.
+- **Return after a break.** **Return after a break** explains dated on-device inactivity evidence and offers optional adjustments: resume unchanged, reduce weights or sets, choose a lighter return session, repeat the current week or adjust manually. Nothing changes until you choose, and program templates/history stay untouched. This is a training nudge, not medical advice.
 
 <table>
   <tr>
@@ -251,7 +251,7 @@ OpenHybrid records runs directly on Android through a native foreground location
 
 OpenHybrid's coaching engine is deterministic and inspectable. It reads completed, comparable sets from the same exercise, prescription, load basis and setup — then gives one clear suggestion with its reasoning.
 
-- **Progression styles.** Choose Double, Linear, Rep-first or Autoregulated globally, per programme or per exercise, with a Strength, Hypertrophy or Endurance rep buffer.
+- **Progression styles.** Choose Double, Linear, Rep-first or Autoregulated globally, per program or per exercise, with a Strength, Hypertrophy or Endurance rep buffer.
 - **RIR/RPE-aware.** Recorded effort can progress, hold or ease a target. Missing or contradictory effort is treated as unknown rather than guessed.
 - **Equipment and setup aware.** Owned plate pairs, dumbbell ladders and machine stacks bound load jumps. Per-exercise setups keep separate histories and increments, so a home setup never borrows a commercial-gym load.
 - **Plateaus and deloads.** Repeated comparable misses trigger a progress check; planned deloads suppress increases; a lighter week can be previewed with Undo. Nothing changes a stored plan silently.
@@ -289,10 +289,10 @@ Training load is not one number. OpenHybrid keeps resistance work, cardiovascula
 
 ## Plans and programming
 
-Follow a proven structure or build your own. Plans are multi-week programmes; routines are reusable session templates — OpenHybrid keeps the two clearly separate.
+Follow a proven structure or build your own. Plans are multi-week programs; routines are reusable session templates — OpenHybrid keeps the two clearly separate.
 
-- **58 built-in programmes** spanning hybrid, strength, hypertrophy, powerlifting, running, HYROX and general fitness, with filters, collections, comparison and projected schedules.
-- **A real programme studio.** Edit Plan → Week → Day, set targets, rest and graded effort ranges, choose a progression style, add week modifiers, drag or move days, copy weeks forward and review live analysis.
+- **58 built-in programs** spanning hybrid, strength, hypertrophy, powerlifting, running, HYROX and general fitness, with filters, collections, comparison and projected schedules.
+- **A real program studio.** Edit Plan → Week → Day, set targets, rest and graded effort ranges, choose a progression style, add week modifiers, drag or move days, copy weeks forward and review live analysis.
 - **Flexible scheduling.** Move a planned day, start an unscheduled session, use a routine, or log a one-off workout without rewriting the plan. Adherence and completion are calculated from what actually happened.
 - **Plan portability.** Import and export plan JSON, routine JSON and a versioned training-context brief. The external-coach/AI exchange is file-based only: nothing is sent automatically and OpenHybrid has no runtime AI connection.
 - **Equipment-aware planning.** Match plans to your equipment and active profile so prescriptions make sense at your gym or at home.
@@ -300,12 +300,12 @@ Follow a proven structure or build your own. Plans are multi-week programmes; ro
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/readme/plans-light.png" width="100%" alt="Plans home in Light theme showing the active openHybrid Foundations programme, weekly schedule and a personal plan">
+      <img src="docs/screenshots/readme/plans-light.png" width="100%" alt="Plans home in Light theme showing the active openHybrid Foundations program, weekly schedule and a personal plan">
       <br><sub><strong>Your active plan.</strong> Schedule, adherence, milestone and personal plans in one view.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/readme/plans-dark.png" width="100%" alt="Plans home in Studio dark theme showing the active programme and its weekly split">
-      <br><sub><strong>Programme studio.</strong> The same clarity in Studio dark.</sub>
+      <img src="docs/screenshots/readme/plans-dark.png" width="100%" alt="Plans home in Studio dark theme showing the active program and its weekly split">
+      <br><sub><strong>Program studio.</strong> The same clarity in Studio dark.</sub>
     </td>
   </tr>
 </table>
@@ -317,7 +317,7 @@ Follow a proven structure or build your own. Plans are multi-week programmes; ro
 Search, understand and compare movements without leaving your training log. The library is built for discovery first and stays honest about what has been reviewed.
 
 - **5,718 searchable entries** — 163 curated core exercises plus 5,555 imported catalogue entries — with aliases, equipment and muscle filters, favourites, recents, “My exercises” and custom exercises.
-- **185 complete written guides** covering every exercise used in bundled programmes: setup, execution, breathing, cues, common mistakes and authored safety notes. Imported metadata-only entries are clearly marked as having no reviewed guidance; there are no demonstration videos or photo animations.
+- **185 complete written guides** covering every exercise used in bundled programs: setup, execution, breathing, cues, common mistakes and authored safety notes. Imported metadata-only entries are clearly marked as having no reviewed guidance; there are no demonstration videos or photo animations.
 - **Anatomy-led discovery.** Original front/back anatomical illustrations with 19 muscle regions, primary/secondary/supporting credits and tap or keyboard selection.
 - **Exercise detail that connects to your history.** Best working set, all-time statistics, estimated 1RM chart, recent sets, setup comparability, personal bests, notes, ranked alternatives with reasons, custom metadata, safe rename and archive.
 - **Consistent everywhere.** The same exercise identity powers logging, progression, muscle analytics, records and sharing.
@@ -453,7 +453,7 @@ There is **no Play Store listing** and the AAB is not distributed publicly. The 
 **Current version: 0.39.0** (schema v23; Daily Coaching Correctness & Studio 2.0). The production web app at [openhybrid.app](https://openhybrid.app/) runs 0.39.0, and the signed **OpenHybrid 0.39.0 — Daily Coaching Correctness & Studio 2.0** Android APK (tag `v0.39.0`, `versionCode 1659`) is available as a [GitHub pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.39.0). The 0.38.0 release (`v0.38.0`, `versionCode 1656`), 0.37.1 release (`v0.37.1`, `versionCode 1655`), 0.37.0 release (`v0.37.0`, `versionCode 1654`) and earlier public betas remain preserved. OpenHybrid remains in active pre-1.0 development; it is not a Play Store release or a stable `v1.0.0` release. Physical-device acceptance and live Garmin/Health Connect checks are deferred to post-release testing; privacy/terms drafts still require review before any store listing. Cloudflare Web Analytics is disabled on `openhybrid.app`; production `/` and `/demo` responses contain no beacon reference, strict CSP remains in place and no telemetry is collected.
 
 - **Web app (PWA) — available now.** Installable offline app at [openhybrid.app](https://openhybrid.app/). The first visit needs a connection; after that it works offline and updates on the next online launch.
-- **Interactive public demo — available now at [openhybrid.app/demo](https://openhybrid.app/demo).** A fictional athlete with sample workouts, programmes, runs, routes and progress runs in a strictly isolated per-tab demo namespace. Native bridges, backups, imports/exports, GPS, connected services and external requests are disabled or simulated; nothing in the demo reads or changes a real profile.
+- **Interactive public demo — available now at [openhybrid.app/demo](https://openhybrid.app/demo).** A fictional athlete with sample workouts, programs, runs, routes and progress runs in a strictly isolated per-tab demo namespace. Native bridges, backups, imports/exports, GPS, connected services and external requests are disabled or simulated; nothing in the demo reads or changes a real profile.
 - **Android 8.0+ app — public beta pre-release.** Download the signed `0.39.0` APK and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.39.0). This is a GitHub pre-release beta, not a Play Store listing; the AAB is retained privately. Physical-device and live integration acceptance are deferred to post-release testing.
 - **Android-native capabilities — available in the Android public beta APK only.** Background GPS recording, closed-app rest alerts, read-only Health Connect, notification reminders, share sheet, document/folder backup access and scheduled encrypted WebDAV backup. They are not available in the public web demo, which shows simulated readings and sample routes instead.
 - **FIT activity import — available on web and Android.** Local `.fit` parsing up to 20 MB with laps, splits, heart-rate zones, elevation, cadence, power, training effect, workout steps and route outlines where present. Sensor streams stay in IndexedDB; original FIT files are not retained.

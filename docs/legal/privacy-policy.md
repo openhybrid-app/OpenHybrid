@@ -20,7 +20,7 @@ contact@openhybrid.app (security: security@openhybrid.app).
 ## Data you enter or generate
 
 Training logs (workouts, sets, reps, weights, RIR/RPE, running distance/time,
-notes), programme choices, body weight/measurements, wellness/fasting entries,
+notes), program choices, body weight/measurements, wellness/fasting entries,
 profile/settings and optional avatar images stay on your device.
 
 ## Optional health and location data

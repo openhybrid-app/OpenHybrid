@@ -16,7 +16,7 @@ import { isCompletedSet } from '../set-utils.js';
 import { explicitSessionStatus, SESSION_STATUS } from '../workout/session-status.js';
 import { manualActivities, plannedActivityLinks, plannedSessionKey } from '../activities/manual-activities.js';
 
-/** Snapshot the effective day blueprint + targets for a copied programme day. */
+/** Snapshot the effective day blueprint + targets for a copied program day. */
 export function buildCopySnapshot(program, weekNumber, day) {
   const blueprint = normalizeDayBlueprint(dayBlueprintForWeek(program, weekNumber, day));
   const modifier = getWeekModifier(program, weekNumber);

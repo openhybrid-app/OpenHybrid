@@ -244,7 +244,7 @@ test('prescription precedence, week override, extra fields and explanation share
   const explained = explainLiftPrescription({ settings: { progressionStrategy: 'linear' } }, prog, 'mon', 'Bench Press', 3);
   assert.equal(explained.source, 'week-override');
   assert.equal(explained.inherited, false);
-  assert.equal(explained.progressionSource, 'programme style');
+  assert.equal(explained.progressionSource, 'program style');
   assert.match(explained.summary, /Week 3 override/);
   // Deload applies once to the plan-wide target in week 4 (4 -> 2); week 3's
   // override stays week-scoped and does not leak into another week.

@@ -3,10 +3,10 @@
 // PROGRAMME PROGRESS — duration elapsed vs adherence vs session completion
 //
 // Three different questions must never collapse into one ambiguous "% complete":
-//   • Duration elapsed — how much of the programme block's weeks has finished.
+//   • Duration elapsed — how much of the program block's weeks has finished.
 //     Week 1 of 8 is 0% (0 of 8 weeks finished); the final week is 7 of 8 until
-//     completion is recorded; a completed programme is 8 of 8.
-//   • Programme adherence — of the planned sessions that were actually due since
+//     completion is recorded; a completed program is 8 of 8.
+//   • Program adherence — of the planned sessions that were actually due since
 //     this activation began, how many have their required work logged? Uses the
 //     same modality-aware requiredLogged rule as Home/Plans/Pulse and excludes
 //     days before a mid-week activation, future days, paused time and weeks
@@ -107,8 +107,8 @@ export function buildProgramProgress({
     ? `100% completed · ${durationCaption}`
     : `${durationPct}% elapsed · ${durationCaption}`;
   const durationAria = durationComplete
-    ? `Programme duration: completed, ${durationCaption}`
-    : `Programme duration: ${durationPct}% elapsed, ${durationCaption}`;
+    ? `Program duration: completed, ${durationCaption}`
+    : `Program duration: ${durationPct}% elapsed, ${durationCaption}`;
 
   // Adherence spans the activation's own run only. "Keep Week N" starts at that
   // week; paused runs stop at the paused week; completed runs stop at the week
@@ -178,8 +178,8 @@ export function buildProgramProgress({
     ? `${adherencePct}% · ${logged} of ${planned} session${planned === 1 ? '' : 's'} logged`
     : 'No sessions due yet';
   const adherenceAria = planned > 0
-    ? `Programme adherence: ${adherencePct}%, ${logged} of ${planned} planned sessions logged`
-    : 'Programme adherence: no sessions due yet';
+    ? `Program adherence: ${adherencePct}%, ${logged} of ${planned} planned sessions logged`
+    : 'Program adherence: no sessions due yet';
   /** @type {'active' | 'paused' | 'completed'} */
   const status = durationComplete ? 'completed' : paused ? 'paused' : 'active';
 

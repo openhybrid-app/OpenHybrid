@@ -66,9 +66,9 @@ export default [
 
   {
     id: 'dumbbell_home_programme',
-    name: 'Dumbbell Home Programme',
-    tagline: 'A complete strength programme — no gym required',
-    description: 'A 10-week full-body programme requiring nothing but a pair of adjustable dumbbells. Covers every major muscle group with intelligent exercise selection, progressive overload built through rep ranges and tempo, and time-efficient sessions that deliver real results from home.',
+    name: 'Dumbbell Home Program',
+    tagline: 'A complete strength program — no gym required',
+    description: 'A 10-week full-body program requiring nothing but a pair of adjustable dumbbells. Covers every major muscle group with intelligent exercise selection, progressive overload built through rep ranges and tempo, and time-efficient sessions that deliver real results from home.',
     author: { name: 'openHybrid', type: 'official', verified: true },
     source: 'internal',
     category: 'strength',
@@ -173,7 +173,7 @@ export default [
     id: 'hyrox_first_timer',
     name: 'Hyrox First Timer',
     tagline: 'Cross your first Hyrox finish line with confidence',
-    description: 'A 12-week programme purpose-built for first-time Hyrox competitors. Introduces all 8 Hyrox stations, builds the running base needed to cover 8km across the event, and develops the strength-endurance capacity to complete every station without stopping. No prior Hyrox experience required.',
+    description: 'A 12-week program purpose-built for first-time Hyrox competitors. Introduces all 8 Hyrox stations, builds the running base needed to cover 8km across the event, and develops the strength-endurance capacity to complete every station without stopping. No prior Hyrox experience required.',
     author: { name: 'openHybrid', type: 'official', verified: true },
     source: 'internal',
     category: 'hyrox',

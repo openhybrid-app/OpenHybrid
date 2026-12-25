@@ -122,6 +122,14 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   // Studio 3.0 production appearance, Home customisation, device-local icons
   // and seasonal themes across default/new-install/320px 200% contexts.
   { script: 'scripts/studio3-browser-check.mjs', seconds: 45.0 },
+  // Studio 3.0 Home corrective pass: canonical ui.home/readiness/metrics,
+  // protected readiness, pinned week, every grouped section hide/show, arbitrary
+  // reorder, reset, legacy migration, reload and backup sanitisation/restore.
+  { script: 'scripts/studio3-home-browser-check.mjs', seconds: 25.0 },
+  // Active workout reliability: debounce + visibility/pagehide flush,
+  // navigation, stale-session guard, discard/finish cancellation, exactly-once
+  // completion across replaced checkboxes and rapid one-tap races.
+  { script: 'scripts/active-reliability-browser-check.mjs', seconds: 35.0 },
   { script: 'scripts/progress-hub-browser-check.mjs', seconds: 124.0 },
   { script: 'scripts/all-lifts-browser-check.mjs', seconds: 18.7 },
   { script: 'scripts/records-browser-check.mjs', seconds: 10.7 },

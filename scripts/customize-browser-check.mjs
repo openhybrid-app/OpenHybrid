@@ -82,15 +82,17 @@ try {
     'every Home module has keyboard-accessible up/down reorder buttons');
   ok(((await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}').settings?.ui?.home?.hidden?.length ?? 0, STORAGE_KEY)) === 0),
     'opening Customize Home hides nothing');
-  const firstLabelBefore = await page.locator('#customizeSheet .customize-row--home .customize-row__label').first().innerText();
   const orderBefore = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}').settings?.ui?.home?.order || [], STORAGE_KEY);
-  const moveId = orderBefore[0] || 'recovery';
-  // Move the first module down two slots so both the list's leading row and
-  // the rendered module order visibly change.
+  const moveIndex = orderBefore.findIndex((id) => id && id !== 'weekStrip');
+  const moveId = orderBefore[moveIndex] || 'insight';
+  ok(orderBefore[0] === 'weekStrip', `the weekly calendar is pinned first in the canonical order (${orderBefore.join(',')})`);
+  const moveRowIndexBefore = await page.locator('#customizeSheet .customize-row--home').evaluateAll((rows, id) => rows.findIndex((row) => row.querySelector(`input[data-customize-card="${id}"]`)), moveId);
+  // Move the first optional module down two slots so both the list's leading
+  // row and the rendered module order visibly change; the pinned week stays put.
   const firstStep = [...orderBefore];
-  [firstStep[0], firstStep[1]] = [firstStep[1], firstStep[0]];
+  [firstStep[moveIndex], firstStep[moveIndex + 1]] = [firstStep[moveIndex + 1], firstStep[moveIndex]];
   const expectedOrder = [...firstStep];
-  [expectedOrder[1], expectedOrder[2]] = [expectedOrder[2], expectedOrder[1]];
+  [expectedOrder[moveIndex + 1], expectedOrder[moveIndex + 2]] = [expectedOrder[moveIndex + 2], expectedOrder[moveIndex + 1]];
   await page.click(`#customizeSheet [data-customize-move="${moveId}"][data-dir="1"]`);
   await page.waitForFunction(([key, expected]) => JSON.stringify(JSON.parse(localStorage.getItem(key) || '{}').settings?.ui?.home?.order || []) === JSON.stringify(expected), [STORAGE_KEY, firstStep]);
   await page.click(`#customizeSheet [data-customize-move="${moveId}"][data-dir="1"]`);
@@ -99,8 +101,9 @@ try {
   const orderAfterMove = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}').settings?.ui?.home?.order, STORAGE_KEY);
   ok(orderAfterMove.length === 11 && JSON.stringify(orderAfterMove) === JSON.stringify(expectedOrder),
     'moving a module down persists the complete new order');
-  ok((await page.locator('#customizeSheet .customize-row--home .customize-row__label').first().innerText()) !== firstLabelBefore,
-    'the customization list updates in place after reorder');
+  const moveRowIndexAfter = await page.locator('#customizeSheet .customize-row--home').evaluateAll((rows, id) => rows.findIndex((row) => row.querySelector(`input[data-customize-card="${id}"]`)), moveId);
+  ok(moveRowIndexAfter === moveRowIndexBefore + 2,
+    `the customization list updates in place after reorder (${moveId}: ${moveRowIndexBefore} -> ${moveRowIndexAfter})`);
   await page.click('#customizeSheet [data-action="close-customize"]');
   await page.waitForFunction(() => !document.getElementById('customizeSheet')?.classList.contains('active'));
   await page.reload({ waitUntil: 'networkidle' });
@@ -109,8 +112,9 @@ try {
   ok(JSON.stringify(orderReloaded) === JSON.stringify(expectedOrder),
     'the custom module order survives reload');
   const moduleOrder = await page.locator('#homeModules .home-module').evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-home-card')).filter(Boolean));
-  ok(moduleOrder.indexOf('strengthWeek') < moduleOrder.indexOf('recovery'),
-    'Home renders modules in the saved order');
+  ok(moduleOrder.indexOf('recovery') < moduleOrder.indexOf('strengthWeek')
+    && moduleOrder.indexOf('strengthWeek') < moduleOrder.indexOf(moveId),
+    `Home renders modules in the saved order (${moduleOrder.join(',')})`);
 
   // Legacy preview density is preserved through unrelated preference changes.
   await page.evaluate((key) => {
@@ -139,7 +143,7 @@ try {
     };
   }, STORAGE_KEY);
   ok(Array.isArray(resetHome.hidden) && resetHome.hidden.length === 0, 'Reset restores every Home module');
-  ok(resetHome.order?.[0] === 'recovery' && resetHome.order?.[1] === 'weekStrip', 'Reset restores the catalogue order');
+  ok(resetHome.order?.[0] === 'weekStrip' && resetHome.order?.[1] === 'insight' && resetHome.order?.[2] === 'recovery', 'Reset restores the catalogue order with the weekly calendar pinned first');
   ok(resetHome.field === undefined && !resetHome.has, 'Reset clears an explicit legacy density');
   ok(resetHome.firstSwitch === true, 'the catalogue first module switch is back on');
   await page.click('#customizeSheet [data-action="close-customize"]');

@@ -294,7 +294,7 @@ differ, record the decision and preserve an updated test.
   equipment owned by detail), distinct saved-row states, archive/exchange,
   header Compare picker, filter sheet, collection icon shelf, removable active
   selection chips, result detail/kit lines and routine library.
-  `js/programs/detail.js` adds programme overview, projected weekly workload
+  `js/programs/detail.js` adds program overview, projected weekly workload
   preview, draft guard/no secondary duplicate; `js/program_builder.js` renders
   a compact header with persisted Focus & length disclosure, Schedule /
   Progression / Analysis tabs, vertical weekly rows with natural-case weekday

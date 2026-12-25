@@ -274,7 +274,7 @@ export function restorePreviewLines(model) {
     `${model.kindLabel} · ${model.formatLabel} · created ${model.createdAtLabel}`,
     `From openHybrid ${model.appVersionLabel} · schema ${model.schemaVersion ?? 'legacy'} · ${model.compatibility.label}${model.compatibility.state === 'current' ? '' : ` — ${model.compatibility.detail}`}`,
     `Encryption: ${model.encryptionLabel}`,
-    `Workouts: ${formatNumber(model.counts.workouts)} · Activities: ${formatNumber(model.counts.activities)} · Programmes: ${formatNumber(model.counts.programmes)} · Routines: ${formatNumber(model.counts.routines)} · Custom exercises: ${formatNumber(model.counts.customExercises)}`,
+    `Workouts: ${formatNumber(model.counts.workouts)} · Activities: ${formatNumber(model.counts.activities)} · Programs: ${formatNumber(model.counts.programmes)} · Routines: ${formatNumber(model.counts.routines)} · Custom exercises: ${formatNumber(model.counts.customExercises)}`,
     `Health data: ${model.healthCoverage.summary}`,
     `Sensor streams: ${model.sensorCoverage.summary} · GPS routes: ${model.gpsCoverage.summary}`,
     `Date range: ${model.dateRange.summary} · Size: ${model.estimates.summary}`,

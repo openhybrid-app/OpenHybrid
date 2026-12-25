@@ -107,7 +107,7 @@ export function markWeekDeload(program, wk) {
 
 // ── Broad progression shapes (Phase 4C "Simple" editing) ─────────────────────
 //
-// Filling in a 12-week grid by hand is 36 inputs before you have a programme,
+// Filling in a 12-week grid by hand is 36 inputs before you have a program,
 // and it is the only way the builder offered to say "make this get harder". A
 // SHAPE answers that question once and writes the same `weeklyVolModifiers` the
 // per-week editor writes — no new stored field, no per-lift prescription, so the

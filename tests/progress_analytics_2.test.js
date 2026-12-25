@@ -432,7 +432,7 @@ test('period comparison matches equal windows, normalises unequal ones and restr
   assert.ok(model.strengthComparisons[0].deltaPct > 0);
   assert.equal(model.strengthComparisons[0].direction, 'Higher estimate');
   assert.match(compareResultsHTML(model, 'kg'), /Comparable strength/);
-  assert.match(compareResultsHTML(model, 'kg'), /Programme adherence/);
+  assert.match(compareResultsHTML(model, 'kg'), /Program adherence/);
   assert.match(compareResultsHTML(model, 'kg'), /Muscle distribution/);
 
   const unequal = buildPeriodComparison(state, {

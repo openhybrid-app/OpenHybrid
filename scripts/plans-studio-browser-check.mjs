@@ -248,7 +248,7 @@ try {
       && hp.fill === '50%' && /50% elapsed.*4 of 8 weeks finished/.test(hp.aria),
     `My plans states programme duration elapsed unambiguously (${JSON.stringify(hp)})`);
     ok(studios.heroStats.length === 3
-      && studios.heroStats.some((line) => /Programme adherence/.test(line) && /100% · 16 of 16 sessions logged/.test(line))
+      && studios.heroStats.some((line) => /Program adherence/.test(line) && /100% · 16 of 16 sessions logged/.test(line))
       && studios.heroStats.some((line) => /This week/.test(line) && /0 of 4 sessions finished this week/.test(line))
       && studios.heroStats.some((line) => /Next milestone/.test(line)),
     `My plans separates programme adherence, this week's session completion and the next milestone (${studios.heroStats.join(' | ')})`);
@@ -300,7 +300,7 @@ try {
     }));
     ok(['Weekly pattern', 'Exercise selection', 'Weekly muscle volume', 'Progression'].every((label) => compare.labels.includes(label))
       && compare.wide >= 4 && compare.reset, `Compare covers pattern, lifts, muscle volume and progression (${compare.labels.join(', ')})`);
-    ok(/projected from the programme prescription/i.test(compare.text) && /Unavailable properties are shown as —/.test(compare.text),
+    ok(/projected from the program prescription/i.test(compare.text) && /Unavailable properties are shown as —/.test(compare.text),
       'Compare explains projected evidence and honest unknown values');
     await page.locator('#programCompareModal [data-action="close-compare"]:visible').first().click();
     await page.waitForTimeout(200);
@@ -379,7 +379,7 @@ try {
     await card.locator('[data-action="open-routine-menu"]').click();
     await page.waitForSelector('.action-menu [data-action="favourite-routine"]');
     const menuTexts = await page.locator('.action-menu [role="menuitem"]').allTextContents();
-    ok(['Favourite routine', 'Duplicate', 'Add to active programme', 'Rename', 'Export routine (.json)'].every((label) => menuTexts.some((t) => t.includes(label))),
+    ok(['Favourite routine', 'Duplicate', 'Add to active program', 'Rename', 'Export routine (.json)'].every((label) => menuTexts.some((t) => t.includes(label))),
       `Routine menu exposes the full lifecycle (${menuTexts.map((t) => t.trim()).join(' | ')})`);
     await page.click('.action-menu [data-action="favourite-routine"]');
     await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key) || '{}').routines?.[0]?.favourite === true, STORAGE_KEY);
@@ -409,7 +409,7 @@ try {
     const afterAdd = await stateNow(page);
     const activeAfter = (await readProgram(page));
     ok(activeAfter.days.wed.lifts.length === 3 && activeAfter.days.wed.title === 'Upper Body Express',
-      'Add to active programme fills a rest day with the routine session');
+      'Add to active program fills a rest day with the routine session');
     const loggedDigest = (state) => JSON.stringify(Object.fromEntries(Object.entries(state.weeks || {}).map(([key, week]) => [key, {
       dates: week.dates || {},
       status: week.status || week.sessionStatus || {},
@@ -437,7 +437,7 @@ try {
       projectedMap: !!document.querySelector('.studio-detail-projected .session-map svg'),
       weekLabel: document.querySelector('.wag-week-num')?.textContent?.replace(/\s+/g, ' ').trim() || '',
     }));
-    ok(/Programme overview/.test(detail.overview) && /Training days/.test(detail.overview) && detail.patternDays === 7,
+    ok(/Program overview/.test(detail.overview) && /Training days/.test(detail.overview) && detail.patternDays === 7,
       'Programme detail states training days and the seven-day schedule');
     ok(/Weekly workload preview/.test(detail.projected) && /Projected from this week.s prescription/.test(detail.projected)
       && /Planned exercise frequency/.test(detail.projected) && /Equipment requirements/.test(detail.projected),
@@ -579,7 +579,7 @@ try {
       preview: document.querySelector('#builderSection-preview .program-editor__preview-heading')?.textContent?.replace(/\s+/g, ' ') || '',
       selected: document.querySelector('#builderViewContainer [data-action="b-section"][data-section="analysis"]')?.getAttribute('aria-selected'),
     }));
-    ok(analysisTab.selected === 'true' && /Programme check/.test(analysisTab.analysisText)
+    ok(analysisTab.selected === 'true' && /Program check/.test(analysisTab.analysisText)
       && analysisTab.grid.some((line) => /Training days/.test(line)) && analysisTab.grid.some((line) => /Working sets/.test(line))
       && analysisTab.grid.some((line) => /Avg session/.test(line)) && /not optimal-volume claims/i.test(analysisTab.analysisText)
       && /What you will train/.test(analysisTab.preview),

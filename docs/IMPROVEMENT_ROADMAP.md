@@ -29,7 +29,7 @@ stabilized the set-row reload hydration wait. Evidence:
 `docs/release-notes/0.39.0.md`; verified by `npm run verify` (4,574 Node
 tests), tap map 61/61 origins with 0 defects, backup-import/set-row browser
 checks, Studio gallery/matrix/contrast/performance/resize/phase3 rehearsal,
-92 real-Chromium checks and all exact-head CI/security gates. Production
+94 real-Chromium checks and all exact-head CI/security gates. Production
 acceptance passed 29 web assertions (557/560 asset parity, zero mismatches),
 12 installed 0.38.0 → 0.39.0 PWA upgrade assertions, 27 release acceptance
 assertions, 81 demo isolation assertions and 60 Phase 3 feature/regression
@@ -294,7 +294,7 @@ publication.
 | 1.13.0 | **Choose how a lift progresses.** Extend current rules with triple progression, training max, percentages, 5/3/1, Greyskull, accumulation/intensification, time and manual options. Show the next target and why. Replay missed sessions, deloads and equipment rounding. | Stable |
 | 1.14.0 | **Track a goal you care about.** Extend lift targets to reps at load, distance, time and consistency. Add remembered chart choices, ranges, estimated 1RM spread and muscle views for volume, frequency, recent and neglected work. Distinguish recovery estimates from observations. | Stable |
 | 1.15.0 | **Get one useful recommendation.** Combine existing recovery, workload, goals and schedule evidence into one optional adjustment. Show supporting evidence and uncertainty. With insufficient evidence keep the plan unchanged. | Stable |
-| 1.16.0 | **Decide what to do next block.** Compare adherence, substitutions, duration, strength, endurance and workload against the plan. Offer repeat, revise or finish. Include printable sheets, PDF programme export and a plain-text summary. | Stable |
+| 1.16.0 | **Decide what to do next block.** Compare adherence, substitutions, duration, strength, endurance and workload against the plan. Offer repeat, revise or finish. Include printable sheets, PDF program export and a plain-text summary. | Stable |
 | 1.17.0 | **Find and organise training quickly.** Improve synonyms, custom categories, keyboard use and desktop planning. Run full regression, offline, accessibility and upgrade checks. Remove duplicated controls before freezing scope. | Stable |
 
 **Review at 1.17.0** · Verify that a new lifter can still use basic straight sets without encountering the advanced progression editor. Defer any rule that cannot explain its next target.

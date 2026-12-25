@@ -264,7 +264,7 @@ export default [
     id: 'couch_to_5k',
     name: 'Couch to 5K',
     tagline: 'From your first steps to your first 5K finish line',
-    description: 'The classic 9-week run/walk programme that has helped millions of people run their first 5K. Alternates running and walking intervals with a progressive weekly build — the intervals get longer and the walks get shorter until you run the whole thing. Beginner-proof and endlessly effective.',
+    description: 'The classic 9-week run/walk program that has helped millions of people run their first 5K. Alternates running and walking intervals with a progressive weekly build — the intervals get longer and the walks get shorter until you run the whole thing. Beginner-proof and endlessly effective.',
     author: { name: 'Josh Clark', type: 'community', verified: true },
     source: 'community',
     category: 'running',

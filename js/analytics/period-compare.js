@@ -2,13 +2,13 @@
 // =============================================================================
 // PERIOD COMPARE (js/analytics/period-compare.js) — Progress & Analytics 2.0
 //
-// Compare any two training windows or programme activations without changing
+// Compare any two training windows or program activations without changing
 // the data. Pure, DOM-free composition over the existing owners:
 //   • dated slots / sets / duration — indexSlotsByDate, set-utils, duration parsers
 //   • strength estimates          — estimatedE1rmForSet (canonical e1RM owner)
 //   • muscle credits              — muscleCreditsForExercise / MUSCLE_LABELS
 //   • PR events                   — buildRecordIndex (shared e1RM PR index)
-//   • programme schedule          — scheduledDayForDate / scheduled plan days
+//   • program schedule          — scheduledDayForDate / scheduled plan days
 //
 // Equal-length windows are compared directly; unequal windows also expose
 // per-week rates so totals cannot masquerade as progress. Strength comparisons
@@ -68,7 +68,7 @@ function rangeLabel(startISO, endISO) {
 /**
  * Build the list of selectable comparison periods for the sheet. It includes
  * the active Progress range, its previous equal-length window, trailing
- * presets, and programme activations derived from stored dated weeks.
+ * presets, and program activations derived from stored dated weeks.
  *
  * @param {any} state
  * @param {{ todayISO?: string, activeRange?: any, index?: any }} [options]
@@ -120,9 +120,9 @@ export function listComparePeriods(state, options = {}) {
     });
   }
 
-  // Programme activations from the dated week records. A legacy week without
+  // Program activations from the dated week records. A legacy week without
   // an activationId belongs to the active activation when its program matches,
-  // otherwise to a clearly-labelled current programme group.
+  // otherwise to a clearly-labelled current program group.
   /** @type {Map<string, { id: string, programId: string, dates: string[] }>} */
   const byActivation = new Map();
   for (const week of Object.values(state?.weeks || {})) {
@@ -148,12 +148,12 @@ export function listComparePeriods(state, options = {}) {
     const endISO = dates[dates.length - 1] > today ? today : dates[dates.length - 1];
     const program = entry.programId ? resolveProgramForState(state, entry.programId) : null;
     const programName = program?.name || state?.customPrograms?.find((p) => p?.id === entry.programId)?.name
-      || (entry.id === state?.activeActivationId ? 'Current programme' : 'Programme');
+      || (entry.id === state?.activeActivationId ? 'Current program' : 'Program');
     out.push({
       id: `activation:${entry.id}`,
       label: `${programName} · ${rangeLabel(startISO, endISO)}`,
       kind: 'activation',
-      group: 'Programme activations',
+      group: 'Program activations',
       activationId: entry.id,
       programId: entry.programId || null,
       startISO,
@@ -435,16 +435,16 @@ function collectPeriod(state, window, ctx) {
     .slice()
     .sort((a, b) => b.date.localeCompare(a.date) || b.e1rm - a.e1rm);
 
-  // Programme adherence: projected strength schedule days vs days with logged
-  // strength work. Only shown for a programme activation with a resolvable
-  // programme and schedule; arbitrary date windows return unavailable.
+  // Program adherence: projected strength schedule days vs days with logged
+  // strength work. Only shown for a program activation with a resolvable
+  // program and schedule; arbitrary date windows return unavailable.
   /** @type {{ available: boolean, reason?: string, planned?: number, logged?: number, pct?: number, basis?: string }} */
-  let adherence = { available: false, reason: 'Choose a programme activation to see adherence.' };
+  let adherence = { available: false, reason: 'Choose a program activation to see adherence.' };
   if (window.kind === 'activation' && ctx.program?.days) {
     const program = ctx.program;
     const strengthDays = Object.keys(program.days).filter((day) => programHasStrengthDay(program, day));
     if (!strengthDays.length) {
-      adherence = { available: false, reason: 'This programme has no scheduled strength days.' };
+      adherence = { available: false, reason: 'This program has no scheduled strength days.' };
     } else {
       let planned = 0;
       let logged = 0;
@@ -644,7 +644,7 @@ export function buildPeriodComparison(state, options) {
       'Estimated 1RM is projected from eligible rep working sets, not a tested single. Strength comparisons include only the same canonical exercise, exact equipment setup bucket and calculation convention with at least two dated sessions in each period.',
       'Mixed-setup sessions and malformed setup stamps fail closed and never enter a comparable strength bucket. Legacy unstamped sets stay separate from setup-stamped sets, and removed-setup history remains isolated under its original setup id.',
       'Muscle shares are estimated credit-weighted set percentages (1.0 primary, 0.5/0.25 supporting). They describe distribution, not an optimal-volume target or muscle growth.',
-      'Programme adherence is shown only for a programme activation with a resolvable schedule; it is the current schedule projected over all activation dates (including runs longer than one year), not a reconstructed historical schedule. Logged days use the same activation membership as the other metrics, including legacy weeks and overlapping activation dates.',
+      'Program adherence is shown only for a program activation with a resolvable schedule; it is the current schedule projected over all activation dates (including runs longer than one year), not a reconstructed historical schedule. Logged days use the same activation membership as the other metrics, including legacy weeks and overlapping activation dates.',
       'PR counts come from the shared estimated-1RM PR index (scoped to the same equipment setup and calculation convention) and are dated inside each period; activation comparisons also require the record event to belong to that activation.',
     ],
   };

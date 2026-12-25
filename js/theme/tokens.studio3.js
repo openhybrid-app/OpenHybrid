@@ -76,7 +76,7 @@ export function defaultStudio3Prefs() {
   return {
     version: 1,
     appearance: { mode: 'system', accent: 'teal', customHex: '', surfaceStyle: 'neutral', recent: [] },
-    home: { readinessMode: 'auto', metrics: ['volume', 'duration', 'sessions', 'conditioning'], sections: STUDIO3_HOME_SECTIONS.map((s) => s.id), hidden: [] },
+    home: { readinessMode: 'auto', metrics: ['volume', 'duration', 'sessions', 'conditioning'] },
     season: { mode: 'off', theme: 'christmas', accentOverride: true, intensity: 'subtle', animations: true, showDuringWorkouts: false, birthdayEnabled: false },
     appIcon: 'original',
   };
@@ -337,16 +337,13 @@ export function normalizeStudio3Prefs(raw) {
   const homeRaw = raw.home && typeof raw.home === 'object' ? raw.home : {};
   const readinessMode = ['auto', 'compact', 'expanded'].includes(homeRaw.readinessMode) ? homeRaw.readinessMode : 'auto';
   const metrics = (Array.isArray(homeRaw.metrics) ? homeRaw.metrics : base.home.metrics).map((id) => HOME_METRIC_ALIASES[id] || id).filter((id, i, a) => STUDIO3_HOME_METRICS.some((m) => m.id === id) && a.indexOf(id) === i).slice(0, 4);
-  const sections = (Array.isArray(homeRaw.sections) ? homeRaw.sections : base.home.sections).filter((id, i, a) => STUDIO3_HOME_SECTIONS.some((s) => s.id === id) && a.indexOf(id) === i);
-  for (const section of STUDIO3_HOME_SECTIONS) if (!sections.includes(section.id)) sections.push(section.id);
-  const hidden = (Array.isArray(homeRaw.hidden) ? homeRaw.hidden : []).filter((id) => STUDIO3_HOME_SECTIONS.some((s) => s.id === id));
   const seasonRaw = raw.season && typeof raw.season === 'object' ? raw.season : {};
   const theme = STUDIO3_SEASONS.some((s) => s.id === seasonRaw.theme) ? seasonRaw.theme : 'christmas';
   const appIcon = STUDIO3_ICONS.some((i) => i.id === raw.appIcon) ? raw.appIcon : 'original';
   return {
     version: 1,
     appearance: { mode, accent, customHex, surfaceStyle, recent },
-    home: { readinessMode, metrics: metrics.length ? metrics : base.home.metrics.slice(), sections, hidden },
+    home: { readinessMode, metrics: metrics.length ? metrics : base.home.metrics.slice() },
     season: {
       mode: ['off', 'auto', 'on'].includes(seasonRaw.mode) ? seasonRaw.mode : 'off', theme,
       accentOverride: seasonRaw.accentOverride !== false, intensity: seasonRaw.intensity === 'festive' ? 'festive' : 'subtle',

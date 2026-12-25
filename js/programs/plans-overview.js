@@ -95,7 +95,7 @@ export function buildPlansHomeOverview({ state, program, catalog = null, now = n
   }
   return {
     programId: program.id || state.activeProgramId,
-    name: catalog?.name || program.name || 'Active programme',
+    name: catalog?.name || program.name || 'Active program',
     focus: String(catalog?.subcategory || String(program?.dossier?.focus || '').trim() || categoryLabel(program) || 'Training').replace(/[-_]/g, ' '),
     phase: { label: phase.label, kind: phase.kind, isDeload: phase.isDeload },
     nextMilestone,
@@ -113,7 +113,7 @@ export function buildPlansHomeOverview({ state, program, catalog = null, now = n
     actions: {
       calendar: { action: 'open-plans-calendar', label: 'Training calendar' },
       edit: { action: 'open-builder', label: 'Edit plan' },
-      detail: { action: 'open-program-detail', label: 'View programme' },
+      detail: { action: 'open-program-detail', label: 'View program' },
     },
     calendar: cal,
     // Explicit flags for honest copy.

@@ -6,7 +6,7 @@
 // active plan, current week, next session, and progress"; the card was leading
 // with something it could not know.
 //
-// It read the programme TEMPLATE and nothing else, so it announced
+// It read the program TEMPLATE and nothing else, so it announced
 // "Today: Push A" over a session that was already finished, in progress, or
 // performed on another day — directly contradicting Home's Today card and the
 // `sessionStatus` store. This model reads the same canonical primitives Home

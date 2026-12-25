@@ -32,7 +32,7 @@ import { isSetupId } from '../workout/setup-id.js';
 import { normalizeCustomProfile } from '../exercises/custom-exercises.js';
 
 import { isCanonicalShareStudioPrefs, normalizeShareStudioPrefs } from '../share/studio-prefs.js';
-import { normalizeProgressRangeSelection } from '../ui/customize.js';
+import { normalizeProgressRangeSelection, normalizeUi } from '../ui/customize.js';
 import { normalizeStudio3Prefs } from '../theme/tokens.studio3.js';
 import { sanitizeActivityTitles } from '../activities/titles.js';
 import { sanitizeActivityRecordings } from '../activities/recordings.js';
@@ -278,6 +278,13 @@ export function sanitizeImportedStateDetailed(state) {
         progress.range = normalized;
       }
       s.ui = { ...s.ui, progress };
+    }
+    if (isRecord(s.ui)) {
+      // Canonicalise the shared Home/Progress layout on import: the weekly
+      // calendar stays pinned first while other saved relative order, hidden
+      // choices and valid Progress preferences survive; unknown ids drop.
+      const normalized = normalizeUi(s.ui);
+      s.ui = { ...s.ui, home: normalized.home, progress: normalized.progress };
     }
     if (s.avatarDataUrl != null && !isSafeImageDataUrl(s.avatarDataUrl)) {
       delete s.avatarDataUrl; // drop hostile/oversized avatar rather than import it

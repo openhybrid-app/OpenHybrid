@@ -402,7 +402,7 @@ try {
     const preview = await page.locator('#importSheet').innerText();
     ok(/Encrypted — password required/.test(preview) && /Encrypted OHB v2/.test(preview), 'restore preview states encryption and format');
     ok(/created 2026-12-21T08:42:00\.000Z/.test(preview) && /from openHybrid 0\.26\.0/.test(preview), 'restore preview states creation time and app version');
-    ok(/Workouts: 1/.test(preview) && /Programmes: 2/.test(preview) && /Custom exercises: 0/.test(preview) && /Activities: 0/.test(preview),
+    ok(/Workouts: 1/.test(preview) && /Programs: 2/.test(preview) && /Custom exercises: 0/.test(preview) && /Activities: 0/.test(preview),
       'restore preview states record counts');
     ok(/Health data: 2 weigh-ins/.test(preview), 'restore preview states health-data coverage');
     ok(/Sensor streams: No saved sensor streams · GPS routes: No saved GPS routes/.test(preview), 'restore preview states stream and GPS coverage');

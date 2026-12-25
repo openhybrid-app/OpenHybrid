@@ -2,7 +2,7 @@
 // =============================================================================
 // COMPARE PERIODS SHEET (js/analytics/compare-sheet.js) — Progress 2.0
 //
-// A managed bottom sheet that compares two date windows or programme
+// A managed bottom sheet that compares two date windows or program
 // activations through the pure `period-compare.js` model. Selection changes
 // repaint only the results panel, so keyboard focus never leaves the select.
 // =============================================================================
@@ -200,7 +200,7 @@ export function compareResultsHTML(model, unit = 'kg') {
     metricRow('Active days / week', String(a.perWeek.activeDays), String(b.perWeek.activeDays)),
     metricRow('Lifted', a.totals.volumeKg > 0 ? formatVolume(a.totals.volumeKg, unit) : '—', b.totals.volumeKg > 0 ? formatVolume(b.totals.volumeKg, unit) : '—', 'working sets only'),
     metricRow('Run distance', `${a.totals.runKm.toFixed(1)} km`, `${b.totals.runKm.toFixed(1)} km`),
-    metricRow('Programme adherence', adherence(a), adherence(b), 'activation periods only · current schedule projected'),
+    metricRow('Program adherence', adherence(a), adherence(b), 'activation periods only · current schedule projected'),
   ].join('');
   return `<div class="pc-results__inner">
     <div class="pc-periods">${periodSummary(a, 'A')}${periodSummary(b, 'B')}</div>

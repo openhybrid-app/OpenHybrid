@@ -9,7 +9,7 @@
 //
 // PRIORITIES (documented product heuristics, not medical rules)
 //   1. User-pinned exercises (never removed).
-//   2. Programme/priority compounds and the session's primary movements.
+//   2. Program/priority compounds and the session's primary movements.
 //   3. Working sets already completed (never removed).
 //   4. Accessories trimmed last and removed first.
 //   5. Safe minimum: at least one working set per retained exercise and the
@@ -131,7 +131,7 @@ function resolveTarget(state, program, weekKey, day, blueprint, liftName) {
 
 /**
  * Priority score for one exercise (higher = keep). Documented heuristic:
- * pins, compound/primary movement, earlier position, programme muscle priority.
+ * pins, compound/primary movement, earlier position, program muscle priority.
  */
 export function scoreExercisePriority({ liftName, index, total, blueprint, weekData, day, state, pinned }) {
   const item = resolveExercise(liftName) || {};
@@ -614,9 +614,9 @@ export function buildTimeAdaptation(options) {
   if (setsReduced.length) explanationParts.push(`${setsReduced.reduce((sum, change) => sum + change.remainingSetsRemoved, 0)} remaining set${setsReduced.reduce((sum, change) => sum + change.remainingSetsRemoved, 0) === 1 ? '' : 's'} trimmed`);
   if (supersetsProposed.length) explanationParts.push(`${supersetsProposed.length} superset${supersetsProposed.length === 1 ? '' : 's'} suggested to share rest`);
   explanationParts.push('completed sets, warm-ups, rest periods and exercise loads are unchanged');
-  const intentSummary = { level: intentLevel, summary: 'Programme intent retained: primary compounds and completed work stay; reduced volume is recorded as an adapted session, not a missed prescription.' };
-  if (intentLevel === 'moderate') intentSummary.summary = 'Programme intent mostly retained: primary movements stay, accessory volume is reduced and recorded as an adapted session.';
-  if (intentLevel === 'high') intentSummary.summary = 'Programme intent reduced: at least one primary movement or a large share of the session was changed. Treat today as a focused session, not full programme volume.';
+  const intentSummary = { level: intentLevel, summary: 'Program intent retained: primary compounds and completed work stay; reduced volume is recorded as an adapted session, not a missed prescription.' };
+  if (intentLevel === 'moderate') intentSummary.summary = 'Program intent mostly retained: primary movements stay, accessory volume is reduced and recorded as an adapted session.';
+  if (intentLevel === 'high') intentSummary.summary = 'Program intent reduced: at least one primary movement or a large share of the session was changed. Treat today as a focused session, not full program volume.';
 
   const after = {
     ...before,

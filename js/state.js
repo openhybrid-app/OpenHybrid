@@ -687,7 +687,7 @@ function liftHasLoggedData(sets) {
 
 /**
  * An explicit session substitution/alternative is the athlete's decision for
- * that day, not scaffolding. A later programme edit must not wipe it (and must
+ * that day, not scaffolding. A later program edit must not wipe it (and must
  * not relabel its performed work), so the day is preserved like recorded work.
  */
 function dayHasSessionCustomisation(week, day) {
@@ -1940,7 +1940,7 @@ settings: { name: '', sex: null, studio3: defaultStudio3Prefs(), weightUnit: 'kg
   if (!appState.plannedActivityLinks || typeof appState.plannedActivityLinks !== 'object' || Array.isArray(appState.plannedActivityLinks)) appState.plannedActivityLinks = {};
   if (!appState.customExercises) appState.customExercises = [];
   if (!appState.customPrograms) appState.customPrograms = [];
-  // Routine arrays are additive and independent of the programme; this keeps
+  // Routine arrays are additive and independent of the program; this keeps
   // imports/backups from an older build readable before the migration stamps.
   ensureRoutines(appState);
   if (!appState.bodyWeightLog) appState.bodyWeightLog = [];

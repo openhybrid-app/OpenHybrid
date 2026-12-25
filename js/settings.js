@@ -1093,7 +1093,7 @@ function _initDesktopSettingsRail() {
     rail.dataset.studioRail = '1';
     const item = (iconName, label, attrs = '', extraClass = '') => `<button type="button" class="s-rail__item${extraClass}" aria-label="${String(label ?? '')}" ${attrs}><span class="s-rail__icon" aria-hidden="true">${settingsIcon(iconName, { size: 18 })}</span><span class="s-rail__label">${String(label ?? '')}</span></button>`;
     rail.innerHTML = `
-      <div class="s-rail__brand" aria-hidden="true"><span class="s-rail__brand-word">open<span>Hybrid</span></span><span class="s-rail__brand-tag">Studio 2.0</span></div>
+      <div class="s-rail__brand" aria-hidden="true"><span class="s-rail__brand-lockup"><span class="brand-mark"><i></i><i></i><b></b></span><span class="s-rail__brand-word">open<span>Hybrid</span></span></span><span class="s-rail__brand-tag">Studio 3.0</span></div>
       <p class="s-rail__section">Settings</p>
       <button type="button" class="s-rail__item" data-settings-rail="home" aria-label="All settings"><span class="s-rail__icon" aria-hidden="true">${settingsIcon('sliders', { size: 18 })}</span><span class="s-rail__label">All settings</span></button>
       ${SETTINGS_CATEGORIES.map((category) => item(category.icon, category.label, `data-settings-rail="${String(category.route)}"`)).join('')}
@@ -3835,13 +3835,13 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
       if (summary.complete) {
         previewLines.push(summary.routesIncluded !== false && summary.streamsIncluded !== false
           ? 'Complete backup archive — training, custom names, recordings, GPS routes and sensor streams are included. Progress photo images use the separate photo ZIP.'
-          : 'Compact backup archive — training, settings, programmes and activity summaries are included. GPS routes and sensor streams are not included; routes and streams already on this device are kept on Replace. Progress photo images use the separate photo ZIP.');
+          : 'Compact backup archive — training, settings, programs and activity summaries are included. GPS routes and sensor streams are not included; routes and streams already on this device are kept on Replace. Progress photo images use the separate photo ZIP.');
       } else {
         previewLines.push('Partial backup archive — only complete sections are applied; unverified routes or sensor streams already on this device are preserved.');
       }
       previewLines.push(`Format: ${restorePreviewModel.formatLabel} · ${restorePreviewModel.kindLabel} · created ${restorePreviewModel.createdAtLabel} · from openHybrid ${restorePreviewModel.appVersionLabel}`);
       previewLines.push(`Encryption: ${restorePreviewModel.encryptionLabel}`);
-      previewLines.push(`Workouts: ${restorePreviewModel.counts.workouts} · Activities: ${restorePreviewModel.counts.activities} · Programmes: ${restorePreviewModel.counts.programmes} · Routines: ${restorePreviewModel.counts.routines} · Custom exercises: ${restorePreviewModel.counts.customExercises}`);
+      previewLines.push(`Workouts: ${restorePreviewModel.counts.workouts} · Activities: ${restorePreviewModel.counts.activities} · Programs: ${restorePreviewModel.counts.programmes} · Routines: ${restorePreviewModel.counts.routines} · Custom exercises: ${restorePreviewModel.counts.customExercises}`);
       previewLines.push(`Health data: ${restorePreviewModel.healthCoverage.summary}`);
       previewLines.push(`Sensor streams: ${restorePreviewModel.sensorCoverage.summary} · GPS routes: ${restorePreviewModel.gpsCoverage.summary}`);
       previewLines.push(`Date range: ${restorePreviewModel.dateRange.summary} · Restore size: ${restorePreviewModel.estimates.summary}`);

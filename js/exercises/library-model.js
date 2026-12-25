@@ -328,7 +328,7 @@ export function buildLibraryModel(state, options = {}) {
   const all = catalogue.length + custom.length;
 
   // Default discovery prioritises the athlete's own lifts, then exercises used by
-  // bundled programmes (most frequent first), then every complete form guide,
+  // bundled programs (most frequent first), then every complete form guide,
   // then the extended imported catalogue alphabetically. Search and explicit
   // sorts keep their own ordering, and every identity remains reachable.
   if (!sort && !hasQuery && scope !== 'recent' && scope !== 'custom' && catalogueFocus !== 'extended') {

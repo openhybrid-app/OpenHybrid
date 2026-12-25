@@ -93,7 +93,7 @@ export function buildSavedWorkoutDraft(week, day) {
   const storedOrder = Array.isArray(week?.liftOrder?.[day]) ? week.liftOrder[day] : [];
   const order = storedOrder.filter((name) => hasOwn(lifts, name));
   // Only lifts that actually carry saved work join the editable list. Later
-  // programme scaffolding on the same day is preserved on commit but is not
+  // program scaffolding on the same day is preserved on commit but is not
   // part of this historical session and must not be reordered or shown here.
   for (const name of Object.keys(lifts)) {
     if (!order.includes(name) && (lifts[name] || []).some(visibleSet)) order.push(name);
@@ -316,7 +316,7 @@ export function commitSavedWorkoutDraft(week, day, draft) {
   const existingNames = new Set(Object.keys(week.lifts?.[day] || {}));
   const editable = new Set(draft.liftOrder || []);
   // Preserve every lift that was not part of the editable session list (for
-  // example the active programme's scaffolding on the same day) exactly.
+  // example the active program's scaffolding on the same day) exactly.
   for (const [name, sets] of Object.entries(draft.lifts || {})) {
     if (!editable.has(name) && Array.isArray(sets)) lifts[name] = clone(sets);
   }
@@ -340,7 +340,7 @@ export function commitSavedWorkoutDraft(week, day, draft) {
     if (!sets.length) continue;
     // An exercise newly added to a saved workout is real extra work. Mark its
     // provenance so session totals/History include it without attributing it
-    // to a prescribed programme slot when the day's blueprint rows are present.
+    // to a prescribed program slot when the day's blueprint rows are present.
     if (!existingNames.has(name)) {
       if (!week.liftMeta || typeof week.liftMeta !== 'object') week.liftMeta = {};
       if (!week.liftMeta[day] || typeof week.liftMeta[day] !== 'object') week.liftMeta[day] = {};

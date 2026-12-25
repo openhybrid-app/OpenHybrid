@@ -18,7 +18,7 @@
 //      and are never replaced by the generic strategy.
 //   2. Explicit exercise/plan prescription fields (sets/reps/effort range, or an
 //      explicit caller override style) outrank broader defaults.
-//   3. An explicit programme strategy (`program.progressionStyle`) overrides
+//   3. An explicit program strategy (`program.progressionStyle`) overrides
 //      individual exercise preferences and the global default.
 //   4. An athlete's per-exercise preference (`exercisePrefs[key].progressionStyle`)
 //      overrides the global default when the plan has not chosen a style.

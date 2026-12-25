@@ -284,19 +284,59 @@ function _inheritedSetFromSession(exCard, parentRow) {
 let _restContextInputBound = false;
 let _draftAutosaveTimer = null;
 let _draftAutosaveBound = false;
-const _setCompletionInFlight = new WeakSet();
+/** @type {{ sessionKey: string, weekKey: string, day: string } | null} */
+let _draftAutosaveContext = null;
+// Persistent identity-based guard: survives DOM row/checkbox replacement while
+// an async completion is in flight. WeakSet nodes were insufficient because a
+// re-render replaced the checkbox before save resolution.
+const _setCompletionInFlight = new Set();
 
+function _workoutCompletionContext() {
+  const appState = _getState?.();
+  if (!appState) return null;
+  const weekKey = activeWorkoutWeekKey(appState);
+  const day = activeWorkoutDayForWeek(appState, weekKey, _getSelectedDay());
+  if (!weekKey || !day) return null;
+  return { sessionKey: workoutSessionKey(appState, weekKey, day), weekKey, day };
+}
+function _completionKeyForRow(row) {
+  if (!row) return '';
+  const ctx = _workoutCompletionContext();
+  if (!ctx) return '';
+  const card = row.closest?.('.cockpit-exercise');
+  const liftName = card?.getAttribute?.('data-liftname') || '';
+  const rows = card ? Array.from(card.querySelectorAll('.cockpit-set-row')) : [];
+  const idxAttr = row.getAttribute?.('data-set-index');
+  const setIndex = idxAttr != null && idxAttr !== '' ? Number(idxAttr) : rows.indexOf(row);
+  if (!Number.isInteger(setIndex) || setIndex < 0) return '';
+  return `${ctx.sessionKey}|${ctx.weekKey}|${ctx.day}|${liftName}|${setIndex}`;
+}
+function _cancelDraftAutosave() {
+  if (_draftAutosaveTimer) { clearTimeout(_draftAutosaveTimer); _draftAutosaveTimer = null; }
+  _draftAutosaveContext = null;
+}
+function _draftContextMatchesCurrent(ctx) {
+  if (!ctx) return false;
+  const current = _workoutCompletionContext();
+  return !!current && current.sessionKey === ctx.sessionKey && current.weekKey === ctx.weekKey && current.day === ctx.day;
+}
+function _commitScheduledDraft() {
+  const ctx = _draftAutosaveContext;
+  _draftAutosaveTimer = null;
+  _draftAutosaveContext = null;
+  if (!ctx || !_draftContextMatchesCurrent(ctx)) return false;
+  try { commitWorkoutUIState(); return true; }
+  catch (error) { console.warn('Draft autosave failed:', error); return false; }
+}
 function _flushDraftAutosave() {
   if (!_draftAutosaveTimer) return;
-  clearTimeout(_draftAutosaveTimer); _draftAutosaveTimer = null;
-  try { commitWorkoutUIState(); } catch (error) { console.warn('Draft autosave failed:', error); }
+  _commitScheduledDraft();
 }
 function _scheduleDraftAutosave() {
+  if (!_workoutCompletionContext()) return;
   if (_draftAutosaveTimer) clearTimeout(_draftAutosaveTimer);
-  _draftAutosaveTimer = setTimeout(() => {
-    _draftAutosaveTimer = null;
-    try { commitWorkoutUIState(); } catch (error) { console.warn('Draft autosave failed:', error); }
-  }, 800);
+  _draftAutosaveContext = _workoutCompletionContext();
+  _draftAutosaveTimer = setTimeout(_commitScheduledDraft, 800);
 }
 function _bindDraftAutosave() {
   if (_draftAutosaveBound || typeof document === 'undefined') return;
@@ -310,6 +350,10 @@ function _bindDraftAutosave() {
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') _flushDraftAutosave(); });
   if (typeof window !== 'undefined') window.addEventListener('pagehide', _flushDraftAutosave);
+  // Discard/finish/clear paths must cancel a pending debounce so a stale timer
+  // can never resurrect a cleared draft or write into a switched session.
+  document.addEventListener('workout:draft-clear', _cancelDraftAutosave);
+  document.addEventListener('workout:draft-flush', _flushDraftAutosave);
 }
 
 export function initWorkout(getStateFn, getSelectedDayFn, getDaysFn, saveStateFn, switchTabFn, scheduleSaveFn) {
@@ -1965,14 +2009,21 @@ export function executeOneTapQuickLog(labelNode, liftName, sIdx, options = {}) {
   const appState = _getState();
   const selectedDay = activeWorkoutDay(appState, _getSelectedDay());
   const wk = activeWorkoutWeekKey(appState);
-  
   const parentRow = labelNode.closest('.cockpit-set-row');
   if (!parentRow) return false;
-
+  const completionKey = _completionKeyForRow(parentRow);
+  if (completionKey && _setCompletionInFlight.has(completionKey)) return false;
+  if (completionKey) _setCompletionInFlight.add(completionKey);
+  try {
+    return _executeOneTapQuickLogBody({ labelNode, appState, selectedDay, wk, parentRow, liftName, sIdx, options });
+  } finally {
+    if (completionKey) _setCompletionInFlight.delete(completionKey);
+  }
+}
+function _executeOneTapQuickLogBody({ labelNode, appState, selectedDay, wk, parentRow, liftName, sIdx, options = {} }) {
   const wInput = parentRow.querySelector('.input-weight-node');
   const valueInput = _setValueInput(parentRow);
   const checkbox = parentRow.querySelector('.gym-check');
-  if (checkbox && _setCompletionInFlight.has(checkbox)) return false;
   const setShape = parentRow.getAttribute('data-set-mode') || SET_MODE.REPS;
   const rowLoadMode = parentRow.dataset?.loadMode || 'weighted';
   const needsWeight = rowLoadMode === 'weighted';
@@ -2568,6 +2619,15 @@ export async function toggleIndependentSideCheck(sideCheckbox) {
   const row = sideCheckbox.closest('.cockpit-set-row');
   const card = sideCheckbox.closest('.cockpit-exercise');
   if (!row || !card) return false;
+  const side = sideCheckbox.getAttribute('data-side') || '';
+  const baseKey = _completionKeyForRow(row);
+  const sideKeyGuard = baseKey ? `${baseKey}|side:${side}` : '';
+  if (sideKeyGuard && _setCompletionInFlight.has(sideKeyGuard)) return false;
+  if (sideKeyGuard) _setCompletionInFlight.add(sideKeyGuard);
+  try { return await _toggleIndependentSideCheckBody(sideCheckbox, { row, card, side }); }
+  finally { if (sideKeyGuard) _setCompletionInFlight.delete(sideKeyGuard); }
+}
+async function _toggleIndependentSideCheckBody(sideCheckbox, { row, card, side }) {
   const liftName = card.getAttribute('data-liftname');
   const appState = _getState();
   if (_workoutPausedNow(appState)) {
@@ -2848,6 +2908,7 @@ export function applyWorkoutInputsToState() {
 }
 
 export function commitWorkoutUIState() {
+  _cancelDraftAutosave();
   applyWorkoutInputsToState();
   return _saveState(true);
 }
@@ -3022,10 +3083,13 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 }
 
 export async function toggleGymCheckLoggingState(checkboxNode, options = {}) {
-  if (!checkboxNode || _setCompletionInFlight.has(checkboxNode)) return false;
-  _setCompletionInFlight.add(checkboxNode);
+  if (!checkboxNode) return false;
+  const row = checkboxNode.closest('.cockpit-set-row');
+  const completionKey = _completionKeyForRow(row);
+  if (completionKey && _setCompletionInFlight.has(completionKey)) return false;
+  if (completionKey) _setCompletionInFlight.add(completionKey);
   try { return await _toggleGymCheckLoggingState(checkboxNode, options); }
-  finally { _setCompletionInFlight.delete(checkboxNode); }
+  finally { if (completionKey) _setCompletionInFlight.delete(completionKey); }
 }
 async function _toggleGymCheckLoggingState(checkboxNode, options = {}) {
   if (!checkboxNode) return;
@@ -3136,7 +3200,7 @@ async function _toggleGymCheckLoggingState(checkboxNode, options = {}) {
       const _wk = activeWorkoutWeekKey(_appState);
       // Resolve the day FROM the week the tick will write to. `activeWorkoutDay`
       // alone answers for the active one-off and can disagree with `_wk` when a
-      // programme day is selected, which would stamp one slot and untick another.
+      // program day is selected, which would stamp one slot and untick another.
       const _selDay = activeWorkoutDayForWeek(_appState, _wk, _getSelectedDay());
       const _sIdx = exCard ? Array.from(exCard.querySelectorAll('.cockpit-set-row')).indexOf(parentRow) : -1;
       const storedForRest = _appState.weeks[_wk].lifts?.[_selDay]?.[liftName]?.[_sIdx] || {};
@@ -4088,6 +4152,9 @@ export function discardFinishWorkout() {
 
 export async function closeFinishSessionModal() {
   if (_finishSaveInFlight) return false;
+  // Any pending debounce belongs to this draft; cancel it before the finish
+  // transaction snapshots and marks the session finished.
+  _cancelDraftAutosave();
   const appState = _getState();
   const selectedDay = activeWorkoutDay(appState, _getSelectedDay());
   const wk = activeWorkoutWeekKey(appState);
@@ -4262,7 +4329,10 @@ export async function closeFinishSessionModal() {
     applyWorkoutPausedUi();
   } catch(e) { console.warn(e); }
 
-  if (_switchTab) _switchTab('home');
+  // The finish transaction owns every persisted field; switching tabs must
+  // not re-commit stale cockpit inputs (or a pending draft) into the finished
+  // session after the summary has been saved.
+  if (_switchTab) _switchTab('home', { skipWorkoutCommit: true });
 
   // Finishing is a lifecycle choice, independent of perfect prescription
   // adherence. Repeated taps remain idempotent and do not duplicate recaps.
@@ -4336,7 +4406,8 @@ async function maybeCompleteSetFromEffort(detail) {
 
   const checkbox = /** @type {HTMLInputElement|null} */ (row.querySelector('.gym-check'));
   if (!checkbox) return false;
-  if (checkbox.checked || row.classList.contains('is-complete') || _setCompletionInFlight.has(checkbox)) return false;
+  const completionKey = _completionKeyForRow(row);
+  if (checkbox.checked || row.classList.contains('is-complete') || (completionKey && _setCompletionInFlight.has(completionKey))) return false;
   const weightInput = row.querySelector('.input-weight-node');
   const valueInput = _setValueInput(row);
   const verdict = validateSetEntry({

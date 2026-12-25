@@ -307,7 +307,7 @@ clips at 320–430px in Light or Studio dark. Verification:
   add an exercise (catalogue search or custom name), add/remove a set and remove
   an exercise; Save commits them together, preserves the session id/date/route,
   stamps filled new sets completed and refreshes the finished summary's set
-  count. Programme scaffolding that landed on the same day later is preserved
+  count. Program scaffolding that landed on the same day later is preserved
   but is not presented as part of the historical session.
 - Note scopes and private links: `week.notes[day]` is the WORKOUT note — shown
   by the cockpit, finish recap and History and exported as the CSV `Notes`
@@ -681,10 +681,10 @@ clips at 320–430px in Light or Studio dark. Verification:
   progression contract below.
 - Chrome iconography: `js/ui/icons.js` is the ONE stroke set; chrome surfaces
   (History rows, Home quick actions, quick start, onboarding choices, plan week
-  days, the run card) use `icon()`/`data-icon` and never emoji. Programme cover
+  days, the run card) use `icon()`/`data-icon` and never emoji. Program cover
   art, equipment labels and celebrations are editorial content. `.s-switch` is
   the ONE switch, including the Customize sheets; a gear always opens Settings,
-  and the Progress Units shortcut is a scale icon. Programme day types use
+  and the Progress Units shortcut is a scale icon. Program day types use
   dumbbell/run/shuffle/moon; `stripLeadingEmoji` removes a decorative prefix
   from authored run copy.
 - Settings honesty: dead "Not available yet" rows are removed or given the real
@@ -794,7 +794,7 @@ clips at 320–430px in Light or Studio dark. Verification:
   - **Exact action identity.** Ready strength on Home or Train is one tap via
     `start-today-workout` → `startHomeWorkout` (existing durable date/session
     guards; frozen/foreign slots and run-only days keep the preview path).
-    Active programme work resumes with `select-program-workout`; active or
+    Active program work resumes with `select-program-workout`; active or
     earlier one-off/routine work keeps its title/date/progress and
     `start-today-workout`. Completed strength uses `open-today-summary` (Review
     workout); archived/imported work uses `home-open-day-activity` (Review
@@ -1328,14 +1328,14 @@ clips at 320–430px in Light or Studio dark. Verification:
   `sheet/progress-compare` bottom sheet: equal/unequal window normalisation,
   totals/per-week rates, activation adherence projected from the current
   schedule over the complete activation date span (no silent 370-day cap;
-  programmes longer than one year are counted fully), comparable strength only
+  programs longer than one year are counted fully), comparable strength only
   for the exact canonical exercise + setup bucket + calculation convention with
   ≥2 dated sessions in each period (mixed/malformed entries excluded and
   counted; archived/unrecognised setup labels retained; zero denominators never
   claimed), muscle share deltas, PRs from `allEvents` and method notes.
   `js/state/activation-identity.js` exports `effectiveWeekActivationId` /
   `slotActivationId`: stored activation ids win; legacy unstamped weeks belong
-  to the active activation when their programme matches (otherwise the
+  to the active activation when their program matches (otherwise the
   historical `current` bucket). The activation list, slot filtering
   (`indexSlotsByDate` dedup now keeps legacy and another stamped activation's
   overlapping same-date sessions distinct while still collapsing legacy copies),
@@ -1418,7 +1418,7 @@ clips at 320–430px in Light or Studio dark. Verification:
   drag-only gesture. **Share** (`js/analytics/share-card.js`) draws ONE canvas
   summary from the same band models the screen renders, via the existing
   `shareImageCanvas`; it deliberately does not re-implement each chart for an image.
-  The roadmap session log records the whole programme.
+  The roadmap session log records the whole program.
 - The hub's range also carries into a Progress-origin exercise drilldown
   (`30d→4w`, `3m→12w`, `1y→1y`, `all→all`, `exerciseRangeForProgress`), so a
   one-year question opens on a year; a leaf opened from another screen keeps
@@ -1657,7 +1657,7 @@ clips at 320–430px in Light or Studio dark. Verification:
   gate, not a diagnosis; copy avoids medical overclaims.
 
 - **M2 UX/import/History contracts (`0.21.1`):**
-  - **Programme target sheet** (`js/program_builder.js`, `css/programs.css`):
+  - **Program target sheet** (`js/program_builder.js`, `css/programs.css`):
     the sheet is a bounded flex column (viewport minus safe-area padding) with a
     fixed header/44px close and fixed action footer; only
     `.program-editor__target-body` scrolls (reopening resets body scroll). The
@@ -1679,7 +1679,7 @@ clips at 320–430px in Light or Studio dark. Verification:
     match; partial comparisons still show exact volume/set deltas plus
     `Partial session · X of Y sets logged` (or previous-partial wording) and
     use neutral tone. Matched-set comparisons retain percentage/up-down copy.
-  - **Programme JSON preview/duplicates** (`js/programs/program-json.js`,
+  - **Program JSON preview/duplicates** (`js/programs/program-json.js`,
     `js/app.js`): `inspectPlanFile` returns the normalized plan plus
     `{ adjustments: [{ path, original, used, reason }], adjustmentCount,
     adjustmentsTruncated }` for every clamp/drop/coercion/unsupported field;
@@ -1791,7 +1791,7 @@ clips at 320–430px in Light or Studio dark. Verification:
     menu adds routine import and paste-plan sheet
     (`plan-paste-sheet.js`) routing pasted text through the same preview/
     confirm/storage-first rollback flow (never activates/executes).
-  - **Training context v2 and programme exchange:** `training-context.js`
+  - **Training context v2 and program exchange:** `training-context.js`
     exports `openhybrid-training-context` version 2 with compact/detailed modes,
     4/8/12/26-week or inclusive custom range (≤366 days), 13 inclusion groups,
     explicit convention/workload facts and privacy flags; defaults exclude
@@ -2100,7 +2100,7 @@ clips at 320–430px in Light or Studio dark. Verification:
 - Exercise metadata: `instructions`/`difficulty`/`safetyNotes` are AUTHORED per
   exercise via `REVIEWED()` and land a batch at a time (163/163 core entries have
   authored guidance, and 22 imported entries were promoted in place — 185
-  reviewed sets total, picked by real programme usage). **The curated core is
+  reviewed sets total, picked by real program usage). **The curated core is
   fixed at 163 entries** — no further promotion from the full catalogue without
   a new product decision; every core entry is
   reviewed, and any new entry still lands in a reviewed batch. `tests/exercise_catalog.test.js` guards the shape — an
@@ -2146,7 +2146,7 @@ clips at 320–430px in Light or Studio dark. Verification:
   `weightGoal` + real recent training frequency), never from catalogue constants.
   Editorial signal (popularity/rating/featured/official) is a tiebreaker held OUT of the
   personal score and must NEVER surface as a reason — "Staff Pick" describes the
-  programme, not the fit. No true personal reason ⇒ `eligible:false` ⇒ the row does not
+  program, not the fit. No true personal reason ⇒ `eligible:false` ⇒ the row does not
   render; an empty row is honest, an invented one is not.
 - Programs: catalog in `js/programs/catalog/*.js`; a program = a single-week `days{}`
   template + `weeklyVolModifiers` (per-week sets/reps/`intensityLabel`, incl. deloads)
@@ -2193,7 +2193,7 @@ clips at 320–430px in Light or Studio dark. Verification:
   unauthored lifts so an exercise added mid-session falls through. A CUSTOMIZATION IS
   A FROZEN DEEP COPY, so a fork made before its source gained `progressionModel` has
   no hook and every lift collapses to the shared week modifier (a real Shed PPLUL fork
-  showed 4x8 for the whole programme, deadlift included, and no app update could reach
+  showed 4x8 for the whole program, deadlift included, and no app update could reach
   it). `liftTarget` therefore inherits the model from `sourceProgramId` at READ time
   (`withInheritedProgressionModel`, `js/engine.js`) — nothing stored is rewritten, and
   an unauthored swapped-in lift still falls through.
@@ -2572,7 +2572,7 @@ clips at 320–430px in Light or Studio dark. Verification:
 - **One activity identity per real session; naming is separate.** Custom names
   live only in `state.activityTitles` keyed by stable activity IDs (`strength:`,
   `run:`, `activity:` from `js/activities/titles.js`). Renaming/resetting never
-  rewrites programme day titles, `week.sessionTitle`, imported provenance,
+  rewrites program day titles, `week.sessionTitle`, imported provenance,
   logged sets, run payloads or exercise names. Unicode is NFC-normalized,
   control/whitespace collapsed, 80 code points maximum; imports/merges sanitize
   the map (local names win on Merge, missing imported names fill gaps). Every
@@ -2779,12 +2779,12 @@ here.
   declining it changes no stored session.
 - **Plans Studio tab/hero contracts:** `plans-tab` is presentation state;
   My plans shows the active hero once and never repeats the active plan as a
-  list row; the hero exposes View programme, Edit and `•••` only — no
+  list row; the hero exposes View program, Edit and `•••` only — no
   Start/Resume duplicate. Hero meta states goal/frequency without the generic
   Plans subtitle; the canonical `buildProgramProgress` owner separates duration
   elapsed (`X% ELAPSED`, `Week N of M · K of M weeks finished`, role
   progressbar; Week 1 = 0%, final week = 7/8, completed = Completed · M of M),
-  programme adherence (`P% · L of N sessions logged`, counting required work logged across planned due sessions; excludes
+  program adherence (`P% · L of N sessions logged`, counting required work logged across planned due sessions; excludes
   pre-activation/future/paused time, counts skipped weeks as missed and never
   fabricates 100% on completion) and this week's finished-session completion;
   the Profile current-program card uses the same duration percentage/width and
@@ -2802,7 +2802,7 @@ here.
   exercise selection, projected weekly muscle volume and progression with
   honest `—`/`Not mapped`/`Not specified` values. No recommendation/insight is
   fabricated without profile evidence; no ratings/popularity/stock imagery.
-- **Detail/draft/activation contracts:** programme detail projected preview is
+- **Detail/draft/activation contracts:** program detail projected preview is
   planning-only (protected map fed by projected credits, never completed
   evidence); future-week navigation mutates nothing. Draft plans (`no trainable
   day`) are labelled Draft in rows/detail/builder, cannot activate, hide the
@@ -2846,19 +2846,19 @@ here.
   latest edit (including its name) and clear the failure UI.
 - **Routine lifecycle:** favourite is an optional routine field (star on card),
   duplicate creates a new id/name copy, New routine copies the active plan's
-  first training day, Add to active programme fills the first free rest day
+  first training day, Add to active program fills the first free rest day
   and preserves active identity/current week/logged history; no routine action
-  rewrites logged sets or merges routines into programmes.
+  rewrites logged sets or merges routines into programs.
 - **Precache & docs:** new Home/Train/Plans stylesheets are explicit precache
   `CORE` roots and offline reload must render styled Home and Discover.
   82 browser checks and 449 declared tap intents are the current documented
   facts; adding an action or check requires updating the owning registry/
   inventory first.
 
-## Programme 3.0 — refinement, automatic Garmin sync, reconciliation and enriched recap (0.29.0)
+## Program 3.0 — refinement, automatic Garmin sync, reconciliation and enriched recap (0.29.0)
 
 *Added 21 December 2026 for the owner-authorised Connected Athlete 3.0
-programme; draft branches only, no merge/deploy/tag.*
+program; draft branches only, no merge/deploy/tag.*
 
 - **Refinement R:** Home's default module order is Recovery directly under
   Today, then This week and weekly performance; only the exact legacy default
@@ -3012,12 +3012,12 @@ programme; draft branches only, no merge/deploy/tag.*
 - **Change retention (`js/workout/change-retention.js`)** compares planned vs
   completed work, excludes temporary loads/failures/recovery/one-off changes,
   and applies explicit selected changes only to today-only, this-routine,
-  future-occurrences (forking built-in programmes to a personal copy) or
+  future-occurrences (forking built-in programs to a personal copy) or
   remaining-programme-weeks scopes with Undo snapshots. Completed weeks/history
   are never rewritten.
 - **Quick builder (`js/workout/quick-builder.js`)** generates a deterministic
   in-memory draft from time, focus, equipment, preferred type, exclusions and
-  intensity considering recent load, upcoming programme, favourites and history.
+  intensity considering recent load, upcoming program, favourites and history.
   Regenerate is pure and writes nothing; Start creates exactly one independent
   `session:*` week; Save creates a routine. No network/AI dependency.
 - **Return after a break (`js/workout/return-to-training.js`)** uses shared
@@ -3025,7 +3025,7 @@ programme; draft branches only, no merge/deploy/tag.*
   are not proof of inactivity), distinguishes new exercises/changed equipment,
   offers optional resume/reduce weight/reduce sets/lighter session/repeat week/
   manual adjust, respects consistency and planned deloads, stores an optional
-  `returnPlan`/`week.returnAdjustments` and never rewrites programme templates
+  `returnPlan`/`week.returnAdjustments` and never rewrites program templates
   or history; no medical claims.
 - **Storage/demo:** Schema remains v23. New preferences/session metadata are
   additive, normalized on boot/import validation and round-trip preserved; demo
@@ -3036,13 +3036,13 @@ programme; draft branches only, no merge/deploy/tag.*
 ## Phase 4B — daily coaching correctness contracts (0.39.0; merged PR #25)
 
 - **One effective day.** `js/coaching/effective-day.js` (`resolveEffectiveDay`)
-  is pure and read-only: it resolves programme week, effective blueprint,
+  is pure and read-only: it resolves program week, effective blueprint,
   retained week overrides, stamped moves/skips/rotation, cross-week move
   targets, one-offs, carryover, hybrid component split, manual/activity history,
   adapted/return/deload metadata and completion for a calendar date. It never
-  writes state, schedule, programme or history.
+  writes state, schedule, program or history.
 - **One day decision.** `js/brain/day-verdict.js` (`resolveDayDisposition`)
-  composes effective items → focus/next action → programme context → coaching
+  composes effective items → focus/next action → program context → coaching
   constraints → mode/advice/progression policy. Precedence is historical/future
   → active/carryover one-off/in-progress → rest/moved/skipped → deload →
   ease-back → recover → baseline-building → train/done. Home, Today card,
