@@ -52,6 +52,9 @@ function integer(v) {
   const n = finite(v);
   return n != null && Number.isInteger(n) ? n : null;
 }
+function truthyCompleted(v) {
+  return v === true || v === 'true' || v === 1 || v === '1' || v === 'on' || v === 'c';
+}
 function clone(v) {
   return v == null ? v : JSON.parse(JSON.stringify(v));
 }
@@ -148,6 +151,7 @@ function normalizeDestination(destination) {
           : shape === 'distance' && !(distanceM > 0) ? ['missing-distance-target'] : [],
       resolvedStatus: resolved.status || null,
       hasTargetLoad: loadKg != null || loadMode === 'bodyweight' || loadMode === 'assisted' || loadMode === 'banded',
+      segments: Array.isArray(raw?.segments) ? raw.segments : [],
     };
   });
   return { ...destination, sets };
@@ -173,21 +177,59 @@ function countWorkingSets(sets) {
   return sets.filter((set) => !set.warmup && !set.structure).length;
 }
 
-function latestPerformedForAnchors(latest, anchors, shape, destinationSets) {
-  return matchPerformedAnchors(latest, anchors, destinationSets, shape);
+function bothSidesComplete(set) {
+  if (!isRecord(set?.sides)) return null;
+  const left = set.sides.left;
+  const right = set.sides.right;
+  if (!isRecord(left) || !isRecord(right)) return null;
+  if (!truthyCompleted(left.completed ?? left.c) || !truthyCompleted(right.completed ?? right.c)) return null;
+  return { left, right };
+}
+
+function latestPerformedForAnchors(latest, anchors, shape, destinationSets, compatibilityContext = {}) {
+  return matchPerformedAnchors(latest, anchors, destinationSets, shape, compatibilityContext);
+}
+
+function sideValue(set, shape, metric) {
+  const sides = bothSidesComplete(set);
+  if (!sides) return null;
+  const readers = {
+    reps: (side) => integer(side.reps ?? side.r),
+    durationSec: (side) => finite(side.durationSec ?? side.sec),
+    distanceM: (side) => finite(side.distanceM ?? side.dist),
+  };
+  const reader = readers[metric];
+  const left = reader(sides.left);
+  const right = reader(sides.right);
+  if (left == null || right == null) return null;
+  return Math.min(left, right);
 }
 
 function performedValue(set, shape) {
   if (shape === 'time') {
     const sec = finite(set.durationSec ?? set.sec);
-    return sec;
+    const sideSec = sideValue(set, shape, 'durationSec');
+    return sideSec != null ? (sec != null ? Math.min(sec, sideSec) : sideSec) : sec;
   }
-  if (shape === 'distance') return finite(set.distanceM ?? set.dist);
+  if (shape === 'distance') {
+    const distance = finite(set.distanceM ?? set.dist);
+    const sideDistance = sideValue(set, shape, 'distanceM');
+    return sideDistance != null ? (distance != null ? Math.min(distance, sideDistance) : sideDistance) : distance;
+  }
   const reps = integer(set.reps ?? set.r);
-  return reps;
+  const sideReps = sideValue(set, shape, 'reps');
+  return sideReps != null ? (reps != null ? Math.min(reps, sideReps) : sideReps) : reps;
 }
 function performedLoad(set) {
   const load = finite(set.loadKg ?? set.w ?? set.weightKg);
+  const sides = bothSidesComplete(set);
+  if (sides) {
+    const left = finite(sides.left.loadKg ?? sides.left.w ?? sides.left.weightKg);
+    const right = finite(sides.right.loadKg ?? sides.right.w ?? sides.right.weightKg);
+    if (left != null && right != null && round2(left) === round2(right)) {
+      return load != null ? round2(load) : round2(left);
+    }
+  }
   return load != null ? round2(load) : null;
 }
 function performedAssist(set) {
@@ -196,8 +238,8 @@ function performedAssist(set) {
 }
 
 /** @returns {any} */
-function summarizeLatest(latest, anchors, shape, destinationSets) {
-  const mapped = latestPerformedForAnchors(latest, anchors, shape, destinationSets);
+function summarizeLatest(latest, anchors, shape, destinationSets, compatibilityContext = {}) {
+  const mapped = latestPerformedForAnchors(latest, anchors, shape, destinationSets, compatibilityContext);
   if (!mapped.ok) return mapped;
   const performed = mapped.sets;
   if (shape === 'reps') {
@@ -324,10 +366,10 @@ function effectiveThreshold({ method, bounds, shape, policy, effortStatus, goalB
   return bounds.high;
 }
 
-function missCount(comparable, anchors, threshold, shape, destinationSets, maxCount = 2) {
+function missCount(comparable, anchors, threshold, shape, destinationSets, compatibilityContext = {}, maxCount = 2) {
   let count = 0;
   for (let i = 0; i < Math.min(maxCount, comparable.length); i += 1) {
-    const summary = summarizeLatest(comparable[i], anchors, shape, destinationSets);
+    const summary = summarizeLatest(comparable[i], anchors, shape, destinationSets, compatibilityContext);
     if (!summary.ok) break;
     if (shape === 'reps') {
       if (summary.minReps >= threshold) break;
@@ -361,6 +403,16 @@ export function evaluateProgression(input = {}) {
       global: destination.globalPolicy,
     });
   const policy = basePolicyResolution.policy;
+  const evidenceAnchorSets = selectAnchors(sets, policy);
+  const compatibilityContext = {
+    setupId: destination.setupId ?? null,
+    equipmentProfileId: destination.equipmentProfileId ?? null,
+    conventionKey: destination.conventionKey ?? null,
+    targetSignature: destination.targetSignature ?? null,
+    basis: destination.basis ?? null,
+    loadClass: destination.loadClass ?? null,
+    calcCohort: destination.calcCohort ?? null,
+  };
   const goal = goalOf(context.trainingGoal ?? destination.goal);
   const goalBonus = goalBonusFor(goal);
   const equipmentRaw = input.equipment ?? destination.equipment ?? context.equipment ?? {};
@@ -395,6 +447,10 @@ export function evaluateProgression(input = {}) {
     loadClass: destination.loadClass ?? null,
     basis: destination.basis ?? null,
     calcCohort: destination.calcCohort ?? null,
+    anchorSetIds: evidenceAnchorSets.map((set) => set.setId),
+    anchorClasses: [...new Set(evidenceAnchorSets.map((set) => set.class))],
+    destinationSetIds: sets.map((set) => set.setId),
+    destinationBlockIds: [...new Set(sets.map((set) => set.blockId))],
   };
   const evidence = buildComparableEvidence(input.history || [], evidenceQuery, {
     allowLegacySetup: policy.guards.allowLegacySetup,
@@ -574,18 +630,19 @@ export function evaluateProgression(input = {}) {
     });
   }
 
-  const latestSummaryRaw = summarizeLatest(evidence.latest, anchorSets, shape, sets);
+  const latestSummaryRaw = summarizeLatest(evidence.latest, anchorSets, shape, sets, compatibilityContext);
   const baseSummary = {
     currentLoadKg: null, currentAssistKg: null, currentBand: null,
     ...(latestSummaryRaw.ok ? latestSummaryRaw : {}),
   };
   if (!latestSummaryRaw.ok) {
-    const mixed = String(latestSummaryRaw.reason).startsWith('mixed-');
+    const mixed = ['mixed-loads', 'mixed-assist', 'mixed-band', 'mixed-load-modes'].includes(String(latestSummaryRaw.reason));
     if (!mixed) {
       const anchorReasons = [`anchor-${latestSummaryRaw.reason}`];
       const detail = { sessionOccurrenceId: evidence.latest?.sessionOccurrenceId ?? null, sessionDate: evidence.latest?.sessionDate ?? null, reasons: anchorReasons };
-      for (const key of ['missingSetIds', 'extraSetIds', 'setId', 'blockId', 'expectedBlockId', 'blockIds', 'expectedCount', 'actualCount']) {
-        if (latestSummaryRaw[key] != null) detail[key] = clone(latestSummaryRaw[key]);
+      for (const [key, value] of Object.entries(latestSummaryRaw)) {
+        if (key === 'ok' || key === 'reason' || key === 'sets' || value === undefined) continue;
+        detail[key] = clone(value);
       }
       evidence.excluded = [detail, ...evidence.excluded];
     }
@@ -663,7 +720,7 @@ export function evaluateProgression(input = {}) {
         const resetAfter = policy.loadRule?.resetAfterMisses;
         const resetPct = policy.loadRule?.resetPercent;
         const misses = resetAfter ? (Number.isInteger(context.consecutiveMisses)
-          ? context.consecutiveMisses : missCount(evidence.comparable, anchorSets, threshold, shape, sets, resetAfter)) : 0;
+          ? context.consecutiveMisses : missCount(evidence.comparable, anchorSets, threshold, shape, sets, compatibilityContext, resetAfter)) : 0;
         if (resetAfter && resetPct && misses >= resetAfter && currentLoad > 0) {
           baseAction = 'reduce-weight'; baseStatus = 'actionable'; baseLoadAction = 'nearest';
           baseRequestedLoad = round2(currentLoad * (1 - resetPct / 100));
@@ -886,7 +943,7 @@ export function evaluateProgression(input = {}) {
   const anchorClasses = new Set(anchorSets.map((set) => set.class));
   const anchorIds = new Set(anchorSets.map((set) => set.setId));
   const matchStallRow = (row) => {
-    const matched = matchPerformedAnchors(row, anchorSets, sets, shape);
+    const matched = matchPerformedAnchors(row, anchorSets, sets, shape, compatibilityContext);
     return matched.ok ? matched.sets : null;
   };
   const stallDetected = context.repeatedStall === true
@@ -1317,8 +1374,6 @@ function anchorEvidenceFallback(summary) {
       return `Prescription anchor identity is ambiguous${summary.setId ? ` (${summary.setId})` : ''}; evidence cannot be matched one-to-one.`;
     case 'block-mismatch':
       return `Performed set ${summary.setId || ''} conflicts with its canonical block identity; no cross-block match is allowed.`;
-    case 'class-mismatch':
-      return `Performed set ${summary.setId || ''} conflicts with the prescribed warm-up/working role.`;
     case 'exercise-mismatch':
       return `Performed set ${summary.setId || ''} belongs to a different exercise identity.`;
     case 'warmup-anchor-conflict':
@@ -1331,6 +1386,53 @@ function anchorEvidenceFallback(summary) {
       return `Legacy evidence structure is incompatible with anchor ${summary.setId || ''}${summary.reason ? ` (${summary.reason})` : ''}.`;
     case 'incomplete-anchor-set':
       return `Performed anchor set ${summary.setId || ''} is not confirmed complete; no automatic increase.`;
+    case 'class-mismatch':
+      return `Performed set ${summary.setId || ''} role/class ${summary.class || ''} conflicts with prescribed ${summary.expectedClass || ''}; support or technique work cannot satisfy this anchor.`;
+    case 'shape-mismatch':
+      return `Performed set ${summary.setId || ''} shape ${summary.shape || ''} conflicts with prescribed ${summary.expectedShape || ''}.`;
+    case 'measurement-mismatch':
+      return `Performed set ${summary.setId || ''} carries conflicting measurement fields${summary.reason ? ` (${summary.reason})` : ''}.`;
+    case 'invalid-measurement':
+      return `Performed set ${summary.setId || ''} has invalid measurement ${summary.measurement || 'value'}${summary.side ? ` on ${summary.side} side` : ''}${summary.segmentIndex != null ? ` in segment ${summary.segmentIndex + 1}` : ''}.`;
+    case 'load-mode-mismatch':
+      return `Performed set ${summary.setId || ''} load mode ${summary.loadMode || ''} conflicts with prescribed ${summary.expectedLoadMode || ''}.`;
+    case 'invalid-load-evidence':
+      return `Performed set ${summary.setId || ''} has invalid or conflicting load evidence${summary.field ? ` (${summary.field})` : ''}.`;
+    case 'convention-mismatch':
+    case 'target-mismatch':
+      return `Performed set ${summary.setId || ''} convention/basis conflicts with the prescribed evidence bucket${summary.field ? ` (${summary.field})` : ''}.`;
+    case 'environment-mismatch':
+      return `Performed set ${summary.setId || ''} belongs to a different equipment environment.`;
+    case 'setup-mismatch':
+      return `Performed set ${summary.setId || ''} belongs to a different setup identity.`;
+    case 'incomplete-independent-side':
+      return `Performed set ${summary.setId || ''} has an incomplete independent side${summary.side ? ` (${summary.side})` : ''}; both sides must complete.`;
+    case 'invalid-independent-sides':
+      return `Performed set ${summary.setId || ''} carries malformed independent-side evidence.`;
+    case 'mixed-independent-sides':
+      return `Performed set ${summary.setId || ''} has conflicting independent-side loads; no uniform anchor load can be taken.`;
+    case 'invalid-segment-evidence':
+      return `Performed structured set ${summary.setId || ''} has invalid or missing segment evidence${summary.reason ? ` (${summary.reason})` : ''}.`;
+    case 'segment-kind-mismatch':
+      return `Performed structured set ${summary.setId || ''} segment ${Number(summary.segmentIndex ?? 0) + 1} kind ${summary.kind || ''} conflicts with required ${summary.expectedKind || ''}.`;
+    case 'duplicate-segment-identity':
+      return `Performed structured set ${summary.setId || ''} duplicates a segment identity.`;
+    case 'invalid-reps':
+      return `Performed anchor repetition evidence is invalid; no automatic increase.`;
+    case 'invalid-time':
+    case 'invalid-duration':
+      return `Performed anchor duration evidence is invalid; no automatic increase.`;
+    case 'invalid-distance':
+      return `Performed anchor distance evidence is invalid; no automatic increase.`;
+    case 'missing-load':
+    case 'missing-assist':
+    case 'missing-band':
+      return `Performed anchor evidence is missing required ${summary.reason.replace('missing-', '')} data; no automatic increase.`;
+    case 'mixed-loads':
+    case 'mixed-assist':
+    case 'mixed-band':
+    case 'mixed-load-modes':
+      return `Performed anchor evidence is not uniform (${summary.reason}); no automatic increase.`;
     default:
       return `Required anchor evidence is invalid (${summary.reason || 'unknown'}); no automatic increase.`;
   }

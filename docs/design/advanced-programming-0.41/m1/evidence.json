@@ -56,13 +56,13 @@
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/progression/evidence.js",
-      "lines": 335,
-      "bytes": 16027
+      "lines": 422,
+      "bytes": 20054
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/progression/anchor-matching.js",
-      "lines": 225,
-      "bytes": 9552
+      "lines": 710,
+      "bytes": 33318
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/progression/set-accounting.js",
@@ -71,8 +71,8 @@
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/progression/evaluate.js",
-      "lines": 1631,
-      "bytes": 81540
+      "lines": 1733,
+      "bytes": 87693
     }
   ],
   "tests": {
@@ -85,10 +85,11 @@
       "tests/m1_scenarios.test.js",
       "tests/m1_training_max_migration_perf.test.js",
       "tests/m1_independent_review_remediation.test.js",
-      "tests/m1_extended_edge_audit.test.js"
+      "tests/m1_extended_edge_audit.test.js",
+      "tests/m1_final_review_remediation.test.js"
     ],
-    "total": 79,
-    "pass": 79,
+    "total": 85,
+    "pass": 85,
     "fail": 0,
     "names": [
       "policy precedence: set > block > program > exercise > global > default; invalid skipped with chain",
@@ -103,6 +104,12 @@
       "extended audit invariants: missing required anchor, invalid override binding and unrelated history never mutate an automatic increase",
       "extended audit: missing load metrics, performed-set identities and assisted evidence fail closed without unsupported progress",
       "extended audit invariants: identical valid inputs are order independent and structurals remain deterministic",
+      "final M1 regression: performed class/role must match the prescribed anchor or support set",
+      "final M1 regression: performed shape, measurement fields and load mode must match prescribed evidence",
+      "final M1 regression: set-level convention, basis and equipment identity are validated",
+      "final M1 regression: structured segment evidence and independent sides are validated independently",
+      "final M1 regression: unrelated, support and warm-up incompleteness cannot block completed anchors",
+      "final M1 regression: contradictory role evidence is excluded consistently from stalls and progression",
       "deterministic ids and prefix validation",
       "unique id retry and collision repair",
       "scheduled occurrence and recommendation ids are deterministic",
@@ -213,9 +220,9 @@
   "performance": {
     "fixtureSessions": 468,
     "fixtureSets": 1404,
-    "firstEvaluationMs": 5.59,
-    "secondEvaluationMs": 1.87,
-    "evidenceLookupMs": 1.49,
+    "firstEvaluationMs": 7.14,
+    "secondEvaluationMs": 2.5,
+    "evidenceLookupMs": 1.76,
     "deterministicResult": true,
     "deterministicAction": "increase-weight",
     "evidenceComparableCount": 468
@@ -223,7 +230,7 @@
   "localVerification": {
     "command": "npm run verify",
     "result": "PASS — privacy, typecheck, version 0.40.0/1660, build-id, precache, workflow, theme guard and all tests; see M1-IMPLEMENTATION.md for exact run record",
-    "m1TestCommand": "node --test tests/m1_identity.test.js tests/m1_prescription_model.test.js tests/m1_legacy_adapter_and_resolution.test.js tests/m1_rounding_effort_accounting.test.js tests/m1_evidence_policy_precedence.test.js tests/m1_scenarios.test.js tests/m1_training_max_migration_perf.test.js tests/m1_independent_review_remediation.test.js tests/m1_extended_edge_audit.test.js",
+    "m1TestCommand": "node --test tests/m1_identity.test.js tests/m1_prescription_model.test.js tests/m1_legacy_adapter_and_resolution.test.js tests/m1_rounding_effort_accounting.test.js tests/m1_evidence_policy_precedence.test.js tests/m1_scenarios.test.js tests/m1_training_max_migration_perf.test.js tests/m1_independent_review_remediation.test.js tests/m1_extended_edge_audit.test.js tests/m1_final_review_remediation.test.js",
     "isolatedTypecheckCommand": "npx tsc -p docs/design/advanced-programming-0.41/m1/tsconfig.json",
     "isolatedTypecheckResult": "PASS (exit 0)"
   }

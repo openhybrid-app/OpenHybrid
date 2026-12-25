@@ -36,6 +36,92 @@ function setField(set, ...keys) {
   return null;
 }
 
+function isWarmupSet(set) {
+  return set?.class === 'warmup' || set?.isWarmup === true || String(set?.type || '').toUpperCase() === 'W';
+}
+
+function truthyCompleted(value) {
+  return value === true || value === 'true' || value === 1 || value === '1' || value === 'on' || value === 'c';
+}
+
+function explicitIncompleteFlag(set) {
+  if (Object.prototype.hasOwnProperty.call(set, 'completed')) {
+    return set.completed !== undefined && set.completed !== null && !truthyCompleted(set.completed);
+  }
+  if (Object.prototype.hasOwnProperty.call(set, 'c')) {
+    return set.c !== undefined && set.c !== null && !truthyCompleted(set.c);
+  }
+  return false;
+}
+
+function resolveEvidenceAnchorScope(destination) {
+  if (Array.isArray(destination?.anchorSetIds)) {
+    return {
+      explicit: true,
+      anchorIds: new Set(destination.anchorSetIds),
+      anchorClasses: new Set(Array.isArray(destination.anchorClasses) ? destination.anchorClasses : []),
+      destinationBlocks: new Set(Array.isArray(destination.destinationBlockIds) ? destination.destinationBlockIds : []),
+    };
+  }
+  if (Array.isArray(destination?.sets)) {
+    const anchors = destination.sets.filter((set) => {
+      if (!isRecord(set) || isWarmupSet(set)) return false;
+      const cls = String(set.class || 'working');
+      if (STRUCTURE_CLASSES.has(cls)) return false;
+      if (set.progressionEligible === false) return false;
+      if (cls === 'backoff') return set.progressionEligible === true;
+      return ANCHOR_CLASSES.has(cls);
+    });
+    return {
+      explicit: true,
+      anchorIds: new Set(anchors.map((set) => set.setId)),
+      anchorClasses: new Set(anchors.map((set) => String(set.class || 'working'))),
+      destinationBlocks: new Set(destination.sets.map((set) => set.blockId)),
+    };
+  }
+  return null;
+}
+
+function hasRelevantIncompleteSet(row, destination) {
+  const sets = Array.isArray(row.sets) ? row.sets : [];
+  const scope = resolveEvidenceAnchorScope(destination);
+  const rowHasCanonicalIdentity = sets.some((set) => isRecord(set)
+    && ((typeof set.setId === 'string' && set.setId !== '')
+      || (typeof set.blockId === 'string' && set.blockId !== '')
+      || (typeof set.performedSetId === 'string' && set.performedSetId !== '')));
+  for (const set of sets) {
+    if (!isRecord(set) || isWarmupSet(set)) continue;
+    const blockId = typeof set.blockId === 'string' && set.blockId ? set.blockId : null;
+    const setId = typeof set.setId === 'string' && set.setId ? set.setId : null;
+    if (scope?.explicit) {
+      if (setId != null) {
+        if (scope.anchorIds.has(setId) && explicitIncompleteFlag(set)) return true;
+        continue;
+      }
+      if (rowHasCanonicalIdentity) {
+        // Mixed canonical + identity-less rows are rejected by the strict
+        // matcher as missing/unmatched evidence rather than as occurrence-wide
+        // incompleteness, unless the row explicitly belongs to a foreign block.
+        continue;
+      }
+      if (blockId != null && scope.destinationBlocks.size > 0 && !scope.destinationBlocks.has(blockId)) continue;
+      if (set.exerciseId != null && destination.exerciseId != null
+        && String(set.exerciseId) !== String(destination.exerciseId)) continue;
+      const cls = String(set.class || (String(set.type || '').toUpperCase() === 'D' ? 'drop' : 'working'));
+      if (STRUCTURE_CLASSES.has(cls)) continue;
+      if (scope.anchorClasses.size > 0 && !scope.anchorClasses.has(cls)) continue;
+      if (explicitIncompleteFlag(set)) return true;
+      continue;
+    }
+    if (blockId != null && set.exerciseId != null && destination.exerciseId != null
+      && String(set.exerciseId) !== String(destination.exerciseId)) continue;
+    const cls = String(set.class || 'working');
+    if (STRUCTURE_CLASSES.has(cls) || cls === 'backoff') continue;
+    if (ANCHOR_CLASSES.has(cls) && explicitIncompleteFlag(set)) return true;
+  }
+  return false;
+}
+
 /** @param {unknown} ageDays */
 export function returnStageForDays(ageDays) {
   const age = Number(ageDays);
@@ -135,8 +221,9 @@ export function classifyOccurrence(row, destination, options = {}) {
   if (identityReasons.length === 0 && nonEvidenceReasons.length === 0) {
     if (row.status !== 'finished') blockingReasons.push('unfinished');
     if (row.complete !== true) blockingReasons.push('incomplete');
-    if (Array.isArray(row.sets) && row.sets.some((set) => set?.completed === false)) blockingReasons.push('incomplete');
+    if (Array.isArray(row.sets) && hasRelevantIncompleteSet(row, destination)) blockingReasons.push('incomplete');
     if (Array.isArray(row.sets) && row.sets.length === 0 && blockingReasons.length === 0) blockingReasons.push('incomplete');
+    if (blockingReasons.length > 1) blockingReasons.splice(1, blockingReasons.length - 1, ...new Set(blockingReasons.slice(1)));
   }
   const comparable = identityReasons.length === 0 && nonEvidenceReasons.length === 0 && blockingReasons.length === 0;
   return {

@@ -32,6 +32,7 @@ const TEST_FILES = [
   'tests/m1_training_max_migration_perf.test.js',
   'tests/m1_independent_review_remediation.test.js',
   'tests/m1_extended_edge_audit.test.js',
+  'tests/m1_final_review_remediation.test.js',
 ].filter((file) => existsSync(resolve(ROOT, file)));
 
 const rawTest = execFileSync(process.execPath, ['--test', ...TEST_FILES], { cwd: ROOT, encoding: 'utf8' });
