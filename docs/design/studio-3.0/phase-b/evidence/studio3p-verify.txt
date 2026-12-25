@@ -1,0 +1,9 @@
+PASS  preview workbench (B+ Teal / Blue, extra screens, athlete + session state controls, Phase A preserved) · 1.3s
+PASS  B+ interactions (home, plans, progress, train, active logger scenarios, history, library, recovery, check-in, settings, profile, connected, backup, run, finish, share, onboarding, components, states, rail) · 53.3s
+PASS  B+ layout, 44px targets and accessible names (core 9 viewports × 2 themes × Teal/Blue; extended 390/768/1440; active scenarios) · 20.9s
+PASS  B+ 200% text at 390×844 (all 23 screens × Teal/Blue: no horizontal overflow or clipped labels) · 3.1s
+PASS  B+ colour-token contrast (WCAG 2.2 AA ≥4.5:1, Teal/Blue × dark/light) · 0.3s
+PASS  B+ keyboard/focus/overlay checks (focus rings, focus trap, Escape return, chart keys, reduced motion, 320 overlay fit) · 2.1s
+PASS  Phase B evidence completeness and preserved Phase A evidence · 0.0s
+
+Assertions passed: 715; failures: 0
