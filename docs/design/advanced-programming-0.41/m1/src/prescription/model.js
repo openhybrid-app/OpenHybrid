@@ -50,12 +50,20 @@ function integer(value) {
 
 /** Sanitize bounded display text (removes controls/HTML-like tags). */
 export function sanitizeText(value, max = MAX_NOTE) {
-  return String(value == null ? '' : value)
-    .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .replace(/<[^>]*>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, max);
+  const source = String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]/g, ' ');
+  let text = '';
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (char === '<') {
+      const end = source.indexOf('>', index + 1);
+      if (end === -1) break;
+      index = end;
+      continue;
+    }
+    if (char === '>') continue;
+    text += char;
+  }
+  return text.replace(/\s+/g, ' ').trim().slice(0, max);
 }
 function safeToken(value, max = 120) {
   if (typeof value !== 'string') return null;

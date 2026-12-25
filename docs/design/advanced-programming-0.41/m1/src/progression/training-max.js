@@ -16,12 +16,20 @@ function isRecord(v) {
   return !!v && typeof v === 'object' && !Array.isArray(v);
 }
 function cleanText(value, max) {
-  return String(value == null ? '' : value)
-    .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .replace(/<[^>]*>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, max);
+  const source = String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]/g, ' ');
+  let text = '';
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (char === '<') {
+      const end = source.indexOf('>', index + 1);
+      if (end === -1) break;
+      index = end;
+      continue;
+    }
+    if (char === '>') continue;
+    text += char;
+  }
+  return text.replace(/\s+/g, ' ').trim().slice(0, max);
 }
 function cleanId(value, max = 64) {
   if (value == null) return null;

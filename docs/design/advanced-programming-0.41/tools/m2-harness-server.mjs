@@ -1,7 +1,7 @@
 // Local-only static server for the isolated M2 harness preview and Chromium evidence.
 // No external network binding (127.0.0.1 only), no dependencies, no app state.
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,8 +25,6 @@ export async function startM2PreviewServer(rootDir = resolve(fileURLToPath(new U
       if (!(file === root || file.startsWith(root + sep))) {
         res.writeHead(403); res.end('Forbidden'); return;
       }
-      const info = await stat(file);
-      if (!info.isFile()) { res.writeHead(404); res.end('Not found'); return; }
       const body = await readFile(file);
       res.writeHead(200, {
         'Content-Type': MIME[extname(file).toLowerCase()] || 'application/octet-stream',
