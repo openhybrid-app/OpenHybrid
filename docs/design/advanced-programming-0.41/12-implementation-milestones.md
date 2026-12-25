@@ -1,22 +1,20 @@
-# 12 — Proposed implementation sequence
+# 12 — Implementation sequence (post-review)
 
-Provisional M1–M8 retained with refinements. Each milestone is independently reviewable, testable and reversible; none ships until owner approval of the exact implementation PR. Phase 1 (this branch) stops at draft PR; no production implementation is authorised yet.
+M1–M8 retained with refinements. Independent review conditionally approved Phase 1 and authorised **only** the corrective design/prototype pass plus isolated M1 pure foundations on a stacked draft branch. Each later milestone remains independently reviewable, testable and reversible; none ships until owner approval of the exact implementation PR. No production schema activation, UI integration or M2 work is authorised in this stage.
 
-## M1 — Canonical prescription, identities and compatibility foundations
+## M1 — Canonical prescription, identities and compatibility foundations (authorised, dormant)
 
-**Goal:** one canonical in-memory prescription model and compatibility adapter without changing the visible experience.
+**Goal:** executable pure foundations for the approved canonical model with zero production writes/UI/schema activation. Implemented on stacked draft branch based on corrected PR #34.
 
-Scope:
-- Add pure `js/prescription/model.js`, `legacy.js`, `resolve.js`, `snapshot.js`; `js/progression/set-accounting.js`/`evidence.js` skeleton if needed.
-- Define `ExerciseBlock`, `PrescriptionSet`, `SetSegment`, `LoadTarget`, `RepTarget`, `EffortTarget`, `TrainingMaxRecord`, bounds/IDs/normalizers.
-- Normalize legacy program/day/target/week/deload/J&T outputs through read adapter; implement `resolveEffectivePrescription` with source labels; keep `liftTarget`/`prescribeSetsForLift`/`explainLiftPrescription` signatures as wrappers returning parity results.
-- Add schema v24 migration scaffolding (additive defaults, validation hooks) + import/validate/merge/backup field hooks (no new UI yet). Or split schema bump into M1 prep + enable at M4? Recommendation: land M1 with migration + canonical fields dormant/read-only; do not write new plan/session shapes until M4/M5. This keeps production behaviour identical while enabling tests.
-- Fix single effort normalizer and export (A7) with tests; add environment-aware evidence hooks (A1) in new evidence builder while preserving current outputs until M3.
-- Add golden parity tests old vs new for legacy straight-set/deload/effort/equipment.
+Scope delivered:
+- Pure `js/prescription/`: `identity.js` (program/activation/scheduled occurrence/session occurrence/block/set/segment/performed IDs, recommendation ID, copy/collision/repair helpers), `model.js` (canonical block/set/segment/load/repetition/effort/policy/deload types, normalization, bounds), `legacy.js` (read-only legacy program/week/target adapter and derived non-authoritative mirror), `resolve.js` (effective prescriptions, training-max/reference/percent loads, source labels, rest/tempo/effort inheritance), `snapshot.js` (deep-frozen snapshot keyed by session occurrence), `migration-rehearsal.js` (isolated in-memory v23→v24 rehearsal only).
+- Pure `js/progression/`: `effort.js` (one normalizer/reader/evaluator with malformed/conflicting neutral handling), `policy.js` (presets/inheritance/deload), `evidence.js` (environment/setup/target/convention/context comparability, return/stall helpers), `rounding.js` (ladders/plates/steps/ties/guards/requested-applied/feasibility), `training-max.js` (dated immutable records), `set-accounting.js` (final contribution matrix + legacy preservation), `evaluate.js` (one seven-stage evaluator, guards, overrides, explanation, deterministic ID).
+- Synthetic fixtures/tests covering every worked example, previous bench/squat cases, 96-row precedence table, override/feasibility matrix, malformed effort, complex accounting/legacy drop preservation, identity/multi-session/snapshot immutability, environment/rounding/bodyweight/assisted/dumbbell cases, deterministic results, legacy parity, migration rehearsal and multi-year performance.
+- Docs/prototype/evidence corrections delivered on PR #34; M1 branch contains only dormant modules/tests/docs/allowlist classification. No version bump, schema v24, migration entry, production UI, production engine replacement or persisted session structures.
 
-Exit criteria: all existing 4,592 tests + new unit/migration/parity/perf tests pass; no shipped UI change; no schema behaviour change for users beyond v24 additive migration (owner must approve shipping v24 early or hold migration until first write; preferred: ship dormant migration in M1 with no new writes, then M2/M3 features use it). Benchmark baseline.
+Exit criteria: all existing 4,592 tests + M1 tests minus any baseline changes pass `npm run verify`; module/precache graph unchanged; code review of contracts/tests; no production imports of M1 modules. Production activation remains a later owner decision.
 
-Dependencies: none. Risks: adapter drift, schema bump early; control by parity suite and feature flags never exposing unfinished UI.
+Dependencies: corrected Phase 1 package. Risks: hidden dual truth/adapter drift; controlled by strict authority rules, tests and no production imports.
 
 ## M2 — Advanced set programming (model, accounting, builder)
 
@@ -32,7 +30,7 @@ Scope:
 
 Exit criteria: model/unit tests for every structure/accounting rule; set builder browser check; plan JSON roundtrip; legacy analytics unchanged; no progression engine switch yet (policy resolver still existing, but new structures classify eligibility for M3).
 
-Dependencies: M1. Risks: storage shape blast radius, UI complexity, accounting regressions; controls: read adapter dual-shape, golden analytics tests, MVP structures ship in 0.41 and others deferred (§14).
+Dependencies: M1. Requires explicit owner authorisation before any M2 work. Risks: storage shape blast radius, UI complexity, accounting regressions; controls: read adapter dual-shape, golden analytics tests, approved contribution matrix, MVP structures ship in 0.41 and others deferred (§14).
 
 ## M3 — One progression policy engine, training max, deload rules
 

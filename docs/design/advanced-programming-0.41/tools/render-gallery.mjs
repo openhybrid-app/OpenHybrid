@@ -20,14 +20,23 @@ const screens = [
   { id: 'training-max', title: 'Training max management', group: 'Program builder' },
   { id: 'weekly-preview', title: 'Weekly progression preview', group: 'Program builder' },
   { id: 'exercise-history', title: 'Exercise progression history', group: 'History & recommendations' },
-  { id: 'workout', title: 'Active workout — advanced + simple blocks', group: 'Execution' },
+  { id: 'workout', title: 'Active workout — 0 sets, no rest timer', group: 'Execution' },
+  { id: 'workout-before', title: 'Workout — before starting', group: 'Execution' },
+  { id: 'workout-top-rest', title: 'Workout — completed top set + running rest timer', group: 'Execution' },
+  { id: 'workout-partial', title: 'Workout — partially completed back-offs', group: 'Execution' },
+  { id: 'workout-completed', title: 'Workout — completed (4/4, 1,925 kg)', group: 'Execution' },
+  { id: 'workout-failed', title: 'Workout — failed AMRAP target', group: 'Execution' },
+  { id: 'workout-equipment', title: 'Workout — equipment constraint at 30 kg cap', group: 'Execution' },
+  { id: 'workout-recovery', title: 'Workout — recovery hold', group: 'Execution' },
+  { id: 'workout-override', title: 'Workout — manual override preserves suggestion', group: 'Execution' },
+  { id: 'workout-repeated', title: 'Workout — repeated Bench Press blocks', group: 'Execution' },
   { id: 'explanation', title: 'Next-target explanation sheet', group: 'History & recommendations' },
   { id: 'override', title: 'Manual override sheet', group: 'History & recommendations' },
   { id: 'stall', title: 'Stall & plateau review', group: 'History & recommendations' },
   { id: 'deload', title: 'Deload recommendation & preview', group: 'Program builder' },
   { id: 'receipt', title: 'Post-workout progression summary (receipt)', group: 'Execution' },
 ];
-const keyScreens = ['program', 'set-builder', 'workout', 'explanation', 'override', 'receipt'];
+const keyScreens = ['program', 'set-builder', 'workout', 'workout-top-rest', 'explanation', 'override', 'receipt'];
 const shortKey = ['program', 'set-builder', 'workout', 'explanation'];
 
 const captures = [];
@@ -209,8 +218,8 @@ footer{margin:2rem 0;color:var(--muted);font-size:.8rem}
 <header>
   <p style="text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;color:var(--muted)">openHybrid 0.41.0 · Phase 1 design evidence</p>
   <h1>Advanced Programming &amp; Progression — prototype gallery</h1>
-  <p>${entries.length} real-Chromium captures of the isolated design prototype at <a href="../prototypes/index.html">prototypes/index.html</a>. All data is synthetic and fictional. These are design artefacts, not shipped screens.</p>
-  <div class="banner"><strong>Synthetic only.</strong> No production source, schema, version or cache files were changed. Prototype lives only under <code>docs/design/advanced-programming-0.41/</code>.</div>
+  <p>${entries.length} real-Chromium captures of the isolated design prototype at <a href="../prototypes/index.html">prototypes/index.html</a>, including 10 coherent workout states. All data is synthetic and fictional. These are design artefacts, not shipped screens.</p>
+  <div class="banner"><strong>Synthetic only.</strong> No production source, schema, version or cache files were changed. Prototype lives only under <code>docs/design/advanced-programming-0.41/</code>. All workout states derive volume, completion counts, rest timers, recommendations and previous values from one coherent fixture source.</div>
   <nav class="toc" aria-label="Sections">${groupOrder.map((g) => `<a href="#group-${g.replace(/[^a-z]+/gi, '-').toLowerCase()}">${g}</a>`).join('')} <a href="#all">All captures</a></nav>
 </header>
 <main>

@@ -69,6 +69,51 @@ assert.equal(await page.locator('.tick.is-done').count(), 0);
 assert.match(await page.locator('[role="status"]').innerText(), /not ticked/);
 checks.push('Use target fills blank rows only');
 
+// Coherent synthetic workout fixture states: derive every displayed total,
+// completion count, rest timer and recommendation from one source of truth.
+const states = [
+  { id: 'workout-before', volume: '0', done: 0, total: 4, rest: false, tickClass: '.tick.is-done', ticks: 0, text: /Before starting/ },
+  { id: 'workout-top-rest', volume: '537.5', done: 1, total: 4, rest: true, ticks: 1, text: /Rest · Top set/i },
+  { id: 'workout-partial', volume: '1,462.5', done: 3, total: 4, rest: true, ticks: 3, text: /Partial back-offs|partially completed/i },
+  { id: 'workout-completed', volume: '1,925', done: 4, total: 4, rest: false, ticks: 4, text: /Workout complete/ },
+  { id: 'workout-failed', volume: '410', done: 1, total: 1, rest: false, ticks: 1, text: /Failed target/i },
+  { id: 'workout-equipment', volume: '2,160', done: 3, total: 3, rest: false, ticks: 3, text: /Equipment cap/i },
+  { id: 'workout-recovery', volume: '0', done: 0, total: 4, rest: false, ticks: 0, text: /Recovery caution/i },
+  { id: 'workout-override', volume: '525', done: 1, total: 4, rest: true, ticks: 1, text: /Using your override/i },
+  { id: 'workout-repeated', volume: '1,925', done: 4, total: 7, rest: false, ticks: 4, text: /Repeated exercise block|repeated/i },
+];
+for (const expected of states) {
+  await page.goto(`${url}?screen=${expected.id}&theme=dark`, { waitUntil: 'load' });
+  const stats = await page.locator('.cockpit-band__stats').innerText();
+  const volume = await page.locator('[data-stat="volume"]').innerText();
+  const sets = await page.locator('[data-stat="sets"]').innerText();
+  assert.equal(volume.replace(/,/g, ''), expected.volume.replace(/,/g, ''), `${expected.id} volume`);
+  assert.equal(sets, `${expected.done} / ${expected.total}`, `${expected.id} sets`);
+  assert.equal(await page.locator('.tick.is-done').count(), expected.ticks, `${expected.id} ticks`);
+  assert.equal(await page.locator('.rest-dock').count(), expected.rest ? 1 : 0, `${expected.id} rest dock`);
+  if (expected.rest) assert.match(await page.locator('.rest-dock').innerText(), /\d+:\d\d/);
+  if (!expected.rest) assert.doesNotMatch(stats, /\d+:\d\d/);
+  assert.match(await page.locator('.view').innerText(), expected.text);
+  if (expected.done === 0) assert.equal(volume.replace(/,/g, ''), '0', `${expected.id}: no volume before complete sets`);
+  if (expected.done > 0 && expected.done < expected.total && expected.ticks > 0) assert.equal(await page.locator('.rest-dock').count(), expected.rest ? 1 : 0);
+  checks.push(`fixture consistency: ${expected.id}`);
+}
+await page.goto(`${url}?screen=workout-repeated&theme=dark`, { waitUntil: 'load' });
+assert.equal(await page.locator('article.ex-card').count(), 2, 'repeated block renders two ordered blocks');
+const blockIds = await page.locator('article.ex-card').evaluateAll((els) => els.map((el) => el.dataset.blockId));
+assert.equal(new Set(blockIds).size, 2, 'repeated blocks keep distinct blockId values');
+assert.match(await page.locator('.view').innerText(), /Block 2/);
+checks.push('repeated exercise blocks preserve distinct block identities');
+
+await page.goto(`${url}?screen=workout-failed&theme=dark`, { waitUntil: 'load' });
+assert.equal(await page.locator('.tick.is-failed').count(), 1, 'failed target is visibly marked');
+assert.match(await page.locator('.set-detail[role="status"]').innerText(), /Failed target/);
+checks.push('failed target state is explicit');
+await page.goto(`${url}?screen=workout-equipment&theme=dark`, { waitUntil: 'load' });
+assert.doesNotMatch(await page.locator('.view').innerText(), /32\.5\s*kg target/i);
+assert.match(await page.locator('.view').innerText(), /No heavier owned dumbbell|no fabricated load/i);
+checks.push('equipment constraint never renders a fabricated load target');
+
 await page.getByRole('button', { name: 'Why' }).first().click();
 await page.waitForSelector('h2#whyTitle');
 assert.match(await page.locator('.sheet-body').innerText(), /Round|rounding|Equipment/);

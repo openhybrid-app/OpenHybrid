@@ -1,6 +1,6 @@
 # 09 — Studio 3.0 user experience specification
 
-**Status:** PROPOSED design for review. Prototype is isolated in [`prototypes/index.html`](prototypes/index.html); gallery in [`gallery/index.html`](gallery/index.html). These are design artefacts, not shipped screens. All names/data are synthetic.
+**Status:** NORMATIVE Studio 3.0 UX contract after review. The corrected interactive prototype is isolated in [`prototypes/index.html`](prototypes/index.html); gallery in [`gallery/index.html`](gallery/index.html). These are design artefacts, not shipped screens. All names/data are synthetic. Approved product decisions: beginner `sets × reps` stays unchanged; progressive disclosure uses the label **“Set plan”**; 15-day ease-back / 42-day restart thresholds are transparent defaults; optional user-controlled reduced-training marker with no medical inference; Studio 3.0 visual language; local-first operation.
 
 ## A. Principles
 
@@ -15,7 +15,7 @@
 
 No new bottom destinations. Existing four destinations stay: Home, Train, Progress, Plans. History remains exact record; Settings remains Home gear.
 
-| Need | Entry (existing or proposed declared intent) | Surface |
+| Need | Entry (existing or declared destination intent) | Surface |
 |---|---|---|
 | Create/edit program | Plans → plan → Edit plan (existing) | Program editor (Schedule / Progression / Analysis) extended with set-plan access |
 | Edit exercise prescription | Plan editor → day → exercise row → target sheet (existing `b-lift-target`) | Exercise target sheet, with “Set plan” progressive disclosure |
@@ -70,7 +70,7 @@ Top to bottom:
    - Tempo (`3-1-2` with hint “eccentric-pause-concentric; seconds”; invalid explains inline; not used to auto-progress).
    - Alternatives (`comma-separated`, up to 6; shown in logger/swap candidates).
    - Exercise note (240 char) — carried into cockpit/row note (existing prefs note unified? Avoid duplicate: prescription note for this plan target; exercise preference note separate but one displayed; specify priority).
-   - For percentage target: `% of training max` field + `Training max: 120 kg (effective 1 Dec)` row [Manage]. If TM missing: warning inline `Set a training max to calculate loads` with action; save allowed as unresolved? Allow save but preview/logger shows `Needs training max`; save validation warning not block? Owner decision: likely allow save warning, but cannot start prescribed load; show as validation issue. Use warning.
+   - For percentage target: `% of training max` field + `Training max: 120 kg (effective 1 Dec)` row [Manage]. If TM missing: warning inline `Set a training max to calculate loads` with action. Saving keeps the target unresolved (`needs-training-max`): it is shown honestly and cannot start a prescribed load until a dated TM exists; no `0 kg` fallback.
 4. **Progression section (collapsed row):**
    - `Progression: Inherit · Double progression` [Configure] — opens policy sheet scoped to this exercise/block.
    - `Deload rule: Inherit` (if block override needed).
@@ -86,7 +86,7 @@ Top to bottom:
 
 **Entry:** Exercise target sheet → `Set plan`.
 
-A compact ordered list of set rows (cards unlikely; use divider-separated list in sheet body):
+A compact ordered list of divider-separated set rows in the sheet body (no card stack):
 
 - Header: `Set plan` + `Straight sets` preset / `Top set + back-offs` / `Pyramid` / `Drop set` / `Rest-pause` / `Myo-reps` / `Cluster` / `AMRAP` / `Timed hold` quick templates (horizontal chips or select; chooses starting structure; athlete can edit). `Use straight sets` resets to simple target.
 - Each **set row** shows: drag handle or up/down arrows (44px accessible reorder), role selector/segmented (`Working`, `Warm-up`, `Top`, `Back-off`, `AMRAP`, `Drop`, `Rest-pause`, `Myo-rep`, `Cluster`, `Timed`), target summary (`4 × 5`, `5 reps @ 85% top`, `45 s`, `40 m`), load summary, rest, effort, tempo, eligibility badge/overflow `•••`. Tapping row expands inline or opens **Set detail sheet** (avoid nested modal: inline expandable card within sheet).
@@ -181,8 +181,8 @@ Content top to bottom (mobile-first, Studio flat sections):
 
 Managed bottom sheet, standard header `Next target` + close/Back; scrollable body; fixed footer with choices. Top to bottom:
 
-1. **Result hero (typographic, not card stack):** action + primary target per block/set, e.g. `105 kg × 5` and label `Keep load · build reps` / `Increase to 107.5 kg × 5` / `Hold at 100 kg × 5` / `Review volume` / `Deload preview`. Show confidence chip/text (`Based on complete recent sessions`, `Low confidence — effort not rated`) never ambiguous color only.
-2. **“Last time” section:** date/session link, prescribed vs performed rows (warm-ups excluded but optionally shown as excluded count), effort/failure labels, completion state; for structured sets show actual segments; if no prior comparable: honest line.
+1. **Result hero (typographic, not card stack):** action + primary target per block/set, e.g. `105 kg × 5` and label `Keep load · build reps` / `Increase to 107.5 kg × 5` / `Hold at 100 kg × 5` / `Review volume` / `Deload preview`; if overridden, show `Using your override …` beside `Suggestion was …` and keep all warnings visible. Show confidence chip/text (`Based on complete recent sessions`, `Low confidence — effort not rated`) never ambiguous color only.
+2. **“Last time” section:** date/session link, prescribed vs performed rows (warm-ups shown only as an excluded count, never in volume/anchors), effort/failure labels, completion state; for structured sets show actual segments; if no prior comparable: honest line.
 3. **“Why” section:** rule name + source (`Double progression · program default` or `Exercise override`), one/two bullets from structured evidence: e.g., `All 4 sets reached 105 kg × 5.`, `Effort was RIR 1–2 on every set (easier/within target).`, `Recovery signals are elevated after hard running`, `Last session was adapted (time-limited) so it was not used.` Link `View progression history`.
 4. **“Equipment” section:** requested target → applied target and rounding rule; e.g., `Requested 89.25 kg (85% of 105 kg top set) → 90 kg after 2.5 kg plates`, or `Owned dumbbell ladder stops at 30 kg — no increase`; environment label; if different gym, `Different gym profile: baseline`. If unresolved TM: action `Set training max`.
 5. **Adjustments list:** recovery hold, return/ease-back, deload, override, adapted session — each with plain reason and “what would clear it” where relevant. Recovery adjustments explicitly state `Your progression rule and program are unchanged; this is advice.`
@@ -194,7 +194,7 @@ Managed bottom sheet, standard header `Next target` + close/Back; scrollable bod
    - For hold/baseline/needs-input primary action is contextual (`Set training max`, `Choose starting load`, `Adjust for this session`), never a fake apply.
 7. **Footnote:** `Suggestions never change your history or tick sets automatically.` (brief, not noisy).
 
-**Manual override sheet:** target fields load/reps/sets (shape-aware), scope radio `This session only` (default) / `Make default for this exercise` (writes exercise preference/policy after confirm) / `Edit prescription for future sessions` (opens target editor); optional reason note; preview `Your override: 102.5 kg × 5; suggestion: 105 kg × 5`; Save writes session-scoped override to week and fills optional blanks via explicit action, or saves default with confirmation; Cancel zero writes; Undo/clear override available.
+**Manual override sheet:** target fields load/reps/sets (shape-aware), scope radio `This session only` (default) / `Make default for this exercise` (writes exercise preference/policy after confirm) / `Edit prescription for future sessions` (opens target editor); optional reason note; preview `Your override: 105 kg × 5; suggestion: 107.5 kg × 5`. Save writes a session-scoped override keyed to `sessionOccurrenceId` (expires on finish/discard/restart), preserves the original recommendation and all warnings, and reports feasibility separately: if the chosen load is not owned/buildable, show `Manual target — not equipment-verified` while still allowing the athlete's choice; never silently round it or label it verified. Blanks fill only via explicit Use target; never ticks sets. Cancel zero writes; Clear override available.
 
 ### C.9 Stall and plateau review
 
@@ -215,12 +215,16 @@ Managed bottom sheet, standard header `Next target` + close/Back; scrollable bod
 
 ### C.10 Deload recommendation and completion
 
-**Detection/entry:** planned deload in program; risk/recovery advice; block review lighter week; repeated stalls + high fatigue optionally suggests `Consider deload` in explanation; no auto apply.
+**Detection/entry:** planned deload in program; risk/recovery advice; block review lighter week; repeated stalls + high fatigue may suggest `Consider deload` in explanation; never auto-applied.
 
 **Deload recommendation sheet:** header `Consider a lighter week`; evidence bullets (hard sessions/effort/decline/attendance or planned cadence) and `This is coaching guidance, not a diagnosis.`; controls `Review deload preview` (opens existing lighter-week/preview sheet extended to show volume and optional load/effort changes), `Keep my plan`, `Adjust manually`. Preview rows per day/lift `Before 4×5 @100 → Deload 2×5 @90`; `Apply to week N` only if untouched future week; Undo; completed weeks/history never rewritten. If no deload rule configured, use default halve sets and offer `Configure deload rule` with scope.
 **Deload completion:** in session recap/next target: `Deload week completed · 2×5 @90` and `Next normal session: 4×5 @102.5 (from your last normal 4×5 @100 session)` under configured `resume-progression`; alternatively `Resume at 100` under `resume-same-load`. Deload work is not used as progression evidence; clearly shown in explanation/history.
 
 ### C.11 Program/routine editor integration and repeated blocks
+
+- **Repeated blocks:** adding the same exercise again creates a separate block with a distinct `blockId`; history/workout labels preserve block order (`Bench Press · Block 2`) and never merge repeated occurrences by name.
+- **Session identity:** new workouts mint a `sessionOccurrenceId`; snapshots/overrides/context are keyed by that occurrence, so two sessions on the same date, a moved session, a backdated session, a discarded/restarted session and a repeated workout never overwrite one another.
+- **Reduced session (optional):** a quiet control in session options lets the athlete explicitly mark this session `Reduced training` (optional reason `illness/travel/fatigue/other`, optional note). It stays in history/volume with a `Reduced` badge, is excluded from progression anchors, and return staging uses the last clean session. Copy states `This only records your own context; it is not a diagnosis.` Never infer illness from notes, symptoms or load.
 
 - Day editor shows ordered **blocks** with stable identity; adding same exercise again allowed as separate block with subtitle `Repeated block`; moving/reordering works; delete block with Undo; copy day/week preserves structures (new IDs for copies; original source ids recorded only for provenance).
 - Routine save from session/plan day: preserve set plan only when all sets/classes are representable and safe; if session used a complex column that cannot be saved (e.g., actual done notes), summarize what saved in confirmation/preview; routines remain session templates; copy to one-off session expands correctly.
@@ -230,7 +234,7 @@ Managed bottom sheet, standard header `Next target` + close/Back; scrollable bod
 
 **Finish review (before save):** existing review/draft unchanged; maybe small `Effort/notes` already. Do not show a next target before the session is saved as facts? Keep existing preview factual; no new progression write.
 **Studio receipt (after save):** existing hero/summary/lifts order preserved. Each exercise row adds a compact `Next time` line:
-- actionable: `Next: 105 kg × 5 (keep load)` or `Increase to 107.5 kg × 5`; tap/label `Why` opens explanation sheet (historical frozen evidence as of this workout; next planned slot date).
+- actionable: `Next: 100 kg × 5 (keep load)` or `Increase to 107.5 kg × 5`; tap/label `Why` opens explanation sheet (historical frozen evidence as of this workout; next planned slot date).
 - held: `Next: 100 kg × 5 — held (recovery)` / `Keep plan — adapted session` / `Baseline — no next change`;
 - incomplete/uncomparable: `No change suggested — session was partial/adapted` honest.
 Do not auto-change program/next week; receipt shows projection "Next time" based on snapshot evidence, not persisted plan edits. Optional `Review progression` section below factual summary if athlete wants detail; no mandatory extra screen between Finish and receipt. Done button fixed remains. If no next planned slot (program horizon/end), show `End of program block — review next block` not fabricated next target. If no rep target/hold carry, omit or show duration/distance target accordingly.
@@ -259,7 +263,7 @@ Do not auto-change program/next week; receipt shows projection "Next time" based
 ## E. Accessibility and interaction contract
 
 - **Targets:** every interactive control ≥44×44 measured effective hit area (icon buttons, row overflow, disclosure rows, chips, numeric steppers, close, Why, Use, Set plan rows, reorder buttons); no small text-only tap targets. Full-row buttons for selectable rows where appropriate.
-- **Names/roles/state:** buttons have clear accessible names including exercise/set context (`Set 2 of Bench Press: open set plan`, `Why next target for Bench Press: 105 kg × 5`, `Remove drop segment 1`); disclosures `aria-expanded` + `aria-controls`; selected/pressed `aria-pressed`/`aria-checked`; managed sheets `role="dialog"` with `aria-labelledby`, inert background, initial focus on sensible heading/first control, Escape/Back closes, focus returns to invoking control (or fallback heading if control gone); toast/live region announces saved/applied/error.
+- **Names/roles/state:** buttons have clear accessible names including exercise/set context (`Set 2 of Bench Press: open set plan`, `Why next target for Bench Press: 107.5 kg × 5`, `Remove drop segment 1`); disclosures `aria-expanded` + `aria-controls`; selected/pressed `aria-pressed`/`aria-checked`; managed sheets `role="dialog"` with `aria-labelledby`, inert background, initial focus on sensible heading/first control, Escape/Back closes, focus returns to invoking control (or fallback heading if control gone); toast/live region announces saved/applied/error.
 - **Keyboard/focus:** no drag-only reorder (Up/Down buttons); tab order follows visual order; focus visible 2px accent ring; no focus theft during live preview; numeric inputs support `inputmode`, Enter/blur commit, Escape revert without closing parent sheet; no keyboard trap except managed modal.
 - **Screen-reader content:** explanation lists use semantic headings/lists; status text not color-only (states include words Held/Adapted/Baseline/Needs training max); decorative icons `aria-hidden`; chart alternatives if any data table/list; set structure summary accessible (`Drop set: parent 100kg × 8, drop 80kg × 10; counts as 1 set; not used for progression`).
 - **Motion/vibration:** haptics existing only; no new attention loops; reduced motion honored.

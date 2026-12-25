@@ -9,6 +9,15 @@ const screens = [
   ['weekly-preview', 'Weekly preview'],
   ['exercise-history', 'Progression history'],
   ['workout', 'Active workout'],
+  ['workout-before', 'Workout — before start'],
+  ['workout-top-rest', 'Workout — top set + rest'],
+  ['workout-partial', 'Workout — partial back-offs'],
+  ['workout-completed', 'Workout — completed'],
+  ['workout-failed', 'Workout — failed target'],
+  ['workout-equipment', 'Workout — equipment constraint'],
+  ['workout-recovery', 'Workout — recovery hold'],
+  ['workout-override', 'Workout — manual override'],
+  ['workout-repeated', 'Workout — repeated blocks'],
   ['explanation', 'Why this target'],
   ['override', 'Adjust target'],
   ['stall', 'Plateau review'],
@@ -24,7 +33,7 @@ const state = {
   method: 'double',
   programTab: 'progression',
   targetUsed: false,
-  overrideSaved: false,
+  overrideSaved: params.get('screen') === 'workout-override',
   overrideScope: 'session',
   showDrop: false,
   tmEditing: null,
@@ -379,51 +388,217 @@ function exerciseHistory() {
   </div>`, { rail: 'progress' });
 }
 
-function workout() {
-  const filled = state.targetUsed;
-  const val = (v) => filled ? `value="${v}" class="set-input is-filled"` : `placeholder="${v}" class="set-input"`;
-  const topRows = [
-    ['TOP', '105×5', '107.5', '5', 'top'],
-    ['BO1', '90×5', '92.5', '5', 'backoff'],
-    ['BO2', '90×5', '92.5', '5', 'backoff'],
-    ['BO3', '90×5', '92.5', '5', 'backoff'],
-  ];
-  const sheet = `<div class="view">${toastHTML()}
-    <div class="cockpit-band">
-      <div class="row"><div><p class="eyebrow">Week 5 · Sat 26 Dec</p><h1 style="font-size:1.25rem">Upper strength</h1></div><button type="button" class="btn btn--primary btn--small" data-action="go" data-screen="receipt">Finish</button></div>
-      <div class="cockpit-band__stats"><span><strong>2,145</strong> kg volume</span><span><strong>0 / 4</strong> sets</span><span class="numeric">34:12</span></div>
-      <div class="exercise-rail" aria-label="Exercises"><button type="button" class="rail-pill is-active">Bench Press</button><button type="button" class="rail-pill" data-action="noop">Dumbbell Row</button><button type="button" class="rail-pill" data-action="noop">Pull-Up</button></div>
-    </div>
-    <article class="ex-card">
-      <div class="ex-head"><div><p class="eyebrow">Exercise 1 of 3</p><h2>Barbell Bench Press</h2><p class="small muted">Top set + 3 back-offs · 87.5% TM</p></div><span class="chip chip--accent">Advanced</span></div>
-      <div class="next-target">
-        <div class="next-target__copy"><div class="tiny muted">Next target · Double progression · program default</div><strong>Top 107.5 kg × 5 · back-offs 92.5 kg × 5</strong><div class="tiny muted">${state.overrideSaved ? 'Using your adjustment for this session: Top 105 kg × 5 · rule unchanged' : 'Based on Fri 18 Dec · top 105×5 RIR2 · back-offs 90×5'}</div></div>
-        <div class="pill-row"><button type="button" class="btn btn--quiet btn--small" data-action="go" data-screen="explanation">Why</button><button type="button" class="btn btn--small" data-action="use-target">${filled ? 'Filled ✓' : 'Use target'}</button></div>
-      </div>
-      <div class="set-table" role="group" aria-label="Bench Press sets">
-        <div class="set-head"><span>SET</span><span>PREVIOUS</span><span>WEIGHT</span><span>VALUE</span><span>DONE</span></div>
-        ${topRows.map(([label, prev, w, r, kind]) => `<div class="set-row">
-          <button type="button" class="set-label ${kind === 'top' ? 'is-top' : 'is-backoff'}" data-action="noop" aria-label="${label === 'TOP' ? 'Top set options' : `Back-off ${label.slice(-1)} options`}">${label === 'TOP' ? 'TOP' : `BO${label.slice(-1)}`}</button>
-          <div class="set-prev">${prev}<br><span class="tiny faint">RIR 2</span></div>
-          <input aria-label="${label} weight kg" inputmode="decimal" ${val(w)}>
-          <input aria-label="${label} reps" inputmode="numeric" ${val(r)}>
-          <button type="button" class="tick" aria-label="Complete ${label} set" data-action="noop">✓</button>
-        </div>`).join('')}
-        <div class="set-detail">Rest 3:00 on top / 2:30 back-offs · Tempo 2-1-2 · Target effort RIR 1–2 · Drop/cluster segments log inside the parent set.</div>
-      </div>
-    </article>
-    <article class="ex-card" style="opacity:.92">
-      <div class="ex-head"><div><p class="eyebrow">Exercise 2 of 3</p><h3>Dumbbell Row</h3><p class="small muted">3 × 8–12 · Double progression</p></div><span class="chip">Simple</span></div>
-      <div class="next-target"><div class="next-target__copy"><div class="tiny muted">Next target</div><strong>32.5 kg × 11 per hand</strong></div><div class="pill-row"><button type="button" class="btn btn--quiet btn--small" data-action="go" data-screen="explanation">Why</button></div></div>
-      <div class="set-table" role="group" aria-label="Dumbbell Row sets">
-        <div class="set-head"><span>SET</span><span>PREVIOUS</span><span>WEIGHT</span><span>VALUE</span><span>DONE</span></div>
-        ${[1,2,3].map(n => `<div class="set-row"><button type="button" class="set-label" data-action="noop" aria-label="Set ${n} options">S${n}</button><div class="set-prev">32.5×${n === 1 ? 12 : n === 2 ? 11 : 10}</div><input class="set-input" aria-label="Set ${n} weight" placeholder="32.5"><input class="set-input" aria-label="Set ${n} reps" placeholder="11"><button type="button" class="tick" aria-label="Complete set ${n}" data-action="noop">✓</button></div>`).join('')}
-      </div>
-    </article>
-    <div class="ex-card" style="opacity:.75"><div class="ex-head"><div><p class="eyebrow">Exercise 3 of 3</p><h3>Pull-Up</h3><p class="small muted">3 × 8–10 · Bodyweight</p></div><span class="chip">Simple</span></div></div>
-    <div class="rest-dock" aria-label="Rest timer"><div class="row"><div><p class="eyebrow">Rest · Back-off 1</p><div class="rest-dock__time numeric">2:46</div><div class="tiny muted">Next: Back-off 1 · 92.5 kg × 5</div></div><div class="pill-row"><button type="button" class="btn btn--small" data-action="noop">+30s</button><button type="button" class="btn btn--primary btn--small" data-action="noop">Skip</button></div></div></div>
+// ---------- coherent synthetic session fixtures ----------
+// Every displayed volume, completion count, rest state, recommendation and
+// previous-performance value is derived from these fixtures. No independent
+// hard-coded totals are allowed in a screen.
+const formatVolume = (kg) => Number.isInteger(kg) ? kg.toLocaleString('en-US') : kg.toLocaleString('en-US', { maximumFractionDigits: 1 });
+const BENCH_PREV = { date: 'Fri 18 Dec', top: '105×5', backoffs: '90×5', effort: 'RIR 2' };
+
+function setFixture(o) {
+  return { done: false, failed: false, tonnageMultiplier: 1, restSec: 150, tempo: '2-1-2', effortText: 'RIR 1–2', note: '', ...o };
+}
+function benchBlock({ blockId = 'pxb_demo_bench', title = 'Barbell Bench Press', subtitle = 'Top set + 3 back-offs · 87.5% TM', chip = 'Block 1', chipTone = 'accent', sets, detail = 'Rest 3:00 on top / 2:30 back-offs · Tempo 2-1-2 · Target effort RIR 1–2. Drop/cluster segments log inside the parent set.' }) {
+  return { blockId, title, subtitle, chip, chipTone, sets, detail };
+}
+function makeBenchSets({ topDone = false, backoffsDone = 0, topActualW = '107.5', topActualR = '5', topFailed = false, topTargetW = '107.5', topTargetR = '5', targetW = '92.5', targetR = '5', prevTop = '105×5', prevBackoff = '90×5' } = {}) {
+  const rows = [setFixture({
+    label: 'TOP', roleClass: 'is-top', targetW: topTargetW, targetR: topTargetR,
+    prev: prevTop, prevEffort: 'RIR 2', restSec: 180, done: topDone, failed: topFailed,
+    actualW: topActualW, actualR: topActualR, tonnageMultiplier: 1,
+  })];
+  for (let i = 1; i <= 3; i += 1) {
+    rows.push(setFixture({
+      label: `BO${i}`, roleClass: 'is-backoff', targetW: targetW, targetR: targetR,
+      prev: prevBackoff, prevEffort: i === 3 ? 'RIR 3' : 'RIR 2', restSec: 150,
+      done: i <= backoffsDone, actualW: targetW, actualR: targetR, tonnageMultiplier: 1,
+    }));
+  }
+  return rows;
+}
+
+function buildWorkout(mode) {
+  if (mode === 'failed') {
+    const sets = [setFixture({
+      label: 'TOP', roleClass: 'is-top', targetW: '102.5', targetR: '5+',
+      prev: '102.5×4', prevEffort: 'RIR 0', restSec: 180, done: true, failed: true,
+      actualW: '102.5', actualR: '4', tonnageMultiplier: 1,
+    })];
+    return {
+      mode, dateLabel: 'Sat 26 Dec', eyebrow: 'Week 5 · Sat 26 Dec · Failed target', title: 'Upper strength',
+      stateLabel: 'Target missed', statusText: 'Session complete · target missed',
+      showRest: false, rest: null, canFinish: true, isFinished: true,
+      blocks: [benchBlock({ sets, subtitle: 'Top set AMRAP 5+ · 85% TM 120 kg', chip: '1 set', chipTone: 'danger', detail: 'Failed target: 4 reps against a minimum of 5. Hard effort holds load; the next target stays 102.5 kg × 5.' })],
+      recommendation: { action: 'Hold load · repeat target', target: '102.5 kg × 5', tone: 'warn', source: 'Training max · program default', note: 'Target missed — no increase and no training-max update. Next time aim for 5 reps.' },
+      warning: { tone: 'danger', text: 'Failed target · 4 of 5+ reps at RIR 0. Keep 102.5 kg and aim for 5 reps next time.' },
+      previousLabel: BENCH_PREV.date,
+    };
+  }
+  if (mode === 'equipment') {
+    const sets = Array.from({ length: 3 }, (_, i) => setFixture({
+      label: `S${i + 1}`, roleClass: '', targetW: '30', targetR: '12', prev: '30×12', prevEffort: 'RIR 2',
+      restSec: 120, done: true, actualW: '30', actualR: '12', tonnageMultiplier: 2,
+    }));
+    return {
+      mode, dateLabel: 'Sat 26 Dec', eyebrow: 'Week 5 · Sat 26 Dec · Equipment constraint', title: 'Upper strength',
+      stateLabel: 'Completed · equipment cap', statusText: 'Workout complete · dumbbell cap reached',
+      showRest: false, rest: null, canFinish: true, isFinished: true,
+      blocks: [{ blockId: 'pxb_demo_db', title: 'Dumbbell Bench Press', subtitle: '3 × 8–12 · 30 kg per hand · Double progression', chip: '3 sets', chipTone: 'accent', sets, detail: 'Per-hand load 30 kg; basis Each, so tonnage counts both dumbbells once (3 × 30 × 12 × 2 = 2,160 kg).' }],
+      recommendation: { action: 'Hold at equipment cap', target: '30 kg × 12 × 3', tone: 'warn', source: 'Double progression · program default', note: 'No owned dumbbell above 30 kg; the next load request is blocked. Add a heavier dumbbell or change the rep range.' },
+      warning: { tone: 'warn', text: 'Equipment cap · owned dumbbell ladder ends at 30 kg. No heavier owned dumbbell; no fabricated load target.' },
+      previousLabel: BENCH_PREV.date,
+    };
+  }
+  if (mode === 'recovery') {
+    const sets = makeBenchSets({ topTargetW: '100', targetW: '100', prevTop: '100×5', prevBackoff: '100×5' });
+    return {
+      mode, dateLabel: 'Sat 26 Dec', eyebrow: 'Week 5 · Sat 26 Dec · Recovery hold', title: 'Upper strength',
+      stateLabel: 'In progress · recovery hold', statusText: 'Ready to start', active: true,
+      showRest: false, rest: null, canFinish: false,
+      blocks: [benchBlock({ sets, subtitle: '4 × 5 · 100 kg · Double progression', detail: 'Readiness/load caution after recent hard running; rule and program unchanged.' })],
+      recommendation: { action: 'Recovery hold', target: '100 kg × 5 × 4', tone: 'warn', source: 'Double progression · program default', note: 'Normally next would be 102.5 kg; held at 100 kg because readiness/load signals are elevated after hard running. This clears as recovery signals ease.' },
+      warning: { tone: 'warn', text: 'Recovery caution · hold 100 kg × 5. Rule, training max and program are unchanged.' },
+      previousLabel: 'Fri 18 Dec',
+    };
+  }
+  if (mode === 'override') {
+    const sets = makeBenchSets({ topDone: true, topActualW: '105', topActualR: '5', topTargetW: '105' });
+    return {
+      mode, dateLabel: 'Sat 26 Dec', eyebrow: 'Week 5 · Sat 26 Dec · Manual override', title: 'Upper strength',
+      stateLabel: `1 / ${sets.length} sets · override active`, statusText: 'In progress', active: true,
+      showRest: true, rest: { after: 'Top set', time: '2:46', next: 'Back-off 1 · 92.5 kg × 5' },
+      canFinish: true, isFinished: false,
+      blocks: [benchBlock({ sets, subtitle: 'Top set + 3 back-offs · suggestion top 107.5 kg × 5', detail: 'Your override applies to this session occurrence only; the original suggestion and warnings remain preserved.' })],
+      recommendation: { action: 'Using your override', target: 'Top 105 kg × 5 · suggestion was 107.5 kg × 5', tone: 'info', source: 'Double progression · program default', note: 'Override is scoped to this session occurrence; rule, training max and history are unchanged.' },
+      warning: null,
+      previousLabel: BENCH_PREV.date,
+      overrideNotice: 'Using your override for this session: top 105 kg × 5. Suggestion was 107.5 kg × 5; progression rule unchanged.',
+    };
+  }
+  if (mode === 'repeated') {
+    const block1 = benchBlock({ sets: makeBenchSets({ topDone: true, backoffsDone: 3 }), chip: 'Block 1 · completed', chipTone: 'success' });
+    const block2Sets = Array.from({ length: 3 }, (_, i) => setFixture({
+      label: `S${i + 1}`, roleClass: '', targetW: '82.5', targetR: '9', prev: '82.5×8', prevEffort: 'RIR 2',
+      restSec: 120, done: false, actualW: '82.5', actualR: '9', tonnageMultiplier: 1,
+    }));
+    const block2 = benchBlock({ blockId: 'pxb_demo_bench_2', sets: block2Sets, subtitle: '3 × 8–12 · 82.5 kg · Repeated exercise block', chip: 'Block 2 · repeated', chipTone: 'info', detail: 'Repeated exercise blocks keep distinct blockId values; both appear separately in history and analytics aggregate by exercise identity.' });
+    return {
+      mode, dateLabel: 'Sat 26 Dec', eyebrow: 'Week 5 · Sat 26 Dec · Repeated blocks', title: 'Upper strength',
+      stateLabel: '4 / 7 sets · repeated Bench Press blocks', statusText: 'In progress', active: true,
+      showRest: false, rest: null, canFinish: true, isFinished: false,
+      blocks: [block1, block2],
+      recommendation: { action: 'Build reps', target: 'Block 2: 82.5 kg × 9 × 3', tone: 'accent', source: 'Double progression · program default', note: 'Block 2 history is independent of Block 1 while analytics aggregate both blocks by exercise.' },
+      warning: null, previousLabel: BENCH_PREV.date,
+    };
+  }
+
+  // Shared Bench Press top-set + back-off scenarios.
+  const configs = {
+    before: { topDone: false, backoffsDone: 0, active: false, showRest: false, rest: null, canFinish: false, isFinished: false, eyebrow: 'Week 5 · Sat 26 Dec · Before starting', statusText: 'Ready to start', stateLabel: 'Planned · 0 / 4 sets' },
+    active: { topDone: false, backoffsDone: 0, active: true, showRest: false, rest: null, canFinish: false, isFinished: false, eyebrow: 'Week 5 · Sat 26 Dec · Active workout', statusText: 'In progress', stateLabel: 'In progress · 0 / 4 sets' },
+    'top-rest': { topDone: true, backoffsDone: 0, active: true, showRest: true, rest: { after: 'Top set', time: '2:46', next: 'Back-off 1 · 92.5 kg × 5' }, canFinish: true, isFinished: false, eyebrow: 'Week 5 · Sat 26 Dec · Active workout', statusText: 'In progress', stateLabel: '1 / 4 sets · rest timer running' },
+    partial: { topDone: true, backoffsDone: 2, active: true, showRest: true, rest: { after: 'Back-off 2', time: '2:46', next: 'Back-off 3 · 92.5 kg × 5' }, canFinish: true, isFinished: false, eyebrow: 'Week 5 · Sat 26 Dec · Partial back-offs', statusText: 'In progress', stateLabel: '3 / 4 sets · back-offs partially completed' },
+    completed: { topDone: true, backoffsDone: 3, active: true, showRest: false, rest: null, canFinish: true, isFinished: true, eyebrow: 'Week 5 · Sat 26 Dec · Completed workout', statusText: 'Workout complete · finish to save receipt', stateLabel: '4 / 4 sets · completed' },
+  };
+  const cfg = configs[mode] || configs.active;
+  const sets = makeBenchSets({ topDone: cfg.topDone, backoffsDone: cfg.backoffsDone });
+  const completed = cfg.topDone;
+  const recommendation = mode === 'completed'
+    ? { action: 'Increase weight', target: 'Top 110 kg × 5 · back-offs 92.5 kg × 5', tone: 'success', source: 'Double progression · program default', note: 'Next-time projection only; finish saves this completed session and does not rewrite the program.' }
+    : mode === 'before'
+      ? { action: 'Increase weight', target: 'Top 107.5 kg × 5 · back-offs 92.5 kg × 5', tone: 'accent', source: 'Double progression · program default', note: 'Based on Fri 18 Dec: top 105×5 RIR 2 · back-offs 90×5.' }
+      : { action: 'Increase weight', target: 'Top 107.5 kg × 5 · back-offs 92.5 kg × 5', tone: 'accent', source: 'Double progression · program default', note: 'Based on Fri 18 Dec: top 105×5 RIR 2 · back-offs 90×5.' };
+  if (cfg.topDone && mode !== 'completed') {
+    recommendation.action = 'Next: Back-off 1';
+    recommendation.target = cfg.backoffsDone === 0 ? '92.5 kg × 5' : 'Back-off 3 · 92.5 kg × 5';
+    recommendation.note = `Completed ${completed ? 1 + cfg.backoffsDone : 0} of 4 sets; next target follows the same frozen session snapshot.`;
+  }
+  return {
+    mode, dateLabel: 'Sat 26 Dec', eyebrow: cfg.eyebrow, title: 'Upper strength', stateLabel: cfg.stateLabel,
+    statusText: cfg.statusText, active: cfg.active, showRest: cfg.showRest, rest: cfg.rest,
+    canFinish: cfg.canFinish, isFinished: cfg.isFinished, blocks: [benchBlock({ sets })],
+    recommendation, warning: null, previousLabel: BENCH_PREV.date,
+  };
+}
+
+function workoutSummary(session) {
+  let volume = 0;
+  let done = 0;
+  let total = 0;
+  for (const block of session.blocks) {
+    for (const set of block.sets) {
+      total += 1;
+      if (!set.done) continue;
+      done += 1;
+      const load = Number(set.actualW) || 0;
+      const reps = parseInt(set.actualR, 10) || 0;
+      volume += load * reps * (set.tonnageMultiplier || 1);
+    }
+  }
+  return { volume: Math.round(volume * 10) / 10, done, total };
+}
+
+function workoutSetRow(set, { blockId, index, fillTargets }) {
+  const showValue = set.done || fillTargets;
+  const weightValue = set.done ? set.actualW : (fillTargets ? set.targetW : '');
+  const repsValue = set.done ? set.actualR : (fillTargets ? set.targetR.replace('+', '') : '');
+  return `<div class="set-row" data-block="${blockId}" data-set-index="${index}" data-done="${set.done}">
+    <button type="button" class="set-label ${set.roleClass}" data-action="noop" aria-label="${set.label === 'TOP' ? 'Top set options' : `${set.label} options`}">${set.label}</button>
+    <div class="set-prev">${set.prev}<br><span class="tiny faint">${set.prevEffort}</span></div>
+    <input aria-label="${set.label} weight kg" inputmode="decimal" class="set-input${set.done || fillTargets ? ' is-filled' : ''}" placeholder="${set.targetW}" value="${weightValue}" ${set.done ? 'disabled' : ''}>
+    <input aria-label="${set.label} reps" inputmode="numeric" class="set-input${set.done || fillTargets ? ' is-filled' : ''}" placeholder="${set.targetR.replace('+', '')}" value="${repsValue}" ${set.done ? 'disabled' : ''}>
+    <button type="button" class="tick${set.done ? ' is-done' : ''}${set.failed ? ' is-failed' : ''}" aria-label="${set.done ? `Completed ${set.label} set${set.failed ? ' — failed target' : ''}` : `Complete ${set.label} set`}" data-action="noop">${set.done ? (set.failed ? '!' : '✓') : ''}</button>
+    ${set.failed ? '<div class="set-detail" role="status">Failed target · logged RIR 0 / failure</div>' : ''}
   </div>`;
-  return shell(sheet, { rail: 'train', tabbar: 'train' });
+}
+
+function workoutBlockHTML(block, session, options = {}) {
+  const fillTargets = state.targetUsed && session.mode === 'active';
+  const showTargetUse = session.mode === 'active' && options.firstBlock;
+  return `<article class="ex-card" data-block-id="${block.blockId}">
+    <div class="ex-head"><div><p class="eyebrow">Exercise${options.index > 0 ? ' · repeated block' : ' 1 of 3'}</p><h2>${block.title}${options.index > 0 ? ' <span class="chip chip--info">Block 2</span>' : ''}</h2><p class="small muted">${block.subtitle}</p></div><span class="chip chip--${block.chipTone || 'accent'}">${block.chip || 'Advanced'}</span></div>
+    <div class="next-target">
+      <div class="next-target__copy"><div class="tiny muted">Next target · ${session.recommendation.source}</div><strong>${options.index > 0 ? session.recommendation.target : session.recommendation.target}</strong><div class="tiny muted">${options.index > 0 ? 'Repeated exercise identity keeps its own blockId and history.' : session.recommendation.note}</div></div>
+      <div class="pill-row"><button type="button" class="btn btn--quiet btn--small" data-action="go" data-screen="explanation">Why</button>${showTargetUse ? `<button type="button" class="btn btn--small" data-action="use-target">${fillTargets ? 'Filled ✓' : 'Use target'}</button>` : ''}</div>
+    </div>
+    <div class="set-table" role="group" aria-label="${block.title} sets">
+      <div class="set-head"><span>SET</span><span>PREVIOUS</span><span>WEIGHT</span><span>VALUE</span><span>DONE</span></div>
+      ${block.sets.map((set, i) => workoutSetRow(set, { blockId: block.blockId, index: i, fillTargets: fillTargets || (options.index > 0 && state.targetUsed && session.mode === 'repeated') })).join('')}
+      <div class="set-detail">${block.detail}</div>
+    </div>
+  </article>`;
+}
+
+function workout(mode = 'active') {
+  const session = buildWorkout(state.screen === 'workout' ? 'active' : mode || 'active');
+  const summary = workoutSummary(session);
+  const active = session.active;
+  const fillTargets = state.targetUsed && (session.mode === 'active');
+  const headerAction = session.mode === 'before'
+    ? '<button type="button" class="btn btn--primary btn--small" data-action="noop">Start workout</button>'
+    : session.canFinish || active
+      ? `<button type="button" class="btn btn--primary btn--small" data-action="go" data-screen="${session.isFinished ? 'receipt' : 'workout-completed'}">Finish</button>`
+      : '<span class="chip">Preview</span>';
+  const timer = session.rest ? `<span class="numeric" role="timer" aria-label="Rest timer running">${session.rest.time}</span>` : '';
+  const warning = session.warning ? `<div class="callout callout--${session.warning.tone === 'danger' ? 'danger' : 'warn'}" role="status">${session.warning.text}</div>` : '';
+  const override = session.overrideNotice || (state.overrideSaved && ['explanation', 'override', 'workout'].includes(state.screen) && session.mode === 'active'
+    ? 'Using your override for this session: top 105 kg × 5. Suggestion was 107.5 kg × 5.' : '');
+  const restDock = session.showRest && session.rest ? `<div class="rest-dock" aria-label="Rest timer">
+    <div class="row"><div><p class="eyebrow">Rest · ${session.rest.after}</p><div class="rest-dock__time numeric">${session.rest.time}</div><div class="tiny muted">Next: ${session.rest.next}</div></div><div class="pill-row"><button type="button" class="btn btn--small" data-action="noop">+30s</button><button type="button" class="btn btn--primary btn--small" data-action="noop">Skip</button></div></div></div>` : '';
+  const blocksHTML = session.blocks.map((block, index) => workoutBlockHTML(block, session, { index, firstBlock: index === 0 })).join('');
+  const screen = `<div class="view">${toastHTML()}
+    <div class="cockpit-band">
+      <div class="row"><div><p class="eyebrow">${session.eyebrow}</p><h1 style="font-size:1.25rem">${session.title}</h1></div>${headerAction}</div>
+      <div class="cockpit-band__stats"><span><strong data-stat="volume">${formatVolume(summary.volume)}</strong> kg volume</span><span><strong data-stat="sets">${summary.done} / ${summary.total}</strong> sets</span><span data-stat="state">${session.stateLabel}</span>${timer}</div>
+    </div>
+    ${warning}
+    ${override ? `<div class="callout inset--accent" role="status">${override}</div>` : ''}
+    ${blocksHTML}
+    ${restDock}
+    ${session.mode === 'before' ? '<div class="callout" style="margin-top:1rem">Before starting: 0 kg volume, 0 completed sets, no rest timer. Start captures the immutable session snapshot.</div>' : ''}
+    ${session.isFinished ? '<div class="callout" style="margin-top:1rem" role="status">Workout complete. Volume counts performed working sets only; warm-ups excluded.</div>' : ''}
+  </div>`;
+  return shell(screen, { rail: 'train', tabbar: 'train' });
 }
 
 function explanation() {
@@ -431,7 +606,7 @@ function explanation() {
   const bg = `<div class="dimmed"><div class="view">
     <div class="cockpit-band"><div class="row"><div><p class="eyebrow">Week 5 · Sat 26 Dec</p><h1 style="font-size:1.25rem">Upper strength</h1></div><button type="button" class="btn btn--primary btn--small">Finish</button></div></div>
     <article class="ex-card"><div class="ex-head"><div><p class="eyebrow">Exercise 1 of 3</p><h2>Barbell Bench Press</h2><p class="small muted">Top set + 3 back-offs</p></div></div>
-    <div class="next-target"><div><div class="tiny muted">Next target</div><strong>Top 107.5 kg × 5 · back-offs 92.5 kg × 5</strong></div></div>
+    <div class="next-target"><div><div class="tiny muted">Next target</div><strong>${saved ? 'Using override: Top 105 kg × 5' : 'Top 107.5 kg × 5 · back-offs 92.5 kg × 5'}</strong></div></div>
     <div class="set-table"><div class="set-head"><span>SET</span><span>PREVIOUS</span><span>WEIGHT</span><span>VALUE</span><span>DONE</span></div>
     <div class="set-row"><span class="set-label is-top">TOP</span><span class="set-prev">105×5</span><input class="set-input" placeholder="107.5"><input class="set-input" placeholder="5"><button class="tick">✓</button></div></div>
     </article></div></div>`;
@@ -442,7 +617,7 @@ function explanation() {
         <div class="row wrap" style="justify-content:flex-start"><strong style="font-size:1.55rem;letter-spacing:-.04em" class="numeric">107.5 kg × 5</strong><span class="chip chip--accent">Increase weight</span></div>
         <p class="small muted">Back-offs follow at 85% of the new top: <strong>92.5 kg × 5 × 3</strong></p>
         <div class="pill-row"><span class="chip chip--success">Complete recent session</span><span class="chip">Moderate confidence</span><span class="chip">Double progression · Program default</span></div>
-        ${saved ? `<div class="callout inset--accent" role="status">Using your override for this session: <strong>105 kg × 5</strong>. Suggestion was 107.5 kg × 5. <button type="button" class="btn btn--quiet btn--small" data-action="clear-override">Clear override</button></div>` : ''}
+        ${saved ? `<div class="callout inset--accent" role="status">Using your override for this session: <strong>Top 105 kg × 5</strong>. Suggestion was 107.5 kg × 5; original saved and rule unchanged. <button type="button" class="btn btn--quiet btn--small" data-action="clear-override">Clear override</button></div>` : ''}
       </div>
       <section class="section stack-sm">
         <div class="row"><h3>Last time · Fri 18 Dec</h3><span class="chip chip--success">Finished</span></div>
@@ -480,7 +655,7 @@ function explanation() {
 
 function override() {
   const scope = state.overrideScope;
-  const bg = `<div class="dimmed"><div class="view"><div class="page-head"><p class="eyebrow">Why this target</p><h1>Increase weight</h1><p class="muted">107.5 kg × 5 · suggestion</p></div><div class="surface">Previous: 105 kg × 5 · RIR 2</div></div></div>`;
+  const bg = `<div class="dimmed"><div class="view"><div class="page-head"><p class="eyebrow">Why this target</p><h1>Increase weight</h1><p class="muted">107.5 kg × 5 · suggestion</p></div><div class="surface">Previous: 105 kg × 5 · RIR 2 · Suggestion: 107.5 kg × 5</div></div></div>`;
   return `<div class="sheet-layer">${bg}<div class="sheet-backdrop"></div><section class="sheet sheet--bottom" role="dialog" aria-labelledby="overrideTitle">
     <div class="sheet-head"><div class="sheet-head__copy"><p class="eyebrow">Manual override · Barbell Bench Press</p><h2 id="overrideTitle">Adjust target</h2><p class="small muted">Suggestion: 107.5 kg × 5</p></div><button type="button" class="icon-btn" aria-label="Close" data-action="go" data-screen="explanation">✕</button></div>
     <div class="sheet-body">
@@ -573,7 +748,7 @@ function receipt() {
       </article>
       <article class="timeline-row">
         <div class="row-start"><div><div class="list-title">Pull-Up</div><div class="list-sub">3 × 8–10 · Bodyweight</div></div><span class="chip">3 sets</span></div>
-        <div class="small">10, 10, 9 reps · bodyweight</div>
+        <div class="small">10, 10, 10 reps · bodyweight</div>
         <div class="surface surface--2 row-start"><div class="list-main"><div class="tiny muted">Next time</div><div class="list-title">3 × 11 reps</div><div class="list-sub">All sets reached 10; no external load</div></div><button type="button" class="btn btn--quiet btn--small" data-action="noop">Why</button></div>
       </article>
     </section>
@@ -582,7 +757,21 @@ function receipt() {
   </div>`, { rail: 'train', tabbar: 'home' });
 }
 
-const renderers = { program, simple: simpleTarget, 'set-builder': setBuilder, 'progression-rule': progressionRule, 'training-max': trainingMax, 'weekly-preview': weeklyPreview, 'exercise-history': exerciseHistory, workout, explanation, override, stall, deload, receipt };
+const renderers = {
+  program, simple: simpleTarget, 'set-builder': setBuilder, 'progression-rule': progressionRule,
+  'training-max': trainingMax, 'weekly-preview': weeklyPreview, 'exercise-history': exerciseHistory,
+  workout: () => workout('active'),
+  'workout-before': () => workout('before'),
+  'workout-top-rest': () => workout('top-rest'),
+  'workout-partial': () => workout('partial'),
+  'workout-completed': () => workout('completed'),
+  'workout-failed': () => workout('failed'),
+  'workout-equipment': () => workout('equipment'),
+  'workout-recovery': () => workout('recovery'),
+  'workout-override': () => workout('override'),
+  'workout-repeated': () => workout('repeated'),
+  explanation, override, stall, deload, receipt,
+};
 
 function render() {
   document.documentElement.dataset.theme = state.theme === 'light' ? 'light' : 'dark';

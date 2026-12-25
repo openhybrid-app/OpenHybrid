@@ -195,5 +195,25 @@
       "note": "No distance-to-goal, training-max management, or goal-aware intermediate step is applied by the decision."
     }
   },
-  "findings": []
+  "findings": [],
+  "assertions": {
+    "passed": 15,
+    "labels": [
+      "bench fixture returns rep-up 105x5",
+      "squat fixture returns rep-up 120x4",
+      "dumbbell cap holds at 30 kg",
+      "dumbbell 2.5 kg owned step allowed at 25->27.5",
+      "dumbbell 20->22.5 blocked by legacy ratio heuristic",
+      "cross-environment machine bug reproduced: Gym B load produces Gym A load-up",
+      "bodyweight rep-up 10->11 and weighted/assisted distinct modes",
+      "drop rows make generic progression uncomparable (A2)",
+      "legacy target discards setPlan and does not materialise tempo (A4)",
+      "J&T training max is unwired (A3)",
+      "partial session is insufficient evidence",
+      "repeated misses return review-volume",
+      "return thresholds 14 normal / 15-41 ease-back / 42 restart",
+      "effort readers disagree on imported RIR 6 but agree on boundary RIR 4 (A7)",
+      "long-term goal is not used by progression (A11)"
+    ]
+  }
 }

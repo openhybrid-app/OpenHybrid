@@ -1,6 +1,7 @@
 // Read-only deterministic probes of the 0.40.0 public baseline.
 // Synthetic data only. No DOM, no storage and no state mutation.
 // Run: node docs/design/advanced-programming-0.41/tools/audit-current-behaviour.mjs
+import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +24,11 @@ const weightedSet = (w, r, extra = {}) => ({ c: true, w: String(w), r: String(r)
 
 const findings = [];
 const probes = {};
+const asserted = [];
+function expectBaseline(label, condition, details = '') {
+  assert.ok(condition, `Baseline assertion failed (${label})${details ? `: ${details}` : ''}`);
+  asserted.push(label);
+}
 
 // 1. Worked bench/squat cases through the current strict barbell engine.
 function ti1State({ sets, program }) {
@@ -325,12 +331,43 @@ probes.long_term_goal = {
   note: 'No distance-to-goal, training-max management, or goal-aware intermediate step is applied by the decision.',
 };
 
+
+// Meaningful assertions: these are the known 0.40.0 baseline behaviours and
+// reproduced defects the corrective design must preserve or fix deliberately.
+// If baseline code changes unexpectedly, this audit must fail rather than
+// silently recording a different product.
+expectBaseline('bench fixture returns rep-up 105x5', benchDecision.action === 'rep-up' && benchDecision.weight === 105 && benchDecision.reps === 5 && benchDecision.reasonCode === 'rep-increase');
+expectBaseline('squat fixture returns rep-up 120x4', squatSuggestion.action === 'rep-up' && squatSuggestion.weight === 120 && squatSuggestion.reps === 4);
+expectBaseline('dumbbell cap holds at 30 kg', capResult.action === 'hold' && capResult.outcome === 'maintain-load' && capResult.displayedWeight === 30 && /No available equipment step above 30 kg/.test(capResult.reason));
+expectBaseline('dumbbell 2.5 kg owned step allowed at 25->27.5', stepResult.action === 'load-up' && stepResult.displayedWeight === 27.5);
+expectBaseline('dumbbell 20->22.5 blocked by legacy ratio heuristic', stepBlocked.action === 'hold' && stepBlocked.displayedWeight === 20 && /above the usual 10% guide/.test(stepBlocked.reason));
+expectBaseline('cross-environment machine bug reproduced: Gym B load produces Gym A load-up', machineDiag.progression?.action === 'load-up' && machineDiag.progression?.weight === 55 && machineDiag.progression?.reasonCode === 'load-increase' || (machineDiag.progression?.action === 'load-up' && machineDiag.progression?.weight === 55));
+expectBaseline('bodyweight rep-up 10->11 and weighted/assisted distinct modes', bodyweight.action === 'rep-up' && bodyweight.reps === 11 && weighted.action === 'hold' && weighted.outcome === 'equipment-step' && assisted.action === 'reduce-assistance' && assisted.assistKg === 17.5);
+expectBaseline('drop rows make generic progression uncomparable (A2)', dropSet.action === 'uncomparable' && dropWithin.action === 'uncomparable');
+expectBaseline('legacy target discards setPlan and does not materialise tempo (A4)', probes.prescription_structure.setPlanPersisted === false && probes.prescription_structure.savedTargetKeys.includes('tempo') && probes.prescription_structure.liftTargetKeys.includes('tempo') && probes.prescription_structure.materializedRowKeys.length === 3 && !probes.prescription_structure.materializedRowKeys.includes('tempo'));
+expectBaseline('J&T training max is unwired (A3)', probes.jt_training_max.t1.load === null && probes.jt_training_max.t1.needsTrainingMax === true && probes.jt_training_max.t2a.load === null && probes.jt_training_max.t2a.needsTrainingMax === true);
+expectBaseline('partial session is insufficient evidence', partial.action === 'insufficient-evidence' && partial.outcome === 'insufficient-evidence');
+expectBaseline('repeated misses return review-volume', stall.action === 'review-volume' && stall.outcome === 'review-volume');
+expectBaseline('return thresholds 14 normal / 15-41 ease-back / 42 restart', JSON.stringify(probes.return_thresholds) === JSON.stringify([
+  { days: 12, stage: 'normal' }, { days: 14, stage: 'normal' }, { days: 15, stage: 'ease-back' },
+  { days: 21, stage: 'ease-back' }, { days: 41, stage: 'ease-back' }, { days: 42, stage: 'restart' },
+]));
+expectBaseline('effort readers disagree on imported RIR 6 but agree on boundary RIR 4 (A7)',
+  probes.effort_reader_inconsistency.imported_rir_6.adaptive_readSetEffort.invalid === true
+  && probes.effort_reader_inconsistency.imported_rir_6.adaptive_readSetEffort.rated === false
+  && probes.effort_reader_inconsistency.imported_rir_6.strict_engine_progressionEffortReading.rated === true
+  && probes.effort_reader_inconsistency.imported_rir_6.strict_engine_progressionEffortReading.rir === 6
+  && probes.effort_reader_inconsistency.boundary_rir_4.adaptive_readSetEffort.rated === true
+  && probes.effort_reader_inconsistency.boundary_rir_4.strict_engine_progressionEffortReading.rated === true);
+expectBaseline('long-term goal is not used by progression (A11)', probes.long_term_goal.suggestionForBench.action === 'rep-up' && probes.long_term_goal.suggestionForBench.reps === 5 && probes.long_term_goal.suggestionForBench.weightKg === 105);
+
 const out = {
   generatedBy: 'docs/design/advanced-programming-0.41/tools/audit-current-behaviour.mjs',
   baseline: 'public/main 0.40.0 (schema v23, versionCode 1660)',
   syntheticOnly: true,
   probes,
   findings,
+  assertions: { passed: asserted.length, labels: asserted },
 };
 mkdirSync(dirname(outputPath), { recursive: true });
 writeFileSync(outputPath, `${JSON.stringify(out, null, 2)}\n`);

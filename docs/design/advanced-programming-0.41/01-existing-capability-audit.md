@@ -209,7 +209,7 @@ Limits: drop/back-off/technique rows are treated as eligible ordinary working se
 
 Trace: `js/strength/e1rm-formula.js` + `e1rm.js` Epley bounded by `MAX_E1RM_REPS`; eligible excludes bodyweight/assisted/banded/conditioning/high-rep/malformed/mixed setup; frozen `calc` snapshots; estimated labels `(est.)` in Progress/exercise detail/share; estimated values from bodyweight/assisted not invented. Tests `e1rm_correctness`, `set_calculator`, `exercise_detail`, `pr_index`, etc.
 
-Limits: cluster/drop total-rep e1RM would be misleading; design specifies primary contiguous segment only (see §7). 1RM prediction error is not shown as confidence intervals (product displays estimate label; proposed explanation can show "estimate").
+Limits: cluster/drop total-rep e1RM would be misleading; design specifies primary contiguous segment only (see §7). 1RM prediction error is not shown as confidence intervals; product displays the estimate label and the approved explanation copy labels it an estimate.
 
 ### 13. Equipment profiles, increments and rounding
 
@@ -228,7 +228,7 @@ Limits:
 
 - No global/per-set/rule-specific rounding policy beyond increment/ladder/plate setup; no show of requested vs rounded in recommendation (plate hint exists only for barbell rows/typed weight).
 - Ladder chosen by equipment name classification (dumbbells vs machine id; otherwise no ladder); machine stacks keyed by catalogue id, custom machine exercises rely on setup ladders/increment.
-- `assessEquipmentLoadStep` computes relative to current load; for weighted pull-ups 10 kg added → 12.5 kg is 25% and blocked (probe), although total system load increased only ~2%; similarly 20→22.5 dumbbell (12.5%) blocked despite explicit 2.5 kg ladder. Proposed configurable per-exercise step policy/total-system basis.
+- `assessEquipmentLoadStep` computes relative to current load; for weighted pull-ups 10 kg added → 12.5 kg is 25% and blocked (probe), although total system load increased only ~2%; similarly 20→22.5 dumbbell (12.5%) blocked despite explicit 2.5 kg ladder. Approved contract: configurable step guard with owned-ladder/absolute/total-load-ratio modes (`07` §D6).
 - No per-machine identity beyond profile name/setup/stack; setup ID is per exercise not per machine instance beyond profile+setup. Design adds stable machine/setup identity in profile.
 
 ### 14. Recovery intelligence
@@ -359,7 +359,7 @@ Trace:
 
 ## C. Verified defects, edge cases and contradictions
 
-| ID | Finding | Evidence | Impact / proposed handling |
+| ID | Finding | Evidence | Impact / required handling |
 |---|---|---|---|
 | A1 | Cross-gym machine loads can be treated as comparable by progression | Probe `machine_cross_environment`: Gym B 50 kg -> active Gym A 55 kg `load-up`; engine calls `exercisePerformanceHistory` without `equipmentProfileId`; logger previous-values passes it | Wrong machine load recommendation; filter environment in every evaluator or classify uncomparable; show gym in evidence |
 | A2 | Drop/mixed-load technique sets invalidate the next recommendation | Probe `drop_set_interaction`: 4 rows vs 3 sets -> insufficient/uncomparable; 3 rows with drop load -> mixed loads uncomparable | Athletes using drop sets lose progression guidance; define contribution/eligibility and exclude technique rows from anchor validation by explicit classification |

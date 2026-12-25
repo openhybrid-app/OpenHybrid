@@ -1,6 +1,6 @@
 # 14 — Recommended 0.41.0 release scope
 
-Status: recommendation for review; final scope requires owner approval. Baseline 0.40.0 is healthy (4,592 tests pass); 0.41.0 is a major product milestone and should ship a complete, coherent loop rather than a partial advanced UI.
+Status: APPROVED with corrections (independent review conditional approval). Phase 1 corrective pass and isolated M1 foundations are authorised; no production integration, schema activation, version bump, release or deployment is authorised yet. Baseline 0.40.0 is healthy (4,592 tests pass); 0.41.0 remains a complete, coherent loop rather than a partial advanced UI.
 
 ## A. Recommended 0.41.0 — “Advanced Programming & Progression”
 
@@ -9,7 +9,7 @@ Status: recommendation for review; final scope requires owner approval. Baseline
 ### In scope (ship in 0.41.0)
 
 1. **Canonical set programming and editor**
-   - Exercise target sheet default remains sets × reps.
+   - Exercise target sheet default remains sets × reps; the approved progressive-disclosure label is **“Set plan”**.
    - `Set plan` builder: straight sets, warm-up sets (and optional prescribed warm-up ramp), top set, back-off sets (absolute, % of top set/TM), ascending/descending/reverse pyramid via ordered per-set targets, drop sets with percentage/absolute segments, AMRAP target (min/cap), failure flag, timed/isometric and distance sets, tempo, per-set rest, per-set effort target, per-set note, progression eligibility override.
    - Repeated exercise blocks within one workout/day with stable block IDs.
    - Superset/tri-set/giant-set/circuit metadata/group rest (existing generic group refined; not separate automation).
@@ -30,13 +30,13 @@ Status: recommendation for review; final scope requires owner approval. Baseline
    - Actions: increase weight, increase reps/duration/distance, add set, maintain, reduce weight, reduce volume, reduce assistance, repeat previous session, deload, resume after break, insufficient evidence/baseline/needs-input.
    - Explanation sheet: result/target, last time actual vs prescribed, rule + source, evidence, equipment rounding, recovery/return/deload adjustments, confidence, override/choice.
    - Manual override this session (persisted/expired) vs make default vs edit prescription; suggestion fills blanks only; never auto-logs/completes.
-   - Stall/plateau review; deload recommendation/preview; return/break/reduced training (optional self-declared marker) scenarios; hybrid hard-running recovery hold; missed workouts; exercise replacement; program changes; alternating gyms; time-limited sessions.
+   - Stall/plateau review; deload recommendation/preview; return/break/reduced training (approved optional user-controlled marker, no medical inference) scenarios; 15-day ease-back and 42-day restart defaults; hybrid hard-running recovery hold; missed workouts; exercise replacement; program changes; alternating gyms; time-limited sessions.
 
 4. **Execution, history and analytics integrity**
-   - New session storage canonical blocks/sets/snapshot; legacy read adapters; freeze prescription at session start; preserve history against program edits.
+   - New session storage canonical ordered blocks/sets/segments keyed by immutable `sessionOccurrenceId`; legacy read adapters; freeze prescription at session start; preserve history against program edits; explicit handling of same-day multiple sessions, moves, backdating, discard/restart, substitutions, restoration and repetition.
    - Cockpit logging ordinary path unchanged (five-column rows/tap speed); advanced rows show roles/segments/targets/pre-set rest/tempo/effort; rest timers obey per-set precedence.
    - History/receipt/recap/edit saved/repeat/delete+Undo/share/CSV/plan/routine JSON/training context handle snapshots/blocks/segments truthfully.
-   - Contribution matrix single owner: no double counting; warm-ups excluded; segments counted once; PR/e1RM eligibility; legacy analytics unchanged.
+   - Approved contribution matrix single owner: warm-ups zero; ordinary/top/back-off one each; drop/rest-pause/myo/cluster parent structures one set-equivalent each; actual segment volume counted once; no combined separated-rep PR/e1RM; independent eligibility for volume/PR/e1RM/fatigue/muscle/progression; legacy analytics including legacy drop-set accounting unchanged.
    - **Local only:** no backend/database/sync; backup/restore OHB/JSON/encrypted, split storage, Android mirror, v23→v24 additive migration, validation/merge/rollback, old backups readable.
 
 5. **Studio UX and quality**
@@ -82,8 +82,8 @@ No telemetry/analytics tracking. Evaluate through local tests, user/owner review
 - Accessibility geometry checks pass at all required viewports/themes/text scales; no overflow/overlap; 44px targets measured.
 - Qualitative owner/athlete review confirms beginner simplicity and advanced usefulness; independent reviewer signs off exact commit.
 
-## E. Conditions to proceed to implementation
+## E. Conditions to proceed beyond M1
 
-1. Owner answers seven decisions in README §Owner decisions requested (especially schema v24, canonical blocks/snapshots, contribution matrix, precedence, thresholds, scope, terminology).
-2. Independent reviewer accepts architecture/specification and test matrix.
-3. Implementation plan/resources/gates agreed; no production code until approval (this branch stops at draft PR).
+1. Independent reviewer accepts the corrected contracts, prototype evidence and M1 pure foundation PRs (`17` records the final owner decision register).
+2. Owner explicitly authorises M2+ and any production schema/storage/UI integration; M1 remains dormant with no v24 persistence enabled.
+3. Subsequent implementation plan/resources/gates agreed before each milestone; release/merge/deploy/tag only on explicit owner approval of the exact green commit.

@@ -1,108 +1,93 @@
-# 11 — Regression and acceptance test specification
+# 11 — Regression and acceptance test specification (post-review)
 
-No production tests are added in this Phase 1 branch. This is the required test matrix for implementation approval and each milestone. Tests must be deterministic, synthetic, offline and must not weaken existing gates.
+No production tests/code are added to the Phase 1 docs branch. The authorised **M1 pure foundation** is implemented and tested on its separate stacked draft branch, isolated from production writes/UI/schema. The full matrix below remains the gate for later milestones and release.
 
 ## A. Test layers and commands
 
 | Layer | Owner / location | What it proves |
 |---|---|---|
-| Pure unit/model tests | `tests/*.test.js` (Node test runner) | Deterministic rules, validation, normalization, migration, merge, snapshots, contribution matrix, policy precedence, rounding/TM |
-| Fixture/model regression | `tests/fixtures/*`, helper builders | Worked scenarios in [`08`](08-worked-calculation-examples.md) become named fixtures with exact expected outputs |
-| jsdom/smoke/static gates | `npm run typecheck`, `npm run smoke`, module graph/CSP/allowlist/precache/theme/version guards | Wiring, no orphan modules, CSP/offline, theme literal ratchet |
-| Real-Chromium browser checks | `scripts/*-browser-check.mjs` in the single inventory (`scripts/lib/browser-check-inventory.mjs`) | Actual UI interactions at 320/390/412/820/1440, Light/Studio/AMOLED, large text, keyboard, focus, geometry, offline, save failure, Undo |
-| Performance | `scripts/performance-baseline.mjs` + new large-history fixture | Cold load/render/evaluate budgets with 3 years synthetic history |
-| Android | existing Gradle tests/lint/assemble/instrumentation + JS mirror tests | Full-state mirror/serialization works with v24; no new native requirements |
+| M1 pure contract tests | `tests/m1_*.test.js` on the M1 stacked branch | Identity/occurrence rules, canonical model/bounds, legacy adapters, resolution/snapshots, rounding/effort/accounting, evidence comparability, policy precedence/truth tables, worked scenarios, training max, isolated migration rehearsal, multi-year performance |
+| Future pure unit/model tests | `tests/*.test.js` | Remaining production integration contracts as milestones land |
+| Fixture/model regression | `tests/fixtures/*`, helper builders | Worked scenarios S01–S23 become named deterministic fixtures with exact expected outputs |
+| Static/smoke gates | `npm run typecheck`, `npm run verify`, module graph/CSP/allowlist/precache/theme guards | No orphan imports, no production schema/UI changes in M1, theme/version integrity |
+| Real-Chromium browser checks | `scripts/lib/browser-check-inventory.mjs` check scripts | Actual UI interactions at 320/390/412/820/1440, Light/Studio/AMOLED, large text, keyboard/focus, geometry, offline, save failure, Undo — required when UI/storage integration begins |
+| Performance | `scripts/performance-baseline.mjs` + M1 synthetic history test | M1 evidence/evaluator scale; later cold load/render/evaluate budgets with 3-year synthetic history |
+| Android | Gradle tests/lint/assemble + JS mirror tests | Full-state mirror/serialization/restore when v24 persistence is enabled; no new native permissions/stores |
 
-Commands before commit/PR for implementation PRs: focused `node --test tests/<file>.js` during work; `npm run verify`; `npm run preflight` (verify + all 94+ browser checks; new checks added to the inventory) for high-risk M1/M5/M8 work; `npm run build-id:gen` and `npm run precache:gen` whenever shipped HTML/CSS/JS/assets/notices change (never expected for this docs-only branch); `npm run version:check`; plus exact-head CI gates. This Phase 1 branch remains docs-only and must not modify version/schema/shipped files.
+Commands: focused `node --test tests/m1_*.test.js` during M1; `npm run verify`; `npm run preflight` for high-risk production integration (M5/M8); `build-id:gen`/`precache:gen` only when shipped assets change (not for M1 dormant modules); `version:check`; privacy hooks; exact-head CI. M1 branch remains dormant: no production migration entry, no v24 persistence, no UI/default change.
 
-## B. Unit/regression test files to add or extend
+## B. M1 executable test files (implemented on stacked branch)
 
-| File (proposed) | Cases |
+| File | Required cases |
 |---|---|
-| `tests/prescription_model.test.js` | Normalize legacy program/day/lift/target to blocks/sets; legacy scalar expands to N homogeneous sets; legacy fields preserved; deload expansion floors at 2; invalid shapes/targets rejected; bounds; deterministic IDs; duplicates and unknown keys; plan JSON v2 legacy plan still parses. |
-| `tests/prescription_resolve.test.js` | Precedence: set override > block/day > program > exercise > global > default; week override vs plan; source/chain labels; percentage/TM resolution; relative top-set/back-off reference ordering/cycle rejection; missing TM returns needs-training-max not 0/NaN; shape/time/distance exact; effort resolution; tempo/rest propagation to materialised rows. |
-| `tests/prescription_snapshot.test.js` | Snapshot captured once at session start; program edits/TM edits after snapshot do not change snapshot/targets; historical receipt uses snapshot/date; legacy week gets legacy-unknown status; no rewrite on migration; Undo/restore exact; repeated block snapshot identity. |
-| `tests/set_structures.test.js` | Set plan builder expansion for all classes: straight, warm-up, top, back-off, ascending/descending/reverse pyramid, drop chain (% of parent), percentage drop, rest-pause, myo-reps, cluster, AMRAP, failure, timed/isometric, distance; segments stored/validated; individual rest/tempo/effort/load/notes; per-set progress eligibility; supersets/tri/giant/circuit grouping with repeated blocks; no duplicate IDs; invalid combinations rejected; row materialisation keys/order complete. |
-| `tests/set_accounting.test.js` | Contribution matrix: warm-up 0 excluded; straight/top/back-off 1; drop chain 1 set-equivalent + actual volume once; legacy type D preserved legacy accounting for old analytics, excluded from new progression; rest-pause/myo/cluster 1 set-equivalent, tonnage sums segments once, e1RM not summed; AMRAP/failure; timed/distance tonnage 0 but working set/records; supersets no extra counting; independent sides both completed=1/partial=0; bodyweight/assisted tonnage 0, e1RM no; legacy straight sets byte-identical volume/working sets/PRs; no double counting across recap/analytics/share/muscle credits. |
-| `tests/progression_policy.test.js` | Policy normalization/defaults/custom policies/version; inheritance and invalid fallback with report; all methods/recipes: manual, linear, rep/rep-first, double, triple, autoregulated RIR/RPE, percentage, training-max, top-set-backoff, volume-accumulation, time, distance, bodyweight, weighted-calisthenics, assisted; configurable deload rule + effort/volume/load controls; 5/3/1-style, Greyskull-style, hypertrophy range, percentage block recipes as original configs. |
-| `tests/progression_evidence.test.js` (extend existing) | Comparable filtering: activation/program scope, day/slot, canonical identity/aliases/custom, setup bucket, environment bucket (fix A1), machine/setup identity, substitutions/origin, legacy unstamped policy, adapted/return/reduced exclusion, unfinished/partial/incomplete side, extra/missing sets, target mismatch, tr/snapshot compatibility, uniform load/convention/cohort, date ordering, effort validation single owner (fix A7), confidence labels, missing/invalid/conflict neutral. |
-| `tests/progression_evaluator.test.js` (extend `adaptive_progression`, `progression_consistency`, `progression_evidence`, `engine` or replace via compatibility suite) | All scenarios in `08` with exact outputs; guard precedence order; repeated stall; hard effort/failure; goal buffers; equipment guards `legacy-ratio`/`absolute`/`total-load-ratio`/`none`; ladder cap; plates; display-unit rounding; requested/applied record; reset reps floor; AMRAP min/cap; top-set percentage recalculation; deload resume policies; return thresholds 14/15/41/42; baseline/needs-input/unavailable outcomes; no mutation; injection of dates; malformed injected objects fail closed. |
-| `tests/progression_golden_parity.test.js` | Generate/compare old vs new outputs on legacy fixtures for straight sets/styles/effort/returns/deload/equipment ladders; intentional differences must be listed explicitly (A1/A2/A7/A8 and approved policy changes), no unlisted diff. |
-| `tests/training_max.test.js` | TM record validation/immutability/dates/sources; active selection per exercise/setup/environment/global; no fallback across setups/exercises/machines; effective date; program/block override; update via manual/test/rule preview; TM never auto-derived from e1RM/first set; snapshot preserves used TM; UI model rows/dependency list. |
-| `tests/recommendation_object.test.js` | `NextSessionRecommendation` schema/actions/status/confidence/reason codes/evidence/adjustments/rounding/explanation; one object used by cockpit/preview/Home/recap/stall list; no divergent values; override session scoping/expiry/clear; explanation deterministic; no recommendations persisted onto program; historical receipt stable across later sessions. |
-| `tests/recovery_return_deload_recommendation.test.js` | Recovery watch/high holds increase only (never silent reduce), opt-out, explanation names source/what clears; hybrid hard-running context; return 14/15/42; planned/applied/custom deload context precedence; deload completion resume policies; reduced/illness context exclusion; missed sessions don't advance; no medical claims copy guard; lighter week preview/apply/undo only untouched future week. |
-| `tests/repeated_blocks_history.test.js` | Repeated exercise blocks in a plan/session/history/recap/share/CSV; analytics aggregate canonical exercise; blocks remain distinct in history; editing saved preserves identity/snapshot; deletion/Undo; copy/duplicate day/week IDs; routines preserve structure or report omissions; archived/numeric/session week adapter equivalence. |
-| `tests/set_program_modes.test.js` | Unilateral/paired/independent sides with set plan; bodyweight/assisted/weighted/banded with per-set loads; timed/isometric/distance; rest precedence per-set > warmup > AMRAP > plan > exercise > tier; superset group rest with structures; tempo/effort per set; notes/alternatives; deload interactions; no fake load/volume/PR. |
-| `tests/progression_migration_compat.test.js` (or extend `state_migrations`, `import_*`, `backup_*`, `program_json`) | v23→v24 preserves all old fields/archives byte-identical; new defaults; malformed repaired/report; idempotence-ish (state already v24 skipped); plan export/import v1/v2 legacy + v3 new; no personal TMs in shared plan/routine; adjustment report; backups compact/comprehensive include new fields; encrypted roundtrip; merge local wins/dedupe/caps/report; restore replace/migration/recovery gate; split storage/slices; Android mirror JS; CSV export/import compatibility; old backups readable. |
-| `tests/progression_performance.test.js` | Evidence index correctness/invalidation on save/edit/import/delete; 3-year synthetic fixture (~600 sessions/20k sets/30 exercises/6 environments) lookup/evaluate within budget; cold boot non-regression; repeated blocks index; no O(n²) in trend/stall/PR paths; memory/serialized state bounds. |
-| UI/model tests (`tests/progression_ux_models.test.js` etc.) | Pure view models for set builder/target sheet/rule preview/TM manager/weekly preview/progression history/next target/explanation/stall/deload/recap; wording source labels, unit formatting, empty/error/needs-TM states, copy guard (no medical claims), suggested target fills blanks only. |
-| Destination/doc guards | `tests/destination_registry.test.js` for any new intents/screens; `doc_facts`/`doc_links` if counts/entry docs change; `type_scale`/theme/token/contrast guards if CSS added. |
+| `tests/m1_identity.test.js` | Valid/invalid/duplicate IDs; deterministic/random id factory; copy/remap; canonical plan duplicate id repair with report; session occurrence uniqueness; multiple sessions same day; scheduled occurrence determinism/repeat index; discard/restart/move/backdate/repeat identity rules; recommendation ID deterministic; override scope/expiry helper; collision retry failure path; restore/merge collision report. |
+| `tests/m1_prescription_model.test.js` | Block/set/segment shapes, class/shape coherence, load/rep/effort target bounds, tempo/rest/note sanitization/caps, forward/cyclic percentage references rejected, repeated blocks distinct IDs, plan/day bounds, policy normalization/defaults/invalid skip, deload normalization (`autoApply:false`), training-max record validation. |
+| `tests/m1_legacy_adapter_and_resolution.test.js` | Legacy straight sets expand to canonical sets; legacy week override/deload halving/time-distance/effort/tempo/notes/alternatives parity with `liftTarget`; legacy J&T/Shed readable without inventing structured roles; derived legacy mirror is non-authoritative/read-only; effective resolution source labels; percentage/relative/TM resolution; missing TM/reference `needs-input`; effort/rest/tempo inheritance; snapshot capture/deep-freeze/immutability across program/TM/equipment edits; multiple same-day snapshots independent; legacy week `legacy-unknown`; deterministic IDs/capture timestamps. |
+| `tests/m1_rounding_effort_accounting.test.js` | Owned ladder next/previous/nearest tie-lower; dumbbell per-hand vs combined/basis; plate-buildable increases/nearest/tie-lower/infeasible cap; display-unit lb conversions; bodyweight/added/assisted/banding; weighted calisthenics total-load-ratio vs legacy ratio; step guard modes; unified effort reader malformed/out-of-range/non-half-step/RPE-only/conflicting pair/failure-conflict neutral; target evaluation coverage; final contribution matrix (warmup 0, ordinary/top/backoff 1, drop/rest-pause/myo/cluster parent 1 with segment volume once, no combined PR/e1RM, time/distance, bodyweight/assisted/banded, independent sides partial/complete, adapted/reduced, incomplete); legacy row accounting incl. legacy type D preserved exactly. |
+| `tests/m1_evidence_policy_precedence.test.js` | Environment/setup/target/convention/date/slot filters; legacy fallback only opt-in and low confidence; adapted/reduced/deload/substitution skipped for older clean evidence; incomplete latest hard-block; return thresholds 14/15/41/42; evidence ordering/ties; policy precedence set > block > program > exercise > global > default with invalid candidate skip and chain; effort target precedence; **all 96 rows** of `18` guard truth table; all 20 stage E/F override/feasibility cells; override scope/expiry/original preservation/warnings/not-equipment-verified; deterministic recommendation ID. |
+| `tests/m1_scenarios.test.js` | Executable fixtures for S01–S23 (including bench 105×5,5,4,4 and squat 120×5,3,3, dumbbell cap/step, machine stacks, different machines baseline, bodyweight/weighted/assisted, 8–12 double, top-set/back-off percentage/rounding/TM cycle preview, failed AMRAP, repeated stalls unrated/hard, return 15/42, reduced marker, deload completion/resume-same-load, missed workouts, exercise replacement, time-limited adapted, program changes/resumed activation, alternating gyms, hard-running recovery hold, recipe configs). Each asserts exact action/status/targets/policy source/equipment record/adjustments/warnings/explanation invariants. |
+| `tests/m1_training_max_migration_perf.test.js` | TM record validation, active selection exact exercise/setup/environment/program scope/effective date/tie-break, no cross-scope fallback, append-only update/supersedes; isolated in-memory v23→v24 rehearsal: old fields/archives unchanged, active legacy draft untouched, corrupt/malformed repair report, idempotent/future-schema refusal, failure leaves input unmutated, multi-session occurrence records supported; multi-year synthetic history performance and deterministic repeated evaluation; audit echo/report of S01–S23 and truth-table counts. |
+| `tests/runtime_graph_hygiene.test.js` (extended allowlist) | Explicitly classifies every new dormant M1 module as not reachable from app boot/precache; fails if production accidentally imports it or a new orphan appears. |
 
-## C. Worked-scenario fixture assertions (required exact expectations)
+The M1 suite must also keep all existing 4,592 Node tests, typecheck, privacy, version, build-id, precache, workflow/theme guards and smoke green. No M1 module is imported by production.
 
-Create a table-driven fixture (`tests/fixtures/progression-scenarios.mjs`, synthetic only) covering `08` items 1–23 with at minimum:
+## C. Worked-scenario fixture assertions (M1 + later UI)
 
 | Scenario ID | Key assertions |
 |---|---|
-| S01 bench 105×5,5,4,4 | action increase-reps; targets 105×5; no load change; explanation names lowest set; goal not jumped; fallback hard/partial/equipment. |
-| S02 squat 120×5,3,3 | action increase-reps; target 120×4; fallback linear/hard. |
-| S03 dumbbell cap 30 | maintain/equipment-cap; no 32.5; requested 32.5 blocked; alternatives; repProgression config variant. |
-| S04 dumbbell +2.5/hand | allowed with `absolute`/owned 25→27.5; legacy guard 20→22.5 held; volume double for basis each; e1RM per-hand. |
-| S05 machine stack | 50→55 owned rung regardless global 2.5; rounding record; cap alternative. |
-| S06 different machines | environment mismatch → baseline/insufficient; no 55 from Gym B; legacy policy behaviour explicit. |
-| S07 bodyweight pull-ups | 3×10→3×11 reps; tonnage 0; no fake load/e1RM; ceiling/transition. |
-| S08 weighted pull-ups | added 10→12.5 allowed with total-load guard/bodyweight 80; legacy ratio holds; fallback unknown bodyweight. |
-| S09 assisted pull-ups | assist 20→17.5; band H→M/L→none; 0 assist→reps; no records; missing/override. |
-| S10 8–12 double | 12,11,10→target 11 at 60; all 12→62.5×8; 12,12,11→target 12; hard hold. |
-| S11 top set + % backoffs | top 105×5→107.5×5; backoff 89.25→90 and next 91.375→92.5; TM cycle variant; missing TM needs-input; backoff failure policy; contribution counts. |
-| S12 failed AMRAP | 102.5×4 vs min 5→maintain/repeat 102.5×5, no TM update; failure hold; success 102.5×7→policy outcome cap/min; over-cap; unsupported prose. |
-| S13 repeated stalls | 3 misses span 14 days no e1RM progress→review-volume; hard/fatigue→reduce to 97.5 (or no-lighter fallback); improving reps not stall; 1 miss not stall. |
-| S14 return after two weeks | 14 normal; 15 ease-back hold/rebuild reps; 42 restart; imported-only no break; deload avoids double; override. |
-| S15 illness reduced | reduced sessions excluded; last clean 15 days→ease-back 100×5; light logs not evidence; no medical copy; fallback no flag/unflagged mismatch; >42 restart. |
-| S16 deload completion | planned deload halves/optionally load −10%; deload excluded; next week 102.5×5 (resume-progression) vs 100×5 (resume-same-load); incomplete deload; no double deload; recovery hold override. |
-| S17 missed workouts | 21-day gap→ease-back hold 100×5; missed sessions don't advance/fabricate; 13-day gap normal; skipped/moved schedule only; no fake data. |
-| S18 exercise replacement | new identity baseline; old bench PR/history unchanged; swap origin incomparable; no auto load transfer; return to old exercise gap/evidence; routine/plan copy. |
-| S19 time-limited | adapted excluded default; trimmed sets → maintain/repeat; anchors-intact config variant; impossible window refusal; history Adapted badge; no stall penalty. |
-| S20 program changes | new activation baseline; archived old weeks preserved; PR all-time still visible; resume old activation context; edited target mismatch new baseline; target compatibility. |
-| S21 alternating gyms | Home 80×5→82.5 at Home; Commercial 100×5→102.5 at Commercial; no cross comparison; logger/preview/cockpit agree; unstamped legacy policy. |
-| S22 hard running | watch/high holds 100×5 with adjustment; no program/TM mutation; easy run/no caution→102.5; stale/missing data neutral; override recorded; deload separate; no medical claims. |
-| S23 recipes | 5/3/1-style TM 120→week % loads/rounding/cycle preview; Greyskull linear/AMRAP/reset preview; hypertrophy triple add-set→load; percentage block loads/rounding; timed/distance 45→50s / 40→42m. |
+| S01 bench 105×5,5,4,4 | action `increase-reps`; targets 105×5; no load change; explanation names lowest set/goal context only; hard/partial/equipment fallbacks. |
+| S02 squat 120×5,3,3 | action `increase-reps`; target 120×4; linear/hard fallbacks. |
+| S03 dumbbell cap 30 | action `maintain` held `equipment-cap`; no 32.5; requested 32.5/applied 30 retained; repProgression opt-in variant. |
+| S04 dumbbell +2.5/hand | allowed `absolute`/owned rung 25→27.5; legacy guard blocks 20→22.5; `each` total volume 1320 vs 1200; e1RM per-hand never doubled. |
+| S05 machine stack | 50→55 owned rung regardless global 2.5; rounding record; stack cap holds. |
+| S06 different machines | environment mismatch excluded → baseline/`insufficient-evidence`; no 55 from Gym B; legacy only opt-in low confidence. |
+| S07 bodyweight pull-ups | 3×10→3×11 reps; tonnage 0; no fake load/e1RM; maxReps/ceiling fallback. |
+| S08 weighted pull-ups | added 10→12.5 allowed with `total-load-ratio` and bodyweight 80; `legacy-ratio` blocks; cap/unknown bodyweight fallback; added-load tonnage only. |
+| S09 assisted pull-ups | assist 20→17.5; band `H→M→L→none`; assist 0→reps; hard holds; missing setup baseline; no records/e1RM. |
+| S10 8–12 double | 12,11,10→target 11 at 60; all12→62.5×8; 12,12,11→target 12; hard holds 60×12. |
+| S11 top set + % backoffs | top 105×5→107.5×5; backoff 89.25→90 and next 91.375→92.5; tie-lower rule; TM cycle preview non-persisted; missing TM `needs-input`; all-working scope; contribution counts. |
+| S12 failed AMRAP | 102.5×4 vs min5→`maintain` 102.5×5, no TM update, rule `amrap-min-miss`; success 7 reps→105×5; over-cap no extra step; unsupported prose `needs-input`. |
+| S13 repeated stalls | 3 comparable misses span14 no e1RM progress→`reduce-volume` 2×5 @100; hard/fatigue→`reduce-weight` 97.5×5×3 or reduce-volume fallback; improving reps/e1RM not stall; one miss not stall. |
+| S14 return after break | 14 normal; 15 ease-back `resume` hold+rebuild reps; 42 restart requires starting load; imported-only no break; deload no double. |
+| S15 reduced marker | reduced sessions excluded with reason, last clean15 days→ease-back 100×5; light logs not evidence; unmarked mismatch not load-up; 42+ restart; no medical copy. |
+| S16 deload completion | deload action held; deload excluded; next week increase 102.5×5 default resume-progression vs maintain 100×5 resume-same-load; incomplete/no double/recovery hold. |
+| S17 missed workouts | 21-day gap→resume ease-back hold100×5; missed sessions don't advance/fabricate; 13-day normal; moved/skipped metadata only. |
+| S18 exercise replacement | new identity baseline; old PR/history unchanged; swap origin incomparable; no auto load transfer; return old exercise gap/evidence. |
+| S19 time-limited | adapted skipped to older clean evidence or baseline; never increase from adapted; actual completed sets count history/volume; no stall penalty; anchors-intact deferred/not in 0.41 default. |
+| S20 program changes | new activation baseline; archives preserved; PR all-time visible; edited target mismatch new baseline; resumed activation uses A1 evidence + last clean training date across programs. |
+| S21 alternating gyms | Home 80×5→82.5 Home (plate buildable); Commercial 100×5→102.5 Commercial; no cross comparison; all surfaces same; legacy opt-in low confidence. |
+| S22 hard running | watch/high convert increase to maintain 100×5 with recovery-hold adjustment; no policy/TM write; easy/no caution→102.5; stale missing neutral; override preserved; deload separate. |
+| S23 recipes | 5/3/1-style TM120→102.5×5 + TM preview; Greyskull configured linear + resetAfterMisses2/resetPercent10→90 preview; hypertrophy double/triple add-set/reset; percentage block 112.5×4 /120×3; timed 45→50s, distance40→42.0m. |
 
-## D. Browser/interaction tests (new checks added to inventory; no orphan manual gates)
+## D. Browser/interaction tests required when production UI/storage lands
 
-Use synthetic fixture and existing browser runtime; each check covers geometry, focus, states, actual interactions (not only DOM strings):
-
-1. **Program editor advanced:** Plans → edit → target sheet → Set plan → add top/back-off/drop/rest-pause; per-set rest/tempo/effort/notes; validation; Save/Cancel (Cancel zero writes; Save persists/reloads); Undo; scope week override; repeated exercise block; 320/390/412/820/1440/200%/Light/Studio/AMOLED; no horizontal overflow; 44px targets; modal focus/Back.
-2. **Policy sheet + weekly preview:** choose method, customize step/effort/cadence, live example updates; inherit/reset; preview weeks before/after, completed weeks kept; apply/Undo; invalid/unsupported shape message; save failure rollback; reload.
-3. **Training max:** add/edit/effective date/source/unit kg-lb; dependency usage; missing TM warnings; new record preserves history/snapshot; cancel no writes; import/merge roundtrip UI; search/settings link/Back.
-4. **Exercise progression history:** timeline with clean/held/adapted/reduced/different-gym/deload/partial rows; filters; historical Why frozen after later session; empty state; keyboard/Back/focus; 390/820 geometry.
-5. **Cockpit advanced logging:** ordinary straight-set session unchanged tap count/visual; advanced top/back-off/drop/rest-pause rows log segments/results; per-set rest/tempo/effort; suggestion fills blanks only, no auto complete; save failure/retry; reload mid-set/draft flush; Finish/Undo; receipt next-time rows + Why; no double count on recap/History.
-6. **Explanation/override:** Why opens sheet, result/last time/why/equipment/recovery/return/deload/adapted variants; Use target fills blanks; Adjust this session persists override/reload/expiry/clear; Make default writes exercise preference only after confirm; Edit rule opens scoped policy; focus return; 320/200%/dark/light.
-7. **Stall/deload:** repeated stalls evidence sheet at 390/320/200%; reduce-load/action preview/apply/undo; deload preview/apply/undo only untouched week; completed deload receipt/next target; no writes on cancel; block review integration.
-8. **Backup/migration/offline:** v23 synthetic state upgrade → new fields/defaults, old workouts/PRs/archives unchanged, old UI paths work; export/encrypt/restore roundtrip includes TMs/plans/snapshots; merge preview/report/cancel; offline cold load; split storage slices; Android Shell smoke (where CI emulator available).
-9. **Accessibility/geometry sweep:** target sizes, names/roles, keyboard-only, screen-reader labels for set structure/explanation, focus trap/return, 44px, safe areas, no overlap at 320/390/412/820/1440, Light/Studio/AMOLED, 200% text; reduced motion; theme contrast audit baseline update if new UI colors (should not need new colors).
+1. Program editor/set plan: repeated blocks, set plans, validation, Save/Cancel zero writes, Undo, reload, 320/390/412/820/1440/200%, themes, 44px, focus/Back.
+2. Policy/TM/weekly preview: inheritance, live example, missing TM, dependency usage, effective dates, preview/apply/undo, save failure rollback.
+3. Exercise progression history: clean/adapted/reduced/different gym/deload/incomplete rows, filters, historical Why frozen after later sessions.
+4. Cockpit advanced logging: ordinary path unchanged tap/keystroke; top/back-off/drop/rest-pause/segment logging; per-set rest/tempo/effort; suggestion fills blanks only; draft flush/save failure/retry; Finish/Undo/receipt/History no double count.
+5. Explanation/override: all state variants, original+override+feasibility warning displayed, session expiry/restart clear, make-default explicit write, focus/Back/200% text.
+6. Stall/deload: evidence and preview/apply/undo, no writes on cancel, block review integration.
+7. Identity/migration/backup: multiple sessions same day, moved/backdated/restarted/repeated sessions, v23 backup migration/rehearsal, active draft preservation, corruption/quota/future schema, split storage/IndexedDB/Android mirror, merge/replace reports, shared exports exclude personal TM/setup stamps.
+8. Accessibility/geometry sweep and contrast/tap audit.
 
 ## E. Acceptance criteria mapping
 
 | Criterion | Verification |
 |---|---|
-| AC1 Straight-set beginner can create plan with sets×reps and complete workout with no mention of progression concepts | Existing program-editor/cockpit browser checks unchanged + new regression; snapshot/AX copy review; default simple path test |
-| AC2 Advanced set structures can be authored, executed, corrected and retain prescription snapshot; volume/working sets/PR/e1RM/progression accounting matches matrix without double counting | `set_structures`, `set_accounting`, `prescription_snapshot`, `repeated_blocks_history`, cockpit/recap browser checks |
-| AC3 One progression engine supports configured policies/precedence and all worked scenarios deterministically | `progression_policy`, `progression_evaluator`, golden parity, scenario fixtures S01–S23 |
-| AC4 Next target is identical across cockpit/Train/Home/receipt/stall list; explanation shows previous/target/rule/evidence/rounding/override; recovery hold does not rewrite policy | `recommendation_object`, `recovery_return_deload_recommendation`, browser explanation/cockpit/preview checks |
-| AC5 History retains what was prescribed/performed; program edits/migrations never rewrite past records; repeated blocks/legacy adapters readable | `prescription_snapshot`, `progression_migration_compat`, migration/backup/import tests, browser migration/restore |
-| AC6 Offline/local-first/no new dependency/network/permissions; backups include new fields and restore old data | `backup_*`, `import_*`, CSP/allowlist/module graph/precache/perf tests, offline browser check, Android tests |
-| AC7 Accessible Studio surfaces at required viewports/themes/text sizes, 44px targets, keyboard/Back/focus | Geometry/AX browser checks, `contrast:audit`, `tap:map` for new controls, visual gallery inspection |
-| AC8 Performance with 3-year history and large imported state within budget; no O(n²) regression | `progression_performance`, performance baseline; browser timing |
-| AC9 Verification gates: `npm run verify`, full browser suite, Android tests, privacy checks, exact-head CI green | Implementation report with commands/evidence; this Phase 1 package records docs-only baseline verification in `16` |
+| AC1 beginner sets×reps path unchanged, no progression jargon or extra steps | Existing browser tests; new regression/tap comparison when UI lands |
+| AC2 complex structures authored/executed/corrected; matrix accounting exact; legacy kept | M1 set-accounting tests; later structure/cockpit/recap/History tests |
+| AC3 one deterministic evaluator with all policies/precedence/guards | M1 policy/evidence/evaluator tests incl. 96-row table and S01–S23; later parity wrappers |
+| AC4 one recommendation across surfaces; explanation and override preserve original/warnings | M1 recommendation/override tests; later cross-surface/browser checks |
+| AC5 immutable occurrence identity/snapshots; multiple same-day/moved/backdated/repeated sessions; old history intact | M1 identity/snapshot/rehearsal tests; later migration/backup/storage integration |
+| AC6 local-first/offline/no new dependency/permissions; backup/restore/mirror safe | Static/no-network checks; later browser/Android/migration tests |
+| AC7 accessible Studio surfaces at all required viewports/themes/text scales | Corrected prototype gallery/geometry now; later production browser/contrast/tap gates |
+| AC8 multi-year history within budget | M1 pure performance test; later production boot/render baseline |
+| AC9 verify/privacy/browser/Android/exact-head CI green | M1 verify/CI; later full preflight/Android/exact-head release gates |
 
-## F. Existing tests that must stay green (non-exhaustive anchors)
+## F. Existing tests that must stay green
 
-`engine.test.js`, `adaptive_progression.test.js`, `progression_consistency.test.js`, `progression_evidence.test.js`, `progression_preferences.test.js`, `equipment_profiles.test.js`, `equipment_environments.test.js`, `exercise_setups.test.js`, `warmup_ramp.test.js`, `set_utils.test.js`, `set_calculator.test.js`, `m3_conventions_sides.test.js`, `m3_historical_corrections.test.js`, `m3_portability.test.js`, `workout_logging.test.js`, `workout_correctness.test.js`, `session_completion_policy.test.js`, `time_adaptation.test.js`, `return_to_training.test.js`, `substitution_engine.test.js`, `adaptive_schedule.test.js`, `block_review.test.js`, `block_deload.test.js`, `deload_consistency.test.js`, `builder_progression.test.js`, `builder_progression_shapes.test.js`, `program_editor*.test.js`, `program_json.test.js`, `program_isolation.test.js`, `routines_model.test.js`, `state_migrations.test.js`, `import_*.test.js`, `backup_*.test.js`, `export_service.test.js`, `pr_index.test.js`, `strength_records.test.js`, `e1rm_correctness.test.js`, `set_records.test.js`, `progress_comparability.test.js`, `weekly_aggregate`/`cross_surface_weekly_progress`, `destination_registry.test.js`, `doc_facts.test.js`, `doc_links.test.js`, `runtime_graph_hygiene.test.js`, `web_root_allowlist.test.js`, `csp_vendored_runtime.test.js`, `precache_manifest.test.js`, `phase2_reliability.test.js`, `phase4b_regressions.test.js`, `smoke.mjs`, and all 94+ browser checks in the single inventory.
+All baseline suites listed in the Phase 1 audit plus `runtime_graph_hygiene.test.js`, `web_root_allowlist.test.js`, `precache_manifest.test.js`, theme/contrast/type-scale/doc guards, smoke, and all 94+ browser checks when relevant. M1 adds tests only; it does not modify production behavior, schema, version or UI.
 
-## G. Evidence rules for implementation PRs
+## G. Evidence rules
 
-- No flaky/timeout bypass: record failures, rerun isolated, state cause; do not weaken checks.
-- Visual evidence must be real Chromium captures with synthetic data at required viewports/themes/text scales, inspected; screenshots not proof of interaction — pair with browser assertions.
-- Update docs/contracts alongside owning code; no new parallel tracker.
-- This Phase 1 branch adds no production tests/code; its docs/prototype checks are recorded in `16-verification-evidence.md`.
+No flaky test may be hidden or weakened; failures must be investigated and reported honestly. Visual evidence must be real Chromium captures inspected visually, with synthetic data only. No production test is claimed as run when only isolated M1 tests ran.
