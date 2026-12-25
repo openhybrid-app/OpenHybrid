@@ -7,13 +7,18 @@ public OpenHybrid repository.*
   (public, AGPL-3.0-only).
 - **Production web:** <https://openhybrid.app> (Cloudflare Worker `openhybrid`;
   `www` redirects to the apex).
-- **Current baseline:** package public release **0.39.0** (Daily Coaching
-  Correctness & Studio 2.0 public beta; production web and Android public
-  beta), schema **v23**, Android `androidVersionCode` **1659**, package
-  `app.openhybrid.android`. Production web at <https://openhybrid.app> runs
-  **0.39.0**. The 0.38.0 release (`v0.38.0`, versionCode 1656), 0.37.1 release
-  (`v0.37.1`, versionCode 1655), 0.37.0 release (`v0.37.0`, versionCode 1654)
-  and earlier public releases remain preserved.
+- **Current baseline:** package public release **0.40.0** (Studio 3.0 public
+  beta; production web and Android public beta), schema **v23**, Android
+  `androidVersionCode` **1660**, package `app.openhybrid.android`. Production
+  web at <https://openhybrid.app> runs **0.40.0** (build `bf6a12e927efd`,
+  service-worker cache `openhybrid-v122-merge-hd900c0c36b21`, Worker
+  `e5536e0f-6c23-4c21-869e-b07afb117a7c`). Release commit/tag `v0.40.0` is
+  `50ac3672e1d8507f74803e8bebcc75eed3de35cb` (PR #32 squash merge). The 0.39.0
+  release (`v0.39.0`, versionCode 1659), 0.38.0 release (`v0.38.0`,
+  versionCode 1656), 0.37.1 release (`v0.37.1`, versionCode 1655), 0.37.0
+  release (`v0.37.0`, versionCode 1654) and earlier public releases remain
+  preserved. Physical Pixel 8 Pro acceptance and live Garmin/Health Connect
+  validation remain separate post-release manual gates.
 - Historical repositories are private maintainer archives; never target them
   for new development. Operational, CI and release details live in
   [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).

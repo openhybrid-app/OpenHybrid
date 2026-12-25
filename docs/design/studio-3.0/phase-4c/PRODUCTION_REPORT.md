@@ -1,16 +1,25 @@
-# Studio 3.0 — Phase 4C production corrective pass (candidate 0.40.0)
+# Studio 3.0 — Phase 4C production corrective pass (0.40.0)
 
-**Status:** draft PR
-[#32](https://github.com/openhybrid-app/OpenHybrid/pull/32) on branch
-`opencode/studio-3.0-phase-4c`, retargeted to `main` after approved PR #29
-merged as `c6aef2edb75fe25f5717d59b8f1420d463dfdddc`; PR #29 branch head was
-`757183eb4a27187a99d864ee36504b3516bfb18e`. Candidate version **0.40.0**,
-Android `versionCode` **1660**, schema **v23**. Published production remains
-**0.39.0 / 1659**. This branch is **not merged, not deployed, not released, not
-tagged**, and no signing identity changed. Owner acceptance, merge and physical
-Pixel 8 Pro acceptance remain manual gates.
+**Status:** released as **OpenHybrid 0.40.0 — Studio 3.0**. PR
+[#32](https://github.com/openhybrid-app/OpenHybrid/pull/32) was squash-merged on
+protected `main` as `50ac3672e1d8507f74803e8bebcc75eed3de35cb` (exact tree
+parity `745cff42973af0f2a545c959ddea4e7b8a3fcf6a` with approved candidate head
+`d90c107459b3480692c77cff3bc1d6e515370b54`), deployed to production web as
+Worker `e5536e0f-6c23-4c21-869e-b07afb117a7c` (build `bf6a12e927efd`, cache
+`openhybrid-v122-merge-hd900c0c36b21`), and published as GitHub pre-release
+`v0.40.0` (annotated tag on the release commit) with signed Garmin-enabled
+`OpenHybrid-0.40.0.apk` (`4,672,477` bytes; SHA-256
+`86096b091878c1f4077e0e5e4d51d15d378a65bbe0c72aaf484c1fe139c4af25`) and
+`SHA256SUMS.txt`; the signed AAB (`5,669,270` bytes; SHA-256
+`5eed739bd21c25dba4ae1f279bfdb17f6fe5d2e9bee13b3e77ffbec6d18f81fb`) is retained
+privately. Version **0.40.0**, Android `versionCode` **1660**, schema **v23**;
+the 0.39.0 release and all earlier assets remain preserved and the signing
+identity did not change. Owner approved the public beta release; physical Pixel
+8 Pro acceptance and live Garmin/Health Connect validation remain separate
+post-release manual gates and are not claimed as completed.
 
-**PR #32 corrective head:** `corrective commits on top of merge `89068d07` (see PR #32 branch head)`.
+**PR #32 corrective head:** `d90c107459b3480692c77cff3bc1d6e515370b54` (corrective
+commits on top of merge `89068d07`).
 
 ## What this corrective pass changes
 
@@ -206,9 +215,12 @@ recorded above and in the PR #32 checks.
   signed with the existing release identity (public certificate SHA-256
   `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`); no key,
   secret or certificate content is committed.
-- Rollback: revert the corrective commits on this branch; data, destinations,
-  legacy preferences and history remain readable. No history rewrite, tag,
-  release or deployment occurred.
+- Rollback: data, destinations, legacy preferences and history remain readable.
+  Do not rewrite published history or move `v0.40.0` (it targets merged
+  `50ac3672e1d8507f74803e8bebcc75eed3de35cb`). Production web rollback uses the
+  preserved previous Worker version `006386f0-1587-456f-b5a5-b0ecc0a6522b`
+  (0.39.0); Android rejects an in-place versionCode downgrade, so rollback
+  requires a backup, uninstall/reinstall and restore.
 
 ## Local private release-equivalent APK
 
@@ -236,13 +248,19 @@ recorded above and in the PR #32 checks.
    logger, and legacy inner layouts of some secondary destinations).
 3. **PWA launcher icon:** web/PWA app icon selection is preview-only by design;
    only the Android app can switch launcher aliases.
-4. **No merge/deploy/release/tag:** PR #32 remains draft and unauthorised for
-   merge/publication. Release store steps, signing-secret uploads, automation
-   enablement and legal acceptance remain separate owner decisions.
+4. **Release state and remaining separate owner decisions:** PR #32 is merged,
+   the 0.40.0 production web is deployed, `v0.40.0` is tagged and the GitHub
+   pre-release is published with only the signed APK and checksums. Play Store
+   publication remains paused, the AAB stays private, signing secrets were not
+   uploaded to Actions, automated release enablement remains closed and
+   privacy/terms drafts still require review before any store submission.
+   Physical Pixel 8 Pro acceptance and live Garmin/Health Connect validation
+   remain open post-release manual gates.
 
 ## Recommendation
 
-The corrective code, tests, visual pass and private release-equivalent APK are
-ready for **owner review and Pixel 8 Pro physical acceptance**. Do not merge or
-publish until the owner has accepted the remaining visual differences, reviewed
-the exact green CI head and completed the physical-device checklist.
+The owner approved the 0.40.0 public beta release with the remaining visual
+differences recorded in the acceptance matrix. The corrective pass is merged,
+deployed, tagged and published; complete the separate post-release physical
+Pixel 8 Pro checklist and live provider validation before any store-oriented
+claim or further publication decision.

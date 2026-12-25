@@ -751,8 +751,8 @@ try {
 
   // 7. Plans and exercise library.
   for (const [theme, id, label] of [
-    ['light', 'plans-light', 'Plans — active programme, explained recommendations and browse'],
-    ['dark', 'plans-dark', 'Plans — programme studio in Studio dark'],
+    ['light', 'plans-light', 'Plans — active program, explained recommendations and browse'],
+    ['dark', 'plans-dark', 'Plans — program studio in Studio dark'],
   ]) {
     const { context, page, errors } = await openContext({ state: buildReadmeFixture({ theme }), theme });
     try {

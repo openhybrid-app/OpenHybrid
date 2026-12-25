@@ -1,13 +1,14 @@
 # Versioning and releases
 
 OpenHybrid remains in pre-1.0 development; the current public release is
-**0.39.0** (schema v23; migration baseline 0.33.0; production web at
-`openhybrid.app` and the signed Android public beta both run 0.39.0, the Daily
-Coaching Correctness & Studio 2.0 release). `v1.0.0` is reserved for the
-first complete, stable public GitHub release. Phase 4B daily coaching
-correctness was merged through PR #25 (`ce839593`) and delivered with Studio
-2.0 through PR #26 (`3b16fe76`); the merged privacy remediation remains
-`0.38.1`/1657. No intermediate **0.38.2** release was published.
+**0.40.0** (schema v23; migration baseline 0.33.0; production web at
+`openhybrid.app` and the signed Android public beta both run 0.40.0, the Studio
+3.0 release). `v1.0.0` is reserved for the first complete, stable public GitHub
+release. Studio 3.0 was merged through PR #32 (`50ac3672`, tree parity with
+approved candidate `d90c1074`) and released as annotated tag `v0.40.0`; the
+preserved 0.39.0 Daily Coaching Correctness & Studio 2.0 release was merged
+through PR #26 (`3b16fe76`), the merged privacy remediation remains
+`0.38.1`/1657, and no intermediate **0.38.2** release was published.
 
 ## Authoritative sources
 
@@ -33,12 +34,12 @@ containment at narrow widths and 200% text); and the preserved 0.38.0 Phase 3
 release was **1656** (Adaptive Planning & Workout Flexibility). The merged
 privacy remediation is **1657** (0.38.1; platform/publication hardening only,
 no app-version bump). Phase 4B daily coaching consistency was prepared as
-**1658** but was never published separately; it shipped with Studio 2.0 as the
-current public beta **1659** (0.39.0) through PR #25 + PR #26. The Studio 3.0 Phase 4C production
-branch prepares public candidate **0.40.0** with explicit versionCode **1660**
-(not released, tagged or deployed; the published production web/Android beta
-remains 0.39.0/1659). The 0.34.0 through 0.38.0 releases and assets remain
-preserved for upgrade/rollback testing.
+**1658** but was never published separately; it shipped with Studio 2.0 as
+public beta **1659** (0.39.0) through PR #25 + PR #26. Studio 3.0 shipped as
+the current public beta **0.40.0** with explicit versionCode **1660** through
+PR #32 (release commit/tag `v0.40.0` at
+`50ac3672e1d8507f74803e8bebcc75eed3de35cb`). The 0.34.0 through 0.39.0 releases
+and assets remain preserved for upgrade/rollback testing.
 
 ## Increment rules
 
@@ -63,13 +64,17 @@ preserved for upgrade/rollback testing.
    clean verified `main` checkout using authenticated `wrangler deploy`; see
    `docs/DEPLOYMENT.md`. Preserve the production origin and record the source
    commit in the Worker version message/tag.
-4. Android public beta `0.39.0` is the current published GitHub pre-release
-   with an annotated `v0.39.0` tag on `main` (release commit
-   `3b16fe763897f6e899492e2533acfb58cc3ad2e6`, PR #26 rebase merge; tree parity
-   `1ebf4280d5e9f25a9d9a6d9dd8d4a46922c7fcf9`), the signed Garmin-enabled APK
-   `OpenHybrid-0.39.0.apk` (`4,607,222` bytes; SHA-256
-   `d4ced325a3faa1dbf0166a7794a35feacd7df673b869062dbfbd0ecaf54a73c1`) and
-   `SHA256SUMS.txt`; the signed AAB is retained privately. `v0.38.0`
+4. Android public beta `0.40.0` is the current published GitHub pre-release
+   with an annotated `v0.40.0` tag on `main` (release commit
+   `50ac3672e1d8507f74803e8bebcc75eed3de35cb`, PR #32 squash merge; tree parity
+   `745cff42973af0f2a545c959ddea4e7b8a3fcf6a` with approved candidate
+   `d90c107459b3480692c77cff3bc1d6e515370b54`), the signed Garmin-enabled APK
+   `OpenHybrid-0.40.0.apk` (`4,672,477` bytes; SHA-256
+   `86096b091878c1f4077e0e5e4d51d15d378a65bbe0c72aaf484c1fe139c4af25`) and
+   `SHA256SUMS.txt`; the signed AAB (`5,669,270` bytes; SHA-256
+   `5eed739bd21c25dba4ae1f279bfdb17f6fe5d2e9bee13b3e77ffbec6d18f81fb`) is
+   retained privately. The preserved `v0.39.0` release
+   (`3b16fe763897f6e899492e2533acfb58cc3ad2e6`), `v0.38.0`
    (`e4b2689ababd048aa3fd688b799a137d19ff9bb8`), `v0.37.1` (hotfix
    commit `5ee1097db638eae914f01b707a54bd48fbb79a94`), `v0.37.0` (release
    commit `5a3c17b83ac2ce7e716390b79b8581d07f9b892c`) and the
