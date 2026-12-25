@@ -64,9 +64,9 @@ An occurrence is usable progression evidence only when all of the following hold
 7. Date strictly before `destinationDate`. Same-date records are not prior evidence.
 8. Effort is read by the single normalizer in §D. Invalid/out-of-range/conflicting values are neutral; an unrated set is not `0 RIR`; a failure flag conflicting with an explicit RIR above 1 is neutral.
 
-**Hard block:** if the latest occurrence in the otherwise comparable bucket is `status !== 'finished'` or `complete === false` (partial/unfinished), stop and return a held/insufficient-evidence result naming the incomplete occurrence. Older rows are not silently substituted for an incomplete latest session.
+**Hard block:** only the latest otherwise-comparable occurrence may invoke the incomplete-latest block: if that occurrence has `status !== 'finished'` or `complete === false` (partial/unfinished), stop and return a held/insufficient-evidence result naming it. Older incomplete occurrences are excluded as `older-incomplete-session` (reported with `supersededBy`) and never invalidate newer completed evidence or enter stall windows. Older clean occurrences are not silently substituted for a genuinely incomplete latest relevant occurrence.
 
-**Ordering:** newest `sessionDate` first; ties by `sessionStartedAt` descending, then `sessionOccurrenceId` descending. Date strings are validated `YYYY-MM-DD`; invalid dates are excluded as malformed.
+**Ordering:** newest `sessionDate` first; ties by `sessionStartedAt` (or canonical `startedAt`) descending, then `sessionOccurrenceId` descending. Date strings are validated calendar `YYYY-MM-DD`; invalid dates are excluded as malformed. Missing, malformed or duplicated session occurrence identities are excluded rather than used ambiguously.
 
 **Baseline:** if no comparable occurrence remains, stage C returns `action:'insufficient-evidence'`, reason `baseline`; targets show the plan prescription without a suggested load (or `needs-input` when a load reference is unresolved). No fabricated starting load.
 
@@ -83,6 +83,8 @@ An occurrence is usable progression evidence only when all of the following hold
 - Top-set structure (under any policy, including the convenience `top-set-backoff` preset): anchor is the `top` set(s); if no explicit top exists, the first eligible working set is the implicit anchor (`implicit-top`). Back-offs are support and do not independently block progression; dependent percentage back-offs recalculate from the next/held top target through stage E.
 - `drop`, `restPause`, `myoRep` and `cluster` parent structures are support (not anchors) by default; their primary segments may be record/e1RM candidates; progression requires an explicit policy opt-in outside 0.41 core.
 - Each anchor group compares per-set targets to its own target; heterogeneous per-set loads are evaluated per target group and are not collapsed into one uniform load.
+- **One-to-one matching:** prescribed anchors match performed evidence by exact canonical `setId` (and `blockId` when present), one performed set to at most one anchor. Duplicate performed identities, duplicate/ambiguous destination anchor identities, missing required anchors, unmatched canonical set identities, block/exercise/role conflicts, missing structured `setId`, missing/malformed load or assist/band fields, and `complete:true` flags contradicted by incomplete/missing anchor rows fail closed with deterministic `anchor-evidence:*` warnings and `evidence.excluded` diagnostics; a complete flag never overrides contradictory underlying set evidence. Repeated exercise blocks keep distinct block identities and out-of-scope foreign-block rows cannot match or contaminate the evaluated block; copied/replaced IDs are never implicit aliases.
+- **Legacy fallback:** positional mapping is permitted only when the entire performed row is genuine legacy evidence with no canonical `setId`/`blockId`/`performedSetId`, the destination anchors occupy a single block, performed non-warm-up count equals anchor count, and shape/class/load-mode structure is compatible. Otherwise fallback is rejected.
 
 ### D2. Numeric target definitions
 
@@ -170,14 +172,16 @@ All load changes and percentage/relative targets resolve in the display unit thr
 
 An override is valid for this session only when:
 
-- `sessionOccurrenceId` matches the destination's immutable session occurrence (or is explicitly scoped to it); `scope:'session'`.
+- `sessionOccurrenceId` is present in the override and exactly matches the destination's immutable session occurrence; `scope:'session'`. Missing binding, malformed/mismatched scope or occurrence is rejected.
 - It is not expired (no finish/discard/restart; optional `expiresAt` strictly after `destinationDate`).
 - At least one target field is present and valid: weight `>0..1500 kg`, reps integer `1..100`, duration `>0..86400 s`, distance `>0..100000 m`, sets integer `1..20`, assist `0..500 kg`, band in `L/M/H`.
-- A malformed/expired/mismatched override is ignored with an `invalid-override-ignored` warning; the automatic recommendation is unchanged.
+- Explicit `blockId`/`setId` values must be canonical, unique and present in the destination; cross-block combinations, stale/deleted/unknown identities, ambiguous identities and warm-up-only targets are rejected. Never redirect an invalid explicit target to another set/block or to a fallback first target.
+- Every supplied field must be compatible with the selected target mode/shape: weight only for `weighted`/`addedLoad`; reps for `reps`; duration for `time`; distance for `distance`; assist for `assisted`; band for `assisted`/`banded`. Incompatible fields reject the whole override rather than partially applying.
+- A malformed/expired/mismatched/incompatible override is ignored with an `invalid-override-ignored:<reason>` warning; the complete automatic recommendation (including targets, warnings, adjustments, equipment state and confidence) is unchanged except for that warning/adjustment record.
 
 When valid:
 
-1. Apply the override target to the targeted block/set (explicit `blockId`/`setId`), or by default to all non-warm-up working sets in the primary block of the recommendation.
+1. Apply the override target to the validated explicit block/set, or by default to all non-warm-up working sets in the primary block of the recommendation; never mutate an unselected target.
 2. Keep the athlete's requested load as the applied display target; do not silently round it to an owned rung.
 3. Independently verify feasibility through stage E's exact check: `equipmentVerified:true` only if the chosen load is an owned rung/exact plate-buildable/step-grid-valid (or no external load applies). If not, `equipmentVerified:false` and warning `manual-target-not-equipment-verified` is added; the target is still shown as the athlete's explicit choice, never labelled equipment-verified.
 4. Preserve `original`: the complete pre-override automatic recommendation (action, targets, policy, warnings, adjustments, equipment records, fallback, explanation). Do not remove or suppress any original warning.

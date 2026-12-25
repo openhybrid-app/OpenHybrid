@@ -6,13 +6,13 @@
   "modules": [
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/prescription/identity.js",
-      "lines": 256,
-      "bytes": 11910
+      "lines": 265,
+      "bytes": 12381
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/prescription/model.js",
-      "lines": 698,
-      "bytes": 28880
+      "lines": 703,
+      "bytes": 29132
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/prescription/legacy.js",
@@ -21,13 +21,13 @@
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/prescription/resolve.js",
-      "lines": 481,
-      "bytes": 20621
+      "lines": 486,
+      "bytes": 21048
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/prescription/snapshot.js",
-      "lines": 213,
-      "bytes": 9516
+      "lines": 219,
+      "bytes": 9900
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/prescription/migration-rehearsal.js",
@@ -36,8 +36,8 @@
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/progression/effort.js",
-      "lines": 262,
-      "bytes": 10200
+      "lines": 270,
+      "bytes": 10737
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/progression/policy.js",
@@ -46,8 +46,8 @@
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/progression/training-max.js",
-      "lines": 186,
-      "bytes": 7950
+      "lines": 221,
+      "bytes": 9686
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/progression/rounding.js",
@@ -56,8 +56,13 @@
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/progression/evidence.js",
-      "lines": 292,
-      "bytes": 14260
+      "lines": 335,
+      "bytes": 16027
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m1/src/progression/anchor-matching.js",
+      "lines": 225,
+      "bytes": 9552
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/progression/set-accounting.js",
@@ -66,8 +71,8 @@
     },
     {
       "path": "docs/design/advanced-programming-0.41/m1/src/progression/evaluate.js",
-      "lines": 1502,
-      "bytes": 74686
+      "lines": 1631,
+      "bytes": 81540
     }
   ],
   "tests": {
@@ -78,10 +83,12 @@
       "tests/m1_rounding_effort_accounting.test.js",
       "tests/m1_evidence_policy_precedence.test.js",
       "tests/m1_scenarios.test.js",
-      "tests/m1_training_max_migration_perf.test.js"
+      "tests/m1_training_max_migration_perf.test.js",
+      "tests/m1_independent_review_remediation.test.js",
+      "tests/m1_extended_edge_audit.test.js"
     ],
-    "total": 64,
-    "pass": 64,
+    "total": 79,
+    "pass": 79,
     "fail": 0,
     "names": [
       "policy precedence: set > block > program > exercise > global > default; invalid skipped with chain",
@@ -89,12 +96,27 @@
       "malformed/conflicting effort values are neutral in evaluation, never hard or zero RIR",
       "guard precedence truth table: all 96 combinations produce the table winner",
       "stage E/F override + feasibility table: all 20 cells preserve original and honest equipmentVerified",
+      "extended audit: explicit training-max references win, stay scope/date exact and never fall back",
+      "extended audit: invalid dates, superseding scope, malformed effort targets and strict plan repair",
+      "extended audit: duplicate/missing session identities, contradictory completion flags and snapshot validation",
+      "extended audit: restart needs-input is honestly equipment-unverified and legacy/malformed structure accounting stays bounded",
+      "extended audit invariants: missing required anchor, invalid override binding and unrelated history never mutate an automatic increase",
+      "extended audit: missing load metrics, performed-set identities and assisted evidence fail closed without unsupported progress",
+      "extended audit invariants: identical valid inputs are order independent and structurals remain deterministic",
       "deterministic ids and prefix validation",
       "unique id retry and collision repair",
       "scheduled occurrence and recommendation ids are deterministic",
       "copying a plan preserves references while issuing fresh ids",
       "override scope/expiry rules are explicit",
       "discard/restart mints a new session occurrence and old overrides do not carry",
+      "independent defect 1: missing session binding, unknown IDs, mismatched cross-block and warm-up-only targets are ignored without mutation",
+      "independent defect 1: override target scope validates cross-block, ambiguity, warm-up and field/mode compatibility",
+      "independent defect 1: valid explicit set/block and default primary-block overrides remain scoped and preserve original",
+      "independent defect 2: missing, extra, duplicate, block-mismatched and unrelated structured evidence cannot generate an increase",
+      "independent defect 2: structured identity matching is one-to-one, order independent and permits genuine legacy fallback only with compatible structure",
+      "independent defect 2: repeated exercise blocks keep distinct identities and foreign-block evidence cannot contaminate the evaluated block",
+      "independent defect 3: only the latest otherwise-comparable incomplete occurrence hard-blocks; older incomplete rows are excluded",
+      "independent defect 3: same-day ties, date ties and stall windows treat incomplete evidence deterministically",
       "legacy straight-set adapter reproduces liftTarget parity and stays read-only",
       "legacy adapter notes/alternatives, time/distance and unsupported prose handling",
       "legacy mirror is derived read-only and reports advanced omissions",
@@ -185,14 +207,15 @@
     "legacyAdapterOk": true,
     "effortInvalidNeutral": true,
     "dropAccountingOneSetEquivalent": true,
-    "migrationRehearsalIsolated": true
+    "migrationRehearsalIsolated": true,
+    "anchorMatchingOneToOneModulePresent": true
   },
   "performance": {
     "fixtureSessions": 468,
     "fixtureSets": 1404,
-    "firstEvaluationMs": 4.92,
-    "secondEvaluationMs": 1.66,
-    "evidenceLookupMs": 1.28,
+    "firstEvaluationMs": 5.59,
+    "secondEvaluationMs": 1.87,
+    "evidenceLookupMs": 1.49,
     "deterministicResult": true,
     "deterministicAction": "increase-weight",
     "evidenceComparableCount": 468
@@ -200,7 +223,7 @@
   "localVerification": {
     "command": "npm run verify",
     "result": "PASS — privacy, typecheck, version 0.40.0/1660, build-id, precache, workflow, theme guard and all tests; see M1-IMPLEMENTATION.md for exact run record",
-    "m1TestCommand": "node --test tests/m1_identity.test.js tests/m1_prescription_model.test.js tests/m1_legacy_adapter_and_resolution.test.js tests/m1_rounding_effort_accounting.test.js tests/m1_evidence_policy_precedence.test.js tests/m1_scenarios.test.js tests/m1_training_max_migration_perf.test.js",
+    "m1TestCommand": "node --test tests/m1_identity.test.js tests/m1_prescription_model.test.js tests/m1_legacy_adapter_and_resolution.test.js tests/m1_rounding_effort_accounting.test.js tests/m1_evidence_policy_precedence.test.js tests/m1_scenarios.test.js tests/m1_training_max_migration_perf.test.js tests/m1_independent_review_remediation.test.js tests/m1_extended_edge_audit.test.js",
     "isolatedTypecheckCommand": "npx tsc -p docs/design/advanced-programming-0.41/m1/tsconfig.json",
     "isolatedTypecheckResult": "PASS (exit 0)"
   }

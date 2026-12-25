@@ -235,11 +235,20 @@ export function clonePlanWithNewIds(plan, options = {}) {
 export function overrideState(override, context = {}) {
   if (!isRecord(override)) return { active: false, reason: 'missing' };
   if (context.sessionEnded === true) return { active: false, reason: 'session-ended' };
-  if (override.sessionOccurrenceId && context.sessionOccurrenceId
-      && override.sessionOccurrenceId !== context.sessionOccurrenceId) {
+  if (override.scope !== 'session') return { active: false, reason: 'invalid-scope' };
+  if (!isValidId(override.overrideId, 'ovr')) return { active: false, reason: 'invalid-id' };
+  const boundOccurrence = override.sessionOccurrenceId;
+  const destinationOccurrence = context.sessionOccurrenceId;
+  if (typeof boundOccurrence !== 'string' || !boundOccurrence
+    || typeof destinationOccurrence !== 'string' || !destinationOccurrence) {
+    return { active: false, reason: 'missing-session-binding' };
+  }
+  if (!isValidId(boundOccurrence, 'ses') || !isValidId(destinationOccurrence, 'ses')) {
+    return { active: false, reason: 'invalid-session-binding' };
+  }
+  if (boundOccurrence !== destinationOccurrence) {
     return { active: false, reason: 'session-mismatch' };
   }
-  if (override.scope && override.scope !== 'session') return { active: false, reason: 'invalid-scope' };
   if (override.expired === true) return { active: false, reason: 'expired' };
   if (override.expiresAt != null) {
     const expires = Date.parse(String(override.expiresAt));

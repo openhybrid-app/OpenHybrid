@@ -544,6 +544,11 @@ function normalizeBlock(raw, day, blockIndex, options, adjustments) {
       for (const issue of issues) options.errors.push({ ...issue, day, blockIndex });
       return null;
     }
+    const fatal = issues.find((issue) => issue.code === 'invalid-exercise-id' || issue.code === 'invalid-exercise-name');
+    if (fatal) {
+      adjustments.push({ kind: 'block-dropped', day, blockIndex, reason: fatal.code });
+      return null;
+    }
     for (const issue of issues) adjustments.push({ kind: 'block-field-rejected', day, blockIndex, reason: issue.code, field: issue.message });
     // In repair mode only drop the whole block for identity/shape failures;
     // field-level optional errors fall back to null.

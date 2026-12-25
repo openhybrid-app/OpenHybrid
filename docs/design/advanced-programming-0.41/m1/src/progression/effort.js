@@ -61,15 +61,23 @@ export function normalizeEffortRpe(value) {
 }
 
 function normalizePair(raw, minKeys, maxKeys, normalizer) {
-  const own = (key) => Object.prototype.hasOwnProperty.call(raw, key) && !isBlank(raw[key]);
-  const minKey = minKeys.find(own);
-  const maxKey = maxKeys.find(own);
-  if (!minKey && !maxKey) return { present: false, value: null, invalid: false };
-  const rawMin = minKey ? raw[minKey] : raw[maxKey];
-  const rawMax = maxKey ? raw[maxKey] : raw[minKey];
-  const min = normalizer(rawMin);
-  const max = normalizer(rawMax);
-  if (min == null || max == null || min > max) return { present: true, value: null, invalid: true };
+  const ownKeys = (keys) => keys.filter((key) => Object.prototype.hasOwnProperty.call(raw, key) && !isBlank(raw[key]));
+  const minKeysPresent = ownKeys(minKeys);
+  const maxKeysPresent = ownKeys(maxKeys);
+  if (!minKeysPresent.length && !maxKeysPresent.length) return { present: false, value: null, invalid: false };
+  if (!minKeysPresent.length || !maxKeysPresent.length) return { present: true, value: null, invalid: true };
+  const minValues = minKeysPresent.map((key) => normalizer(raw[key]));
+  const maxValues = maxKeysPresent.map((key) => normalizer(raw[key]));
+  if (minValues.some((value) => value == null) || maxValues.some((value) => value == null)) {
+    return { present: true, value: null, invalid: true };
+  }
+  if (minValues.some((value) => Math.abs(value - minValues[0]) > EPS)
+    || maxValues.some((value) => Math.abs(value - maxValues[0]) > EPS)) {
+    return { present: true, value: null, invalid: true };
+  }
+  const min = minValues[0];
+  const max = maxValues[0];
+  if (min > max) return { present: true, value: null, invalid: true };
   return { present: true, value: { min, max }, invalid: false };
 }
 

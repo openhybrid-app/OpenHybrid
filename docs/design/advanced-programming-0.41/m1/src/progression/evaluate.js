@@ -22,8 +22,9 @@ import {
   parseLegacyRepTarget, normalizeRepTarget, sanitizeText, STRUCTURE_CLASSES,
 } from '../prescription/model.js';
 import {
-  recommendationIdFor, newOverrideId, overrideState, canonicalStringify,
+  recommendationIdFor, newOverrideId, overrideState, canonicalStringify, isValidId,
 } from '../prescription/identity.js';
+import { matchPerformedAnchors } from './anchor-matching.js';
 
 const INCREASE_ACTIONS = new Set([
   'increase-weight', 'increase-reps', 'increase-duration', 'increase-distance', 'add-set', 'reduce-assistance',
@@ -172,26 +173,8 @@ function countWorkingSets(sets) {
   return sets.filter((set) => !set.warmup && !set.structure).length;
 }
 
-function latestPerformedForAnchors(latest, anchors) {
-  const nonWarm = (Array.isArray(latest?.sets) ? latest.sets : []).filter((set) => {
-    if (!isRecord(set)) return false;
-    if (set.class === 'warmup') return false;
-    return set.completed !== false;
-  });
-  const output = [];
-  for (let index = 0; index < anchors.length; index += 1) {
-    const anchor = anchors[index];
-    let found = null;
-    if (anchor.setId && nonWarm.some((set) => set.setId === anchor.setId)) {
-      found = nonWarm.find((set) => set.setId === anchor.setId) || null;
-    } else if (nonWarm[index]) {
-      found = nonWarm[index];
-    }
-    if (!found) return { ok: false, reason: 'missing-anchor-set' };
-    if (found.completed === false) return { ok: false, reason: 'incomplete-anchor-set' };
-    output.push(found);
-  }
-  return { ok: true, sets: output };
+function latestPerformedForAnchors(latest, anchors, shape, destinationSets) {
+  return matchPerformedAnchors(latest, anchors, destinationSets, shape);
 }
 
 function performedValue(set, shape) {
@@ -212,28 +195,64 @@ function performedAssist(set) {
   return assist != null ? round2(assist) : null;
 }
 
-function summarizeLatest(latest, anchors, shape) {
-  const mapped = latestPerformedForAnchors(latest, anchors);
+/** @returns {any} */
+function summarizeLatest(latest, anchors, shape, destinationSets) {
+  const mapped = latestPerformedForAnchors(latest, anchors, shape, destinationSets);
   if (!mapped.ok) return mapped;
   const performed = mapped.sets;
   if (shape === 'reps') {
     const reps = performed.map((set) => performedValue(set, shape));
     if (reps.some((n) => n == null || n < 1)) return { ok: false, reason: 'invalid-reps' };
-    const loads = performed.map(performedLoad).filter((n) => n != null);
-    const uniqueLoads = [...new Set(loads.map((n) => round2(n)))];
-    if (uniqueLoads.length > 1) return { ok: false, reason: 'mixed-loads' };
-    const assists = performed.map(performedAssist).filter((n) => n != null);
-    const uniqueAssists = [...new Set(assists.map((n) => round2(n)))];
-    if (uniqueAssists.length > 1) return { ok: false, reason: 'mixed-assist' };
-    const bands = performed.map((set) => set.band ?? null).filter((b) => b != null);
-    const uniqueBands = [...new Set(bands)];
-    if (uniqueBands.length > 1) return { ok: false, reason: 'mixed-band' };
+    const expectedMode = String(anchors[0]?.loadMode || 'weighted');
+    if (anchors.some((anchor) => String(anchor.loadMode || 'weighted') !== expectedMode)) {
+      return { ok: false, reason: 'mixed-load-modes' };
+    }
+    if (performed.some((set) => set.loadMode != null && String(set.loadMode) !== expectedMode)) {
+      return { ok: false, reason: 'mixed-load-modes' };
+    }
+    let currentLoadKg = null;
+    let currentAssistKg = null;
+    let currentBand = null;
+    if (expectedMode === 'weighted' || expectedMode === 'addedLoad') {
+      const rawLoads = performed.map(performedLoad);
+      if (rawLoads.some((n) => n == null || n < 0 || (expectedMode === 'weighted' && !(n > 0)))) {
+        return { ok: false, reason: 'missing-load' };
+      }
+      const uniqueLoads = [...new Set(rawLoads.map((n) => round2(/** @type {number} */ (n))))];
+      if (uniqueLoads.length > 1) return { ok: false, reason: 'mixed-loads' };
+      currentLoadKg = uniqueLoads[0];
+    } else if (expectedMode === 'assisted') {
+      const rawAssists = performed.map(performedAssist);
+      const rawBands = performed.map((set) => set.band ?? null);
+      const allAssist = rawAssists.every((n) => n != null);
+      const allBand = rawBands.every((band) => band != null);
+      if (allAssist) {
+        const uniqueAssists = [...new Set(rawAssists.map((n) => round2(/** @type {number} */ (n))))];
+        if (uniqueAssists.length > 1) return { ok: false, reason: 'mixed-assist' };
+        currentAssistKg = uniqueAssists[0];
+        const uniqueBands = [...new Set(rawBands.filter((band) => band != null))];
+        if (uniqueBands.length > 1) return { ok: false, reason: 'mixed-band' };
+        currentBand = uniqueBands.length === 1 ? uniqueBands[0] : null;
+      } else if (allBand) {
+        const uniqueBands = [...new Set(rawBands)];
+        if (uniqueBands.length > 1) return { ok: false, reason: 'mixed-band' };
+        currentBand = /** @type {string} */ (uniqueBands[0]);
+      } else {
+        return { ok: false, reason: 'missing-assist' };
+      }
+    } else if (expectedMode === 'banded') {
+      const rawBands = performed.map((set) => set.band ?? null);
+      if (rawBands.some((band) => band == null)) return { ok: false, reason: 'missing-band' };
+      const uniqueBands = [...new Set(rawBands)];
+      if (uniqueBands.length > 1) return { ok: false, reason: 'mixed-band' };
+      currentBand = /** @type {string} */ (uniqueBands[0]);
+    }
     return {
       ok: true, performed, minValue: Math.min(...reps), maxValue: Math.max(...reps),
       minReps: Math.min(...reps), maxReps: Math.max(...reps),
-      currentLoadKg: uniqueLoads.length === 1 ? uniqueLoads[0] : null,
-      currentAssistKg: uniqueAssists.length === 1 ? uniqueAssists[0] : null,
-      currentBand: uniqueBands.length === 1 ? uniqueBands[0] : null,
+      currentLoadKg,
+      currentAssistKg,
+      currentBand,
     };
   }
   const values = performed.map((set) => performedValue(set, shape));
@@ -305,10 +324,10 @@ function effectiveThreshold({ method, bounds, shape, policy, effortStatus, goalB
   return bounds.high;
 }
 
-function missCount(comparable, anchors, threshold, shape, maxCount = 2) {
+function missCount(comparable, anchors, threshold, shape, destinationSets, maxCount = 2) {
   let count = 0;
   for (let i = 0; i < Math.min(maxCount, comparable.length); i += 1) {
-    const summary = summarizeLatest(comparable[i], anchors, shape);
+    const summary = summarizeLatest(comparable[i], anchors, shape, destinationSets);
     if (!summary.ok) break;
     if (shape === 'reps') {
       if (summary.minReps >= threshold) break;
@@ -555,21 +574,28 @@ export function evaluateProgression(input = {}) {
     });
   }
 
-  const latestSummaryRaw = summarizeLatest(evidence.latest, anchorSets, shape);
+  const latestSummaryRaw = summarizeLatest(evidence.latest, anchorSets, shape, sets);
   const baseSummary = {
     currentLoadKg: null, currentAssistKg: null, currentBand: null,
     ...(latestSummaryRaw.ok ? latestSummaryRaw : {}),
   };
   if (!latestSummaryRaw.ok) {
-    const warnings = [latestSummaryRaw.reason === 'mixed-loads' || latestSummaryRaw.reason === 'mixed-assist' || latestSummaryRaw.reason === 'mixed-band'
-      ? 'uncomparable-loads' : `incomplete-latest:${latestSummaryRaw.reason}`];
-    const reasonAction = latestSummaryRaw.reason.startsWith('mixed-') ? 'uncomparable' : 'incomplete';
-    return earlyResult(reasonAction === 'uncomparable' ? 'maintain' : 'maintain', latestSummaryRaw.reason.startsWith('mixed-') ? 'held' : 'held', {
+    const mixed = String(latestSummaryRaw.reason).startsWith('mixed-');
+    if (!mixed) {
+      const anchorReasons = [`anchor-${latestSummaryRaw.reason}`];
+      const detail = { sessionOccurrenceId: evidence.latest?.sessionOccurrenceId ?? null, sessionDate: evidence.latest?.sessionDate ?? null, reasons: anchorReasons };
+      for (const key of ['missingSetIds', 'extraSetIds', 'setId', 'blockId', 'expectedBlockId', 'blockIds', 'expectedCount', 'actualCount']) {
+        if (latestSummaryRaw[key] != null) detail[key] = clone(latestSummaryRaw[key]);
+      }
+      evidence.excluded = [detail, ...evidence.excluded];
+    }
+    const warnings = mixed ? ['uncomparable-loads'] : [`anchor-evidence:${latestSummaryRaw.reason}`];
+    return earlyResult('maintain', 'held', {
       warnings,
-      fallback: latestSummaryRaw.reason.startsWith('mixed-')
+      fallback: mixed
         ? 'Working sets used mixed loads/conventions, so no single next load is recommended.'
-        : 'The latest matching session does not contain all required anchor sets.',
-      rule: latestSummaryRaw.reason.startsWith('mixed-') ? 'evidence/uncomparable-loads' : 'evidence/incomplete-latest',
+        : anchorEvidenceFallback(latestSummaryRaw),
+      rule: mixed ? 'evidence/uncomparable-loads' : 'evidence/anchor-mismatch',
       confidence: 'low',
       targets: buildPlanTargets(),
     });
@@ -637,7 +663,7 @@ export function evaluateProgression(input = {}) {
         const resetAfter = policy.loadRule?.resetAfterMisses;
         const resetPct = policy.loadRule?.resetPercent;
         const misses = resetAfter ? (Number.isInteger(context.consecutiveMisses)
-          ? context.consecutiveMisses : missCount(evidence.comparable, anchorSets, threshold, shape, resetAfter)) : 0;
+          ? context.consecutiveMisses : missCount(evidence.comparable, anchorSets, threshold, shape, sets, resetAfter)) : 0;
         if (resetAfter && resetPct && misses >= resetAfter && currentLoad > 0) {
           baseAction = 'reduce-weight'; baseStatus = 'actionable'; baseLoadAction = 'nearest';
           baseRequestedLoad = round2(currentLoad * (1 - resetPct / 100));
@@ -859,22 +885,18 @@ export function evaluateProgression(input = {}) {
     ? (context.recoverySignal === true ? 'watch' : context.recoverySignal) : null;
   const anchorClasses = new Set(anchorSets.map((set) => set.class));
   const anchorIds = new Set(anchorSets.map((set) => set.setId));
-  const earliestAnchorOrder = Math.min(...sets.filter((s) => anchorIds.has(s.setId)).map((s) => sets.indexOf(s)));
-  const anchorFilter = (set) => {
-    if (set?.setId && anchorIds.has(set.setId)) return true;
-    const cls = set?.class || 'working';
-    if (!anchorClasses.has(cls)) return false;
-    if (['warmup', 'backoff', ...STRUCTURE_CLASSES].includes(cls)) return false;
-    return true;
+  const matchStallRow = (row) => {
+    const matched = matchPerformedAnchors(row, anchorSets, sets, shape);
+    return matched.ok ? matched.sets : null;
   };
   const stallDetected = context.repeatedStall === true
     || (context.repeatedStall === undefined && detectRepeatedStall(evidence.comparable, {
-      shape, threshold, anchorFilter,
+      shape, threshold, matchSets: matchStallRow,
     }).stalled);
   const stallInfo = stallDetected
     ? (context.repeatedStall === true
       ? { stalled: true, sessions: context.stallSessions ?? 3, spanDays: context.stallSpanDays ?? null, reason: 'repeated-stall' }
-      : detectRepeatedStall(evidence.comparable, { shape, threshold, anchorFilter }))
+      : detectRepeatedStall(evidence.comparable, { shape, threshold, matchSets: matchStallRow }))
     : { stalled: false };
   const recoveryApplies = !!recoverySignal && policy.guards.respectRecoveryCaution !== false;
 
@@ -1089,8 +1111,10 @@ export function evaluateProgression(input = {}) {
     equipmentVerified = true;
   } else if ('manual-selection' === action) {
     // stage F handles final verification
-  } else if ('resume' === action || 'insufficient-evidence' === action || 'deload' === action) {
-    equipmentVerified = action !== 'insufficient-evidence' ? true : false;
+  } else if ('resume' === action || 'deload' === action) {
+    equipmentVerified = action === 'resume' && status === 'needs-input' ? false : true;
+  } else if ('insufficient-evidence' === action) {
+    equipmentVerified = false;
   }
 
   function warningOrHold() {
@@ -1275,10 +1299,57 @@ function fallbackTextForHold(winner, action, rule) {
   return null;
 }
 
+function anchorEvidenceFallback(summary) {
+  const ids = (value) => Array.isArray(value) ? value.join(', ') : '';
+  switch (summary.reason) {
+    case 'missing-anchor-set':
+      return `Required progression anchor evidence is missing: ${ids(summary.missingSetIds)}. No automatic increase.`;
+    case 'unmatched-evidence-set':
+      return `Evidence contains unmatched canonical set identity: ${ids(summary.extraSetIds)}. No automatic increase.`;
+    case 'duplicate-evidence-set':
+      return `Evidence duplicates performed set identity ${summary.setId}; one performed set cannot satisfy multiple anchors.`;
+    case 'missing-evidence-identity':
+      return 'Structured evidence is missing a required canonical set identity; positional fallback is only valid for genuine legacy evidence.';
+    case 'invalid-evidence-identity':
+    case 'invalid-evidence-set':
+      return 'Evidence carries malformed canonical set/block identity or set shape; no automatic increase.';
+    case 'ambiguous-anchor-identity':
+      return `Prescription anchor identity is ambiguous${summary.setId ? ` (${summary.setId})` : ''}; evidence cannot be matched one-to-one.`;
+    case 'block-mismatch':
+      return `Performed set ${summary.setId || ''} conflicts with its canonical block identity; no cross-block match is allowed.`;
+    case 'class-mismatch':
+      return `Performed set ${summary.setId || ''} conflicts with the prescribed warm-up/working role.`;
+    case 'exercise-mismatch':
+      return `Performed set ${summary.setId || ''} belongs to a different exercise identity.`;
+    case 'warmup-anchor-conflict':
+      return `Performed warm-up row ${summary.setId || ''} conflicts with a progression anchor identity.`;
+    case 'ambiguous-legacy-blocks':
+      return 'Unidentified legacy evidence cannot be mapped positionally across repeated or ambiguous destination blocks.';
+    case 'legacy-anchor-count-mismatch':
+      return `Legacy evidence provides ${summary.actualCount ?? 0} performed anchor sets for ${summary.expectedCount ?? 0} required anchors; incomparable structure.`;
+    case 'legacy-structure-mismatch':
+      return `Legacy evidence structure is incompatible with anchor ${summary.setId || ''}${summary.reason ? ` (${summary.reason})` : ''}.`;
+    case 'incomplete-anchor-set':
+      return `Performed anchor set ${summary.setId || ''} is not confirmed complete; no automatic increase.`;
+    default:
+      return `Required anchor evidence is invalid (${summary.reason || 'unknown'}); no automatic increase.`;
+  }
+}
+
 function validateOverride(raw, context) {
   if (!isRecord(raw)) return { ok: false, reason: 'invalid-override' };
   const state = overrideState(raw, context);
   if (!state.active) return { ok: false, reason: state.reason || 'expired' };
+  let blockId = null;
+  if (raw.blockId != null) {
+    if (typeof raw.blockId !== 'string' || !isValidId(raw.blockId, 'pxb')) return { ok: false, reason: 'invalid-block-id' };
+    blockId = raw.blockId;
+  }
+  let setId = null;
+  if (raw.setId != null) {
+    if (typeof raw.setId !== 'string' || !isValidId(raw.setId, 'pxs')) return { ok: false, reason: 'invalid-set-id' };
+    setId = raw.setId;
+  }
   const targetRaw = isRecord(raw.target) ? raw.target : {};
   const target = {};
   let hasField = false;
@@ -1317,8 +1388,6 @@ function validateOverride(raw, context) {
     target.band = String(targetRaw.band); hasField = true;
   }
   if (!hasField) return { ok: false, reason: 'empty-override-target' };
-  const blockId = typeof raw.blockId === 'string' && raw.blockId ? raw.blockId : null;
-  const setId = typeof raw.setId === 'string' && raw.setId ? raw.setId : null;
   return {
     ok: true,
     override: {
@@ -1363,102 +1432,162 @@ function originalTargetText(decision) {
   return parts.join(' ') || decision.action;
 }
 
+function resolveOverrideScope(decision, override, primaryBlockId) {
+  const targets = Array.isArray(decision.targets) ? decision.targets : [];
+  if (!targets.length) return { ok: false, reason: 'no-override-targets' };
+  const seenSetIds = new Set();
+  for (const target of targets) {
+    if (!isRecord(target) || !isValidId(target.setId, 'pxs')) return { ok: false, reason: 'invalid-set-id' };
+    if (!isValidId(target.blockId, 'pxb')) return { ok: false, reason: 'invalid-block-id' };
+    if (seenSetIds.has(target.setId)) return { ok: false, reason: 'ambiguous-set', setId: target.setId };
+    seenSetIds.add(target.setId);
+  }
+  const blockIds = new Set();
+  let currentBlockId = null;
+  let currentExerciseId = null;
+  for (const target of targets) {
+    if (target.blockId !== currentBlockId) {
+      if (blockIds.has(target.blockId)) return { ok: false, reason: 'ambiguous-block', blockId: target.blockId };
+      blockIds.add(target.blockId);
+      currentBlockId = target.blockId;
+      currentExerciseId = target.exerciseId ?? null;
+    } else if (currentExerciseId != null && target.exerciseId != null && target.exerciseId !== currentExerciseId) {
+      return { ok: false, reason: 'ambiguous-block', blockId: target.blockId };
+    }
+  }
+  let scope;
+  if (override.setId != null) {
+    if (override.blockId != null && !blockIds.has(override.blockId)) {
+      return { ok: false, reason: 'unknown-block', blockId: override.blockId };
+    }
+    const target = targets.find((item) => item.setId === override.setId);
+    if (!target) return { ok: false, reason: 'unknown-set', setId: override.setId };
+    if (override.blockId != null && target.blockId !== override.blockId) {
+      return { ok: false, reason: 'cross-block-target', setId: override.setId, blockId: override.blockId };
+    }
+    if (target.class === 'warmup') return { ok: false, reason: 'warmup-target', setId: override.setId };
+    scope = [target];
+  } else if (override.blockId != null) {
+    if (!blockIds.has(override.blockId)) return { ok: false, reason: 'unknown-block', blockId: override.blockId };
+    scope = targets.filter((target) => target.blockId === override.blockId && target.class !== 'warmup');
+    if (!scope.length) return { ok: false, reason: 'warmup-target', blockId: override.blockId };
+  } else {
+    if (!primaryBlockId || !blockIds.has(primaryBlockId)) return { ok: false, reason: 'unknown-block', blockId: primaryBlockId };
+    scope = targets.filter((target) => target.blockId === primaryBlockId && target.class !== 'warmup');
+    if (!scope.length) return { ok: false, reason: 'warmup-target', blockId: primaryBlockId };
+  }
+
+  if (override.weightKg != null && scope.some((target) => !['weighted', 'addedLoad'].includes(target.loadMode))) {
+    return { ok: false, reason: 'incompatible-weight-mode' };
+  }
+  if (override.reps != null && scope.some((target) => target.shape !== 'reps')) {
+    return { ok: false, reason: 'incompatible-reps-shape' };
+  }
+  if (override.durationSec != null && scope.some((target) => target.shape !== 'time')) {
+    return { ok: false, reason: 'incompatible-duration-shape' };
+  }
+  if (override.distanceM != null && scope.some((target) => target.shape !== 'distance')) {
+    return { ok: false, reason: 'incompatible-distance-shape' };
+  }
+  if (override.assistKg != null && scope.some((target) => target.loadMode !== 'assisted')) {
+    return { ok: false, reason: 'incompatible-assist-mode' };
+  }
+  if (override.band !== undefined && scope.some((target) => !['assisted', 'banded'].includes(target.loadMode))) {
+    return { ok: false, reason: 'incompatible-band-mode' };
+  }
+  return { ok: true, targets: scope };
+}
+function rejectOverride(decision, reason) {
+  decision.warnings = [...new Set([...decision.warnings, `invalid-override-ignored:${reason}`])];
+  decision.adjustments = [...decision.adjustments, { type: 'override', observed: true, applied: false, reason }];
+  return decision;
+}
+
 function applyOverrideStage(decision, overrideRaw, stage) {
   const { sessionOccurrenceId, destinationDate, nowISO, equipment, primaryBlockId } = stage;
   if (overrideRaw == null) return decision;
-  {
-    const overrideCheck = validateOverride(overrideRaw, {
-      sessionOccurrenceId,
-      destinationDate,
-      nowISO,
-      sessionEnded: stage.sessionEnded === true,
-    });
-    if (!overrideCheck.ok) {
-      decision.warnings = [...new Set([...decision.warnings, `invalid-override-ignored:${overrideCheck.reason}`])];
-      decision.adjustments = [...decision.adjustments, { type: 'override', observed: true, applied: false, reason: overrideCheck.reason }];
-    } else {
-      const original = clone({
-        ...decision,
-        targets: clone(decision.targets),
-        explanation: [...decision.explanation],
-        warnings: [...decision.warnings],
-        adjustments: clone(decision.adjustments),
-        evidence: clone(decision.evidence),
-        policy: clone(decision.policy),
-      });
-      const override = overrideCheck.override;
-      const overrideWarnings = [];
-      const scopeTargets = decision.targets.filter((target) => {
-        if (override.blockId && target.blockId !== override.blockId) return false;
-        if (override.setId && target.setId !== override.setId) return false;
-        if (!override.blockId && !override.setId) {
-          return target.blockId === primaryBlockId && target.class !== 'warmup';
-        }
-        return target.class !== 'warmup';
-      });
-      const effectiveScope = scopeTargets.length ? scopeTargets : decision.targets.filter((t) => t.class !== 'warmup').slice(0, 1);
-      for (const target of decision.targets) {
-        if (!effectiveScope.includes(target)) continue;
-        if (override.weightKg != null) {
-          if (['weighted', 'addedLoad'].includes(target.loadMode)) {
-            target.loadKg = override.weightKg;
-            target.requestedLoadKg = override.weightKg;
-            target.rounding = null;
-          }
-        }
-        if (override.reps != null) target.reps = override.reps;
-        if (override.durationSec != null) target.durationSec = override.durationSec;
-        if (override.distanceM != null) target.distanceM = override.distanceM;
-        if (override.assistKg != null) target.assistKg = override.assistKg;
-        if (override.band !== undefined) target.band = override.band;
-      }
-      const externalScope = effectiveScope.filter((target) => ['weighted', 'addedLoad'].includes(target.loadMode));
-      let overrideEquipmentVerified = true;
-      if (externalScope.length && override.weightKg != null) {
-        const chosen = override.weightKg;
-        const verify = verifyLoadFeasible(chosen, { ...equipment, loadMode: externalScope[0].loadMode === 'addedLoad' ? 'addedLoad' : 'weighted' });
-        overrideEquipmentVerified = verify.feasible;
-        if (!verify.feasible) {
-          overrideWarnings.push(`manual-target-not-equipment-verified:${verify.reason || 'infeasible'}`);
-        }
-        for (const target of externalScope) {
-          target.equipmentVerified = verify.feasible;
-          target.requestedLoadKg = chosen;
-          target.rounding = verify.feasible
-            ? { requestedKg: chosen, appliedKg: chosen, requestedDisplay: null, appliedDisplay: null, rule: 'explicit-override-verified', equipmentVerified: true }
-            : { requestedKg: chosen, appliedKg: chosen, requestedDisplay: null, appliedDisplay: null, rule: 'explicit-override-unverified', equipmentVerified: false, blockedReason: verify.reason || null };
-        }
-      } else if (externalScope.length) {
-        overrideEquipmentVerified = externalScope.every((target) => target.equipmentVerified !== false);
-      }
-      if (override.sets != null) decision.setCount = override.sets;
-      decision.action = 'manual-selection';
-      decision.status = 'actionable';
-      decision.rule = 'override/manual-selection';
-      decision.original = original;
-      decision.override = {
-        overrideId: override.overrideId,
-        scope: 'session',
-        sessionOccurrenceId,
-        target: clone(override.target),
-        reason: override.reason || null,
-        equipmentVerified: overrideEquipmentVerified,
-        originalAction: original.action,
-      };
-      decision.equipmentVerified = overrideEquipmentVerified;
-      decision.warnings = [...new Set([...decision.warnings, ...overrideWarnings])];
-      decision.adjustments = [...decision.adjustments, { type: 'override', observed: true, applied: true, overrideId: override.overrideId, originalAction: original.action, equipmentVerified: overrideEquipmentVerified }];
-      decision.confidence = overrideEquipmentVerified ? 'moderate' : 'low';
-      if (overrideWarnings.length) decision.warnings = [...new Set([...decision.warnings, ...overrideWarnings])];
-      decision.fallback = null;
-      decision.explanation = [
-        ...decision.explanation,
-        `Your override for this session: ${overrideTargetText(override)}. Suggestion was ${original.action}${original.targets?.[0] ? ` (${originalTargetText(original)})` : ''}.`,
-        ...(overrideEquipmentVerified ? [] : ['This manual target is not verified by your owned equipment; it is shown as your explicit choice.']),
-      ];
-    }
-  }
+  const overrideCheck = validateOverride(overrideRaw, {
+    sessionOccurrenceId,
+    destinationDate,
+    nowISO,
+    sessionEnded: stage.sessionEnded === true,
+  });
+  if (!overrideCheck.ok) return rejectOverride(decision, overrideCheck.reason);
+  const override = overrideCheck.override;
+  const scopeCheck = resolveOverrideScope(decision, override, primaryBlockId);
+  if (!scopeCheck.ok) return rejectOverride(decision, scopeCheck.reason);
+  const selectedTargets = scopeCheck.targets;
 
+  const original = clone({
+    ...decision,
+    targets: clone(decision.targets),
+    explanation: [...decision.explanation],
+    warnings: [...decision.warnings],
+    adjustments: clone(decision.adjustments),
+    evidence: clone(decision.evidence),
+    policy: clone(decision.policy),
+  });
+  const overrideWarnings = [];
+  for (const target of selectedTargets) {
+    if (override.weightKg != null) {
+      target.loadKg = override.weightKg;
+      target.requestedLoadKg = override.weightKg;
+      target.rounding = null;
+    }
+    if (override.reps != null) target.reps = override.reps;
+    if (override.durationSec != null) target.durationSec = override.durationSec;
+    if (override.distanceM != null) target.distanceM = override.distanceM;
+    if (override.assistKg != null) target.assistKg = override.assistKg;
+    if (override.band !== undefined) target.band = override.band;
+  }
+  const externalScope = selectedTargets.filter((target) => ['weighted', 'addedLoad'].includes(target.loadMode));
+  let overrideEquipmentVerified = true;
+  if (override.weightKg != null) {
+    const chosen = override.weightKg;
+    for (const target of externalScope) {
+      const verify = verifyLoadFeasible(chosen, {
+        ...equipment,
+        loadMode: target.loadMode === 'addedLoad' ? 'addedLoad' : 'weighted',
+      });
+      if (!verify.feasible) {
+        overrideEquipmentVerified = false;
+        overrideWarnings.push(`manual-target-not-equipment-verified:${verify.reason || 'infeasible'}`);
+      }
+      target.equipmentVerified = verify.feasible;
+      target.requestedLoadKg = chosen;
+      target.rounding = verify.feasible
+        ? { requestedKg: chosen, appliedKg: chosen, requestedDisplay: null, appliedDisplay: null, rule: 'explicit-override-verified', equipmentVerified: true }
+        : { requestedKg: chosen, appliedKg: chosen, requestedDisplay: null, appliedDisplay: null, rule: 'explicit-override-unverified', equipmentVerified: false, blockedReason: verify.reason || null };
+    }
+  } else if (externalScope.length) {
+    overrideEquipmentVerified = externalScope.every((target) => target.equipmentVerified !== false);
+  }
+  if (override.sets != null) decision.setCount = override.sets;
+  decision.action = 'manual-selection';
+  decision.status = 'actionable';
+  decision.rule = 'override/manual-selection';
+  decision.original = original;
+  decision.override = {
+    overrideId: override.overrideId,
+    scope: 'session',
+    sessionOccurrenceId,
+    target: clone(override.target),
+    reason: override.reason || null,
+    equipmentVerified: overrideEquipmentVerified,
+    originalAction: original.action,
+    ...(override.blockId != null ? { blockId: override.blockId } : {}),
+    ...(override.setId != null ? { setId: override.setId } : {}),
+  };
+  decision.equipmentVerified = overrideEquipmentVerified;
+  decision.warnings = [...new Set([...decision.warnings, ...overrideWarnings])];
+  decision.adjustments = [...decision.adjustments, { type: 'override', observed: true, applied: true, overrideId: override.overrideId, originalAction: original.action, equipmentVerified: overrideEquipmentVerified }];
+  decision.confidence = overrideEquipmentVerified ? 'moderate' : 'low';
+  decision.fallback = null;
+  decision.explanation = [
+    ...decision.explanation,
+    `Your override for this session: ${overrideTargetText(override)}. Suggestion was ${original.action}${original.targets?.[0] ? ` (${originalTargetText(original)})` : ''}.`,
+    ...(overrideEquipmentVerified ? [] : ['This manual target is not verified by your owned equipment; it is shown as your explicit choice.']),
+  ];
   return decision;
 }
 

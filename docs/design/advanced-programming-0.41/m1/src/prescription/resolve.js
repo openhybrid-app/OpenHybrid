@@ -17,7 +17,7 @@ import {
   normalizeProgressionPolicy, resolvePolicy, resolveEffortTarget,
   normalizeDeloadRule, effectiveDeloadRule, policySummary,
 } from '../progression/policy.js';
-import { resolveActiveTrainingMax } from '../progression/training-max.js';
+import { resolveActiveTrainingMax, resolveExplicitTrainingMax, isValidLocalDate } from '../progression/training-max.js';
 import {
   normalizeEquipmentContext, resolveLoadNearest, resolveLoadChange, verifyLoadFeasible,
 } from '../progression/rounding.js';
@@ -148,11 +148,16 @@ function resolveLoadTarget(target, ctx) {
       programId: ctx.programId,
       sessionDate: ctx.sessionDate,
     };
-    const tm = resolveActiveTrainingMax(ctx.trainingMaxes || context.trainingMaxes || [], query);
+    const explicitTrainingMaxId = target.trainingMaxId ?? block.trainingMaxId ?? null;
+    const tm = explicitTrainingMaxId
+      ? resolveExplicitTrainingMax(ctx.trainingMaxes || context.trainingMaxes || [], query, explicitTrainingMaxId)
+      : resolveActiveTrainingMax(ctx.trainingMaxes || context.trainingMaxes || [], query);
     if (!tm) {
       return {
         ...base, status: 'needs-training-max', requestedKg: null, appliedKg: null,
-        warnings: ['needs-training-max: no active matching training max record'],
+        warnings: [explicitTrainingMaxId
+          ? `needs-training-max: explicit ${explicitTrainingMaxId} is missing, mismatched or not yet effective`
+          : 'needs-training-max: no active matching training max record'],
       };
     }
     const requestedRaw = tm.valueKg * target.percent / 100;
@@ -277,7 +282,7 @@ export function resolveEffectivePrescription(input = /** @type {any} */ ({})) {
   const errors = [];
   const warnings = [];
   if (!DAY_KEYS.includes(dayKey)) errors.push({ code: 'invalid-day', message: 'invalid day key' });
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(sessionDate)) errors.push({ code: 'invalid-date', message: 'sessionDate must be YYYY-MM-DD' });
+  if (!isValidLocalDate(sessionDate)) errors.push({ code: 'invalid-date', message: 'sessionDate must be a valid YYYY-MM-DD date' });
   if (!isRecord(input.program)) errors.push({ code: 'invalid-program', message: 'program must be an object' });
   if (errors.length) return { ok: false, errors, warnings, blocks: [], unresolved: [], source: 'invalid' };
 

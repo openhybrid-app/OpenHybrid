@@ -145,7 +145,7 @@ test('S06 different machines are baseline, not compared across environment', () 
 
 test('S07 bodyweight pull-ups increase reps with zero tonnage/no fake load', () => {
   const sets = destSets(Array.from({ length: 3 }, () => ({ exerciseId: 'pull_up', loadMode: 'bodyweight', loadKg: null, reps: { kind: 'range', min: 8, max: 10 } })));
-  const history = [makeOccurrence({ reps: [10, 10, 10], load: null, dest: { exerciseId: 'pull_up', targetSignature: 'pullup-3x8-10', conventionKey: 'bodyweight' }, sets: [0, 1, 2].map((i) => ({ setId: `pxs_${i + 2}`, class: 'working', reps: 10, completed: true, loadMode: 'bodyweight' })) })];
+  const history = [makeOccurrence({ reps: [10, 10, 10], load: null, dest: { exerciseId: 'pull_up', targetSignature: 'pullup-3x8-10', conventionKey: 'bodyweight' }, sets: [0, 1, 2].map((i) => ({ setId: `pxs_${i + 1}`, class: 'working', reps: 10, completed: true, loadMode: 'bodyweight' })) })];
   const result = evaluateProgression(evaluateInput({
     sets, history,
     destOverrides: { exerciseId: 'pull_up', targetSignature: 'pullup-3x8-10', conventionKey: 'bodyweight', loadMode: 'bodyweight' },
@@ -406,7 +406,8 @@ test('S16 deload held; completion resumes progression or configured same-load ho
   const sets = destSets();
   const clean = makeOccurrence({ id: 'ses_clean', date: '2026-12-08', reps: [5, 5, 5, 5], load: 100 });
   const deload = makeOccurrence({ id: 'ses_deload', date: '2026-12-15', reps: [5, 5], load: 90, deload: true, sets: [0, 1].map((i) => ({ setId: `pxs_${i + 1}`, class: 'working', reps: 5, loadKg: 90, completed: true })) });
-  const during = evaluateProgression(evaluateInput({ sets: destSets([{ loadKg: 90 }, { loadKg: 90 }]), history: [deload, clean], destinationDate: '2026-12-15', context: { deload: true } }));
+  const cleanDeload = makeOccurrence({ id: 'ses_clean_deload', date: '2026-12-08', reps: [5, 5], load: 100, sets: [0, 1].map((i) => ({ setId: `pxs_${i + 1}`, class: 'working', reps: 5, loadKg: 100, completed: true })) });
+  const during = evaluateProgression(evaluateInput({ sets: destSets([{ loadKg: 90 }, { loadKg: 90 }]), history: [deload, cleanDeload], destinationDate: '2026-12-15', context: { deload: true } }));
   assert.equal(during.action, 'deload');
   assert.equal(during.status, 'held');
   assert.equal(firstTarget(during).loadKg, 90);

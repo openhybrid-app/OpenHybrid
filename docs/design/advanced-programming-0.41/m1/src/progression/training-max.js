@@ -151,6 +151,32 @@ export function resolveActiveTrainingMax(records, query) {
 }
 
 /**
+ * Resolve one explicitly referenced training-max record for the exact
+ * exercise/setup/environment scope and effective date. No fallback to another
+ * record is allowed when an explicit reference is stale or mismatched.
+ * @param {any[]} records
+ * @param {{ exerciseId:string, setupId?:string|null, equipmentProfileId?:string|null, programId?:string|null, sessionDate:string }} query
+ * @param {string} trainingMaxId
+ */
+export function resolveExplicitTrainingMax(records, query, trainingMaxId) {
+  if (!Array.isArray(records) || !query || !query.exerciseId || !isValidLocalDate(query.sessionDate)) return null;
+  if (!isValidId(trainingMaxId, 'tm')) return null;
+  const setupId = query.setupId == null ? null : query.setupId;
+  const equipmentProfileId = query.equipmentProfileId == null ? null : query.equipmentProfileId;
+  const programId = query.programId == null ? null : query.programId;
+  const valid = records
+    .map(normalizeTrainingMaxRecord)
+    .filter((record) => record
+      && record.trainingMaxId === trainingMaxId
+      && record.exerciseId === query.exerciseId
+      && record.setupId === setupId
+      && record.equipmentProfileId === equipmentProfileId
+      && (record.programId === null || record.programId === programId)
+      && record.effectiveDate <= query.sessionDate);
+  return valid.length === 1 ? valid[0] : null;
+}
+
+/**
  * Resolve a percentage of the active training max (unrounded requested kg;
  * stage E rounding is applied by the caller).
  */
@@ -179,8 +205,17 @@ export function appendTrainingMaxRecord(records = [], patch, options = {}) {
     if (existing && existing.exerciseId === record.exerciseId) sameExercise += 1;
   }
   if (sameExercise >= MAX_TRAINING_MAX_PER_EXERCISE) return { ok: false, reason: 'exercise-training-max-limit' };
-  if (record.supersedes && !base.some((raw) => isRecord(raw) && raw.trainingMaxId === record.supersedes)) {
-    return { ok: false, reason: 'missing-superseded-record' };
+  if (record.supersedes) {
+    const priorRaw = base.find((raw) => isRecord(raw) && raw.trainingMaxId === record.supersedes);
+    if (!priorRaw) return { ok: false, reason: 'missing-superseded-record' };
+    const prior = normalizeTrainingMaxRecord(priorRaw);
+    if (!prior
+      || prior.exerciseId !== record.exerciseId
+      || prior.setupId !== record.setupId
+      || prior.equipmentProfileId !== record.equipmentProfileId
+      || prior.programId !== record.programId) {
+      return { ok: false, reason: 'superseded-scope-mismatch' };
+    }
   }
   return { ok: true, records: [...base, record], record };
 }

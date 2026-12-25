@@ -20,7 +20,9 @@ const MODULES = [
   'docs/design/advanced-programming-0.41/m1/src/prescription/identity.js', 'docs/design/advanced-programming-0.41/m1/src/prescription/model.js', 'docs/design/advanced-programming-0.41/m1/src/prescription/legacy.js',
   'docs/design/advanced-programming-0.41/m1/src/prescription/resolve.js', 'docs/design/advanced-programming-0.41/m1/src/prescription/snapshot.js', 'docs/design/advanced-programming-0.41/m1/src/prescription/migration-rehearsal.js',
   'docs/design/advanced-programming-0.41/m1/src/progression/effort.js', 'docs/design/advanced-programming-0.41/m1/src/progression/policy.js', 'docs/design/advanced-programming-0.41/m1/src/progression/training-max.js',
-  'docs/design/advanced-programming-0.41/m1/src/progression/rounding.js', 'docs/design/advanced-programming-0.41/m1/src/progression/evidence.js', 'docs/design/advanced-programming-0.41/m1/src/progression/set-accounting.js',
+  'docs/design/advanced-programming-0.41/m1/src/progression/rounding.js', 'docs/design/advanced-programming-0.41/m1/src/progression/evidence.js',
+  'docs/design/advanced-programming-0.41/m1/src/progression/anchor-matching.js',
+  'docs/design/advanced-programming-0.41/m1/src/progression/set-accounting.js',
   'docs/design/advanced-programming-0.41/m1/src/progression/evaluate.js',
 ];
 const TEST_FILES = [
@@ -28,6 +30,8 @@ const TEST_FILES = [
   'tests/m1_legacy_adapter_and_resolution.test.js', 'tests/m1_rounding_effort_accounting.test.js',
   'tests/m1_evidence_policy_precedence.test.js', 'tests/m1_scenarios.test.js',
   'tests/m1_training_max_migration_perf.test.js',
+  'tests/m1_independent_review_remediation.test.js',
+  'tests/m1_extended_edge_audit.test.js',
 ].filter((file) => existsSync(resolve(ROOT, file)));
 
 const rawTest = execFileSync(process.execPath, ['--test', ...TEST_FILES], { cwd: ROOT, encoding: 'utf8' });
@@ -107,6 +111,7 @@ const out = {
     effortInvalidNeutral: normalizeEffortReading({ rir: 6 }).rated === false && normalizeEffortReading({ rir: 6 }).invalid === true,
     dropAccountingOneSetEquivalent: accountPerformedSet({ class: 'drop', shape: 'reps', loadMode: 'weighted', loadKg: 100, completed: true, segments: [{ order: 0, completed: true, reps: 5 }, { order: 1, completed: true, reps: 5 }] }).workingSets === 1,
     migrationRehearsalIsolated: rehearseV24Migration({ schemaVersion: 23, weeks: {}, customPrograms: [] }).report.persistenceEnabled === false,
+    anchorMatchingOneToOneModulePresent: modules.some((item) => item.path.endsWith('/progression/anchor-matching.js')),
   },
   performance: {
     fixtureSessions: history.length,

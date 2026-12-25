@@ -9,6 +9,7 @@
 // an older clean occurrence may still be used.
 // =============================================================================
 import { daysBetween } from '../../../../../../js/dates.js';
+import { isValidId } from '../prescription/identity.js';
 
 const ANCHOR_CLASSES = new Set(['working', 'top', 'amrap', 'failure']);
 const STRUCTURE_CLASSES = new Set(['drop', 'restPause', 'myoRep', 'cluster']);
@@ -66,6 +67,11 @@ export function classifyOccurrence(row, destination, options = {}) {
   if (!isRecord(row)) return { comparable: false, blocking: false, identityReasons: ['invalid-row'], nonEvidenceReasons, blockingReasons, warnings };
   if (destination.sessionOccurrenceId && row.sessionOccurrenceId && row.sessionOccurrenceId === destination.sessionOccurrenceId) {
     identityReasons.push('same-session');
+  }
+  if (typeof row.sessionOccurrenceId !== 'string' || !row.sessionOccurrenceId) {
+    identityReasons.push('missing-session-identity');
+  } else if (!isValidId(row.sessionOccurrenceId, 'ses')) {
+    identityReasons.push('invalid-session-identity');
   }
   if (!validDate(row.sessionDate) || !validDate(destination.destinationDate)) {
     identityReasons.push('invalid-date');
@@ -145,8 +151,8 @@ function sortRowsNewestFirst(rows) {
     const ad = validDate(a?.sessionDate) ? a.sessionDate : '';
     const bd = validDate(b?.sessionDate) ? b.sessionDate : '';
     if (ad !== bd) return bd.localeCompare(ad);
-    const at = Date.parse(String(a?.sessionStartedAt || a?.completedAt || a?.capturedAt || ''));
-    const bt = Date.parse(String(b?.sessionStartedAt || b?.completedAt || b?.capturedAt || ''));
+    const at = Date.parse(String(a?.sessionStartedAt ?? a?.startedAt ?? ''));
+    const bt = Date.parse(String(b?.sessionStartedAt ?? b?.startedAt ?? ''));
     if (Number.isFinite(at) && Number.isFinite(bt) && at !== bt) return bt - at;
     return String(b?.sessionOccurrenceId || '').localeCompare(String(a?.sessionOccurrenceId || ''));
   });
@@ -166,15 +172,47 @@ export function buildComparableEvidence(history, destination, options = {}) {
   let blocked = null;
   const comparable = [];
   const sorted = sortRowsNewestFirst(rows);
+  const occurrenceCounts = new Map();
+  for (const row of sorted) {
+    if (isRecord(row) && typeof row.sessionOccurrenceId === 'string' && row.sessionOccurrenceId) {
+      occurrenceCounts.set(row.sessionOccurrenceId, (occurrenceCounts.get(row.sessionOccurrenceId) || 0) + 1);
+    }
+  }
   for (const row of sorted) {
     const classification = classifyOccurrence(row, destination, options);
-    if (classification.blocking) {
-      blocked = { row, reasons: classification.blockingReasons };
-      break;
+    const occurrenceId = row?.sessionOccurrenceId;
+    const duplicateOccurrence = typeof occurrenceId === 'string' && occurrenceId
+      && (occurrenceCounts.get(occurrenceId) || 0) > 1;
+    if (duplicateOccurrence) {
+      excluded.push({
+        sessionOccurrenceId: occurrenceId,
+        sessionDate: row?.sessionDate ?? null,
+        reasons: [...new Set([
+          'duplicate-session-identity',
+          ...classification.identityReasons,
+          ...classification.nonEvidenceReasons,
+          ...classification.blockingReasons,
+        ])],
+      });
+      continue;
     }
     if (classification.comparable) {
       comparable.push(row);
       for (const warning of classification.warnings) if (!warnings.includes(warning)) warnings.push(warning);
+      continue;
+    }
+    if (classification.blocking) {
+      if (comparable.length === 0 && blocked == null) {
+        blocked = { row, reasons: classification.blockingReasons };
+        break;
+      }
+      excluded.push({
+        sessionOccurrenceId: row?.sessionOccurrenceId ?? null,
+        sessionDate: row?.sessionDate ?? null,
+        reasons: [...new Set(['older-incomplete-session', ...classification.blockingReasons])],
+        blockingReasons: [...classification.blockingReasons],
+        supersededBy: comparable[0]?.sessionOccurrenceId ?? null,
+      });
       continue;
     }
     if (classification.identityReasons.length || classification.nonEvidenceReasons.length || classification.blockingReasons.length) {
@@ -185,7 +223,6 @@ export function buildComparableEvidence(history, destination, options = {}) {
       });
     }
   }
-  if (blocked) comparable.length = 0;
   const latest = comparable[0] || null;
   let confidence = 'none';
   if (blocked) confidence = 'low';
@@ -233,7 +270,13 @@ export function detectRepeatedStall(comparable, options = {}) {
   if (!('threshold' in options) || !Number.isFinite(threshold)) return { stalled: false, reason: 'missing-threshold' };
   const anchorSets = [];
   for (const row of rows) {
-    const sets = (Array.isArray(row?.sets) ? row.sets : []).filter((set) => isAnchorSet(set, options.anchorFilter));
+    let sets;
+    if (typeof options.matchSets === 'function') {
+      sets = options.matchSets(row);
+      if (!Array.isArray(sets)) return { stalled: false, reason: 'invalid-anchor-evidence' };
+    } else {
+      sets = (Array.isArray(row?.sets) ? row.sets : []).filter((set) => isAnchorSet(set, options.anchorFilter));
+    }
     if (!sets.length) return { stalled: false, reason: 'missing-anchor-sets' };
     anchorSets.push(sets);
   }

@@ -180,15 +180,18 @@ export function validateSnapshot(snapshot, options = {}) {
   if (!isValidIsoTimestamp(snapshot.capturedAt)) errors.push('invalid capturedAt');
   if (!Array.isArray(snapshot.blocks)) errors.push('blocks must be an array');
   else {
+    const blockIds = new Set();
+    const allSetIds = new Set();
     for (const block of snapshot.blocks) {
-      if (!isValidId(block?.blockId, 'pxb')) errors.push('invalid blockId in snapshot');
+      if (!isRecord(block) || !isValidId(block.blockId, 'pxb')) errors.push('invalid blockId in snapshot');
+      else if (blockIds.has(block.blockId)) errors.push('duplicate blockId in snapshot');
+      else blockIds.add(block.blockId);
       if (!Array.isArray(block?.sets)) errors.push('block sets must be an array');
       else {
-        const ids = new Set();
         for (const set of block.sets) {
           if (!isValidId(set?.setId, 'pxs')) errors.push('invalid setId in snapshot');
-          if (ids.has(set.setId)) errors.push('duplicate setId in snapshot');
-          ids.add(set.setId);
+          else if (allSetIds.has(set.setId)) errors.push('duplicate setId in snapshot');
+          else allSetIds.add(set.setId);
         }
       }
     }
@@ -204,7 +207,10 @@ export function getSessionSnapshot(week, sessionOccurrenceId) {
   if (!isRecord(week)) return { status: 'missing', snapshot: null };
   const snapshots = week.sessionSnapshots;
   if (isRecord(snapshots) && Object.prototype.hasOwnProperty.call(snapshots, sessionOccurrenceId)) {
-    return { status: 'present', snapshot: snapshots[sessionOccurrenceId], onDayKeyedMap: false };
+    const snapshot = snapshots[sessionOccurrenceId];
+    const check = validateSnapshot(snapshot, { sessionOccurrenceId });
+    if (!check.ok) return { status: 'invalid', snapshot: null, errors: check.errors };
+    return { status: 'present', snapshot, onDayKeyedMap: false };
   }
   const hasNewShape = isRecord(week.sessions) || isRecord(week.sessionSnapshots);
   const hasLegacy = isRecord(week.lifts) || isRecord(week.sessionStatus) || isRecord(week.sessionSummary);
