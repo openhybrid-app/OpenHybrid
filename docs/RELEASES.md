@@ -38,6 +38,12 @@ as a GitHub pre-release APK + checksums and preserved unchanged. Current public
 beta release: **1660** (0.40.0, Studio 3.0) — published 25 December 2026 as a
 GitHub pre-release APK + checksums; this is the current production web and
 Android public beta.
+The 0.40.1 corrective candidate **1661** was prepared privately and preserved
+for upgrade testing only; it was never published and no standalone 0.40.1
+release artifacts are generated. The consolidated 0.41.0 foundation candidate
+**1662** is prepared and verified as an **unreleased draft candidate** (APK and
+AAB retained privately). Public production remains **0.40.0 / 1660** until
+explicit owner release approval.
 The authoritative version values live in `package.json` (`version` and explicit
 integer `androidVersionCode`), never git commit count.
 
@@ -58,6 +64,8 @@ integer `androidVersionCode`), never git commit count.
 | 1656 | 0.38.0 | Public identity (`app.openhybrid.android`), project signing certificate | **Public beta pre-release published 24 Dec 2026** on GitHub Releases `v0.38.0` (annotated tag on `main` release commit `e4b2689ababd048aa3fd688b799a137d19ff9bb8`): `OpenHybrid-0.38.0.apk` (`4,555,480` bytes; SHA-256 `9af5c85b0ff8fa1a842d6f6c7dc0053a6e7941e0bd5db13a93910794d9d1d984`) + `SHA256SUMS.txt`; Garmin-enabled signed APK; AAB (`5,546,703` bytes; SHA-256 `a5fd7a10dda38ced484e8acf32c1b20266789b9d5d14387403bf52b33d381c3a`) retained privately and never published as AAB |
 | 1659 | 0.39.0 | Public identity (`app.openhybrid.android`), project signing certificate | **Preserved public beta pre-release published 24 Dec 2026** on GitHub Releases `v0.39.0` (annotated tag on `main` release commit `3b16fe763897f6e899492e2533acfb58cc3ad2e6`): `OpenHybrid-0.39.0.apk` (`4,607,222` bytes; SHA-256 `d4ced325a3faa1dbf0166a7794a35feacd7df673b869062dbfbd0ecaf54a73c1`) + `SHA256SUMS.txt`; Garmin-enabled signed APK; AAB (`5,598,682` bytes; SHA-256 `2b3c92d470227d6456d7f26026db48c195024b5fe9f04b1e8e7a9b3f5577cdf7`) retained privately and never published as AAB |
 | 1660 | 0.40.0 | Public identity (`app.openhybrid.android`), project signing certificate | **Current public beta pre-release published 25 Dec 2026** on GitHub Releases `v0.40.0` (annotated tag on `main` release commit `50ac3672e1d8507f74803e8bebcc75eed3de35cb`, PR #32 squash merge; tree parity `745cff42973af0f2a545c959ddea4e7b8a3fcf6a`): `OpenHybrid-0.40.0.apk` (`4,672,477` bytes; SHA-256 `86096b091878c1f4077e0e5e4d51d15d378a65bbe0c72aaf484c1fe139c4af25`) + `SHA256SUMS.txt`; signed Garmin-enabled universal APK; AAB (`5,669,270` bytes; SHA-256 `5eed739bd21c25dba4ae1f279bfdb17f6fe5d2e9bee13b3e77ffbec6d18f81fb`) retained privately and never published as AAB |
+| 1661 | 0.40.1 | Public identity (`app.openhybrid.android`), project signing certificate | **Private unreleased corrective candidate only** (never published; preserved for upgrade testing; no standalone 0.40.1 release artifacts generated): `OpenHybrid-0.40.1.apk` (`4,691,660` bytes; SHA-256 `ff4615296f10b6bdb1ff00a84e7dc466f5db26268784975710ff1fa98c2e9377`) + `openhybrid-0.40.1-build1661.aab` (`5,689,182` bytes; SHA-256 `b48dd92ab7f519b57111929d2bf8970a4a262013dc5645b8234e4f28eda4a055`), both retained outside the repository. Superseded by the consolidated 0.41.0 foundation candidate 1662 |
+| 1662 | 0.41.0 | Public identity (`app.openhybrid.android`), project signing certificate | **Unreleased consolidated 0.41.0 foundation draft candidate** (not published; production remains 0.40.0/1660 until explicit owner approval): signed Garmin-enabled universal APK `OpenHybrid-0.41.0.apk` (`4,698,920` bytes; SHA-256 `7a0d7ccf975f9a84f88fe8f5fdf0f29a417560122c5d704810d5233dd1916f64`) + privately retained `openhybrid-0.41.0-build1662.aab` (`5,696,444` bytes; SHA-256 `4c7c38a0fa7df0fe0aeb0f0a6668586b0b05b6f7618c61874e22cd9f5b924ed2`). Verified signing identity, targetSdk 36, compiled Garmin bridge and in-place upgrade over public 1660 and private 1661; never published |
 
 The legacy private identity and its signing material remain outside the public
 project and are not reused for public applications. The new application

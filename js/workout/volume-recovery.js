@@ -545,6 +545,40 @@ function accountSets(sets) {
  * @param {any} state
  * @param {{ choices?: Record<string, string>, activeSessionKeys?: string[], now?: string|number, expectedPreviewFingerprint?: string }} [options]
  */
+/**
+ * Replace validated set rows by cloning only the touched week/day/lift shells.
+ * Immutable week references let split-storage slice diffing and persistence
+ * rollback detect archived-week corrections without mutating shared refs.
+ */
+function replaceRows(state, replacements) {
+  if (!Array.isArray(replacements) || !replacements.length) return;
+  const touchedWeeks = new Map();
+  for (const { locator, row } of replacements) {
+    const originalWeek = state?.weeks?.[locator.weekKey];
+    if (!originalWeek) continue;
+    let week = touchedWeeks.get(locator.weekKey);
+    if (!week) {
+      week = { ...originalWeek, lifts: { ...(originalWeek.lifts || {}) } };
+      touchedWeeks.set(locator.weekKey, week);
+    }
+    const originalDay = originalWeek.lifts?.[locator.day];
+    let dayLifts = week.lifts[locator.day];
+    if (dayLifts === originalDay) {
+      dayLifts = { ...(dayLifts || {}) };
+      week.lifts[locator.day] = dayLifts;
+    }
+    const originalSets = originalDay?.[locator.lift];
+    let sets = dayLifts[locator.lift];
+    if (sets === originalSets) {
+      sets = Array.isArray(sets) ? sets.slice() : [];
+      dayLifts[locator.lift] = sets;
+    }
+    if (!Array.isArray(sets) || locator.setIndex == null || locator.setIndex < 0 || locator.setIndex >= sets.length) continue;
+    sets[locator.setIndex] = row;
+  }
+  for (const [weekKey, week] of touchedWeeks) state.weeks[weekKey] = week;
+}
+
 export function applyVolumeRecovery(state, options = /** @type {any} */ ({})) {
   const preview = previewVolumeRecovery(state, options);
   if (preview.unresolvedAmbiguousCount > 0) {
@@ -597,7 +631,7 @@ export function applyVolumeRecovery(state, options = /** @type {any} */ ({})) {
       calcVersion: SET_CALC_VERSION,
       calc: clone(item.proposedCalc),
     };
-    staged.push({ set, after, before });
+    staged.push({ set, after, before, locator });
     entries.push({
       key: item.key,
       locator,
@@ -615,11 +649,12 @@ export function applyVolumeRecovery(state, options = /** @type {any} */ ({})) {
       afterContentFingerprint: rowContentFingerprint(afterSet),
     });
   }
-  // All rows validated; now mutate atomically.
-  for (const { set, after } of staged) {
-    set.calcVersion = after.calcVersion;
-    set.calc = clone(after.calc);
-  }
+  // All rows validated; now replace atomically through cloned week shells so
+  // both compact-root and split-storage archived slices observe the change.
+  replaceRows(state, staged.map(({ set, after, locator }) => ({
+    locator,
+    row: { ...set, calcVersion: after.calcVersion, calc: clone(after.calc) },
+  })));
   const orNow = options.now != null ? options.now : Date.now();
   const createdAt = typeof orNow === 'number' ? new Date(orNow).toISOString() : String(orNow);
   const backup = {
@@ -747,12 +782,14 @@ export function rollbackVolumeRecovery(state, backup, options = {}) {
       conflicts,
     };
   }
-  for (const { entry, set } of staged) {
-    if (entry.before.hasCalcVersion) set.calcVersion = entry.before.calcVersion;
-    else delete set.calcVersion;
-    if (entry.before.hasCalc) set.calc = clone(entry.before.calc);
-    else delete set.calc;
-  }
+  replaceRows(state, staged.map(({ entry, set }) => {
+    const row = { ...set };
+    if (entry.before.hasCalcVersion) row.calcVersion = entry.before.calcVersion;
+    else delete row.calcVersion;
+    if (entry.before.hasCalc) row.calc = clone(entry.before.calc);
+    else delete row.calc;
+    return { locator: entry.locator, row };
+  }));
   return {
     ok: true,
     reason: '',

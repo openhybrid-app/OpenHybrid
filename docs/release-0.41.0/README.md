@@ -71,7 +71,14 @@ rather than a standalone 0.40.1 release:
   the new backup and state save succeed, restores both on persistence/quota or
   save failure, and restores the corrected state/backup if rollback persistence
   fails. Backups remain available across reload/restart via local storage and
-  participate in split-storage/Android save paths where applicable.
+  participate in split-storage/Android save paths.
+- `applyVolumeRecovery`/`rollbackVolumeRecovery` replace only touched
+  week/day/lift shells so split-storage slice diffing sees archived-week
+  corrections and rollbacks (instead of in-place row mutation). The extended
+  recovery browser check verifies archived-week split-storage apply/reload,
+  quota/store failure, save failure, previous-backup preservation, rollback
+  save failure and delayed rollback across reload in both regular and 200% text
+  layouts; unit tests cover exact snapshot/identity/atomicity regressions.
 
 ### Part D — consolidated accounting parity
 - Production `js/workout/volume-accounting.js` now covers the same structured
@@ -86,6 +93,30 @@ rather than a standalone 0.40.1 release:
   differences are documented in
   [`ACCOUNTING-PARITY.md`](ACCOUNTING-PARITY.md).
 
+### Android 0.41.0 / versionCode 1662 candidate (unreleased, private)
+
+- Built locally from this consolidated foundation with the existing project
+  signing identity (not committed/uploaded) and `garminPersonal=true` for both
+  **signed release APK** (`4,698,920` bytes; SHA-256
+  `7a0d7ccf975f9a84f88fe8f5fdf0f29a417560122c5d704810d5233dd1916f64`) and
+  **signed AAB** (`5,696,444` bytes; SHA-256
+  `4c7c38a0fa7df0fe0aeb0f0a6668586b0b05b6f7618c61874e22cd9f5b924ed2`),
+  retained privately outside the repository. No standalone 0.40.1 artifacts
+  are produced; private 1661 APK/AAB remain preserved unchanged.
+- `verify-android-release.mjs` passed: `app.openhybrid.android 0.41.0 (1662)`,
+  release certificate `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`,
+  non-debuggable, targetSdk 36, compiled Garmin Personal bridge markers.
+- Local Android verification passed: `gradle testDebugUnitTest lintDebug
+  assembleDebug assembleDebugAndroidTest` (BUILD SUCCESSFUL) and
+  `assembleRelease bundleRelease` with signing; emulator instrumentation
+  `scripts/android-personal-upgrade-check.sh` passed 7 credential-store tests,
+  4 staged-sync tests and restart seed/verify. Emulator in-place installs
+  verified upgrade over both preserved public `0.40.0 / 1660` and private
+  `0.40.1 / 1661` APKs to `0.41.0 / 1662`, with successful activity launch.
+  Physical-device acceptance and live connected-service validation remain
+  separate manual maintainer gates.
+
 ### Shared verification
 Commands and exact results are recorded in the final delivery/handoff; the
-exact-head draft PR checks remain the merge gate. Production remains 0.40.0.
+exact-head draft PR checks remain the merge gate. Production remains 0.40.0
+(`versionCode` 1660, schema v23).

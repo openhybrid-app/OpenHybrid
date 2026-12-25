@@ -410,3 +410,26 @@ test('idempotent apply/rollback and tampered/missing backup preserve exact state
   // the backup itself is complete; a missing entry cannot be detected without
   // re-previewing, so malformed empty/duplicate backups are rejected above.
 });
+
+test('apply and rollback replace touched week/day/lift shells so split-storage slices detect archived-week changes', () => {
+  const state = fixture();
+  const weekShell = state.weeks['1'];
+  const dayShell = weekShell.lifts.mon;
+  const liftShell = dayShell['EZ Barbell Curl'];
+  const oldSet = liftShell[0];
+  const result = applyVolumeRecovery(state, { activeSessionKeys: [], now: '2026-12-26T00:00:00.000Z' });
+  assert.equal(result.ok, true);
+  assert.notEqual(state.weeks['1'], weekShell, 'week shell replaced for slice diffing');
+  assert.notEqual(state.weeks['1'].lifts.mon, dayShell, 'day lookup replaced for slice diffing');
+  assert.notEqual(state.weeks['1'].lifts.mon['EZ Barbell Curl'], liftShell, 'lift array replaced for slice diffing');
+  assert.equal(oldSet.calc.implementsMovedPerRep, 0, 'previously referenced snapshot row is not mutated in place');
+  const appliedWeek = state.weeks['1'];
+  const appliedLift = appliedWeek.lifts.mon['EZ Barbell Curl'];
+  const rolledBack = rollbackVolumeRecovery(state, result.backup);
+  assert.equal(rolledBack.ok, true);
+  assert.equal(rolledBack.restoredSetCount, 6);
+  assert.notEqual(state.weeks['1'], appliedWeek, 'rollback replaces week shell again');
+  assert.notEqual(state.weeks['1'].lifts.mon['EZ Barbell Curl'], appliedLift, 'rollback replaces lift array again');
+  const original = fixture();
+  assert.deepEqual(state, original);
+});
