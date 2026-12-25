@@ -1290,3 +1290,22 @@ html[data-studio3] body .recovery-card { padding: 14px; }
   html[data-studio3] body .home-readiness-card { padding: 10px 12px; }
 }
 html[data-studio3] body .s3-swatch__name { overflow-wrap: break-word; word-break: normal; }
+
+/* Narrow-phone (320px) density: keep hub bands scannable within three screens
+   and compact the active sticky chrome so the next set fits clear of the rest
+   dock at default and 200% text. Controls remain >=44px. */
+@media (max-width: 359px) {
+  html[data-studio3] body #analytics-hub .pg-band { padding: 10px 11px !important; }
+  html[data-studio3] body #analytics-hub .pg2-hero { padding: 12px !important; }
+  html[data-studio3] body #analytics-hub .pg2-hero .pg-summary { margin-top: 8px; padding-top: 8px; gap: 5px; }
+  html[data-studio3] body #analytics-hub .pg2-hero .pg-summary__cell { padding: 6px 5px; }
+  html[data-studio3] body #analytics-hub .pg2-records,
+  html[data-studio3] body #analytics-hub .pg2-map { margin-top: 12px !important; }
+  html[data-studio3] body #analytics-hub .pg2-pin { min-height: 92px; padding: 9px 10px !important; }
+  html[data-studio3] body #analytics-hub .pg2-pinned__grid { gap: 6px; }
+  html[data-studio3] body #view-workout .cockpit-active-head__stats small { display: none; }
+  html[data-studio3] body #view-workout .cockpit-active-top { gap: 4px; }
+  html[data-studio3] body #view-workout .cockpit-active-title-row { padding-top: 2px; padding-bottom: 2px; }
+  html[data-studio3] body #view-workout .cockpit-active-sticky { padding-bottom: 4px; }
+  html[data-studio3] body #view-workout .cockpit-exercise-rail__item { padding-top: 4px; padding-bottom: 4px; }
+}

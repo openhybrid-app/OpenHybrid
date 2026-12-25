@@ -130,12 +130,12 @@ Pixel 8 Pro acceptance remain manual gates.
     remaining differences are recorded in
     [`VISUAL_ACCEPTANCE_MATRIX.md`](VISUAL_ACCEPTANCE_MATRIX.md).
 - Exhaustive fresh evidence was generated **outside Git** under
-  `~/Library/Application Support/OpenHybrid/studio3-evidence-archive/phase-4c-corrective-2026-12-25_02-46-22` (`index.html` + `manifest.json` + full-resolution PNGs):
+  `~/Library/Application Support/OpenHybrid/studio3-evidence-archive/phase-4c-corrective-2026-12-25_03-42-59` (`index.html` + `manifest.json` + full-resolution PNGs):
   three-way comparisons (0.39.0 baseline / approved Phase B.1 prototype /
   corrected 0.40.0 candidate), mobile/tablet/desktop destinations in dark and
   light, 12-viewport responsive + landscape matrix of Home/Train/Active/Progress/
   Plans, appearance/personalisation pages, interaction states and onboarding.
-  Contents: 168 PNG images / 14,600,761 bytes (13.92 MiB) — candidate 123, approved prototype 30, 0.39.0 baseline 15; 0 capture issues. Committed evidence remains **24 images /
+  Contents: 168 PNG images / 14,515,785 bytes (13.84 MiB) — candidate 123, approved prototype 30, 0.39.0 baseline 15; 0 capture issues. Committed evidence remains **24 images /
   8,405,747 bytes (8.02 MiB)** under the 10 MiB budget.
 - Visual acceptance was inspected manually on the generated captures; no pixel
   parity is claimed where the matrix lists remaining differences (for example
@@ -153,7 +153,7 @@ no real athlete data:
 |---|---|
 | `npm run verify` (privacy, typecheck, version, build-id, precache, workflow, theme guard, Studio 3 evidence check, Node tests, smoke) | Passed — privacy clean, typecheck clean, version 0.40.0/1660, build-id/precache/workflow/theme guards, Studio 3 evidence check, Node tests and smoke all green |
 | Node tests | 4,592/4,592 passing, 0 failures (includes the new corrective tests) |
-| Full real-Chromium product suite (`npm run browser:verify`, 94 checks in `scripts/lib/browser-check-inventory.mjs`) | Passed — all 94 required checks passed (final local run 1143.2s, concurrency 3, 1 bounded timeout retry; 0 failures) |
+| Full real-Chromium product suite (`npm run browser:verify`, 94 checks in `scripts/lib/browser-check-inventory.mjs`) | Passed — 94/94 checks green locally (1143.2s, concurrency 3, 1 bounded timeout retry, 0 failures); after the final 320px compactness adjustment the affected progress-hub and ux-active-workout checks passed again; final exact-head CI browser shards green |
 | Studio 3 + corrective browser checks (`studio3-browser-check`, `studio3-home-browser-check`, `active-reliability-browser-check`, customize, plans, progress, ux-active-workout) | All targeted checks passing, including studio3-browser-check 70/70, studio3-home-browser-check 37/37, active-reliability-browser-check 36/36, home-today, v7-home-train, customize, plans-active-banner, plans-3, plans-studio, progress-hub, ux-active-workout, wlc05-effort, settings-components, settings-interaction, phase2-experience, settings-nav and program-editor |
 | Android unit/lint/build + instrumented (`testDebugUnitTest`, `lintDebug`, `connectedDebugAndroidTest` on API 36 emulator) | Passed — 99/99 debug unit tests; lintDebug clean; connectedDebugAndroidTest on API 36 emulator: 28 tests reported, 25 passed, 3 Garmin manual credential/upgrade seed tests skipped by design, 0 failures, including 7/7 Studio3LauncherIconInstrumentedTest; assembleRelease succeeded |
 | GitHub exact-head checks (3 browser shards, Android verification, Web static, Privacy audit, Analyze JavaScript/CodeQL, Semgrep, dependency-review, Required verification) | Exact-head required checks verified green on the corrective PR #32 head before handoff (3 browser shards, Android verification, Web static verification, Privacy audit, Analyze JavaScript/CodeQL, Semgrep security scan, dependency-review and Required verification) |
@@ -216,7 +216,7 @@ recorded above and in the PR #32 checks.
 - Package / version: `app.openhybrid.android`, versionName **0.40.0**,
   versionCode **1660**, release build (not debug), Garmin Personal API bridge
   compiled in (`GARMIN_PERSONAL_API=true`), Health Connect + GPS retained.
-- SHA-256: `09f6658b3ccac6e15ab2ec0c7625237ed79b1bd70cdedb4bb8e480241ce20256`
+- SHA-256: `63aa9423b52ac672e9b396c12d73883edd6adbc1054c934ae64262e9d48e651a`
 - Signature verification: package `app.openhybrid.android`, versionName 0.40.0, versionCode 1660; APK Signature Scheme v2 verified; signer certificate DN `CN=OpenHybrid Release Signing, OU=Release Engineering, O=OpenHybrid Project, C=AU`; certificate SHA-256 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`; debuggable=false; GARMIN_PERSONAL_API=true (BuildConfig verified). Note: 01-01-1981 zip timestamps are Gradle reproducible-build normalisation.
 - This is a **private local test artefact** for physical Pixel 8 Pro review; it
   was not uploaded or published. The local acceptance checklist lives beside the

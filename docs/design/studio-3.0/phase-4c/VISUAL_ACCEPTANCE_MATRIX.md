@@ -3,7 +3,7 @@
 Status: corrective production pass on draft PR #32 (candidate **0.40.0 / Android versionCode 1660**, schema **v23**). Published production remains 0.39.0; no merge, deploy, release, tag or signing change is claimed. Physical Pixel 8 Pro acceptance remains a human gate.
 
 
-Fresh local gallery (outside Git): `~/Library/Application Support/OpenHybrid/studio3-evidence-archive/phase-4c-corrective-2026-12-25_02-46-22/index.html` — 168 images / 13.92 MiB, generated 2026-12-25T02:51:38.818Z from synthetic fixture (`scripts/lib/synthetic-athlete.mjs (fictional synthetic athlete, fixed clock)`). Capture issues: 0.
+Fresh local gallery (outside Git): `~/Library/Application Support/OpenHybrid/studio3-evidence-archive/phase-4c-corrective-2026-12-25_03-42-59/index.html` — 168 images / 13.84 MiB, generated 2026-12-25T03:48:18.876Z from synthetic fixture (`scripts/lib/synthetic-athlete.mjs (fictional synthetic athlete, fixed clock)`). Capture issues: 0.
 
 The approved Phase B.1 prototype is the visual reference. This matrix compares the corrected production candidate against that reference for every **live** destination in `DESTINATION_REGISTER.json` (118 live destinations; 133 total = 118 live + 11 orphan + 4 alias). Coarse parity is claimed only where stated; remaining differences are listed rather than hidden.
 
