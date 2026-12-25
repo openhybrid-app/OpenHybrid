@@ -73,6 +73,19 @@ rather than a standalone 0.40.1 release:
   fails. Backups remain available across reload/restart via local storage and
   participate in split-storage/Android save paths where applicable.
 
+### Part D — consolidated accounting parity
+- Production `js/workout/volume-accounting.js` now covers the same structured
+  segment matrix (drop/rest-pause/myo/cluster one set-equivalent, segment volume
+  once, timed/distance aggregate) and exposes work seconds/distance alongside
+  working/partial/warm-up totals.
+- M1 `set-accounting.js` aligns eligibility/records with the frozen explicit
+  convention (`e1rmPolicy`, weighted-bodyweight added load, per-side
+  eligibility) while retaining its legacy adapter.
+- Cross-implementation golden tests live in
+  `tests/release_041_accounting_parity.test.js`; intentional legacy/structured
+  differences are documented in
+  [`ACCOUNTING-PARITY.md`](ACCOUNTING-PARITY.md).
+
 ### Shared verification
 Commands and exact results are recorded in the final delivery/handoff; the
 exact-head draft PR checks remain the merge gate. Production remains 0.40.0.

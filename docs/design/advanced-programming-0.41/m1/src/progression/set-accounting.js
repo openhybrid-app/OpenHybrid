@@ -103,7 +103,9 @@ function volumeForParts({ shape, reps, loadKg, loadMode, basis, convention = nul
   return Math.round(load * r * tonnageMultiplier(basis, convention) * 100) / 100;
 }
 
-function recordEligibility({ shape = 'reps', reps = 0, loadKg = 0, loadMode = 'weighted', durationSec = 0, distanceM = 0 } = {}) {
+function recordEligibility({
+  shape = 'reps', reps = 0, loadKg = 0, loadMode = 'weighted', durationSec = 0, distanceM = 0, convention = null,
+} = {}) {
   if (shape === 'time') {
     return { prEligible: (finite(durationSec) || 0) > 0, e1rmEligible: false, recordKind: (finite(durationSec) || 0) > 0 ? 'hold' : null };
   }
@@ -116,6 +118,25 @@ function recordEligibility({ shape = 'reps', reps = 0, loadKg = 0, loadMode = 'w
   const load = finite(loadKg);
   const r = integer(reps);
   if (!(load > 0) || r == null || r < 1) return { prEligible: false, e1rmEligible: false, recordKind: null };
+  if (isRecord(convention)) {
+    const loadClass = convention.loadClass == null ? 'external-load' : String(convention.loadClass);
+    if (loadClass !== 'external-load') {
+      // Production parity: weighted-bodyweight with optional added resistance
+      // can record reps, but never e1RM and never external tonnage.
+      const repsRecord = convention.optionalAddedResistance === true
+        && loadMode === 'weighted'
+        && (convention.laterality == null || convention.laterality === 'bilateral'
+          || (String(convention.repEntryDefault || convention.repEntry || 'standard') !== 'per-side'));
+      return repsRecord
+        ? { prEligible: true, e1rmEligible: false, recordKind: 'reps' }
+        : { prEligible: false, e1rmEligible: false, recordKind: null };
+    }
+    if (String(convention.e1rmPolicy || 'external') === 'suppress') {
+      return { prEligible: true, e1rmEligible: false, recordKind: 'reps' };
+    }
+    if (r <= MAX_E1RM_REPS) return { prEligible: true, e1rmEligible: true, recordKind: 'e1rm' };
+    return { prEligible: true, e1rmEligible: false, recordKind: 'reps' };
+  }
   if (r <= MAX_E1RM_REPS) return { prEligible: true, e1rmEligible: true, recordKind: 'e1rm' };
   return { prEligible: true, e1rmEligible: false, recordKind: 'reps' };
 }
@@ -172,7 +193,7 @@ function accountIndependentSides(set, base) {
     resulting.effortReadings = resulting.effortEligible ? 1 : 0;
     resulting.progressionAnchorEligible = resulting.workingSets > 0 && !base.warmup && ANCHOR_CLASSES.has(base.class);
     if (equal) {
-      const elig = recordEligibility({ shape, reps: lm.reps, loadKg: lm.loadKg, loadMode });
+      const elig = recordEligibility({ shape, reps: lm.reps, loadKg: lm.loadKg, loadMode, convention });
       resulting.prEligible = elig.prEligible;
       resulting.e1rmEligible = elig.e1rmEligible;
       resulting.recordKind = elig.recordKind;
@@ -255,6 +276,7 @@ function accountStructure(set, base) {
     ? recordEligibility({
       shape, reps: primary.reps, loadKg: primary.loadKg, loadMode,
       durationSec: primary.durationSec, distanceM: primary.distanceM,
+      convention: primary.convention || conventionFor(set),
     })
     : { prEligible: false, e1rmEligible: false, recordKind: null };
   const result = {
@@ -325,7 +347,15 @@ export function accountPerformedSet(set, options = {}) {
     result.volumeKg = volumeForParts({ shape, reps, loadKg: load, loadMode: base.loadMode, basis: base.basis, convention: conventionFor(set) });
     result.externalVolumeKg = result.volumeKg;
     result.muscleCredits = 1;
-    const elig = recordEligibility({ shape, reps, loadKg: load, loadMode: base.loadMode });
+    const convention = conventionFor(set);
+    const pairedPerSide = isRecord(convention)
+      && convention.laterality != null && convention.laterality !== 'bilateral'
+      && (convention.sideStructure || 'paired') === 'paired'
+      && String(convention.repEntryDefault || convention.repEntry || 'standard') === 'per-side';
+    // Production parity: paired per-side repetitions multiply total volume,
+    // while e1RM/rep-record eligibility is judged per side (null when odd).
+    const eligibilityReps = pairedPerSide ? (reps % 2 === 0 ? reps / 2 : 0) : reps;
+    const elig = recordEligibility({ shape, reps: eligibilityReps, loadKg: load, loadMode: base.loadMode, convention });
     result.prEligible = elig.prEligible;
     result.e1rmEligible = elig.e1rmEligible;
     result.recordKind = elig.recordKind;
