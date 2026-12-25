@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>openHybrid 0.41 design prototype gallery (synthetic)</title>
+<style>
+:root{color-scheme:light dark;--bg:#F8F7F3;--surface:#fff;--ink:#222523;--muted:#5F655E;--line:rgba(34,37,35,.14);--accent:#087465}
+@media(prefers-color-scheme:dark){:root{--bg:#151614;--surface:#20231F;--ink:#F3F2ED;--muted:#ACB0A8;--line:rgba(255,255,255,.1);--accent:#9FE4CF}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+header,main{max-width:1400px;margin:0 auto;padding:24px}header{padding-bottom:8px}h1{font-size:1.8rem;letter-spacing:-.03em;margin:0 0 .3rem}p{color:var(--muted);max-width:90ch;margin:.2rem 0}
+.banner{border-left:3px solid var(--accent);padding:.6rem .8rem;background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:0 8px 8px 0;margin:1rem 0;color:var(--ink)}
+nav.toc{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}nav.toc a{padding:.4rem .7rem;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:.82rem}
+h2{margin:2rem 0 .8rem;font-size:1.25rem}.group{margin:1.8rem 0}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.card{display:flex;flex-direction:column;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);min-width:0}
+.thumb{display:block;background:#8882;aspect-ratio:4/5;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.meta{padding:10px 12px;display:flex;flex-direction:column;gap:3px}.meta strong{font-size:.86rem}.meta small{color:var(--muted);font-size:.72rem}
+footer{margin:2rem 0;color:var(--muted);font-size:.8rem}
+</style></head><body>
+<header>
+  <p style="text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;color:var(--muted)">openHybrid 0.41.0 · Phase 1 design evidence</p>
+  <h1>Advanced Programming &amp; Progression — prototype gallery</h1>
+  <p>62 real-Chromium captures of the isolated design prototype at <a href="../prototypes/index.html">prototypes/index.html</a>. All data is synthetic and fictional. These are design artefacts, not shipped screens.</p>
+  <div class="banner"><strong>Synthetic only.</strong> No production source, schema, version or cache files were changed. Prototype lives only under <code>docs/design/advanced-programming-0.41/</code>.</div>
+  <nav class="toc" aria-label="Sections"><a href="#group-program-builder">Program builder</a><a href="#group-history-recommendations">History & recommendations</a><a href="#group-execution">Execution</a> <a href="#all">All captures</a></nav>
+</header>
+<main>
+<section class="group" id="group-program-builder"><h2>Program builder</h2><div class="grid"><a class="card" href="./program__390x844__light__text100.png" aria-label="Program editor — Progression — 390×844 Light 100%">
+    <span class="thumb"><img src="./program__390x844__light__text100.png" alt="Program editor — Progression at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Program editor — Progression</strong><small>390×844 · Light · Text 100% · 390×1691px</small></span>
+  </a><a class="card" href="./simple__390x844__light__text100.png" aria-label="Simple exercise target (beginner path) — 390×844 Light 100%">
+    <span class="thumb"><img src="./simple__390x844__light__text100.png" alt="Simple exercise target (beginner path) at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Simple exercise target (beginner path)</strong><small>390×844 · Light · Text 100% · 390×1249px</small></span>
+  </a><a class="card" href="./set-builder__390x844__light__text100.png" aria-label="Advanced set builder — top set + percentage back-offs — 390×844 Light 100%">
+    <span class="thumb"><img src="./set-builder__390x844__light__text100.png" alt="Advanced set builder — top set + percentage back-offs at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Advanced set builder — top set + percentage back-offs</strong><small>390×844 · Light · Text 100% · 390×1167px</small></span>
+  </a><a class="card" href="./progression-rule__390x844__light__text100.png" aria-label="Progression rule & live example — 390×844 Light 100%">
+    <span class="thumb"><img src="./progression-rule__390x844__light__text100.png" alt="Progression rule & live example at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Progression rule & live example</strong><small>390×844 · Light · Text 100% · 390×1546px</small></span>
+  </a><a class="card" href="./training-max__390x844__light__text100.png" aria-label="Training max management — 390×844 Light 100%">
+    <span class="thumb"><img src="./training-max__390x844__light__text100.png" alt="Training max management at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Training max management</strong><small>390×844 · Light · Text 100% · 390×909px</small></span>
+  </a><a class="card" href="./weekly-preview__390x844__light__text100.png" aria-label="Weekly progression preview — 390×844 Light 100%">
+    <span class="thumb"><img src="./weekly-preview__390x844__light__text100.png" alt="Weekly progression preview at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Weekly progression preview</strong><small>390×844 · Light · Text 100% · 390×1453px</small></span>
+  </a><a class="card" href="./deload__390x844__light__text100.png" aria-label="Deload recommendation & preview — 390×844 Light 100%">
+    <span class="thumb"><img src="./deload__390x844__light__text100.png" alt="Deload recommendation & preview at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Deload recommendation & preview</strong><small>390×844 · Light · Text 100% · 390×1368px</small></span>
+  </a><a class="card" href="./program__390x844__light__text200.png" aria-label="Program editor — Progression — 390×844 Light 200%">
+    <span class="thumb"><img src="./program__390x844__light__text200.png" alt="Program editor — Progression at 390×844, Light, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Program editor — Progression</strong><small>390×844 · Light · Text 200% · 390×6788px</small></span>
+  </a><a class="card" href="./set-builder__390x844__light__text200.png" aria-label="Advanced set builder — top set + percentage back-offs — 390×844 Light 200%">
+    <span class="thumb"><img src="./set-builder__390x844__light__text200.png" alt="Advanced set builder — top set + percentage back-offs at 390×844, Light, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Advanced set builder — top set + percentage back-offs</strong><small>390×844 · Light · Text 200% · 390×3582px</small></span>
+  </a><a class="card" href="./program__390x844__dark__text100.png" aria-label="Program editor — Progression — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./program__390x844__dark__text100.png" alt="Program editor — Progression at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Program editor — Progression</strong><small>390×844 · Studio dark · Text 100% · 390×1691px</small></span>
+  </a><a class="card" href="./simple__390x844__dark__text100.png" aria-label="Simple exercise target (beginner path) — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./simple__390x844__dark__text100.png" alt="Simple exercise target (beginner path) at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Simple exercise target (beginner path)</strong><small>390×844 · Studio dark · Text 100% · 390×1249px</small></span>
+  </a><a class="card" href="./set-builder__390x844__dark__text100.png" aria-label="Advanced set builder — top set + percentage back-offs — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./set-builder__390x844__dark__text100.png" alt="Advanced set builder — top set + percentage back-offs at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Advanced set builder — top set + percentage back-offs</strong><small>390×844 · Studio dark · Text 100% · 390×1167px</small></span>
+  </a><a class="card" href="./progression-rule__390x844__dark__text100.png" aria-label="Progression rule & live example — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./progression-rule__390x844__dark__text100.png" alt="Progression rule & live example at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Progression rule & live example</strong><small>390×844 · Studio dark · Text 100% · 390×1546px</small></span>
+  </a><a class="card" href="./training-max__390x844__dark__text100.png" aria-label="Training max management — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./training-max__390x844__dark__text100.png" alt="Training max management at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Training max management</strong><small>390×844 · Studio dark · Text 100% · 390×909px</small></span>
+  </a><a class="card" href="./weekly-preview__390x844__dark__text100.png" aria-label="Weekly progression preview — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./weekly-preview__390x844__dark__text100.png" alt="Weekly progression preview at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Weekly progression preview</strong><small>390×844 · Studio dark · Text 100% · 390×1453px</small></span>
+  </a><a class="card" href="./deload__390x844__dark__text100.png" aria-label="Deload recommendation & preview — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./deload__390x844__dark__text100.png" alt="Deload recommendation & preview at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Deload recommendation & preview</strong><small>390×844 · Studio dark · Text 100% · 390×1368px</small></span>
+  </a><a class="card" href="./program__390x844__dark__text200.png" aria-label="Program editor — Progression — 390×844 Studio dark 200%">
+    <span class="thumb"><img src="./program__390x844__dark__text200.png" alt="Program editor — Progression at 390×844, Studio dark, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Program editor — Progression</strong><small>390×844 · Studio dark · Text 200% · 390×6788px</small></span>
+  </a><a class="card" href="./set-builder__390x844__dark__text200.png" aria-label="Advanced set builder — top set + percentage back-offs — 390×844 Studio dark 200%">
+    <span class="thumb"><img src="./set-builder__390x844__dark__text200.png" alt="Advanced set builder — top set + percentage back-offs at 390×844, Studio dark, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Advanced set builder — top set + percentage back-offs</strong><small>390×844 · Studio dark · Text 200% · 390×3582px</small></span>
+  </a><a class="card" href="./program__412x844__amoled__text100.png" aria-label="Program editor — Progression — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./program__412x844__amoled__text100.png" alt="Program editor — Progression at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Program editor — Progression</strong><small>412×844 · AMOLED · Text 100% · 412×1614px</small></span>
+  </a><a class="card" href="./set-builder__412x844__amoled__text100.png" aria-label="Advanced set builder — top set + percentage back-offs — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./set-builder__412x844__amoled__text100.png" alt="Advanced set builder — top set + percentage back-offs at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Advanced set builder — top set + percentage back-offs</strong><small>412×844 · AMOLED · Text 100% · 412×1111px</small></span>
+  </a><a class="card" href="./program__412x844__dark__text100.png" aria-label="Program editor — Progression — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./program__412x844__dark__text100.png" alt="Program editor — Progression at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Program editor — Progression</strong><small>412×844 · Studio dark · Text 100% · 412×1614px</small></span>
+  </a><a class="card" href="./set-builder__412x844__dark__text100.png" aria-label="Advanced set builder — top set + percentage back-offs — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./set-builder__412x844__dark__text100.png" alt="Advanced set builder — top set + percentage back-offs at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Advanced set builder — top set + percentage back-offs</strong><small>412×844 · Studio dark · Text 100% · 412×1111px</small></span>
+  </a><a class="card" href="./program__820x1180__light__text100.png" aria-label="Program editor — Progression — 820×1180 Light 100%">
+    <span class="thumb"><img src="./program__820x1180__light__text100.png" alt="Program editor — Progression at 820×1180, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Program editor — Progression</strong><small>820×1180 · Light · Text 100% · 820×1521px</small></span>
+  </a><a class="card" href="./set-builder__820x1180__light__text100.png" aria-label="Advanced set builder — top set + percentage back-offs — 820×1180 Light 100%">
+    <span class="thumb"><img src="./set-builder__820x1180__light__text100.png" alt="Advanced set builder — top set + percentage back-offs at 820×1180, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Advanced set builder — top set + percentage back-offs</strong><small>820×1180 · Light · Text 100% · 820×1180px</small></span>
+  </a><a class="card" href="./program__820x1180__dark__text100.png" aria-label="Program editor — Progression — 820×1180 Studio dark 100%">
+    <span class="thumb"><img src="./program__820x1180__dark__text100.png" alt="Program editor — Progression at 820×1180, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Program editor — Progression</strong><small>820×1180 · Studio dark · Text 100% · 820×1521px</small></span>
+  </a><a class="card" href="./set-builder__820x1180__dark__text100.png" aria-label="Advanced set builder — top set + percentage back-offs — 820×1180 Studio dark 100%">
+    <span class="thumb"><img src="./set-builder__820x1180__dark__text100.png" alt="Advanced set builder — top set + percentage back-offs at 820×1180, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Advanced set builder — top set + percentage back-offs</strong><small>820×1180 · Studio dark · Text 100% · 820×1180px</small></span>
+  </a><a class="card" href="./program__1440x900__light__text100.png" aria-label="Program editor — Progression — 1440×900 Light 100%">
+    <span class="thumb"><img src="./program__1440x900__light__text100.png" alt="Program editor — Progression at 1440×900, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Program editor — Progression</strong><small>1440×900 · Light · Text 100% · 1440×1475px</small></span>
+  </a><a class="card" href="./set-builder__1440x900__light__text100.png" aria-label="Advanced set builder — top set + percentage back-offs — 1440×900 Light 100%">
+    <span class="thumb"><img src="./set-builder__1440x900__light__text100.png" alt="Advanced set builder — top set + percentage back-offs at 1440×900, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Advanced set builder — top set + percentage back-offs</strong><small>1440×900 · Light · Text 100% · 1440×900px</small></span>
+  </a><a class="card" href="./program__1440x900__dark__text100.png" aria-label="Program editor — Progression — 1440×900 Studio dark 100%">
+    <span class="thumb"><img src="./program__1440x900__dark__text100.png" alt="Program editor — Progression at 1440×900, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Program editor — Progression</strong><small>1440×900 · Studio dark · Text 100% · 1440×1475px</small></span>
+  </a><a class="card" href="./set-builder__1440x900__dark__text100.png" aria-label="Advanced set builder — top set + percentage back-offs — 1440×900 Studio dark 100%">
+    <span class="thumb"><img src="./set-builder__1440x900__dark__text100.png" alt="Advanced set builder — top set + percentage back-offs at 1440×900, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Advanced set builder — top set + percentage back-offs</strong><small>1440×900 · Studio dark · Text 100% · 1440×900px</small></span>
+  </a></div></section><section class="group" id="group-history-recommendations"><h2>History & recommendations</h2><div class="grid"><a class="card" href="./exercise-history__390x844__light__text100.png" aria-label="Exercise progression history — 390×844 Light 100%">
+    <span class="thumb"><img src="./exercise-history__390x844__light__text100.png" alt="Exercise progression history at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Exercise progression history</strong><small>390×844 · Light · Text 100% · 390×1435px</small></span>
+  </a><a class="card" href="./explanation__390x844__light__text100.png" aria-label="Next-target explanation sheet — 390×844 Light 100%">
+    <span class="thumb"><img src="./explanation__390x844__light__text100.png" alt="Next-target explanation sheet at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Next-target explanation sheet</strong><small>390×844 · Light · Text 100% · 390×1680px</small></span>
+  </a><a class="card" href="./override__390x844__light__text100.png" aria-label="Manual override sheet — 390×844 Light 100%">
+    <span class="thumb"><img src="./override__390x844__light__text100.png" alt="Manual override sheet at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Manual override sheet</strong><small>390×844 · Light · Text 100% · 390×1109px</small></span>
+  </a><a class="card" href="./stall__390x844__light__text100.png" aria-label="Stall & plateau review — 390×844 Light 100%">
+    <span class="thumb"><img src="./stall__390x844__light__text100.png" alt="Stall & plateau review at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Stall & plateau review</strong><small>390×844 · Light · Text 100% · 390×1263px</small></span>
+  </a><a class="card" href="./explanation__390x844__light__text200.png" aria-label="Next-target explanation sheet — 390×844 Light 200%">
+    <span class="thumb"><img src="./explanation__390x844__light__text200.png" alt="Next-target explanation sheet at 390×844, Light, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Next-target explanation sheet</strong><small>390×844 · Light · Text 200% · 390×5043px</small></span>
+  </a><a class="card" href="./exercise-history__390x844__dark__text100.png" aria-label="Exercise progression history — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./exercise-history__390x844__dark__text100.png" alt="Exercise progression history at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Exercise progression history</strong><small>390×844 · Studio dark · Text 100% · 390×1435px</small></span>
+  </a><a class="card" href="./explanation__390x844__dark__text100.png" aria-label="Next-target explanation sheet — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./explanation__390x844__dark__text100.png" alt="Next-target explanation sheet at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Next-target explanation sheet</strong><small>390×844 · Studio dark · Text 100% · 390×1680px</small></span>
+  </a><a class="card" href="./override__390x844__dark__text100.png" aria-label="Manual override sheet — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./override__390x844__dark__text100.png" alt="Manual override sheet at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Manual override sheet</strong><small>390×844 · Studio dark · Text 100% · 390×1109px</small></span>
+  </a><a class="card" href="./stall__390x844__dark__text100.png" aria-label="Stall & plateau review — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./stall__390x844__dark__text100.png" alt="Stall & plateau review at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Stall & plateau review</strong><small>390×844 · Studio dark · Text 100% · 390×1263px</small></span>
+  </a><a class="card" href="./explanation__390x844__dark__text200.png" aria-label="Next-target explanation sheet — 390×844 Studio dark 200%">
+    <span class="thumb"><img src="./explanation__390x844__dark__text200.png" alt="Next-target explanation sheet at 390×844, Studio dark, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Next-target explanation sheet</strong><small>390×844 · Studio dark · Text 200% · 390×5043px</small></span>
+  </a><a class="card" href="./explanation__412x844__amoled__text100.png" aria-label="Next-target explanation sheet — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./explanation__412x844__amoled__text100.png" alt="Next-target explanation sheet at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Next-target explanation sheet</strong><small>412×844 · AMOLED · Text 100% · 412×1680px</small></span>
+  </a><a class="card" href="./override__412x844__amoled__text100.png" aria-label="Manual override sheet — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./override__412x844__amoled__text100.png" alt="Manual override sheet at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Manual override sheet</strong><small>412×844 · AMOLED · Text 100% · 412×1109px</small></span>
+  </a><a class="card" href="./explanation__412x844__dark__text100.png" aria-label="Next-target explanation sheet — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./explanation__412x844__dark__text100.png" alt="Next-target explanation sheet at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Next-target explanation sheet</strong><small>412×844 · Studio dark · Text 100% · 412×1680px</small></span>
+  </a><a class="card" href="./override__412x844__dark__text100.png" aria-label="Manual override sheet — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./override__412x844__dark__text100.png" alt="Manual override sheet at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Manual override sheet</strong><small>412×844 · Studio dark · Text 100% · 412×1109px</small></span>
+  </a><a class="card" href="./explanation__820x1180__light__text100.png" aria-label="Next-target explanation sheet — 820×1180 Light 100%">
+    <span class="thumb"><img src="./explanation__820x1180__light__text100.png" alt="Next-target explanation sheet at 820×1180, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Next-target explanation sheet</strong><small>820×1180 · Light · Text 100% · 820×1588px</small></span>
+  </a><a class="card" href="./explanation__820x1180__dark__text100.png" aria-label="Next-target explanation sheet — 820×1180 Studio dark 100%">
+    <span class="thumb"><img src="./explanation__820x1180__dark__text100.png" alt="Next-target explanation sheet at 820×1180, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Next-target explanation sheet</strong><small>820×1180 · Studio dark · Text 100% · 820×1588px</small></span>
+  </a><a class="card" href="./explanation__1440x900__light__text100.png" aria-label="Next-target explanation sheet — 1440×900 Light 100%">
+    <span class="thumb"><img src="./explanation__1440x900__light__text100.png" alt="Next-target explanation sheet at 1440×900, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Next-target explanation sheet</strong><small>1440×900 · Light · Text 100% · 1440×900px</small></span>
+  </a><a class="card" href="./explanation__1440x900__dark__text100.png" aria-label="Next-target explanation sheet — 1440×900 Studio dark 100%">
+    <span class="thumb"><img src="./explanation__1440x900__dark__text100.png" alt="Next-target explanation sheet at 1440×900, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Next-target explanation sheet</strong><small>1440×900 · Studio dark · Text 100% · 1440×900px</small></span>
+  </a></div></section><section class="group" id="group-execution"><h2>Execution</h2><div class="grid"><a class="card" href="./workout__390x844__light__text100.png" aria-label="Active workout — advanced + simple blocks — 390×844 Light 100%">
+    <span class="thumb"><img src="./workout__390x844__light__text100.png" alt="Active workout — advanced + simple blocks at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Active workout — advanced + simple blocks</strong><small>390×844 · Light · Text 100% · 390×1346px</small></span>
+  </a><a class="card" href="./receipt__390x844__light__text100.png" aria-label="Post-workout progression summary (receipt) — 390×844 Light 100%">
+    <span class="thumb"><img src="./receipt__390x844__light__text100.png" alt="Post-workout progression summary (receipt) at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Post-workout progression summary (receipt)</strong><small>390×844 · Light · Text 100% · 390×1198px</small></span>
+  </a><a class="card" href="./workout__390x844__light__text200.png" aria-label="Active workout — advanced + simple blocks — 390×844 Light 200%">
+    <span class="thumb"><img src="./workout__390x844__light__text200.png" alt="Active workout — advanced + simple blocks at 390×844, Light, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Active workout — advanced + simple blocks</strong><small>390×844 · Light · Text 200% · 390×3642px</small></span>
+  </a><a class="card" href="./workout__390x844__dark__text100.png" aria-label="Active workout — advanced + simple blocks — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./workout__390x844__dark__text100.png" alt="Active workout — advanced + simple blocks at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Active workout — advanced + simple blocks</strong><small>390×844 · Studio dark · Text 100% · 390×1346px</small></span>
+  </a><a class="card" href="./receipt__390x844__dark__text100.png" aria-label="Post-workout progression summary (receipt) — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./receipt__390x844__dark__text100.png" alt="Post-workout progression summary (receipt) at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Post-workout progression summary (receipt)</strong><small>390×844 · Studio dark · Text 100% · 390×1198px</small></span>
+  </a><a class="card" href="./workout__390x844__dark__text200.png" aria-label="Active workout — advanced + simple blocks — 390×844 Studio dark 200%">
+    <span class="thumb"><img src="./workout__390x844__dark__text200.png" alt="Active workout — advanced + simple blocks at 390×844, Studio dark, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Active workout — advanced + simple blocks</strong><small>390×844 · Studio dark · Text 200% · 390×3642px</small></span>
+  </a><a class="card" href="./workout__412x844__amoled__text100.png" aria-label="Active workout — advanced + simple blocks — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./workout__412x844__amoled__text100.png" alt="Active workout — advanced + simple blocks at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Active workout — advanced + simple blocks</strong><small>412×844 · AMOLED · Text 100% · 412×1346px</small></span>
+  </a><a class="card" href="./receipt__412x844__amoled__text100.png" aria-label="Post-workout progression summary (receipt) — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./receipt__412x844__amoled__text100.png" alt="Post-workout progression summary (receipt) at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Post-workout progression summary (receipt)</strong><small>412×844 · AMOLED · Text 100% · 412×1177px</small></span>
+  </a><a class="card" href="./workout__412x844__dark__text100.png" aria-label="Active workout — advanced + simple blocks — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./workout__412x844__dark__text100.png" alt="Active workout — advanced + simple blocks at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Active workout — advanced + simple blocks</strong><small>412×844 · Studio dark · Text 100% · 412×1346px</small></span>
+  </a><a class="card" href="./receipt__412x844__dark__text100.png" aria-label="Post-workout progression summary (receipt) — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./receipt__412x844__dark__text100.png" alt="Post-workout progression summary (receipt) at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Post-workout progression summary (receipt)</strong><small>412×844 · Studio dark · Text 100% · 412×1177px</small></span>
+  </a><a class="card" href="./workout__820x1180__light__text100.png" aria-label="Active workout — advanced + simple blocks — 820×1180 Light 100%">
+    <span class="thumb"><img src="./workout__820x1180__light__text100.png" alt="Active workout — advanced + simple blocks at 820×1180, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Active workout — advanced + simple blocks</strong><small>820×1180 · Light · Text 100% · 820×1289px</small></span>
+  </a><a class="card" href="./workout__820x1180__dark__text100.png" aria-label="Active workout — advanced + simple blocks — 820×1180 Studio dark 100%">
+    <span class="thumb"><img src="./workout__820x1180__dark__text100.png" alt="Active workout — advanced + simple blocks at 820×1180, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Active workout — advanced + simple blocks</strong><small>820×1180 · Studio dark · Text 100% · 820×1289px</small></span>
+  </a><a class="card" href="./workout__1440x900__light__text100.png" aria-label="Active workout — advanced + simple blocks — 1440×900 Light 100%">
+    <span class="thumb"><img src="./workout__1440x900__light__text100.png" alt="Active workout — advanced + simple blocks at 1440×900, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Active workout — advanced + simple blocks</strong><small>1440×900 · Light · Text 100% · 1440×1227px</small></span>
+  </a><a class="card" href="./workout__1440x900__dark__text100.png" aria-label="Active workout — advanced + simple blocks — 1440×900 Studio dark 100%">
+    <span class="thumb"><img src="./workout__1440x900__dark__text100.png" alt="Active workout — advanced + simple blocks at 1440×900, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Active workout — advanced + simple blocks</strong><small>1440×900 · Studio dark · Text 100% · 1440×1227px</small></span>
+  </a></div></section>
+<section class="group" id="all"><h2>All captures · manifest</h2><p>Machine-readable index: <a href="./manifest.json">manifest.json</a>. Geometry failures recorded: 0.</p></section>
+<footer>Generated by docs/design/advanced-programming-0.41/tools/render-gallery.mjs · baseline public/main 0.40.0 · design prototype only.</footer>
+</main></body></html>
