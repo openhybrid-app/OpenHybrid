@@ -14,11 +14,13 @@ import { fromCanonicalWeight } from '../metrics/weight-unit.js';
 import { todayKey } from '../dates.js';
 import {
   applyVolumeRecovery, previewVolumeRecovery, rollbackVolumeRecovery,
-  VOLUME_RECOVERY_CONVENTIONS,
+  validateVolumeRecoveryBackup, VOLUME_RECOVERY_CONVENTIONS,
+  VOLUME_RECOVERY_BACKUP_VERSION, VOLUME_RECOVERY_KIND,
 } from './volume-recovery.js';
 
 export const VOLUME_RECOVERY_BACKUP_KEY = 'openhybrid_volume_recovery_backup_v1';
 
+const clone = (value) => value == null ? value : JSON.parse(JSON.stringify(value));
 const esc = (value) => String(value == null ? '' : value)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -29,14 +31,29 @@ function formatKg(weightKg, state) {
   return `${Math.round((Number(value) || 0)).toLocaleString('en-AU')} ${unit}`;
 }
 
+function readBackupRaw() {
+  try { return localStorage.getItem(VOLUME_RECOVERY_BACKUP_KEY); } catch { return null; }
+}
+
 function readBackup() {
   try {
     const raw = localStorage.getItem(VOLUME_RECOVERY_BACKUP_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed?.version === 1 && parsed?.kind === 'openhybrid-volume-recovery' ? parsed : null;
+    if (parsed?.version !== VOLUME_RECOVERY_BACKUP_VERSION || parsed?.kind !== VOLUME_RECOVERY_KIND) return null;
+    return validateVolumeRecoveryBackup(parsed).ok ? parsed : null;
   } catch {
     return null;
+  }
+}
+
+function restoreBackupRaw(raw) {
+  try {
+    if (raw == null) localStorage.removeItem(VOLUME_RECOVERY_BACKUP_KEY);
+    else localStorage.setItem(VOLUME_RECOVERY_BACKUP_KEY, raw);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -104,6 +121,7 @@ export function openVolumeRecoverySheet(options) {
   let choices = {};
   let busy = false;
   let message = '';
+  let displayedPreview = null;
 
   const setStatus = (text, tone = '') => {
     message = text;
@@ -115,6 +133,7 @@ export function openVolumeRecoverySheet(options) {
 
   const render = () => {
     const preview = previewVolumeRecovery(state, { choices, activeSessionKeys });
+    displayedPreview = preview;
     const backup = readBackup();
     const ambiguousSets = preview.workouts.flatMap((workout) => workout.sets
       .filter((entry) => entry.confidence === 'ambiguous').map((entry) => ({ ...entry, date: workout.date })));
@@ -208,30 +227,37 @@ export function openVolumeRecoverySheet(options) {
     if (target.closest('[data-vr-rollback]')) {
       if (busy) return;
       const backup = readBackup();
-      if (!backup) return;
+      if (!backup) {
+        setStatus('The stored recovery backup is missing or invalid — reload the check and try again.', 'error');
+        render();
+        return;
+      }
       const ok = await confirmModal({
         title: 'Restore before-recovery snapshots?',
-        message: 'This reverses the last volume correction for rows that have not been edited since. The exact original calculation snapshots are restored; nothing else changes.',
+        message: 'This reverses the last volume correction only if every affected row and its context is unchanged. Restore is all-or-nothing; conflicts leave all rows untouched.',
         confirmLabel: 'Restore snapshots',
         cancelLabel: 'Cancel',
       });
       if (!ok) return;
       busy = true;
       render();
+      const beforeRollbackWeeks = clone(state.weeks || {});
+      const backupRawBefore = readBackupRaw();
       try {
-        const result = rollbackVolumeRecovery(state, backup);
+        const result = rollbackVolumeRecovery(state, backup, { activeSessionKeys });
         if (!result.ok) {
+          state.weeks = beforeRollbackWeeks;
           setStatus(result.conflicts?.length
-            ? `${result.conflicts.length} row${result.conflicts.length === 1 ? '' : 's'} changed after recovery and were left untouched.`
-            : 'The backup could not be applied.', 'error');
+            ? `${result.conflicts.length} row${result.conflicts.length === 1 ? '' : 's'} changed or no longer match the recovery backup. No rows were restored.`
+            : 'The backup is missing or invalid. No rows were restored.', 'error');
           return;
         }
         if (result.restoredSetCount > 0 && saveState) {
           const saved = await saveState(true, { requireLocal: true, notifyFailure: false });
           if (saved === false) {
-            // Persistence failed: re-apply from the backup's after snapshots is
-            // not needed because the state owner restores the committed copy.
-            setStatus('Could not save the rollback — your current data was kept.', 'error');
+            state.weeks = beforeRollbackWeeks;
+            restoreBackupRaw(backupRawBefore);
+            setStatus('Could not save the rollback — the recovered data and backup were kept; no rows were restored.', 'error');
             return;
           }
         }
@@ -240,6 +266,8 @@ export function openVolumeRecoverySheet(options) {
         setStatus(`Restored ${result.restoredSetCount} historical snapshot${result.restoredSetCount === 1 ? '' : 's'}.`, 'ok');
         onChanged?.();
       } catch {
+        state.weeks = beforeRollbackWeeks;
+        restoreBackupRaw(backupRawBefore);
         setStatus('Rollback failed safely; your data was not changed.', 'error');
       } finally {
         busy = false;
@@ -250,36 +278,54 @@ export function openVolumeRecoverySheet(options) {
     if (target.closest('[data-vr-apply]')) {
       if (busy) return;
       const preview = previewVolumeRecovery(state, { choices, activeSessionKeys });
+      if (!displayedPreview || preview.planFingerprint !== displayedPreview.planFingerprint) {
+        setStatus('Your data changed while reviewing. Preview refreshed — review the updated totals before applying.', 'error');
+        render();
+        return;
+      }
       if (preview.unresolvedAmbiguousCount > 0) {
         setStatus('Confirm every ambiguous loading convention first.', 'error');
         return;
       }
+      const reviewed = preview;
       const confirm = await confirmModal({
         title: 'Apply volume corrections?',
-        message: `${preview.affectedSetCount} historical set${preview.affectedSetCount === 1 ? '' : 's'} in ${preview.workoutCount} workout${preview.workoutCount === 1 ? '' : 's'} will be corrected (${formatKg(preview.totalBeforeKg, state)} → ${formatKg(preview.totalAfterKg, state)} across those workouts). Weights, reps, dates, notes and PR flags are preserved. A rollback backup is stored first.`,
+        message: `${reviewed.affectedSetCount} historical set${reviewed.affectedSetCount === 1 ? '' : 's'} in ${reviewed.workoutCount} workout${reviewed.workoutCount === 1 ? '' : 's'} will be corrected (${formatKg(reviewed.totalBeforeKg, state)} → ${formatKg(reviewed.totalAfterKg, state)} across those workouts). Weights, reps, dates, notes and PR flags are preserved. A rollback backup is stored first.`,
         confirmLabel: 'Apply corrections',
         cancelLabel: 'Cancel',
       });
       if (!confirm) return;
       busy = true;
       render();
-      const beforeSnapshot = {
-        weeks: JSON.parse(JSON.stringify(state.weeks || {})),
-      };
+      const beforeWeeks = clone(state.weeks || {});
+      const previousBackupRaw = readBackupRaw();
       try {
-        const result = applyVolumeRecovery(state, { choices, activeSessionKeys });
+        const result = applyVolumeRecovery(state, {
+          choices, activeSessionKeys,
+          expectedPreviewFingerprint: reviewed.planFingerprint,
+        });
         if (!result.ok) {
+          state.weeks = beforeWeeks;
           setStatus(result.reason === 'ambiguous-conventions-unconfirmed'
             ? 'Confirm every ambiguous loading convention first.'
-            : 'Your data changed while reviewing — reopen the check and try again.', 'error');
+            : 'Your data changed while reviewing. Preview refreshed — review the updated totals before applying.', 'error');
           return;
         }
         if (result.changedSetCount === 0) {
+          state.weeks = beforeWeeks;
           setStatus('No snapshots needed changing.', 'ok');
           return;
         }
+        if (result.beforeKg !== reviewed.totalBeforeKg || result.afterKg !== reviewed.totalAfterKg
+          || result.changedSetCount !== reviewed.workouts.flatMap((workout) => workout.sets).filter((entry) => entry.resolved && !entry.keep).length) {
+          state.weeks = beforeWeeks;
+          restoreBackupRaw(previousBackupRaw);
+          setStatus('The correction plan did not match the reviewed totals. No data was changed.', 'error');
+          return;
+        }
         if (!storeBackup(result.backup)) {
-          rollbackVolumeRecovery(state, result.backup);
+          state.weeks = beforeWeeks;
+          restoreBackupRaw(previousBackupRaw);
           setStatus('Could not store the rollback backup on this device — no data was changed.', 'error');
           return;
         }
@@ -288,17 +334,17 @@ export function openVolumeRecoverySheet(options) {
           saved = await saveState(true, { requireLocal: true, notifyFailure: false });
         }
         if (saved === false) {
-          rollbackVolumeRecovery(state, result.backup);
-          clearBackup();
-          // Restore any unrelated values changed by the failed save attempt.
-          if (state.weeks && beforeSnapshot.weeks) state.weeks = beforeSnapshot.weeks;
-          setStatus('Could not save changes — your original data was kept.', 'error');
+          state.weeks = beforeWeeks;
+          restoreBackupRaw(previousBackupRaw);
+          setStatus('Could not save changes — your original data and previous backup were kept.', 'error');
           return;
         }
         choices = {};
         setStatus(`Corrected ${result.changedSetCount} historical set${result.changedSetCount === 1 ? '' : 's'} (${formatKg(result.beforeKg, state)} → ${formatKg(result.afterKg, state)}). PR flags and logged values are unchanged.`, 'ok');
         onChanged?.();
       } catch {
+        state.weeks = beforeWeeks;
+        restoreBackupRaw(previousBackupRaw);
         setStatus('Could not apply corrections — your data was kept.', 'error');
       } finally {
         busy = false;
