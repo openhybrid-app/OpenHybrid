@@ -1705,17 +1705,18 @@ clips at 320–430px in Light or Studio dark. Verification:
     reference); never relax `script-src`, add telemetry or modify the
     allowlist to silence it.
 - **M3 Workout Logging and Portability contracts (`0.23.0`, additive; no schema migration beyond v21):**
-  - **Loading conventions and frozen snapshots (WLC-02/09; corrected 0.40.1):**
+  - **Loading conventions and frozen snapshots (WLC-02/09; corrected in consolidated 0.41.0):**
     `js/workout/convention-summary.js` owns coherent convention view/labels/
     plain-language explanations and draft normalization;
     `exerciseLoadModelForState` merges catalogue metadata, saved
     `settings.exercisePrefs[key].loadModel` and the active setup's optional
     `loadModel` override. Metadata-only imported entries are classified by
     `js/exercises/load-classification.js` using reviewed equipment and name
-    conventions (barbell/EZ combined, paired per-hand dumbbells, single/
-    unilateral/alternating dumbbells, kettlebell, cable/machine stack,
-    plate-loaded, bodyweight, added-weight bodyweight, assisted, banded, timed
-    holds and loaded carries); a legitimate weighted repetition entry ALWAYS
+    conventions separating implements moved, weight-entry convention, rep-entry
+    convention, sides performed, independent-side completion, external-load
+    eligibility and PR/e1RM policy; explicit reviewed overrides resolve known
+    one-arm movements (e.g. Dumbbell One Arm Lunge = one combined dumbbell ×
+    per-side reps × 2 sides); a legitimate weighted repetition entry ALWAYS
     calculates non-zero work with its conservative default. `requiresConfirmation`
     is only a prompt to review an ambiguous convention (custom/unknown or
     ambiguous `other` equipment), never a zero-volume switch. Band-only entries
@@ -1729,7 +1730,7 @@ clips at 320–430px in Light or Studio dark. Verification:
     changes. `conventionModelView`/`coherentConventionDraft` keep bilateral
     `repEntry: 'standard'` and derive valid snapshots for
     external/bodyweight/added/assisted/banded classes.
-  - **One volume contract (0.40.1):**
+  - **One volume contract (consolidated 0.41.0):**
     `js/workout/volume-accounting.js` is the single working-volume policy for
     active workout header, exercise/set totals, finish review, recap, History,
     Home, Progress, weekly/monthly/year reports, exercise statistics, Share
@@ -1744,7 +1745,14 @@ clips at 320–430px in Light or Studio dark. Verification:
     without a version-2 snapshot retain their exact historical basis/per-side
     formula. Failed/legacy edge calculations never add fabricated bodyweight,
     assistance, band, time or distance tonnage.
-  - **Historical volume recovery (0.40.1):**
+  - **Cross-implementation parity (consolidated 0.41.0):**
+    `tests/release_041_accounting_parity.test.js` pins equivalent production
+    `calculateSet`/`volume-accounting` and M1 `set-accounting` outputs across
+    convention families, independent sides/partials, overrides, frozen
+    snapshots, structured segments and legacy rows. Intentional legacy/warm-up/
+    structured PR eligibility differences are documented in
+    `docs/release-0.41.0/ACCOUNTING-PARITY.md`.
+  - **Historical volume recovery (consolidated 0.41.0, backup v2):**
     `js/workout/volume-recovery.js` detects only completed historical snapshots
     with the exact old bug signature (`calcVersion: 2`, valid v2 snapshot,
     external-load weighted repetition, `implementsMovedPerRep: 0`, combined/
@@ -1755,13 +1763,20 @@ clips at 320–430px in Light or Studio dark. Verification:
     ambiguity is confirmed. Recovery preserves logged weights, reps, dates,
     names, notes, PR flags and frozen e1RM/PR policy; only the affected frozen
     snapshot fields are repaired. In-progress sessions/drafts, invalid snapshots
-    and unaffected rows are skipped. `applyVolumeRecovery` is idempotent and
-    returns an exact before/after backup; `rollbackVolumeRecovery` restores
-    exact prior snapshots and skips rows changed after recovery. Settings →
-    Data & backup → Check workout volume exposes preview, explicit ambiguous
-    confirmation, apply, downloadable/rollback backup, with storage-first save
-    and rollback on persistence failure. No automatic migration runs against
-    owner data.
+    and unaffected rows are skipped. Backup v2 binds dataset/profile/setup
+    identity, week occurrence/date, lift order and lift set count, stable set
+    identity where present and full-row deterministic fingerprints; backups from
+    unrelated profiles/imports or restored/altered datasets are rejected.
+    Preview planning exposes a `planFingerprint`; apply rejects stale previews
+    after workout/settings changes and revalidates every row before mutation.
+    Both apply and rollback are all-or-nothing and idempotent; edit/deletion/
+    replacement/reordering/setup/convention/snapshot conflicts leave the exact
+    state unchanged and are reported without partial writes. Settings → Data &
+    backup → Check workout volume binds confirmation to reviewed totals/choices,
+    preserves the previous backup until new backup/state persistence succeeds,
+    restores backup/state on quota or save failure, and restores corrected state
+    plus backup if rollback persistence fails. No automatic migration runs
+    against owner data.
   - **Independent L/R sides (WLC-03/05/11):**
     `js/workout/independent-sides.js` gates expansion to paired
     unilateral/alternating exercises and provides pure seeding/evidence/side

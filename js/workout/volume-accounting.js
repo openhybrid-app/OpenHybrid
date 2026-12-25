@@ -69,6 +69,7 @@ function structuredSegmentVolume(segment, parent, parentConvention, shape, loadM
   return round2(weight * reps * conventionMultiplier(convention, basis));
 }
 
+/** @returns {any} */
 function structuredStrengthSet(set, calc, shape, warmup) {
   const segments = Array.isArray(set.segments) ? set.segments : [];
   const completed = segments.filter((segment) => segment && typeof segment === 'object' && truthy(segment.completed ?? segment.c));
@@ -116,6 +117,12 @@ function structuredStrengthSet(set, calc, shape, warmup) {
  *   warmupVolumeKg: number,
  *   volumeKg: number,
  *   shape: string,
+ *   workSeconds: number,
+ *   distanceM: number,
+ *   structured?: boolean,
+ *   structuredSegmentsIncomplete?: boolean,
+ *   segmentCount?: number,
+ *   completedSegmentCount?: number,
  * }}
  */
 export function accountStrengthSet(set) {
