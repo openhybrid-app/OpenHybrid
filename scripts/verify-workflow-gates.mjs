@@ -19,7 +19,28 @@ function requireText(errors, source, pattern, message) {
   if (!pattern.test(source)) errors.push(message);
 }
 
-export function validateWorkflowSources({ verify, release, packageJson }) {
+function requireFragment(errors, source, fragment, message) {
+  if (!source.replace(/\s+/g, ' ').includes(fragment)) errors.push(message);
+}
+
+function stepBlock(source, name) {
+  const lines = source.split(/\r?\n/);
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const start = lines.findIndex((line) => new RegExp(`^\\s+- name:\\s*${escaped}\\s*$`).test(line));
+  if (start < 0) return '';
+  const indent = (lines[start].match(/^\s*/) || [''])[0].length;
+  let end = lines.length;
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (!line.trim()) continue;
+    const currentIndent = (line.match(/^\s*/) || [''])[0].length;
+    if (currentIndent < indent) { end = index; break; }
+    if (currentIndent === indent && /^\s*- /.test(line)) { end = index; break; }
+  }
+  return lines.slice(start, end).join('\n');
+}
+
+export function validateWorkflowSources({ verify, release, codeql, packageJson }) {
   const errors = [];
   let pkg = {};
   try { pkg = JSON.parse(packageJson); }
@@ -105,6 +126,25 @@ export function validateWorkflowSources({ verify, release, packageJson }) {
     'browser report artifacts must be scoped to run id and attempt');
   requireText(errors, browser, /browser-reports\/shard-\$\{SHARD\}-attempt-\$\{RUN_ATTEMPT\}\.json/,
     'browser reports must use an attempt-scoped filename');
+  const browserSuccess = stepBlock(browser, 'Upload successful shard report');
+  requireText(errors, browserSuccess, /if:\s*success\(\)/, 'browser shards must upload their successful report');
+  requireText(errors, browserSuccess, /actions\/upload-artifact@/, 'successful browser reports must use upload-artifact');
+  requireText(errors, browserSuccess, /name:\s*browser-report-\$\{\{\s*github\.run_id\s*\}\}-\$\{\{\s*github\.run_attempt\s*\}\}-\$\{\{\s*matrix\.shard\s*\}\}/,
+    'successful browser reports must be scoped to run id and attempt');
+  requireText(errors, browserSuccess, /path:\s*browser-reports\/shard-\$\{\{\s*matrix\.shard\s*\}\}-attempt-\$\{\{\s*github\.run_attempt\s*\}\}\.json/,
+    'successful browser reports must use an attempt-scoped filename');
+  requireText(errors, browserSuccess, /retention-days:\s*1\s*\n\s+if-no-files-found:\s*error/,
+    'browser shard reports must retain successful runs for 1 day');
+
+  const browserFailure = stepBlock(browser, 'Upload failed shard report');
+  requireText(errors, browserFailure, /if:\s*failure\(\)/, 'browser shards must upload their failed report for diagnostics');
+  requireText(errors, browserFailure, /actions\/upload-artifact@/, 'failed browser reports must use upload-artifact');
+  requireText(errors, browserFailure, /name:\s*browser-report-\$\{\{\s*github\.run_id\s*\}\}-\$\{\{\s*github\.run_attempt\s*\}\}-\$\{\{\s*matrix\.shard\s*\}\}/,
+    'failed browser reports must be scoped to run id and attempt');
+  requireText(errors, browserFailure, /path:\s*browser-reports\/shard-\$\{\{\s*matrix\.shard\s*\}\}-attempt-\$\{\{\s*github\.run_attempt\s*\}\}\.json/,
+    'failed browser reports must use an attempt-scoped filename');
+  requireText(errors, browserFailure, /retention-days:\s*3\s*\n\s+if-no-files-found:\s*error/,
+    'browser shard reports must retain failed runs for 3 days');
 
   // Browser and Android are skipped ONLY for a successfully classified
   // documentation-only PR. Any other state, including a failed classifier,
@@ -120,6 +160,40 @@ export function validateWorkflowSources({ verify, release, packageJson }) {
   requireText(errors, android, /testDebugUnitTest/, 'Android verification must run JVM tests');
   requireText(errors, android, /lintDebug/, 'Android verification must run lint');
   requireText(errors, android, /assembleDebug/, 'Android verification must assemble a debug APK');
+  const androidStage = stepBlock(android, 'Stage failed Android diagnostics');
+  requireText(errors, androidStage, /id:\s*stage_android_diagnostics\b/, 'Android verification must expose the diagnostic staging outcome');
+  requireText(errors, androidStage, /if:\s*failure\(\)/, 'Android verification must stage failure diagnostics only');
+  requireText(errors, androidStage, /sanitize\(\)/, 'Android failure diagnostics must sanitize runner paths before upload');
+  requireText(errors, androidStage, /s#\/home\/runner#<runner>#g/, 'Android failure diagnostics must remove runner home paths');
+  requireText(errors, androidStage, /\$\{GITHUB_WORKSPACE\}/, 'Android failure diagnostics must remove workspace paths');
+  requireText(errors, androidStage, /sanitize \/tmp\/openhybrid-verify-build\.log "\$DIAG_DIR\/gradle\.log"/,
+    'Android failure logs must be sanitized before staging');
+  requireText(errors, androidStage, /sanitize "\$report" "\$DIAG_DIR\/lint\/\$\(basename "\$report"\)"/,
+    'Android lint reports must be sanitized before staging');
+  requireText(errors, androidStage, /sanitize "\$report" "\$DIAG_DIR\/test-results\/\$\(basename "\$report"\)"/,
+    'Android test reports must be sanitized before staging');
+  requireText(errors, androidStage, /no Android diagnostic files were staged/, 'Android verification must fail closed when no diagnostics exist');
+  const androidPrivacyAudit = stepBlock(android, 'Privacy audit failed Android diagnostics');
+  requireText(errors, androidPrivacyAudit, /id:\s*privacy_audit_android_diagnostics\b/, 'Android verification must expose the diagnostic privacy-audit outcome');
+  requireText(errors, androidPrivacyAudit, /if:\s*failure\(\)\s*&&\s*steps\.stage_android_diagnostics\.outcome == 'success'/,
+    'Android diagnostic privacy audit must require successful staging');
+  requireText(errors, androidPrivacyAudit, /DIAG_DIR:\s*\$\{\{\s*runner\.temp\s*\}\}\/android-diagnostics/,
+    'Android diagnostic privacy audit must use the staged diagnostic directory');
+  requireText(errors, androidPrivacyAudit, /node scripts\/privacy-check\.mjs --artifact "\$DIAG_DIR"/,
+    'Android failure diagnostics must pass the publication privacy audit before upload');
+  const androidDiagnostics = stepBlock(android, 'Upload failed Android diagnostics');
+  requireText(errors, androidDiagnostics, /if:\s*failure\(\)\s*&&\s*steps\.stage_android_diagnostics\.outcome == 'success'\s*&&\s*steps\.privacy_audit_android_diagnostics\.outcome == 'success'/,
+    'Android verification must upload temporary failure diagnostics only after staging and privacy audit succeed');
+  requireText(errors, androidDiagnostics, /actions\/upload-artifact@/, 'Android verification diagnostics must use upload-artifact');
+  requireText(errors, androidDiagnostics, /name:\s*android-verification-\$\{\{\s*github\.run_id\s*\}\}-\$\{\{\s*github\.run_attempt\s*\}\}/,
+    'Android verification diagnostics must be scoped to run id and attempt');
+  requireText(errors, androidDiagnostics, /path:\s*\$\{\{\s*runner\.temp\s*\}\}\/android-diagnostics\s*\n/,
+    'Android verification must upload only the staged diagnostic bundle');
+  if (/\/tmp\/openhybrid\/|\/app-debug\.apk|testDebugUnitTest|lint-results/.test(androidDiagnostics)) {
+    errors.push('Android verification diagnostics must upload only the staged, audited bundle');
+  }
+  requireText(errors, androidDiagnostics, /retention-days:\s*3\s*\n\s+if-no-files-found:\s*error/,
+    'Android verification diagnostics must be retained for 3 days');
 
   // ONE authoritative aggregate. It recomputes the classification, applies the
   // fail-closed policy and validates every browser report on a full run.
@@ -246,12 +320,99 @@ export function validateWorkflowSources({ verify, release, packageJson }) {
     'the release must compare the annotated tag object, not only its commit');
   requireText(errors, build, /node scripts\/release-version\.mjs "\$TAG"/,
     'the release must revalidate version ordering immediately before publication');
-  requireText(errors, build, /- name:\s*Publish GitHub Release\s*\n\s+if:\s*needs\.guard\.outputs\.publish == 'true'/,
+  const publishStep = stepBlock(build, 'Publish GitHub Release');
+  requireText(errors, publishStep, /id:\s*publish_release\b/,
+    'publication must expose the publish_release step outcome');
+  requireText(errors, publishStep, /if:\s*needs\.guard\.outputs\.publish == 'true'/,
     'publication must be conditional on the authorised publish decision');
+  requireText(errors, publishStep, /gh release create/,
+    'the publish_release step must own the actual GitHub Release creation');
   requireText(errors, build, /--prerelease/, 'pre-1.0.0 milestones must be published as pre-releases');
   requireText(errors, build, /publish=false/, 'a build-only run must state that no release was published');
   requireText(errors, build, /not private distribution/,
     'build-only artifacts must be documented as a non-private distribution channel');
+  const candidateUpload = stepBlock(build, 'Upload candidate release assets');
+  requireText(errors, candidateUpload, /if:\s*needs\.guard\.outputs\.publish != 'true'/, 'release candidate artifacts must upload only for build-only runs');
+  requireText(errors, candidateUpload, /actions\/upload-artifact@/, 'release candidate artifacts must use upload-artifact');
+  requireText(errors, candidateUpload, /name:\s*openhybrid-\$\{\{\s*needs\.guard\.outputs\.version_name\s*\}\}-\$\{\{\s*github\.run_id\s*\}\}/,
+    'release candidate artifacts must use the candidate artifact name');
+  requireText(errors, candidateUpload, /retention-days:\s*7\s*\n\s+if-no-files-found:\s*error/, 'release candidate artifacts must be retained for 7 days');
+
+  for (const [stepName, id, message] of [
+    ['Decode signing keystore', 'decode_keystore', 'signing keystore decoding must expose its outcome'],
+    ['Build signed release bundle + APK', 'build_signed', 'signed build must expose its outcome'],
+    ['Install trusted bundletool', 'install_bundletool', 'trusted bundletool installation must expose its outcome'],
+    ['Verify signed artifacts and fixed identity', 'verify_signed', 'signing and integrity verification must expose its outcome'],
+    ['Prepare release assets and checksums', 'prepare_release', 'asset preparation must expose its outcome'],
+    ['Privacy audit publication artifacts', 'privacy_audit_release', 'artifact privacy audit must expose its outcome'],
+  ]) {
+    requireText(errors, stepBlock(build, stepName), new RegExp(`id:\\s*${id}\\b`), message);
+  }
+  requireText(errors, stepBlock(build, 'Verify signed artifacts and fixed identity'), /scripts\/verify-android-release\.mjs/,
+    'signed artifact verification must own signing and integrity checks');
+  requireText(errors, stepBlock(build, 'Privacy audit publication artifacts'), /scripts\/privacy-check\.mjs[\s\S]*--artifact "\$RUNNER_TEMP\/release-assets"/,
+    'the publication artifact privacy audit must own the artifact check');
+
+  const recoveryUpload = stepBlock(build, 'Upload failed release recovery assets');
+  requireText(errors, recoveryUpload, /if:\s*>-?\s*\n\s*\$\{\{/, 'failed publication recovery must use a fail-closed explicit condition');
+  requireText(errors, recoveryUpload, /actions\/upload-artifact@/, 'failed publication recovery must use upload-artifact');
+  for (const [fragment, message] of [
+    ["needs.guard.result == 'success'", 'recovery upload requires a successful milestone guard'],
+    ["needs.verify.result == 'success'", 'recovery upload requires successful required verification'],
+    ["needs.guard.outputs.publish == 'true'", 'recovery upload requires an authorised publishing run'],
+    ["needs.guard.outputs.mode == 'tag'", 'recovery upload requires authorised tag mode'],
+    ["steps.decode_keystore.outcome == 'success'", 'recovery upload requires successful signing keystore decoding'],
+    ["steps.build_signed.outcome == 'success'", 'recovery upload requires successful signed build'],
+    ["steps.install_bundletool.outcome == 'success'", 'recovery upload requires successful trusted bundletool installation'],
+    ["steps.verify_signed.outcome == 'success'", 'recovery upload requires successful signing and integrity verification'],
+    ["steps.prepare_release.outcome == 'success'", 'recovery upload requires successful asset preparation'],
+    ["steps.privacy_audit_release.outcome == 'success'", 'recovery upload requires successful artifact privacy audit'],
+    ["steps.publish_release.outcome == 'failure'", 'recovery upload requires actual publication failure'],
+  ]) requireFragment(errors, recoveryUpload, fragment, message);
+  // Failed-publication recovery runs only after the actual publish step fails.
+  // Include failure() + !cancelled() explicitly: GitHub otherwise applies an
+  // implicit success() status check to `if` conditions that omit a status-check
+  // function, which would prevent this recovery step from ever running.
+  const recoveryConditionMatch = /if:\s*>-?\s*\n\s*\$\{\{([\s\S]*?)\}\}/.exec(recoveryUpload);
+  const recoveryCondition = recoveryConditionMatch ? recoveryConditionMatch[1].replace(/\s+/g, ' ').trim() : '';
+  if (!recoveryCondition) {
+    errors.push('failed publication recovery must use a fail-closed explicit condition');
+  } else {
+    if (!recoveryCondition.startsWith('failure() && !cancelled() && ')) {
+      errors.push('failed publication recovery must begin with the failure() && !cancelled() status-check override');
+    }
+    if (/\|\||\balways\(\)|\bsuccess\(\)/.test(recoveryCondition)) {
+      errors.push('recovery upload condition must be a fail-closed conjunction of explicit outcomes');
+    }
+  }
+  const recoveryPathsMatch = /path:\s*\|\s*\n([\s\S]*?)\n\s+retention-days:/.exec(recoveryUpload);
+  const recoveryPaths = recoveryPathsMatch ? recoveryPathsMatch[1].split('\n').map((line) => line.trim()).filter(Boolean) : [];
+  const approvedRecoveryPaths = [
+    '${{ runner.temp }}/release-assets/OpenHybrid-${{ needs.guard.outputs.version_name }}.apk',
+    '${{ runner.temp }}/release-assets/SHA256SUMS.txt',
+  ];
+  if (JSON.stringify(recoveryPaths) !== JSON.stringify(approvedRecoveryPaths)) {
+    errors.push('recovery artifact must include only the explicitly approved public APK and checksums');
+  }
+  requireText(errors, recoveryUpload, /retention-days:\s*7\s*\n\s+if-no-files-found:\s*error/,
+    'failed publication recovery assets must be retained for 7 days');
+
+  // Security scan reports and release artifacts must follow the short-lived
+  // retention policy; long-lived deliverables belong in GitHub Releases.
+  requireText(errors, codeql, /name:\s*Semgrep security scan/, 'Semgrep security scanning must remain required');
+  const semgrepSuccess = stepBlock(codeql, 'Save successful scan report');
+  requireText(errors, semgrepSuccess, /if:\s*success\(\)/, 'Semgrep reports must upload successful scans');
+  requireText(errors, semgrepSuccess, /name:\s*semgrep-security-scan/, 'Semgrep successful reports must keep the report artifact name');
+  requireText(errors, semgrepSuccess, /retention-days:\s*1\s*\n\s+if-no-files-found:\s*warn/, 'Semgrep reports must retain successful scans for 1 day');
+  const semgrepFailure = stepBlock(codeql, 'Save failed scan report');
+  requireText(errors, semgrepFailure, /if:\s*failure\(\)/, 'Semgrep reports must upload failed scans for diagnostics');
+  requireText(errors, semgrepFailure, /name:\s*semgrep-security-scan/, 'Semgrep failed reports must keep the report artifact name');
+  requireText(errors, semgrepFailure, /retention-days:\s*3\s*\n\s+if-no-files-found:\s*warn/, 'Semgrep reports must retain failed scans for 3 days');
+  for (const [label, source] of [['verify', verify], ['release', release], ['codeql', codeql]]) {
+    if (/retention-days:\s*(?:30|60|90)\b/.test(source)) {
+      errors.push(`${label} workflow artifact retention must follow the short-lived retention policy`);
+    }
+  }
 
   return errors;
 }
@@ -266,6 +427,7 @@ export function loadWorkflowSources(root = ROOT) {
   return {
     verify: readFileSync(resolve(workflowDir, 'verify.yml'), 'utf8'),
     release: readFileSync(resolve(workflowDir, 'release-aab.yml'), 'utf8'),
+    codeql: readFileSync(resolve(workflowDir, 'codeql.yml'), 'utf8'),
     packageJson: readFileSync(resolve(root, 'package.json'), 'utf8'),
   };
 }
