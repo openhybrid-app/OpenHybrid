@@ -24,8 +24,10 @@ const screens = [
   ['deload', 'Deload preview'],
   ['receipt', 'Post-workout receipt'],
 ];
+const screenIds = new Set(screens.map(([id]) => id));
+const initialScreen = params.get('screen');
 const state = {
-  screen: params.get('screen') || 'program',
+  screen: initialScreen && screenIds.has(initialScreen) ? initialScreen : 'program',
   theme: params.get('theme') || 'dark',
   amoled: params.get('amoled') === '1',
   scale: Number(params.get('scale') || '100'),
@@ -758,21 +760,33 @@ function receipt() {
   </div>`, { rail: 'train', tabbar: 'home' });
 }
 
-const renderers = {
-  program, simple: simpleTarget, 'set-builder': setBuilder, 'progression-rule': progressionRule,
-  'training-max': trainingMax, 'weekly-preview': weeklyPreview, 'exercise-history': exerciseHistory,
-  workout: () => workout('active'),
-  'workout-before': () => workout('before'),
-  'workout-top-rest': () => workout('top-rest'),
-  'workout-partial': () => workout('partial'),
-  'workout-completed': () => workout('completed'),
-  'workout-failed': () => workout('failed'),
-  'workout-equipment': () => workout('equipment'),
-  'workout-recovery': () => workout('recovery'),
-  'workout-override': () => workout('override'),
-  'workout-repeated': () => workout('repeated'),
-  explanation, override, stall, deload, receipt,
-};
+function renderScreen(screenId) {
+  switch (screenId) {
+    case 'program': return program();
+    case 'simple': return simpleTarget();
+    case 'set-builder': return setBuilder();
+    case 'progression-rule': return progressionRule();
+    case 'training-max': return trainingMax();
+    case 'weekly-preview': return weeklyPreview();
+    case 'exercise-history': return exerciseHistory();
+    case 'workout': return workout('active');
+    case 'workout-before': return workout('before');
+    case 'workout-top-rest': return workout('top-rest');
+    case 'workout-partial': return workout('partial');
+    case 'workout-completed': return workout('completed');
+    case 'workout-failed': return workout('failed');
+    case 'workout-equipment': return workout('equipment');
+    case 'workout-recovery': return workout('recovery');
+    case 'workout-override': return workout('override');
+    case 'workout-repeated': return workout('repeated');
+    case 'explanation': return explanation();
+    case 'override': return override();
+    case 'stall': return stall();
+    case 'deload': return deload();
+    case 'receipt': return receipt();
+    default: return program();
+  }
+}
 
 function render() {
   document.documentElement.dataset.theme = state.theme === 'light' ? 'light' : 'dark';
@@ -780,7 +794,8 @@ function render() {
   document.documentElement.dataset.largeText = state.scale === 200 ? 'true' : 'false';
   document.documentElement.style.fontSize = `${state.scale === 200 ? 32 : 16}px`;
   const app = document.getElementById('app');
-  const html = (renderers[state.screen] || program)();
+  const screenId = screenIds.has(state.screen) ? state.screen : 'program';
+  const html = renderScreen(screenId);
   app.innerHTML = `${state.chrome ? toolbarHTML() : ''}<div class="app-shell">${html}</div>`;
 }
 
@@ -817,6 +832,6 @@ document.addEventListener('click', (event) => {
   render();
 });
 document.addEventListener('change', (event) => {
-  if (event.target.id === 'protoScreen') { state.screen = event.target.value; state.toast = ''; render(); }
+  if (event.target.id === 'protoScreen') { const next = event.target.value; state.screen = screenIds.has(next) ? next : 'program'; state.toast = ''; render(); }
 });
 render();
