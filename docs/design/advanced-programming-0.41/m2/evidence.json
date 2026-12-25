@@ -1,0 +1,604 @@
+{
+  "generatedBy": "docs/design/advanced-programming-0.41/tools/m2-evidence.mjs",
+  "syntheticOnly": true,
+  "stage": "M2 isolated Advanced Set Programming authoring/expansion/JSON/harness (dormant, no production schema v24 persistence or execution integration)",
+  "m1CorrectedBase": "e600469aca16045db72fbb6605f5bc20e00ace89",
+  "inventory": [
+    {
+      "path": "docs/design/advanced-programming-0.41/m2/src/set-plan-authoring.js",
+      "lines": 801,
+      "bytes": 43791
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m2/src/set-plan-expansion.js",
+      "lines": 441,
+      "bytes": 21447
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m2/src/set-plan-json.js",
+      "lines": 422,
+      "bytes": 21797
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m2/src/examples.js",
+      "lines": 353,
+      "bytes": 17187
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m2/harness/index.html",
+      "lines": 16,
+      "bytes": 650
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m2/harness/m2-harness.css",
+      "lines": 142,
+      "bytes": 11895
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m2/harness/m2-harness.js",
+      "lines": 940,
+      "bytes": 62234
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/tools/m2-harness-server.mjs",
+      "lines": 62,
+      "bytes": 2494
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/tools/m2-verify.mjs",
+      "lines": 407,
+      "bytes": 24542
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/tools/m2-render-gallery.mjs",
+      "lines": 295,
+      "bytes": 21685
+    }
+  ],
+  "tests": {
+    "files": [
+      "tests/m2_authoring_model.test.js",
+      "tests/m2_expansion_json_accounting.test.js"
+    ],
+    "total": 13,
+    "pass": 13,
+    "fail": 0,
+    "names": [
+      "M2 templates cover every approved set structure and build valid canonical plans",
+      "M2 authoring operations edit sets immutably with stable identities and deterministic undo/cancel copies",
+      "M2 structured segments can be added, edited, reordered and removed while preserving valid kinds",
+      "M2 repeated exercise blocks keep unique identities, labels and independent edits",
+      "M2 validation fails closed with actionable issues and blocks invalid saves",
+      "M2 template replacement, block metadata and save preparation keep one canonical authority",
+      "M2 expansion materialises every synthetic example deterministically and read-only",
+      "M2 expansion preserves genuine authoring examples, per-set fields and repeated block identity",
+      "M2 expansion reads empty drafts and legacy straight-set plans honestly",
+      "M2 plan JSON v3 round-trips every example without personal training-max data",
+      "M2 plan JSON strips explicit personal TM refs, reports dirty fields and rejects invalid/newer files",
+      "M2 canonical accounting invariants and legacy straight-set parity hold on expanded plans",
+      "M2 authoring, expansion, accounting and JSON roundtrip remain bounded on a large synthetic plan"
+    ]
+  },
+  "examples": {
+    "examples": [
+      {
+        "id": "bench-top-backoff",
+        "structure": {
+          "blockCount": 1,
+          "distinctExerciseCount": 1,
+          "repeatedBlockCount": 0,
+          "setCount": 4,
+          "warmupSetCount": 0,
+          "workingSetCount": 4,
+          "plannedWorkingSetEquivalents": 4,
+          "structuredSetCount": 0,
+          "segmentCount": 0,
+          "anchorCandidateCount": 1,
+          "externalLoadSetCount": 4,
+          "needsTrainingMaxCount": 0,
+          "unresolvedCount": 0,
+          "warningCount": 0,
+          "deloadApplied": false,
+          "legacySource": false
+        },
+        "blocks": [
+          {
+            "blockId": "pxb_0_benchtopbackoffb01",
+            "label": "Barbell Bench Press",
+            "sets": 4
+          }
+        ]
+      },
+      {
+        "id": "squat-double",
+        "structure": {
+          "blockCount": 1,
+          "distinctExerciseCount": 1,
+          "repeatedBlockCount": 0,
+          "setCount": 3,
+          "warmupSetCount": 0,
+          "workingSetCount": 3,
+          "plannedWorkingSetEquivalents": 3,
+          "structuredSetCount": 0,
+          "segmentCount": 0,
+          "anchorCandidateCount": 3,
+          "externalLoadSetCount": 3,
+          "needsTrainingMaxCount": 0,
+          "unresolvedCount": 0,
+          "warningCount": 0,
+          "deloadApplied": false,
+          "legacySource": false
+        },
+        "blocks": [
+          {
+            "blockId": "pxb_0_squatdoubleb01",
+            "label": "Barbell Back Squat",
+            "sets": 3
+          }
+        ]
+      },
+      {
+        "id": "percentage-block",
+        "structure": {
+          "blockCount": 1,
+          "distinctExerciseCount": 1,
+          "repeatedBlockCount": 0,
+          "setCount": 4,
+          "warmupSetCount": 0,
+          "workingSetCount": 4,
+          "plannedWorkingSetEquivalents": 4,
+          "structuredSetCount": 0,
+          "segmentCount": 0,
+          "anchorCandidateCount": 1,
+          "externalLoadSetCount": 4,
+          "needsTrainingMaxCount": 0,
+          "unresolvedCount": 0,
+          "warningCount": 0,
+          "deloadApplied": false,
+          "legacySource": false
+        },
+        "blocks": [
+          {
+            "blockId": "pxb_0_percentageblockb01",
+            "label": "Barbell Bench Press",
+            "sets": 4
+          }
+        ]
+      },
+      {
+        "id": "dumbbell-drop-chain",
+        "structure": {
+          "blockCount": 1,
+          "distinctExerciseCount": 1,
+          "repeatedBlockCount": 0,
+          "setCount": 1,
+          "warmupSetCount": 0,
+          "workingSetCount": 1,
+          "plannedWorkingSetEquivalents": 1,
+          "structuredSetCount": 1,
+          "segmentCount": 3,
+          "anchorCandidateCount": 0,
+          "externalLoadSetCount": 1,
+          "needsTrainingMaxCount": 0,
+          "unresolvedCount": 0,
+          "warningCount": 0,
+          "deloadApplied": false,
+          "legacySource": false
+        },
+        "blocks": [
+          {
+            "blockId": "pxb_0_dumbbelldropchainb01",
+            "label": "Dumbbell Bench Press",
+            "sets": 1
+          }
+        ]
+      },
+      {
+        "id": "lateral-rest-pause",
+        "structure": {
+          "blockCount": 1,
+          "distinctExerciseCount": 1,
+          "repeatedBlockCount": 0,
+          "setCount": 1,
+          "warmupSetCount": 0,
+          "workingSetCount": 1,
+          "plannedWorkingSetEquivalents": 1,
+          "structuredSetCount": 1,
+          "segmentCount": 3,
+          "anchorCandidateCount": 0,
+          "externalLoadSetCount": 1,
+          "needsTrainingMaxCount": 0,
+          "unresolvedCount": 0,
+          "warningCount": 0,
+          "deloadApplied": false,
+          "legacySource": false
+        },
+        "blocks": [
+          {
+            "blockId": "pxb_0_lateralrestpauseb01",
+            "label": "Dumbbell Lateral Raise",
+            "sets": 1
+          }
+        ]
+      },
+      {
+        "id": "pullup-modes",
+        "structure": {
+          "blockCount": 2,
+          "distinctExerciseCount": 2,
+          "repeatedBlockCount": 0,
+          "setCount": 6,
+          "warmupSetCount": 0,
+          "workingSetCount": 6,
+          "plannedWorkingSetEquivalents": 6,
+          "structuredSetCount": 0,
+          "segmentCount": 0,
+          "anchorCandidateCount": 6,
+          "externalLoadSetCount": 0,
+          "needsTrainingMaxCount": 0,
+          "unresolvedCount": 0,
+          "warningCount": 0,
+          "deloadApplied": false,
+          "legacySource": false
+        },
+        "blocks": [
+          {
+            "blockId": "pxb_0_pullupmodesb01",
+            "label": "Pull-Up",
+            "sets": 3
+          },
+          {
+            "blockId": "pxb_0_pullupmodesb11",
+            "label": "Assisted Pull-Up",
+            "sets": 3
+          }
+        ]
+      },
+      {
+        "id": "unilateral-lunge",
+        "structure": {
+          "blockCount": 1,
+          "distinctExerciseCount": 1,
+          "repeatedBlockCount": 0,
+          "setCount": 3,
+          "warmupSetCount": 0,
+          "workingSetCount": 3,
+          "plannedWorkingSetEquivalents": 3,
+          "structuredSetCount": 0,
+          "segmentCount": 0,
+          "anchorCandidateCount": 3,
+          "externalLoadSetCount": 3,
+          "needsTrainingMaxCount": 0,
+          "unresolvedCount": 0,
+          "warningCount": 0,
+          "deloadApplied": false,
+          "legacySource": false
+        },
+        "blocks": [
+          {
+            "blockId": "pxb_0_unilaterallungeb01",
+            "label": "Dumbbell Split Squat",
+            "sets": 3
+          }
+        ]
+      },
+      {
+        "id": "timed-carry",
+        "structure": {
+          "blockCount": 2,
+          "distinctExerciseCount": 2,
+          "repeatedBlockCount": 0,
+          "setCount": 2,
+          "warmupSetCount": 0,
+          "workingSetCount": 2,
+          "plannedWorkingSetEquivalents": 2,
+          "structuredSetCount": 0,
+          "segmentCount": 0,
+          "anchorCandidateCount": 2,
+          "externalLoadSetCount": 1,
+          "needsTrainingMaxCount": 0,
+          "unresolvedCount": 0,
+          "warningCount": 0,
+          "deloadApplied": false,
+          "legacySource": false
+        },
+        "blocks": [
+          {
+            "blockId": "pxb_0_timedcarryb01",
+            "label": "Front Plank Hold",
+            "sets": 1
+          },
+          {
+            "blockId": "pxb_0_timedcarryb11",
+            "label": "Farmer Carry",
+            "sets": 1
+          }
+        ]
+      },
+      {
+        "id": "repeated-bench",
+        "structure": {
+          "blockCount": 2,
+          "distinctExerciseCount": 1,
+          "repeatedBlockCount": 2,
+          "setCount": 5,
+          "warmupSetCount": 0,
+          "workingSetCount": 5,
+          "plannedWorkingSetEquivalents": 5,
+          "structuredSetCount": 0,
+          "segmentCount": 0,
+          "anchorCandidateCount": 3,
+          "externalLoadSetCount": 5,
+          "needsTrainingMaxCount": 0,
+          "unresolvedCount": 0,
+          "warningCount": 0,
+          "deloadApplied": false,
+          "legacySource": false
+        },
+        "blocks": [
+          {
+            "blockId": "pxb_0_repeatedbenchb01",
+            "label": "Barbell Bench Press · Block 1",
+            "sets": 3
+          },
+          {
+            "blockId": "pxb_0_repeatedbenchb11",
+            "label": "Barbell Bench Press · Block 2",
+            "sets": 2
+          }
+        ]
+      },
+      {
+        "id": "skill-targets",
+        "structure": {
+          "blockCount": 3,
+          "distinctExerciseCount": 3,
+          "repeatedBlockCount": 0,
+          "setCount": 7,
+          "warmupSetCount": 2,
+          "workingSetCount": 5,
+          "plannedWorkingSetEquivalents": 5,
+          "structuredSetCount": 0,
+          "segmentCount": 0,
+          "anchorCandidateCount": 5,
+          "externalLoadSetCount": 7,
+          "needsTrainingMaxCount": 0,
+          "unresolvedCount": 0,
+          "warningCount": 0,
+          "deloadApplied": false,
+          "legacySource": false
+        },
+        "blocks": [
+          {
+            "blockId": "pxb_0_skilltargetsb01",
+            "label": "Barbell Bench Press",
+            "sets": 5
+          },
+          {
+            "blockId": "pxb_0_skilltargetsb11",
+            "label": "Standing Overhead Press",
+            "sets": 1
+          },
+          {
+            "blockId": "pxb_0_skilltargetsb21",
+            "label": "Weighted Dip",
+            "sets": 1
+          }
+        ]
+      },
+      {
+        "id": "structure-lab",
+        "structure": {
+          "blockCount": 2,
+          "distinctExerciseCount": 2,
+          "repeatedBlockCount": 0,
+          "setCount": 2,
+          "warmupSetCount": 0,
+          "workingSetCount": 2,
+          "plannedWorkingSetEquivalents": 2,
+          "structuredSetCount": 2,
+          "segmentCount": 5,
+          "anchorCandidateCount": 0,
+          "externalLoadSetCount": 2,
+          "needsTrainingMaxCount": 0,
+          "unresolvedCount": 0,
+          "warningCount": 0,
+          "deloadApplied": false,
+          "legacySource": false
+        },
+        "blocks": [
+          {
+            "blockId": "pxb_0_structurelabb01",
+            "label": "Dumbbell Curl",
+            "sets": 1
+          },
+          {
+            "blockId": "pxb_0_structurelabb11",
+            "label": "Weighted Pull-Up",
+            "sets": 1
+          }
+        ]
+      }
+    ],
+    "roundtripExamples": [
+      {
+        "id": "bench-top-backoff",
+        "ok": true,
+        "adjustments": 0,
+        "tmRequirements": 0
+      },
+      {
+        "id": "squat-double",
+        "ok": true,
+        "adjustments": 0,
+        "tmRequirements": 0
+      },
+      {
+        "id": "percentage-block",
+        "ok": true,
+        "adjustments": 0,
+        "tmRequirements": 1
+      },
+      {
+        "id": "dumbbell-drop-chain",
+        "ok": true,
+        "adjustments": 0,
+        "tmRequirements": 0
+      },
+      {
+        "id": "lateral-rest-pause",
+        "ok": true,
+        "adjustments": 0,
+        "tmRequirements": 0
+      },
+      {
+        "id": "pullup-modes",
+        "ok": true,
+        "adjustments": 0,
+        "tmRequirements": 0
+      },
+      {
+        "id": "unilateral-lunge",
+        "ok": true,
+        "adjustments": 0,
+        "tmRequirements": 0
+      },
+      {
+        "id": "timed-carry",
+        "ok": true,
+        "adjustments": 0,
+        "tmRequirements": 0
+      },
+      {
+        "id": "repeated-bench",
+        "ok": true,
+        "adjustments": 0,
+        "tmRequirements": 0
+      },
+      {
+        "id": "skill-targets",
+        "ok": true,
+        "adjustments": 0,
+        "tmRequirements": 0
+      },
+      {
+        "id": "structure-lab",
+        "ok": true,
+        "adjustments": 0,
+        "tmRequirements": 0
+      }
+    ]
+  },
+  "performance": {
+    "fixtureBlocks": 8,
+    "fixtureSets": 160,
+    "exportMs": 1.93,
+    "importMs": 2.02,
+    "expandMs": 6.42,
+    "deterministicRoundtrip": true,
+    "summary": {
+      "blockCount": 8,
+      "distinctExerciseCount": 8,
+      "repeatedBlockCount": 0,
+      "setCount": 160,
+      "warmupSetCount": 0,
+      "workingSetCount": 160,
+      "plannedWorkingSetEquivalents": 160,
+      "structuredSetCount": 0,
+      "segmentCount": 0,
+      "anchorCandidateCount": 160,
+      "externalLoadSetCount": 160,
+      "needsTrainingMaxCount": 0,
+      "unresolvedCount": 0,
+      "warningCount": 0,
+      "deloadApplied": false,
+      "legacySource": false
+    }
+  },
+  "harness": {
+    "path": "docs/design/advanced-programming-0.41/m2/evidence/harness-verification.json",
+    "passed": 29,
+    "failed": 0,
+    "externalRequests": 0,
+    "consoleOrPageErrors": 0,
+    "checks": [
+      "examples library lists empty plus 11 genuine synthetic authoring examples",
+      "examples library controls are named, 44px and overflow-free",
+      "example navigation opens builder",
+      "bench authoring example shows top 105 kg × 5 and three 85% back-offs with structure/method separation",
+      "builder bench controls are named, 44px and overflow-free",
+      "structure template apply and Undo preserve canonical draft",
+      "Cancel changes restores the original draft without a write",
+      "add, duplicate, reorder, remove, undo and save update draft with stable unique identities",
+      "set detail edits reps/range/rest/RIR/tempo/note, sanitizes text and rejects invalid tempo without mutating draft",
+      "invalid draft shows validation summary, disables Save and becomes valid after correction",
+      "empty draft disables Save, shows an empty state and revives from Add working set",
+      "repeated exercise blocks render as ordered block tabs and duplicate with fresh identities",
+      "structured drop segments add/edit/reorder/remove with kind validation and undoable state",
+      "read-only preview materialises bench top/back-off loads, rounding, rest, effort and tempo",
+      "percentage preview resolves active dated training max",
+      "drop-chain preview materialises ordered segments once in one parent set",
+      "rest-pause, myo-rep and cluster segments materialise with inheritance",
+      "repeated blocks preview with distinct labels and performed set identities",
+      "bodyweight/assisted, timed/distance, warm-up, AMRAP and failure preview honestly",
+      "v3 export includes canonical percentage target, excludes personal TM refs/values and reports requirement",
+      "legacy v2 import previews straight-set normalization and confirms as local draft only",
+      "dirty v3 import reports unknown fields and sanitizes markup without silent drops",
+      "invalid JSON import disables confirmation and Cancel clears preview",
+      "clean v3 roundtrip import requires no adjustments; JSON controls accessible",
+      "Studio tokens support Light/custom accent/tinted surfaces/AMOLED hooks, 200% text and reduced motion",
+      "AMOLED token surface applies without inline fallback drift",
+      "keyboard Tab reaches controls and topbar/builder controls stay named/44px",
+      "structured segment editor controls stay named/44px/overflow-free",
+      "local-only requests, no console/page errors"
+    ]
+  },
+  "gallery": {
+    "path": "docs/design/advanced-programming-0.41/m2/gallery/manifest.json",
+    "captureCount": 147,
+    "screenCount": 30,
+    "auditTargets": 540,
+    "geometryFailureCount": 0,
+    "auditFailureCount": 0,
+    "externalRequests": 0,
+    "consoleOrPageErrors": 0,
+    "themes": [
+      "Light",
+      "Studio dark",
+      "AMOLED",
+      "Custom accent #d946ef",
+      "Violet tinted",
+      "Amber tinted"
+    ],
+    "viewports": [
+      "320×568",
+      "360×800",
+      "390×844",
+      "412×844",
+      "430×932",
+      "768×1024",
+      "820×1180",
+      "1024×768",
+      "1280×800",
+      "1440×900",
+      "1920×1080",
+      "844×390"
+    ],
+    "textScales": [
+      "100%",
+      "200%"
+    ]
+  },
+  "localVerification": {
+    "m2TestCommand": "node --test tests/m2_authoring_model.test.js tests/m2_expansion_json_accounting.test.js",
+    "isolatedTypecheckCommand": "npx tsc -p docs/design/advanced-programming-0.41/m2/tsconfig.json",
+    "isolatedTypecheckResult": "PASS (exit 0)",
+    "harnessVerifyCommand": "node docs/design/advanced-programming-0.41/tools/m2-verify.mjs",
+    "galleryCommand": "node docs/design/advanced-programming-0.41/tools/m2-render-gallery.mjs",
+    "fullVerifyCommand": "npm run verify",
+    "fullVerifyResult": "PASS (exit 0) — 4,690 Node tests (4,677 corrected M1/baseline + 13 M2), typecheck/version 0.40.0-1660/build-id/precache/workflow/theme/privacy/smoke",
+    "baselineAuditCommand": "node docs/design/advanced-programming-0.41/tools/audit-current-behaviour.mjs",
+    "baselineAuditResult": "PASS — 15 existing 0.40.0 behaviour assertions preserved",
+    "note": "M2 stays outside the shipped js/ allowlist and production precache; production schema remains v23 and package version remains 0.40.0 / androidVersionCode 1660."
+  }
+}

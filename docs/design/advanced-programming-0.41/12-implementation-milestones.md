@@ -2,7 +2,7 @@
 
 M1–M8 retained with refinements. Independent review conditionally approved Phase 1 and authorised **only** the corrective design/prototype pass plus isolated M1 pure foundations on a stacked draft branch. Each later milestone remains independently reviewable, testable and reversible; none ships until owner approval of the exact implementation PR. No production schema activation, UI integration or M2 work is authorised in this stage.
 
-## M1 — Canonical prescription, identities and compatibility foundations (authorised, dormant)
+## M1 — Canonical prescription, identities and compatibility foundations (authorised, dormant; completed + corrected on stacked draft PR #35)
 
 **Goal:** executable pure foundations for the approved canonical model with zero production writes/UI/schema activation. Implemented on stacked draft branch based on corrected PR #34.
 
@@ -16,7 +16,7 @@ Exit criteria: all existing 4,592 tests + M1 tests minus any baseline changes pa
 
 Dependencies: corrected Phase 1 package. Risks: hidden dual truth/adapter drift; controlled by strict authority rules, tests and no production imports.
 
-## M2 — Advanced set programming (model, accounting, builder)
+## M2 — Advanced set programming (model, accounting, builder — authorised isolated implementation on stacked draft after corrected M1)
 
 **Goal:** author and represent advanced set structures in programs/routines and materialise them correctly, without new progression decisions yet.
 
@@ -24,7 +24,7 @@ Scope:
 - Set plan builder UI in target sheet (Set plan sheet, templates, per-set fields, structured segments, per-set rest/tempo/effort/notes, move/add/remove/duplicate, validation, Undo/cancel).
 - Plan editor integration for repeated blocks/block identity (same exercise multiple blocks), day/week copy/undo/revisions, routine/plan JSON v3 import/export with adjustment report (no personal TMs), warm-up rows import (OpenGym) normalized.
 - `js/workout/set-plan-builder.js`; `prescribeSetsForLift` materialises canonical rows carrying per-set fields (tempo now copied/displayed A4; per-set rest visible A5; drop/rest-pause/myo/cluster segments materialised for logging).
-- New-session storage `week.blocks[day]` + snapshot written at materialisation/start (or M5 if smaller; to keep M2 execution coherent, include canonical block/snapshot write for new plan sessions here or split contract: M2 authoring + read-only expansion previews; M5 logging write. Recommendation: M2 includes model/accounting/builder + preview/expansion; M5 writes new session shape to limit risk. But creating a plan with advanced set plan then starting a workout in M2 would need materialisation. To keep each milestone shippable, either M2 includes materialisation/execution for advanced sets (large) or advanced UI stays behind a development flag until M5. Recommended: **M2 delivers full authoring + expansion + read-only materialisation preview + accounting tests**, hidden behind internal flag until M5 cockpit supports new rows; owner-approved release only after M5. Alternatively reorder M5 cockpit before exposing M2 UI.)
+- New-session storage `week.sessions[sessionOccurrenceId]` (ordered blocks) + `week.sessionSnapshots[sessionOccurrenceId]` frozen snapshot written at materialisation/start; week/day is never a snapshot key. M2 (authorised corrective foundation stage) delivers full pure authoring + deterministic read-only expansion/materialisation preview + accounting and plan JSON tests in an isolated dev-only harness, with no production session write, schema v24 activation or cockpit execution; M5 owns writing this occurrence-keyed shape during active logging. Advanced UI stays isolated until M5 cockpit supports new rows and owner-approved release gates.
 - `set-accounting.js` integrated into `set-utils`/analytics/PR/e1RM/muscle/session recap with legacy-vs-new matrix tests; legacy history unchanged.
 - Add schema validation/merge/export tests for plan v2/blocks/snapshots/segments.
 
@@ -67,7 +67,7 @@ Dependencies: M2, M3. Risks: UI overload, scope, accessibility; controls: progre
 **Goal:** log ordinary and advanced prescriptions accurately, fast, offline, with frozen snapshots and block identity.
 
 Scope:
-- Canonical `week.blocks[day]` new-session storage + `week.prescriptionSnapshot[day]` capture; legacy adapter for active old session; draft/flush/rollback/exactly-once contracts updated for blockId/setId/segments.
+- Canonical `week.sessions[sessionOccurrenceId]` new-session storage (immutable occurrence id + ordered blocks/blocks ids) + `week.sessionSnapshots[sessionOccurrenceId]` frozen snapshot capture; legacy adapter for active old session; draft/flush/rollback/exactly-once contracts updated for blockId/setId/segments. Never use `week.blocks[day]` or day-keyed snapshot maps.
 - Cockpit/templates rendering: ordinary straight sets unchanged; advanced block grouping/role tags, per-set tempo/rest/effort/notes, structure segment entry (drop/rest-pause/myo/cluster), target vs previous vs performed; suggestion fills blanks only; rest timer precedence per-set; supersets/circuit groups with repeated blocks; independent sides/timed/distance/bodyweight/assisted/weighted.
 - Finish review/receipt/summary/History/Activity detail/edit-saved/delete+Undo/Repeat/Save routine handle blocks/snapshots/segments; CSV v2 additive columns and training-context export; plan/routine copy to one-off; adapted/reduced/time/return metadata markers.
 - Session preview/cockpit/recommendation consistency: use same resolved snapshot/suggestion; per-set rest UI override vs exercise default resolved; tempo displayed.
