@@ -39,6 +39,10 @@ All seven previously open design decisions are resolved. Remaining authorisation
 - Source of truth boundaries: canonical model owns targets; accounting owns contribution/eligibility; training-max owner owns TM selection; rounding/equipment owner owns feasibility; one evaluator owns recommendation/guard precedence/override/explanation; legacy adapters are read-only. Goal `prGoals` remains display/context only; no fabricated ETA in 0.41.
 - Storage safety: no v24 migration entry or persistence write in M1; later enabling PR must pass full migration/backup/merge/IndexedDB/mirror/quota/interruption tests in `10`/`11`. Reverting code alone is explicitly not a safe rollback for v24 data; forward-fix or preserve/export new sessions before any downgrade.
 
+## C.1 Structure vs progression method (approved clarification)
+
+Set structure (classes/roles/load references/segments, e.g. top + percentage back-offs) and progression method (how anchor targets change next, e.g. Double progression) are independent. Top-set + back-off structures can use Double progression; back-offs remain support and dependent percentage loads recalculate from the next/held top anchor after stage E rounding. `top-set-backoff` is a convenience policy preset, not a prerequisite for authoring the structure. Prototype copy and `06`/`07`/`08`/`09` state this explicitly.
+
 ## D. Final precedence and contribution references
 
 - [`18-precedence-truth-table.md`](18-precedence-truth-table.md): exhaustive 96-row automatic guard table, input/evidence gates, 20-cell feasibility/override table, scope/expiry rules.

@@ -8,6 +8,7 @@
     "method selector updates live example",
     "save rule shows toast",
     "drop chain adds toggled structure",
+    "set structure and progression method are explained as independent",
     "simple target opens set builder",
     "Use target fills blank rows only",
     "fixture consistency: workout-before",
@@ -30,7 +31,7 @@
     "receipt renders next-time rows",
     "local-only requests and no console/page errors"
   ],
-  "passed": 26,
+  "passed": 27,
   "failed": 0,
   "externalRequests": 0,
   "consoleOrPageErrors": 0

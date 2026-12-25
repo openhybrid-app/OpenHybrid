@@ -52,7 +52,7 @@ const methods = {
   triple: { label: 'Triple progression', blurb: 'Reps first, then sets, then load, with explicit ceilings.', ex: '3×12 @60 → add a 4th set; at max sets → 62.5×8' },
   auto: { label: 'Autoregulated (RIR/RPE)', blurb: 'Optional target effort and recorded ratings can hold or advance a step.', ex: 'Easier than target → advance; harder/failure → hold' },
   pct: { label: 'Percentage / training max', blurb: 'Resolve loads from a dated training max, with explicit rounding.', ex: '87.5% of TM 120 → 105 kg after plates' },
-  top: { label: 'Top set + back-offs', blurb: 'Progress the top-set anchor; back-offs follow its percentage as support.', ex: 'Top 105×5 hit → 107.5×5; back-offs 85% → 92.5×5' },
+  top: { label: 'Top-set anchor (convenience preset)', blurb: 'Anchors on the top set; back-offs stay support and follow its percentage. A top-set + back-off structure can also use Double progression.', ex: 'Top 105×5 hit → 107.5×5; back-offs 85% → 92.5×5' },
   volume: { label: 'Volume accumulation', blurb: 'Add a working set after configured successes, up to a ceiling.', ex: '3 successful sessions → 4 working sets' },
 };
 
@@ -193,7 +193,7 @@ function simpleTarget() {
       </div>
       <div class="surface surface--2 stack-sm">
         <div class="row"><div><div class="list-title">Set plan</div><div class="list-sub">Straight sets · 4 sets</div></div><button type="button" class="btn btn--small" data-action="go" data-screen="set-builder">Edit set plan</button></div>
-        <div class="row"><div><div class="list-title">Progression</div><div class="list-sub">Inherit program · Double progression</div></div><button type="button" class="btn btn--quiet btn--small" data-action="go" data-screen="progression-rule">Configure</button></div>
+        <div class="row"><div><div class="list-title">Progression method</div><div class="list-sub">Inherit program · Double progression (independent of set structure)</div></div><button type="button" class="btn btn--quiet btn--small" data-action="go" data-screen="progression-rule">Configure</button></div>
       </div>
       <details><summary class="small muted" style="min-height:2.75rem;display:flex;align-items:center">More prescription options</summary>
         <div class="grid-2" style="margin-top:.5rem">
@@ -218,7 +218,7 @@ function setBuilder() {
   return `<div class="sheet-layer"><div class="sheet sheet--pushed">
     <div class="sheet-head"><button type="button" class="back" data-action="go" data-screen="simple">‹ Target</button><div class="sheet-head__copy"><p class="eyebrow">Applies to: Plan</p><h2>Set plan · Barbell Bench Press</h2><p class="small muted">Draft · saved with the exercise target</p></div></div>
     <div class="sheet-body">${toastHTML()}
-      <div class="pill-row" aria-label="Set plan templates">
+      <div class="pill-row" aria-label="Set structure templates">
         <span class="chip chip--accent">Top set + back-offs</span>
         <button type="button" class="chip" data-action="noop">Straight sets</button>
         <button type="button" class="chip" data-action="noop">Pyramid</button>
@@ -226,6 +226,7 @@ function setBuilder() {
         <button type="button" class="chip" data-action="noop">Rest-pause</button>
         <button type="button" class="chip" data-action="noop">AMRAP</button>
       </div>
+      <div class="callout inset--accent" role="note"><strong>Set structure vs progression method</strong><br>Structure (what you perform): <strong>Top set + 3 back-offs</strong>. Method (how the next anchor target is chosen): <strong>Double progression · Program default</strong>. They are independent: back-offs support volume, and any % of top-set back-off recalculates from the next/held top-set target after rounding.</div>
 
       <section class="stack-sm" aria-labelledby="setsTitle">
         <div class="row"><h3 id="setsTitle">Sets · 4</h3><span class="small muted">Top set is the anchor</span></div>

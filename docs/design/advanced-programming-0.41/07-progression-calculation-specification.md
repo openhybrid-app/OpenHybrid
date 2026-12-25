@@ -12,6 +12,14 @@
 - An explicit athlete override is applied last and never silently rewrites policy, training max, equipment feasibility or warnings. The original recommendation is preserved beside the athlete's choice.
 - First-applicable-wins applies **only** to the automatic adjustment guards in stage D. It does not suppress stage E feasibility checks, and it does not delete stage F's athlete choice.
 
+### A0. Set structure and progression method are independent
+
+A **set structure** is what the athlete performs in the block: ordered set classes/roles, load targets and segments (for example `top` + three `backoff` sets whose load is `85%` of the top set, a drop chain, rest-pause clusters or straight sets). A **progression method/policy** is how the anchor target changes next time (Manual, Linear, Rep, Double, Triple, autoregulated, Percentage/Training max, etc.). They are configured and reasoned about independently.
+
+- A top set + percentage back-off structure can use **Double progression** (or Linear, autoregulated, etc.); `top-set-backoff` is merely a convenience policy preset, not a prerequisite for authoring the structure. Under any policy, `backoff` sets remain support by default (unless `anchorScope:'all-working'` explicitly includes them), and any dependent `% of top set` / relative back-off load target is recalculated from the next/held anchor target after stage E rounding. The back-off itself is never promoted to the progression anchor by the presence of the structure.
+- Conversely, a policy method does not change set classes, segment counts, role defaults or volume/PR/e1RM contribution eligibility; those are owned by the canonical model and contribution matrix.
+- The approved default anchor set for a block with `top` + `backoff` is the `top` set(s). If a policy explicitly sets `anchorScope:'all-working'`, all eligible non-warm-up working sets (including back-offs) join the evidence requirement.
+
 ## B. Stage A — prescription and policy inheritance
 
 ### A1. Prescription inheritance
@@ -72,7 +80,7 @@ An occurrence is usable progression evidence only when all of the following hold
 
 - Warm-up rows are always excluded from progression evidence.
 - Default anchors: completed `working`, `top`, `amrap`, and `failure` class sets across the block(s) being evaluated. `backoff` is support unless policy `anchorScope:'all-working'` is explicitly set.
-- `top-set-backoff`: anchor is the `top` set(s); if no explicit top exists, the first eligible working set is the implicit anchor (`implicit-top`). Back-offs are support and do not independently block progression.
+- Top-set structure (under any policy, including the convenience `top-set-backoff` preset): anchor is the `top` set(s); if no explicit top exists, the first eligible working set is the implicit anchor (`implicit-top`). Back-offs are support and do not independently block progression; dependent percentage back-offs recalculate from the next/held top target through stage E.
 - `drop`, `restPause`, `myoRep` and `cluster` parent structures are support (not anchors) by default; their primary segments may be record/e1RM candidates; progression requires an explicit policy opt-in outside 0.41 core.
 - Each anchor group compares per-set targets to its own target; heterogeneous per-set loads are evaluated per target group and are not collapsed into one uniform load.
 
@@ -116,7 +124,7 @@ Let `currentLoad` be the uniform anchor load from the latest comparable occurren
 | `triple` | `allHit`; when set count `< maxSets` and success streak meets `everyNSuccesses` | `add-set`: working set count `current + 1` (cap `maxSets`), same load, reps `highTarget`. Otherwise at `maxSets`: `increase-weight` one step, reps `low` (or fixed target), working set count reset to `baseSets` | miss: `increase-reps` as Double; hard: `maintain`, reps `highTarget` |
 | `autoregulated` | valid `easier` status with `minReps >= low` → `increase-weight` and reset reps (`low` or fixed); otherwise fall back to Double threshold/formula | `increase-weight` one step; or `increase-reps`; or `maintain` | hard/mixed/failure → `maintain`, load current, reps `highTarget`; insufficient/invalid effort falls back to Double with lower confidence |
 | `percentage` / `training-max` | `allHit` at `highTarget` and effort not hard | `increase-weight` one equipment step from the resolved anchor load; reps `highTarget`; optional `trainingMaxPreview` when `loadRule.mode:'trainingMaxCycle'` (never persisted) | miss or hard: `maintain`, current load, reps `highTarget`; a failed AMRAP below `min` is a miss |
-| `top-set-backoff` | top anchor `allHit` at `highTarget` and effort not hard (all-working only when explicitly configured) | `increase-weight` on the top anchor one step; top reps `highTarget`; every back-off target recomputed from its declared `% of new top` through stage E | top missed & not hard: `increase-reps` (`min(effectiveThreshold, minReps+1)`) on top, back-offs recomputed from held top; hard: `maintain`, top reps `highTarget` |
+| `top-set-backoff` (convenience preset; the same structure works under any method) | top anchor `allHit` at `highTarget` and effort not hard (all-working only when explicitly configured) | `increase-weight` on the top anchor one step; top reps `highTarget`; every dependent back-off target recomputed from its declared `% of new top` through stage E | top missed & not hard: `increase-reps` (`min(effectiveThreshold, minReps+1)`) on top; back-offs recalc from held top; hard: `maintain`, top reps `highTarget` |
 | `volume-accumulation` | `allHit` and success streak meets `everyNSuccesses` and set count `< maxSets` | `add-set`: working set count `current + 1`, same load, reps `highTarget` | at `maxSets`: `maintain`; miss: `maintain`, reps `highTarget`; hard: `maintain`, reps `highTarget` |
 | `time` | every anchor duration `>= target` and effort not hard | `increase-duration`: `target + max(5, round(target × 0.05 / 5) × 5)` seconds | miss/hard: `maintain` duration |
 | `distance` | every anchor distance `>= target` and effort not hard | `increase-distance`: `round1(max(target + 0.1, target × 1.05))` metres | miss/hard: `maintain` distance |

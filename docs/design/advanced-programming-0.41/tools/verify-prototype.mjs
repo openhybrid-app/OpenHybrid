@@ -54,6 +54,11 @@ await page.getByRole('button', { name: /Drop chain/ }).click();
 assert.match(await page.locator('.sheet-body').innerText(), /Drop set/);
 checks.push('drop chain adds toggled structure');
 
+await page.goto(`${url}?screen=set-builder&theme=light`, { waitUntil: 'load' });
+assert.match(await page.locator('.sheet-body').innerText(), /Set structure vs progression method/);
+assert.match(await page.locator('.sheet-body').innerText(), /Double progression · Program default/);
+checks.push('set structure and progression method are explained as independent');
+
 await page.goto(`${url}?screen=simple&theme=light`, { waitUntil: 'load' });
 assert.match(await page.locator('#simpleTitle').innerText(), /Barbell Bench Press/);
 assert.match(await page.locator('.sheet-body').innerText(), /Sets and reps are all you need/);

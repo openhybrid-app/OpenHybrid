@@ -71,7 +71,7 @@ Command:
 node docs/design/advanced-programming-0.41/tools/verify-prototype.mjs
 ```
 
-Result: **26 functional/fixture-consistency checks passed, 0 failed, 0 console/page errors, 0 external requests**; saved in [`evidence/prototype-verification.json`](evidence/prototype-verification.json). Covers the original flows plus coherent fixture checks for all 10 workout states: before start, active, top set + rest timer, partial back-offs, completed, failed target, equipment cap, recovery hold, manual override, and repeated blocks (distinct `blockId`s). It asserts exact volume/set counts from the fixture, rest timer present only while running, no volume with zero completed sets, failed-target marking, no fabricated equipment target, Use-target fills blanks without ticking, and override/flows.
+Result: **27 functional/fixture-consistency checks passed, 0 failed, 0 console/page errors, 0 external requests**; saved in [`evidence/prototype-verification.json`](evidence/prototype-verification.json). Covers the original flows plus coherent fixture checks for all 10 workout states: before start, active, top set + rest timer, partial back-offs, completed, failed target, equipment cap, recovery hold, manual override, and repeated blocks (distinct `blockId`s). It asserts exact volume/set counts from the fixture, rest timer present only while running, no volume with zero completed sets, failed-target marking, no fabricated equipment target, Use-target fills blanks without ticking, and override/flows.
 
 The verifier uses the repo's Playwright Chromium resolver; all network requests other than `file:` are blocked and aborted.
 
@@ -119,7 +119,7 @@ Also run/checked:
 - `npm run privacy:setup` and `npm run privacy:setup:check` — local privacy hooks installed/verified once per worktree; pre-commit/commit-msg/pre-push hooks are used (not bypassed) for the branch commit/push.
 - `node --check docs/design/advanced-programming-0.41/prototypes/prototype.js` — passed.
 - `node docs/design/advanced-programming-0.41/tools/audit-current-behaviour.mjs` — passed; evidence JSON refreshed.
-- `node docs/design/advanced-programming-0.41/tools/verify-prototype.mjs` — passed 26/26, 0 errors, 0 external requests.
+- `node docs/design/advanced-programming-0.41/tools/verify-prototype.mjs` — passed 27/27, 0 errors, 0 external requests.
 - `node docs/design/advanced-programming-0.41/tools/render-gallery.mjs` — passed 82/82, 0 geometry failures, 44/44 narrow audit.
 - `git diff --stat public/main...HEAD` (after commit) — documentation/prototype/gallery-only paths; no production source/config/version/schema/Android changes. Exact file list is in the final PR and commit.
 

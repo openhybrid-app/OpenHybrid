@@ -118,6 +118,8 @@ type RepTarget =
 
 Validation normalizes equal-range to fixed, sorts none, rejects reversed/over-bound targets, and never coerces unparseable prose into a number. `legacy` reps are display-only and evaluate as `insufficient-evidence` unless an authored adapter supplies a canonical target.
 
+**Structure vs method:** `ExerciseBlock`/`PrescriptionSet`/`SetSegment` and `class`/`load` references define the **set structure** (what is performed). `ProgressionPolicy` defines the **method** (how anchors advance). A top-set + back-off structure is authored with `class:'top'`/`backoff` and `percentOfSet`/`relativeToSet` load targets; it can inherit `double` (or any method) as easily as the convenience `top-set-backoff` preset. Back-offs are `support` by default and dependent percentage loads re-resolve from the next/held anchor target; a method never rewrites structure or accounting eligibility.
+
 ### B.1 Load targets
 
 ```ts

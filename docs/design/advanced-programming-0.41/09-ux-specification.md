@@ -86,6 +86,8 @@ Top to bottom:
 
 **Entry:** Exercise target sheet → `Set plan`.
 
+**Copy — set structure vs progression method (required):** `Set structure is what you perform (e.g. Top set + 3 back-offs). Progression method is how the next target is chosen (e.g. Double progression). They are independent: back-offs stay support and any % of top-set back-off recalculates from the next top-set target after rounding.` The sheet labels the structure separate from `Progression: Inherit program · Double progression`; the `Top set + back-offs` choice is a template for the structure, while `Double progression` is the inherited method. The rule sheet's optional `top-set-backoff` preset is labelled as a convenience preset that anchors on the top set, not the only way to use the structure.
+
 A compact ordered list of divider-separated set rows in the sheet body (no card stack):
 
 - Header: `Set plan` + `Straight sets` preset / `Top set + back-offs` / `Pyramid` / `Drop set` / `Rest-pause` / `Myo-reps` / `Cluster` / `AMRAP` / `Timed hold` quick templates (horizontal chips or select; chooses starting structure; athlete can edit). `Use straight sets` resets to simple target.

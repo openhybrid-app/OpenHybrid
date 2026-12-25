@@ -38,7 +38,7 @@ Result of last render: **82/82 captures**, **0 horizontal-overflow or clipped-co
 
 ## What was inspected
 
-Rendered PNGs were opened and inspected directly (not merely generated). The corrective pass inspected new Light/Dark/AMOLED captures including top-set + rest timer, partial back-offs, completed workout, failed target, equipment cap, recovery hold, override and repeated blocks. Existing visual fixes retained: responsive 320/200% wrapping, 44px controls, desktop tabbar hiding, sheet layout, no clipped selects or overflow. The fixture-consistency verifier (`tools/verify-prototype.mjs`) passes **26 checks** with 0 console/page errors and 0 external requests; it asserts volume, set counts, rest dock state, failed target marking, no fabricated equipment target, distinct repeated block IDs and all interactive flows.
+Rendered PNGs were opened and inspected directly (not merely generated). The corrective pass inspected new Light/Dark/AMOLED captures including top-set + rest timer, partial back-offs, completed workout, failed target, equipment cap, recovery hold, override and repeated blocks. Existing visual fixes retained: responsive 320/200% wrapping, 44px controls, desktop tabbar hiding, sheet layout, no clipped selects or overflow. The fixture-consistency verifier (`tools/verify-prototype.mjs`) passes **27 checks** with 0 console/page errors and 0 external requests; it asserts volume, set counts, rest dock state, failed target marking, no fabricated equipment target, distinct repeated block IDs and all interactive flows.
 
 ## Known prototype-only simplifications (not shipped behaviour)
 
