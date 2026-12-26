@@ -116,13 +116,13 @@ rather than a standalone 0.40.1 release:
 
 ### Android 0.41.0 / versionCode 1662 candidate (unreleased, private)
 
-- Rebuilt after the R1–R3/S3 recovery corrections from production tree commit
-  `3e76e5e92d10a63cd5e4334b8407ca08fd9167ed` with the existing project signing
-  identity (not committed/uploaded) and `garminPersonal=true` for both
-  **signed release APK** (`4,708,830` bytes; SHA-256
-  `e54614ad60f7442b553bb45f1d8f3d76188f4d2de370afd53ec1ab8030800e36`) and
-  **signed AAB** (`5,706,452` bytes; SHA-256
-  `0e9875015124cfa62cbac9b74dba7ef135b8849177f50c0fd704af6045346d1e`),
+- Rebuilt after the R1–R3/S3 recovery and crypto-ID corrections from production
+  tree commit `c9fc4ef48e9a6fdb1cef3d71db66db4c3114ac37` with the existing
+  project signing identity (not committed/uploaded) and `garminPersonal=true`
+  for both **signed release APK** (`4,708,958` bytes; SHA-256
+  `9e2d6657819f768993f814020d6c01f4770feb207dacd0f3ee0415fb1325919a`) and
+  **signed AAB** (`5,706,576` bytes; SHA-256
+  `6ce3ce142a1c87370c21839254a579b80f0861e26a2e2ee2f384daf505f46a59`),
   retained privately outside the repository. Subsequent release-evidence
   commits do not change the packaged production tree. No standalone 0.40.1
   artifacts are produced; private 1661 APK/AAB remain preserved unchanged.
