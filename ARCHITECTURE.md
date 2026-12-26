@@ -74,7 +74,7 @@ The existing `scheduleLocalSave`, `flushLocalSave`,
 the current state. Android mirror is a durability layer, not a separate app state.
 
 `js/state/migrations.js` is the ordered migration owner (`CURRENT_SCHEMA_VERSION`
-is `MIGRATIONS.length`, currently 23). Migration uses snapshot/repair and recovery
+is `MIGRATIONS.length`, currently 24). Migration uses snapshot/repair and recovery
 gates; `corrupt-state.js`, `migration-recovery-ui.js`, `recovery-gate.js`,
 `import-validate.js`, `import-merge.js` and `import-export.js` in the same
 directory are the established safe paths. Never silently drop malformed but
@@ -88,7 +88,10 @@ the real outcome, don't declare saved or clear the previous backup.
 | --- | --- |
 | `currentWeek`, `activeProgramId`, `activeActivationId`, `activations`, `weeks` | A run of a program has a stable activation id. Numeric week slots are **only** active program; archived `arch:<id>:<n>` stay inside `weeks` and are read by all dated/history/PR analytics. Program switch/restart archives old logged/metadata history (notes/RPE/status count) rather than reusing slots. |
 | `week.programId`, `week.activationId`, `week.dates[day]`, `week.lifts[day][name]`, `liftOrder`, `sessionStatus`, `sessionSummary`, `gymStats`, `gymRpe`, `notes` | Actual sets/duration/notes belong to the stored date/day, not necessarily today's active plan. Preserve the original performed order and explicit lifecycle. `in_progress`/`finished` separate from adherence; completed sets do not auto-finish the session. |
-| Set `{w,r,c,…}` or `{mode:'time',sec,…}` / `{mode:'distance',dist,…}` | `js/set-utils.js` owns working-set validity, shape, units and volume. `w` canonical kg, reps count, seconds/ metres for holds/carries, completion flag and warm-up/type/effort; basis/loadMode/bw/band carry load identity. Warm-ups count as logged review but not working volume/PR. Holds and carries never fake reps/e1RM. |
+| Set `{w,r,c,…}` or `{mode:'time',sec,…}` / `{mode:'distance',dist,…}` | `js/set-utils.js` owns working-set validity, shape, units and volume; canonical rows add `setId/blockId/class/progressionRole` and `target*` metadata, with structured parent sets (`drop`, `restPause`, `myoRep`, `cluster`) carrying `segments`. Warm-ups count as logged review but not working volume/PR. Structured parents count one working-set equivalent, completed segment volume is counted once, and PR/e1RM use only the primary/best contiguous segment (`js/workout/canonical-set-view.js`, `js/workout/canonical-volume.js`). Holds and carries never fake reps/e1RM. |
+| `state.trainingMaxes` (schema v24) | Append-only dated training-max records normalized/bounded at boot, migration and import/merge (`js/progression/training-max-store.js`). Exact exercise/setup/environment/program scope and effective date; editing supersedes by appending; missing/mismatched TM resolves as needs-input, never 0 kg. Personal data travels in backups only; portable plan JSON strips TM values/references. |
+| `week.sessions`, `week.sessionSnapshots`, `week.sessionOverrides`, `week.sessionContexts` (schema v24) | Occurrence-keyed canonical session lifecycle (`js/workout/session-runtime.js`): ordered blocks/sets with immutable performed identities; deep-frozen resolved prescription snapshot keyed by `sessionOccurrenceId`; session-scoped overrides that expire on finish/discard/restart; optional explicit reduced/adapted/deload markers. Editable `week.lifts[day]` rows stay a synced projection; history/archived/one-off weeks without these maps remain readable. |
+| `customPrograms[].prescriptionPlan` (schema v24) | Canonical v2 plan owned by `js/progression/canonical-plan.js` / `js/prescription/*`. Programs stay legacy until an explicit target/policy edit converts transactionally; commit validates, syncs day lift names, removes redundant legacy prescription maps and keeps historical weeks untouched. |
 | `week.runSessions[day]` and legacy `runs` | `js/state/run-sessions.js` owns stable individual `sessionId` and exact dates plus a day summary for totals. Two runs on a date are two History rows. A walk is not a planned run; a strength record never borrows a missing run or vice versa. |
 | One-off/import shapes | `session:` weeks for independent sessions; imported CSV/FIT history uses archived keys (e.g. `arch:import:<id>`, standalone FIT `arch:fit:fit_<hash>`) with stable identity, never reseeds or activates the plan. `source`, `sessionTitle`, `sessionId`, `sourceRoutineId` preserve provenance. FIT week links (`recordingId` standalone, `attachedRecordingId` attached/enriched) never create a second History row. |
 | `activityTitles`, `activityRecordings`, `activityTypeOverrides` (schema v21) | Additive activity-history maps: custom per-workout names keyed by stable activity ID (`js/activities/titles.js`, reset removes only the override), compact FIT recording summaries/links (no sample arrays; streams live only in IndexedDB `HybridTrainingDB.activityStreams`, DB v4), and bounds sanitized at import/merge boundaries. `js/activities/recordings.js`, `recording-reconcile.js` and `js/portability/import-fit.js` own links/imports/reimport reconciliation/classification projection; `js/activities/activity-detail.js` / `activity-share.js` read summaries + streams for adaptive editorial detail/share privacy; `scripts/diagnose-fit.mjs` + `scripts/lib/fit-diagnostic.mjs` provide the local-only privacy-safe real-FIT diagnostic. |
@@ -129,6 +132,14 @@ legacy bare minutes and modern duration formats.
   rep-less work. FIT strength files have time/HR only, not invented exercises.
   `js/portability/training-context.js` produces compact, privacy-filtered,
   user-selected context (not a backup). No data leaves the device automatically.
+
+## Advanced programming owner map (0.41.0)
+
+- `js/prescription/*`: canonical model, identities, legacy read adapter, effective-prescription resolution, immutable snapshot.
+- `js/set-plan/*`: immutable set-plan authoring operations, expansion/materialisation and field helpers.
+- `js/progression/*`: policy/deload rules, effort, rounding, training-max store/UI, evidence, unified evaluator/recommendation/service, explanation/override/policy/TM UI and canonical-plan facade.
+- `js/workout/session-runtime.js`: occurrence-keyed session/snapshot/override/context lifecycle and editable-row synchronisation; `volume-accounting.js`/`canonical-volume.js`/`canonical-set-view.js` own structured accounting and record projection.
+- `js/state/migrations.js`, `import-validate.js`, `import-merge.js`, `split-storage.js`, `js/portability/restore-categories.js` and `backup-coverage.js`: schema v24 upgrade, validation, merge and portability.
 
 ## Domain owners — start here for a task
 

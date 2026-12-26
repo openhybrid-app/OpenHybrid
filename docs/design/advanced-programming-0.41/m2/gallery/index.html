@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>openHybrid 0.41 M2 Advanced Set Programming gallery (synthetic)</title>
+<style>
+:root{color-scheme:light dark;--bg:#F8F7F3;--surface:#fff;--ink:#222523;--muted:#5F655E;--line:rgba(34,37,35,.14);--accent:#087465}
+@media(prefers-color-scheme:dark){:root{--bg:#151614;--surface:#20231F;--ink:#F3F2ED;--muted:#ACB0A8;--line:rgba(255,255,255,.1);--accent:#9FE4CF}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+header,main{max-width:1500px;margin:0 auto;padding:24px}header{padding-bottom:8px}h1{font-size:1.8rem;letter-spacing:-.03em;margin:0 0 .3rem}p{color:var(--muted);max-width:95ch;margin:.2rem 0}
+.banner{border-left:3px solid var(--accent);padding:.6rem .8rem;background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:0 8px 8px 0;margin:1rem 0;color:var(--ink)}
+nav.toc{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}nav.toc a{padding:.4rem .7rem;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:.82rem}
+h2{margin:2rem 0 .8rem;font-size:1.25rem}.group{margin:1.8rem 0}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.card{display:flex;flex-direction:column;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);min-width:0}
+.thumb{display:block;background:#8882;aspect-ratio:4/5;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.meta{padding:10px 12px;display:flex;flex-direction:column;gap:3px}.meta strong{font-size:.86rem}.meta small{color:var(--muted);font-size:.72rem}
+footer{margin:2rem 0;color:var(--muted);font-size:.8rem}
+</style></head><body>
+<header>
+  <p style="text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;color:var(--muted)">openHybrid 0.41.0 · M2 Advanced Set Programming</p>
+  <h1>Advanced Set Programming — isolated harness gallery</h1>
+  <p>147 real-Chromium captures across 30 screens and 12 viewports. Harness: <a href="../harness/index.html">m2/harness/index.html</a>. All data synthetic; no production UI, storage or progression engine was connected.</p>
+  <div class="banner"><strong>Synthetic isolated evidence.</strong> 540 layout audits completed · 0 geometry/controls failures · 0 external requests · 0 console/page errors. Studio 3.0 tokens via the shared appearance model, including Light, Studio dark, AMOLED, custom accent, tinted surfaces, 200% text and reduced motion.</div>
+  <nav class="toc" aria-label="Sections"><a href="#group-entry-examples">Entry & examples</a><a href="#group-set-plan-authoring">Set plan authoring</a><a href="#group-validation-states">Validation & states</a><a href="#group-read-only-workout-preview">Read-only workout preview</a><a href="#group-plan-json-validation">Plan JSON & validation</a> <a href="#all">All captures / manifest</a></nav>
+</header>
+<main>
+<section class="group" id="group-entry-examples"><h2>Entry & examples</h2><div class="grid"><a class="card" href="./examples__390x844__light__text100__teal.png" aria-label="Examples library — progressive disclosure through Set plan — 390×844 Light 100%">
+    <span class="thumb"><img src="./examples__390x844__light__text100__teal.png" alt="Examples library — progressive disclosure through Set plan at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Examples library — progressive disclosure through Set plan</strong><small>390×844 · Light · teal · Text 100% · 390×3163px</small></span>
+  </a><a class="card" href="./examples__390x844__dark__text100__teal.png" aria-label="Examples library — progressive disclosure through Set plan — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./examples__390x844__dark__text100__teal.png" alt="Examples library — progressive disclosure through Set plan at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Examples library — progressive disclosure through Set plan</strong><small>390×844 · Studio dark · teal · Text 100% · 390×3163px</small></span>
+  </a><a class="card" href="./examples__412x844__amoled__text100__teal.png" aria-label="Examples library — progressive disclosure through Set plan — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./examples__412x844__amoled__text100__teal.png" alt="Examples library — progressive disclosure through Set plan at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Examples library — progressive disclosure through Set plan</strong><small>412×844 · AMOLED · teal · Text 100% · 412×3144px</small></span>
+  </a><a class="card" href="./examples__412x844__dark__text100__teal.png" aria-label="Examples library — progressive disclosure through Set plan — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./examples__412x844__dark__text100__teal.png" alt="Examples library — progressive disclosure through Set plan at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Examples library — progressive disclosure through Set plan</strong><small>412×844 · Studio dark · teal · Text 100% · 412×3144px</small></span>
+  </a></div></section><section class="group" id="group-set-plan-authoring"><h2>Set plan authoring</h2><div class="grid"><a class="card" href="./builder-bench__320x568__dark__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 320×568 Studio dark 100%">
+    <span class="thumb"><img src="./builder-bench__320x568__dark__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 320×568, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>320×568 · Studio dark · teal · Text 100% · 320×2714px</small></span>
+  </a><a class="card" href="./builder-bench__360x800__dark__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 360×800 Studio dark 100%">
+    <span class="thumb"><img src="./builder-bench__360x800__dark__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 360×800, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>360×800 · Studio dark · teal · Text 100% · 360×2610px</small></span>
+  </a><a class="card" href="./builder-bench__390x844__light__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-bench__390x844__light__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>390×844 · Light · teal · Text 100% · 390×2553px</small></span>
+  </a><a class="card" href="./builder-bench__390x844__light__text200__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 390×844 Light 200%">
+    <span class="thumb"><img src="./builder-bench__390x844__light__text200__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 390×844, Light, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>390×844 · Light · teal · Text 200% · 390×7839px</small></span>
+  </a><a class="card" href="./builder-bench__390x844__light__text100__customd946ef__tinted.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 390×844 Light · custom accent · tinted 100%">
+    <span class="thumb"><img src="./builder-bench__390x844__light__text100__customd946ef__tinted.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 390×844, Light · custom accent · tinted, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>390×844 · Light · custom accent · tinted · Custom #d946ef · Text 100% · 390×2553px</small></span>
+  </a><a class="card" href="./builder-bench__390x844__dark__text100__customd946ef__tinted.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 390×844 Studio · custom accent · tinted 100%">
+    <span class="thumb"><img src="./builder-bench__390x844__dark__text100__customd946ef__tinted.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 390×844, Studio · custom accent · tinted, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>390×844 · Studio · custom accent · tinted · Custom #d946ef · Text 100% · 390×2553px</small></span>
+  </a><a class="card" href="./builder-bench__390x844__dark__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-bench__390x844__dark__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>390×844 · Studio dark · teal · Text 100% · 390×2553px</small></span>
+  </a><a class="card" href="./builder-bench__390x844__dark__text200__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 390×844 Studio dark 200%">
+    <span class="thumb"><img src="./builder-bench__390x844__dark__text200__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 390×844, Studio dark, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>390×844 · Studio dark · teal · Text 200% · 390×7839px</small></span>
+  </a><a class="card" href="./builder-bench__412x844__amoled__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./builder-bench__412x844__amoled__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>412×844 · AMOLED · teal · Text 100% · 412×2268px</small></span>
+  </a><a class="card" href="./builder-bench__412x844__dark__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-bench__412x844__dark__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>412×844 · Studio dark · teal · Text 100% · 412×2268px</small></span>
+  </a><a class="card" href="./builder-bench__430x932__dark__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 430×932 Studio dark 100%">
+    <span class="thumb"><img src="./builder-bench__430x932__dark__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 430×932, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>430×932 · Studio dark · teal · Text 100% · 430×2203px</small></span>
+  </a><a class="card" href="./builder-bench__768x1024__dark__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 768×1024 Studio dark 100%">
+    <span class="thumb"><img src="./builder-bench__768x1024__dark__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 768×1024, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>768×1024 · Studio dark · teal · Text 100% · 768×1548px</small></span>
+  </a><a class="card" href="./builder-bench__820x1180__dark__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 820×1180 Studio dark 100%">
+    <span class="thumb"><img src="./builder-bench__820x1180__dark__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 820×1180, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>820×1180 · Studio dark · teal · Text 100% · 820×1455px</small></span>
+  </a><a class="card" href="./builder-bench__844x390__dark__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 844×390 Phone landscape 100%">
+    <span class="thumb"><img src="./builder-bench__844x390__dark__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 844×390, Phone landscape, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>844×390 · Phone landscape · teal · Text 100% · 844×1387px</small></span>
+  </a><a class="card" href="./builder-bench__1024x768__dark__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 1024×768 Studio dark 100%">
+    <span class="thumb"><img src="./builder-bench__1024x768__dark__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 1024×768, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>1024×768 · Studio dark · teal · Text 100% · 1024×1188px</small></span>
+  </a><a class="card" href="./builder-bench__1280x800__dark__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 1280×800 Studio dark 100%">
+    <span class="thumb"><img src="./builder-bench__1280x800__dark__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 1280×800, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>1280×800 · Studio dark · teal · Text 100% · 1280×1188px</small></span>
+  </a><a class="card" href="./builder-bench__1440x900__dark__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 1440×900 Studio dark 100%">
+    <span class="thumb"><img src="./builder-bench__1440x900__dark__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 1440×900, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>1440×900 · Studio dark · teal · Text 100% · 1440×1188px</small></span>
+  </a><a class="card" href="./builder-bench__1920x1080__dark__text100__teal.png" aria-label="Bench — top set 105×5 + three 90 kg back-offs — 1920×1080 Studio dark 100%">
+    <span class="thumb"><img src="./builder-bench__1920x1080__dark__text100__teal.png" alt="Bench — top set 105×5 + three 90 kg back-offs at 1920×1080, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bench — top set 105×5 + three 90 kg back-offs</strong><small>1920×1080 · Studio dark · teal · Text 100% · 1920×1188px</small></span>
+  </a><a class="card" href="./builder-squat__390x844__light__text100__teal.png" aria-label="Squat — 3×3–5 Double progression range — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-squat__390x844__light__text100__teal.png" alt="Squat — 3×3–5 Double progression range at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Squat — 3×3–5 Double progression range</strong><small>390×844 · Light · teal · Text 100% · 390×2319px</small></span>
+  </a><a class="card" href="./builder-squat__390x844__dark__text100__teal.png" aria-label="Squat — 3×3–5 Double progression range — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-squat__390x844__dark__text100__teal.png" alt="Squat — 3×3–5 Double progression range at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Squat — 3×3–5 Double progression range</strong><small>390×844 · Studio dark · teal · Text 100% · 390×2319px</small></span>
+  </a><a class="card" href="./builder-percentage__390x844__light__text100__teal.png" aria-label="Percentage block — 87.5% TM top + back-offs — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-percentage__390x844__light__text100__teal.png" alt="Percentage block — 87.5% TM top + back-offs at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Percentage block — 87.5% TM top + back-offs</strong><small>390×844 · Light · teal · Text 100% · 390×2502px</small></span>
+  </a><a class="card" href="./builder-percentage__390x844__dark__text100__teal.png" aria-label="Percentage block — 87.5% TM top + back-offs — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-percentage__390x844__dark__text100__teal.png" alt="Percentage block — 87.5% TM top + back-offs at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Percentage block — 87.5% TM top + back-offs</strong><small>390×844 · Studio dark · teal · Text 100% · 390×2502px</small></span>
+  </a><a class="card" href="./builder-drop__320x568__dark__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 320×568 Studio dark 100%">
+    <span class="thumb"><img src="./builder-drop__320x568__dark__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 320×568, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>320×568 · Studio dark · teal · Text 100% · 320×2241px</small></span>
+  </a><a class="card" href="./builder-drop__360x800__dark__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 360×800 Studio dark 100%">
+    <span class="thumb"><img src="./builder-drop__360x800__dark__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 360×800, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>360×800 · Studio dark · teal · Text 100% · 360×2104px</small></span>
+  </a><a class="card" href="./builder-drop__390x844__light__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-drop__390x844__light__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>390×844 · Light · teal · Text 100% · 390×2048px</small></span>
+  </a><a class="card" href="./builder-drop__390x844__light__text200__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 390×844 Light 200%">
+    <span class="thumb"><img src="./builder-drop__390x844__light__text200__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 390×844, Light, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>390×844 · Light · teal · Text 200% · 390×6533px</small></span>
+  </a><a class="card" href="./builder-drop__390x844__dark__text100__violet__tinted.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 390×844 Studio · Violet tinted 100%">
+    <span class="thumb"><img src="./builder-drop__390x844__dark__text100__violet__tinted.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 390×844, Studio · Violet tinted, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>390×844 · Studio · Violet tinted · violet · Text 100% · 390×2048px</small></span>
+  </a><a class="card" href="./builder-drop__390x844__dark__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-drop__390x844__dark__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>390×844 · Studio dark · teal · Text 100% · 390×2048px</small></span>
+  </a><a class="card" href="./builder-drop__390x844__dark__text200__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 390×844 Studio dark 200%">
+    <span class="thumb"><img src="./builder-drop__390x844__dark__text200__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 390×844, Studio dark, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>390×844 · Studio dark · teal · Text 200% · 390×6533px</small></span>
+  </a><a class="card" href="./builder-drop__412x844__amoled__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./builder-drop__412x844__amoled__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>412×844 · AMOLED · teal · Text 100% · 412×1896px</small></span>
+  </a><a class="card" href="./builder-drop__412x844__dark__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-drop__412x844__dark__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>412×844 · Studio dark · teal · Text 100% · 412×1896px</small></span>
+  </a><a class="card" href="./builder-drop__430x932__dark__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 430×932 Studio dark 100%">
+    <span class="thumb"><img src="./builder-drop__430x932__dark__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 430×932, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>430×932 · Studio dark · teal · Text 100% · 430×1844px</small></span>
+  </a><a class="card" href="./builder-drop__768x1024__dark__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 768×1024 Studio dark 100%">
+    <span class="thumb"><img src="./builder-drop__768x1024__dark__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 768×1024, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>768×1024 · Studio dark · teal · Text 100% · 768×1350px</small></span>
+  </a><a class="card" href="./builder-drop__820x1180__dark__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 820×1180 Studio dark 100%">
+    <span class="thumb"><img src="./builder-drop__820x1180__dark__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 820×1180, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>820×1180 · Studio dark · teal · Text 100% · 820×1298px</small></span>
+  </a><a class="card" href="./builder-drop__844x390__dark__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 844×390 Phone landscape 100%">
+    <span class="thumb"><img src="./builder-drop__844x390__dark__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 844×390, Phone landscape, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>844×390 · Phone landscape · teal · Text 100% · 844×1230px</small></span>
+  </a><a class="card" href="./builder-drop__1024x768__dark__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 1024×768 Studio dark 100%">
+    <span class="thumb"><img src="./builder-drop__1024x768__dark__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 1024×768, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>1024×768 · Studio dark · teal · Text 100% · 1024×1006px</small></span>
+  </a><a class="card" href="./builder-drop__1280x800__dark__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 1280×800 Studio dark 100%">
+    <span class="thumb"><img src="./builder-drop__1280x800__dark__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 1280×800, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>1280×800 · Studio dark · teal · Text 100% · 1280×1006px</small></span>
+  </a><a class="card" href="./builder-drop__1440x900__dark__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 1440×900 Studio dark 100%">
+    <span class="thumb"><img src="./builder-drop__1440x900__dark__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 1440×900, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>1440×900 · Studio dark · teal · Text 100% · 1440×1006px</small></span>
+  </a><a class="card" href="./builder-drop__1920x1080__dark__text100__teal.png" aria-label="Dumbbell drop chain — 30→22.5→15 kg segments — 1920×1080 Studio dark 100%">
+    <span class="thumb"><img src="./builder-drop__1920x1080__dark__text100__teal.png" alt="Dumbbell drop chain — 30→22.5→15 kg segments at 1920×1080, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dumbbell drop chain — 30→22.5→15 kg segments</strong><small>1920×1080 · Studio dark · teal · Text 100% · 1920×1080px</small></span>
+  </a><a class="card" href="./builder-restpause__390x844__light__text100__teal.png" aria-label="Rest-pause lateral raises — mini-set segments — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-restpause__390x844__light__text100__teal.png" alt="Rest-pause lateral raises — mini-set segments at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Rest-pause lateral raises — mini-set segments</strong><small>390×844 · Light · teal · Text 100% · 390×2081px</small></span>
+  </a><a class="card" href="./builder-restpause__390x844__dark__text100__teal.png" aria-label="Rest-pause lateral raises — mini-set segments — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-restpause__390x844__dark__text100__teal.png" alt="Rest-pause lateral raises — mini-set segments at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Rest-pause lateral raises — mini-set segments</strong><small>390×844 · Studio dark · teal · Text 100% · 390×2081px</small></span>
+  </a><a class="card" href="./builder-pullup__390x844__light__text100__teal.png" aria-label="Bodyweight + assisted pull-ups — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-pullup__390x844__light__text100__teal.png" alt="Bodyweight + assisted pull-ups at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bodyweight + assisted pull-ups</strong><small>390×844 · Light · teal · Text 100% · 390×2360px</small></span>
+  </a><a class="card" href="./builder-pullup__390x844__dark__text100__teal.png" aria-label="Bodyweight + assisted pull-ups — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-pullup__390x844__dark__text100__teal.png" alt="Bodyweight + assisted pull-ups at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Bodyweight + assisted pull-ups</strong><small>390×844 · Studio dark · teal · Text 100% · 390×2360px</small></span>
+  </a><a class="card" href="./builder-unilateral__390x844__light__text100__teal.png" aria-label="Unilateral split squats — each side — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-unilateral__390x844__light__text100__teal.png" alt="Unilateral split squats — each side at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Unilateral split squats — each side</strong><small>390×844 · Light · teal · Text 100% · 390×2338px</small></span>
+  </a><a class="card" href="./builder-unilateral__390x844__dark__text100__teal.png" aria-label="Unilateral split squats — each side — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-unilateral__390x844__dark__text100__teal.png" alt="Unilateral split squats — each side at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Unilateral split squats — each side</strong><small>390×844 · Studio dark · teal · Text 100% · 390×2338px</small></span>
+  </a><a class="card" href="./builder-timed-carry__390x844__light__text100__teal.png" aria-label="Timed hold + loaded carry shapes — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-timed-carry__390x844__light__text100__teal.png" alt="Timed hold + loaded carry shapes at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Timed hold + loaded carry shapes</strong><small>390×844 · Light · teal · Text 100% · 390×1982px</small></span>
+  </a><a class="card" href="./builder-timed-carry__390x844__dark__text100__teal.png" aria-label="Timed hold + loaded carry shapes — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-timed-carry__390x844__dark__text100__teal.png" alt="Timed hold + loaded carry shapes at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Timed hold + loaded carry shapes</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1982px</small></span>
+  </a><a class="card" href="./builder-repeated__390x844__light__text100__teal.png" aria-label="Repeated Bench Press blocks — ordered identities — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-repeated__390x844__light__text100__teal.png" alt="Repeated Bench Press blocks — ordered identities at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Repeated Bench Press blocks — ordered identities</strong><small>390×844 · Light · teal · Text 100% · 390×2393px</small></span>
+  </a><a class="card" href="./builder-repeated__390x844__dark__text100__teal.png" aria-label="Repeated Bench Press blocks — ordered identities — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-repeated__390x844__dark__text100__teal.png" alt="Repeated Bench Press blocks — ordered identities at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Repeated Bench Press blocks — ordered identities</strong><small>390×844 · Studio dark · teal · Text 100% · 390×2393px</small></span>
+  </a><a class="card" href="./builder-skill-targets__390x844__light__text100__teal.png" aria-label="Warm-ups, AMRAP and failure targets — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-skill-targets__390x844__light__text100__teal.png" alt="Warm-ups, AMRAP and failure targets at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Warm-ups, AMRAP and failure targets</strong><small>390×844 · Light · teal · Text 100% · 390×2766px</small></span>
+  </a><a class="card" href="./builder-skill-targets__390x844__dark__text100__teal.png" aria-label="Warm-ups, AMRAP and failure targets — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-skill-targets__390x844__dark__text100__teal.png" alt="Warm-ups, AMRAP and failure targets at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Warm-ups, AMRAP and failure targets</strong><small>390×844 · Studio dark · teal · Text 100% · 390×2766px</small></span>
+  </a><a class="card" href="./builder-structure-lab__390x844__light__text100__teal.png" aria-label="Myo-reps + cluster supported structures — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-structure-lab__390x844__light__text100__teal.png" alt="Myo-reps + cluster supported structures at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Myo-reps + cluster supported structures</strong><small>390×844 · Light · teal · Text 100% · 390×2095px</small></span>
+  </a><a class="card" href="./builder-structure-lab__390x844__dark__text100__teal.png" aria-label="Myo-reps + cluster supported structures — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-structure-lab__390x844__dark__text100__teal.png" alt="Myo-reps + cluster supported structures at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Myo-reps + cluster supported structures</strong><small>390×844 · Studio dark · teal · Text 100% · 390×2095px</small></span>
+  </a><a class="card" href="./builder-detail__390x844__light__text100__teal.png" aria-label="Set detail — per-set target, load, rest, effort, tempo — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-detail__390x844__light__text100__teal.png" alt="Set detail — per-set target, load, rest, effort, tempo at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Set detail — per-set target, load, rest, effort, tempo</strong><small>390×844 · Light · teal · Text 100% · 390×4137px</small></span>
+  </a><a class="card" href="./builder-detail__390x844__light__text200__teal.png" aria-label="Set detail — per-set target, load, rest, effort, tempo — 390×844 Light 200%">
+    <span class="thumb"><img src="./builder-detail__390x844__light__text200__teal.png" alt="Set detail — per-set target, load, rest, effort, tempo at 390×844, Light, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Set detail — per-set target, load, rest, effort, tempo</strong><small>390×844 · Light · teal · Text 200% · 390×12063px</small></span>
+  </a><a class="card" href="./builder-detail__390x844__dark__text100__teal__reduced.png" aria-label="Set detail — per-set target, load, rest, effort, tempo — 390×844 Reduced motion 100%">
+    <span class="thumb"><img src="./builder-detail__390x844__dark__text100__teal__reduced.png" alt="Set detail — per-set target, load, rest, effort, tempo at 390×844, Reduced motion, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Set detail — per-set target, load, rest, effort, tempo</strong><small>390×844 · Reduced motion · teal · Text 100% · 390×4137px</small></span>
+  </a><a class="card" href="./builder-detail__390x844__dark__text100__teal.png" aria-label="Set detail — per-set target, load, rest, effort, tempo — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-detail__390x844__dark__text100__teal.png" alt="Set detail — per-set target, load, rest, effort, tempo at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Set detail — per-set target, load, rest, effort, tempo</strong><small>390×844 · Studio dark · teal · Text 100% · 390×4137px</small></span>
+  </a><a class="card" href="./builder-detail__390x844__dark__text200__teal.png" aria-label="Set detail — per-set target, load, rest, effort, tempo — 390×844 Studio dark 200%">
+    <span class="thumb"><img src="./builder-detail__390x844__dark__text200__teal.png" alt="Set detail — per-set target, load, rest, effort, tempo at 390×844, Studio dark, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Set detail — per-set target, load, rest, effort, tempo</strong><small>390×844 · Studio dark · teal · Text 200% · 390×12063px</small></span>
+  </a><a class="card" href="./builder-detail__412x844__amoled__text100__teal.png" aria-label="Set detail — per-set target, load, rest, effort, tempo — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./builder-detail__412x844__amoled__text100__teal.png" alt="Set detail — per-set target, load, rest, effort, tempo at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Set detail — per-set target, load, rest, effort, tempo</strong><small>412×844 · AMOLED · teal · Text 100% · 412×3901px</small></span>
+  </a><a class="card" href="./builder-detail__412x844__dark__text100__teal.png" aria-label="Set detail — per-set target, load, rest, effort, tempo — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-detail__412x844__dark__text100__teal.png" alt="Set detail — per-set target, load, rest, effort, tempo at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Set detail — per-set target, load, rest, effort, tempo</strong><small>412×844 · Studio dark · teal · Text 100% · 412×3901px</small></span>
+  </a><a class="card" href="./builder-segment-detail__390x844__light__text100__teal.png" aria-label="Structured segment editor — drop chain — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-segment-detail__390x844__light__text100__teal.png" alt="Structured segment editor — drop chain at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Structured segment editor — drop chain</strong><small>390×844 · Light · teal · Text 100% · 390×6134px</small></span>
+  </a><a class="card" href="./builder-segment-detail__390x844__dark__text100__teal.png" aria-label="Structured segment editor — drop chain — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-segment-detail__390x844__dark__text100__teal.png" alt="Structured segment editor — drop chain at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Structured segment editor — drop chain</strong><small>390×844 · Studio dark · teal · Text 100% · 390×6134px</small></span>
+  </a></div></section><section class="group" id="group-validation-states"><h2>Validation & states</h2><div class="grid"><a class="card" href="./builder-validation__320x568__dark__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 320×568 Studio dark 100%">
+    <span class="thumb"><img src="./builder-validation__320x568__dark__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 320×568, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>320×568 · Studio dark · teal · Text 100% · 320×4544px</small></span>
+  </a><a class="card" href="./builder-validation__360x800__dark__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 360×800 Studio dark 100%">
+    <span class="thumb"><img src="./builder-validation__360x800__dark__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 360×800, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>360×800 · Studio dark · teal · Text 100% · 360×4333px</small></span>
+  </a><a class="card" href="./builder-validation__390x844__light__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-validation__390x844__light__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>390×844 · Light · teal · Text 100% · 390×4309px</small></span>
+  </a><a class="card" href="./builder-validation__390x844__light__text200__teal.png" aria-label="Validation state — invalid tempo blocks Save — 390×844 Light 200%">
+    <span class="thumb"><img src="./builder-validation__390x844__light__text200__teal.png" alt="Validation state — invalid tempo blocks Save at 390×844, Light, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>390×844 · Light · teal · Text 200% · 390×12575px</small></span>
+  </a><a class="card" href="./builder-validation__390x844__dark__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-validation__390x844__dark__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>390×844 · Studio dark · teal · Text 100% · 390×4309px</small></span>
+  </a><a class="card" href="./builder-validation__390x844__dark__text200__teal.png" aria-label="Validation state — invalid tempo blocks Save — 390×844 Studio dark 200%">
+    <span class="thumb"><img src="./builder-validation__390x844__dark__text200__teal.png" alt="Validation state — invalid tempo blocks Save at 390×844, Studio dark, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>390×844 · Studio dark · teal · Text 200% · 390×12575px</small></span>
+  </a><a class="card" href="./builder-validation__412x844__amoled__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./builder-validation__412x844__amoled__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>412×844 · AMOLED · teal · Text 100% · 412×4073px</small></span>
+  </a><a class="card" href="./builder-validation__412x844__dark__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-validation__412x844__dark__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>412×844 · Studio dark · teal · Text 100% · 412×4073px</small></span>
+  </a><a class="card" href="./builder-validation__430x932__dark__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 430×932 Studio dark 100%">
+    <span class="thumb"><img src="./builder-validation__430x932__dark__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 430×932, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>430×932 · Studio dark · teal · Text 100% · 430×3923px</small></span>
+  </a><a class="card" href="./builder-validation__768x1024__dark__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 768×1024 Studio dark 100%">
+    <span class="thumb"><img src="./builder-validation__768x1024__dark__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 768×1024, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>768×1024 · Studio dark · teal · Text 100% · 768×2430px</small></span>
+  </a><a class="card" href="./builder-validation__820x1180__dark__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 820×1180 Studio dark 100%">
+    <span class="thumb"><img src="./builder-validation__820x1180__dark__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 820×1180, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>820×1180 · Studio dark · teal · Text 100% · 820×2385px</small></span>
+  </a><a class="card" href="./builder-validation__844x390__dark__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 844×390 Phone landscape 100%">
+    <span class="thumb"><img src="./builder-validation__844x390__dark__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 844×390, Phone landscape, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>844×390 · Phone landscape · teal · Text 100% · 844×2317px</small></span>
+  </a><a class="card" href="./builder-validation__1024x768__dark__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 1024×768 Studio dark 100%">
+    <span class="thumb"><img src="./builder-validation__1024x768__dark__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 1024×768, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>1024×768 · Studio dark · teal · Text 100% · 1024×1991px</small></span>
+  </a><a class="card" href="./builder-validation__1280x800__dark__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 1280×800 Studio dark 100%">
+    <span class="thumb"><img src="./builder-validation__1280x800__dark__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 1280×800, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>1280×800 · Studio dark · teal · Text 100% · 1280×1991px</small></span>
+  </a><a class="card" href="./builder-validation__1440x900__dark__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 1440×900 Studio dark 100%">
+    <span class="thumb"><img src="./builder-validation__1440x900__dark__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 1440×900, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>1440×900 · Studio dark · teal · Text 100% · 1440×1991px</small></span>
+  </a><a class="card" href="./builder-validation__1920x1080__dark__text100__teal.png" aria-label="Validation state — invalid tempo blocks Save — 1920×1080 Studio dark 100%">
+    <span class="thumb"><img src="./builder-validation__1920x1080__dark__text100__teal.png" alt="Validation state — invalid tempo blocks Save at 1920×1080, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Validation state — invalid tempo blocks Save</strong><small>1920×1080 · Studio dark · teal · Text 100% · 1920×1991px</small></span>
+  </a><a class="card" href="./builder-empty__390x844__light__text100__teal.png" aria-label="Empty set plan — no sets yet, Save disabled — 390×844 Light 100%">
+    <span class="thumb"><img src="./builder-empty__390x844__light__text100__teal.png" alt="Empty set plan — no sets yet, Save disabled at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Empty set plan — no sets yet, Save disabled</strong><small>390×844 · Light · teal · Text 100% · 390×1980px</small></span>
+  </a><a class="card" href="./builder-empty__390x844__light__text200__teal.png" aria-label="Empty set plan — no sets yet, Save disabled — 390×844 Light 200%">
+    <span class="thumb"><img src="./builder-empty__390x844__light__text200__teal.png" alt="Empty set plan — no sets yet, Save disabled at 390×844, Light, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Empty set plan — no sets yet, Save disabled</strong><small>390×844 · Light · teal · Text 200% · 390×6185px</small></span>
+  </a><a class="card" href="./builder-empty__390x844__dark__text100__teal.png" aria-label="Empty set plan — no sets yet, Save disabled — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./builder-empty__390x844__dark__text100__teal.png" alt="Empty set plan — no sets yet, Save disabled at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Empty set plan — no sets yet, Save disabled</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1980px</small></span>
+  </a><a class="card" href="./builder-empty__390x844__dark__text200__teal.png" aria-label="Empty set plan — no sets yet, Save disabled — 390×844 Studio dark 200%">
+    <span class="thumb"><img src="./builder-empty__390x844__dark__text200__teal.png" alt="Empty set plan — no sets yet, Save disabled at 390×844, Studio dark, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Empty set plan — no sets yet, Save disabled</strong><small>390×844 · Studio dark · teal · Text 200% · 390×6185px</small></span>
+  </a></div></section><section class="group" id="group-read-only-workout-preview"><h2>Read-only workout preview</h2><div class="grid"><a class="card" href="./preview-bench__320x568__dark__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 320×568 Studio dark 100%">
+    <span class="thumb"><img src="./preview-bench__320x568__dark__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 320×568, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>320×568 · Studio dark · teal · Text 100% · 320×1305px</small></span>
+  </a><a class="card" href="./preview-bench__360x800__dark__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 360×800 Studio dark 100%">
+    <span class="thumb"><img src="./preview-bench__360x800__dark__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 360×800, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>360×800 · Studio dark · teal · Text 100% · 360×1166px</small></span>
+  </a><a class="card" href="./preview-bench__390x844__light__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 390×844 Light 100%">
+    <span class="thumb"><img src="./preview-bench__390x844__light__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>390×844 · Light · teal · Text 100% · 390×1174px</small></span>
+  </a><a class="card" href="./preview-bench__390x844__light__text200__teal.png" aria-label="Preview — bench top/back-off resolved loads — 390×844 Light 200%">
+    <span class="thumb"><img src="./preview-bench__390x844__light__text200__teal.png" alt="Preview — bench top/back-off resolved loads at 390×844, Light, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>390×844 · Light · teal · Text 200% · 390×4179px</small></span>
+  </a><a class="card" href="./preview-bench__390x844__light__text100__amber__tinted.png" aria-label="Preview — bench top/back-off resolved loads — 390×844 Light · Amber tinted 100%">
+    <span class="thumb"><img src="./preview-bench__390x844__light__text100__amber__tinted.png" alt="Preview — bench top/back-off resolved loads at 390×844, Light · Amber tinted, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>390×844 · Light · Amber tinted · amber · Text 100% · 390×1174px</small></span>
+  </a><a class="card" href="./preview-bench__390x844__dark__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./preview-bench__390x844__dark__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1174px</small></span>
+  </a><a class="card" href="./preview-bench__390x844__dark__text200__teal.png" aria-label="Preview — bench top/back-off resolved loads — 390×844 Studio dark 200%">
+    <span class="thumb"><img src="./preview-bench__390x844__dark__text200__teal.png" alt="Preview — bench top/back-off resolved loads at 390×844, Studio dark, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>390×844 · Studio dark · teal · Text 200% · 390×4179px</small></span>
+  </a><a class="card" href="./preview-bench__412x844__amoled__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./preview-bench__412x844__amoled__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>412×844 · AMOLED · teal · Text 100% · 412×1155px</small></span>
+  </a><a class="card" href="./preview-bench__412x844__dark__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./preview-bench__412x844__dark__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>412×844 · Studio dark · teal · Text 100% · 412×1155px</small></span>
+  </a><a class="card" href="./preview-bench__430x932__dark__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 430×932 Studio dark 100%">
+    <span class="thumb"><img src="./preview-bench__430x932__dark__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 430×932, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>430×932 · Studio dark · teal · Text 100% · 430×1123px</small></span>
+  </a><a class="card" href="./preview-bench__768x1024__dark__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 768×1024 Studio dark 100%">
+    <span class="thumb"><img src="./preview-bench__768x1024__dark__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 768×1024, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>768×1024 · Studio dark · teal · Text 100% · 768×1024px</small></span>
+  </a><a class="card" href="./preview-bench__820x1180__dark__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 820×1180 Studio dark 100%">
+    <span class="thumb"><img src="./preview-bench__820x1180__dark__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 820×1180, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>820×1180 · Studio dark · teal · Text 100% · 820×1180px</small></span>
+  </a><a class="card" href="./preview-bench__844x390__dark__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 844×390 Phone landscape 100%">
+    <span class="thumb"><img src="./preview-bench__844x390__dark__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 844×390, Phone landscape, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>844×390 · Phone landscape · teal · Text 100% · 844×856px</small></span>
+  </a><a class="card" href="./preview-bench__1024x768__dark__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 1024×768 Studio dark 100%">
+    <span class="thumb"><img src="./preview-bench__1024x768__dark__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 1024×768, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>1024×768 · Studio dark · teal · Text 100% · 1024×839px</small></span>
+  </a><a class="card" href="./preview-bench__1280x800__dark__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 1280×800 Studio dark 100%">
+    <span class="thumb"><img src="./preview-bench__1280x800__dark__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 1280×800, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>1280×800 · Studio dark · teal · Text 100% · 1280×839px</small></span>
+  </a><a class="card" href="./preview-bench__1440x900__dark__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 1440×900 Studio dark 100%">
+    <span class="thumb"><img src="./preview-bench__1440x900__dark__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 1440×900, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>1440×900 · Studio dark · teal · Text 100% · 1440×900px</small></span>
+  </a><a class="card" href="./preview-bench__1920x1080__dark__text100__teal.png" aria-label="Preview — bench top/back-off resolved loads — 1920×1080 Studio dark 100%">
+    <span class="thumb"><img src="./preview-bench__1920x1080__dark__text100__teal.png" alt="Preview — bench top/back-off resolved loads at 1920×1080, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bench top/back-off resolved loads</strong><small>1920×1080 · Studio dark · teal · Text 100% · 1920×1080px</small></span>
+  </a><a class="card" href="./preview-percentage__390x844__light__text100__teal.png" aria-label="Preview — percentage TM 105/90 kg — 390×844 Light 100%">
+    <span class="thumb"><img src="./preview-percentage__390x844__light__text100__teal.png" alt="Preview — percentage TM 105/90 kg at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — percentage TM 105/90 kg</strong><small>390×844 · Light · teal · Text 100% · 390×1192px</small></span>
+  </a><a class="card" href="./preview-percentage__390x844__dark__text100__teal.png" aria-label="Preview — percentage TM 105/90 kg — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./preview-percentage__390x844__dark__text100__teal.png" alt="Preview — percentage TM 105/90 kg at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — percentage TM 105/90 kg</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1192px</small></span>
+  </a><a class="card" href="./preview-drop__390x844__light__text100__teal.png" aria-label="Preview — drop segments once in one parent set — 390×844 Light 100%">
+    <span class="thumb"><img src="./preview-drop__390x844__light__text100__teal.png" alt="Preview — drop segments once in one parent set at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — drop segments once in one parent set</strong><small>390×844 · Light · teal · Text 100% · 390×1083px</small></span>
+  </a><a class="card" href="./preview-drop__390x844__light__text200__teal.png" aria-label="Preview — drop segments once in one parent set — 390×844 Light 200%">
+    <span class="thumb"><img src="./preview-drop__390x844__light__text200__teal.png" alt="Preview — drop segments once in one parent set at 390×844, Light, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — drop segments once in one parent set</strong><small>390×844 · Light · teal · Text 200% · 390×3594px</small></span>
+  </a><a class="card" href="./preview-drop__390x844__dark__text100__teal.png" aria-label="Preview — drop segments once in one parent set — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./preview-drop__390x844__dark__text100__teal.png" alt="Preview — drop segments once in one parent set at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — drop segments once in one parent set</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1083px</small></span>
+  </a><a class="card" href="./preview-drop__390x844__dark__text200__teal.png" aria-label="Preview — drop segments once in one parent set — 390×844 Studio dark 200%">
+    <span class="thumb"><img src="./preview-drop__390x844__dark__text200__teal.png" alt="Preview — drop segments once in one parent set at 390×844, Studio dark, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — drop segments once in one parent set</strong><small>390×844 · Studio dark · teal · Text 200% · 390×3594px</small></span>
+  </a><a class="card" href="./preview-drop__412x844__amoled__text100__teal.png" aria-label="Preview — drop segments once in one parent set — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./preview-drop__412x844__amoled__text100__teal.png" alt="Preview — drop segments once in one parent set at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — drop segments once in one parent set</strong><small>412×844 · AMOLED · teal · Text 100% · 412×1064px</small></span>
+  </a><a class="card" href="./preview-drop__412x844__dark__text100__teal.png" aria-label="Preview — drop segments once in one parent set — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./preview-drop__412x844__dark__text100__teal.png" alt="Preview — drop segments once in one parent set at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — drop segments once in one parent set</strong><small>412×844 · Studio dark · teal · Text 100% · 412×1064px</small></span>
+  </a><a class="card" href="./preview-restpause__390x844__light__text100__teal.png" aria-label="Preview — rest-pause mini-sets — 390×844 Light 100%">
+    <span class="thumb"><img src="./preview-restpause__390x844__light__text100__teal.png" alt="Preview — rest-pause mini-sets at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — rest-pause mini-sets</strong><small>390×844 · Light · teal · Text 100% · 390×1050px</small></span>
+  </a><a class="card" href="./preview-restpause__390x844__dark__text100__teal.png" aria-label="Preview — rest-pause mini-sets — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./preview-restpause__390x844__dark__text100__teal.png" alt="Preview — rest-pause mini-sets at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — rest-pause mini-sets</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1050px</small></span>
+  </a><a class="card" href="./preview-pullup__390x844__light__text100__teal.png" aria-label="Preview — bodyweight and assisted modes — 390×844 Light 100%">
+    <span class="thumb"><img src="./preview-pullup__390x844__light__text100__teal.png" alt="Preview — bodyweight and assisted modes at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bodyweight and assisted modes</strong><small>390×844 · Light · teal · Text 100% · 390×1567px</small></span>
+  </a><a class="card" href="./preview-pullup__390x844__dark__text100__teal.png" aria-label="Preview — bodyweight and assisted modes — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./preview-pullup__390x844__dark__text100__teal.png" alt="Preview — bodyweight and assisted modes at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — bodyweight and assisted modes</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1567px</small></span>
+  </a><a class="card" href="./preview-unilateral__390x844__light__text100__teal.png" aria-label="Preview — unilateral each-side note — 390×844 Light 100%">
+    <span class="thumb"><img src="./preview-unilateral__390x844__light__text100__teal.png" alt="Preview — unilateral each-side note at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — unilateral each-side note</strong><small>390×844 · Light · teal · Text 100% · 390×1155px</small></span>
+  </a><a class="card" href="./preview-unilateral__390x844__dark__text100__teal.png" aria-label="Preview — unilateral each-side note — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./preview-unilateral__390x844__dark__text100__teal.png" alt="Preview — unilateral each-side note at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — unilateral each-side note</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1155px</small></span>
+  </a><a class="card" href="./preview-timed-carry__390x844__light__text100__teal.png" aria-label="Preview — 45 s hold and 40 m carry — 390×844 Light 100%">
+    <span class="thumb"><img src="./preview-timed-carry__390x844__light__text100__teal.png" alt="Preview — 45 s hold and 40 m carry at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — 45 s hold and 40 m carry</strong><small>390×844 · Light · teal · Text 100% · 390×1146px</small></span>
+  </a><a class="card" href="./preview-timed-carry__390x844__dark__text100__teal.png" aria-label="Preview — 45 s hold and 40 m carry — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./preview-timed-carry__390x844__dark__text100__teal.png" alt="Preview — 45 s hold and 40 m carry at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — 45 s hold and 40 m carry</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1146px</small></span>
+  </a><a class="card" href="./preview-repeated__390x844__light__text100__teal.png" aria-label="Preview — repeated blocks labelled Block 1 / Block 2 — 390×844 Light 100%">
+    <span class="thumb"><img src="./preview-repeated__390x844__light__text100__teal.png" alt="Preview — repeated blocks labelled Block 1 / Block 2 at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — repeated blocks labelled Block 1 / Block 2</strong><small>390×844 · Light · teal · Text 100% · 390×1400px</small></span>
+  </a><a class="card" href="./preview-repeated__390x844__dark__text100__teal.png" aria-label="Preview — repeated blocks labelled Block 1 / Block 2 — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./preview-repeated__390x844__dark__text100__teal.png" alt="Preview — repeated blocks labelled Block 1 / Block 2 at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — repeated blocks labelled Block 1 / Block 2</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1400px</small></span>
+  </a><a class="card" href="./preview-skill-targets__390x844__light__text100__teal.png" aria-label="Preview — warm-ups, AMRAP and failure rows — 390×844 Light 100%">
+    <span class="thumb"><img src="./preview-skill-targets__390x844__light__text100__teal.png" alt="Preview — warm-ups, AMRAP and failure rows at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — warm-ups, AMRAP and failure rows</strong><small>390×844 · Light · teal · Text 100% · 390×1569px</small></span>
+  </a><a class="card" href="./preview-skill-targets__390x844__dark__text100__teal.png" aria-label="Preview — warm-ups, AMRAP and failure rows — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./preview-skill-targets__390x844__dark__text100__teal.png" alt="Preview — warm-ups, AMRAP and failure rows at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — warm-ups, AMRAP and failure rows</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1569px</small></span>
+  </a><a class="card" href="./preview-structure-lab__390x844__light__text100__teal.png" aria-label="Preview — myo-rep and cluster segments — 390×844 Light 100%">
+    <span class="thumb"><img src="./preview-structure-lab__390x844__light__text100__teal.png" alt="Preview — myo-rep and cluster segments at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — myo-rep and cluster segments</strong><small>390×844 · Light · teal · Text 100% · 390×1292px</small></span>
+  </a><a class="card" href="./preview-structure-lab__390x844__dark__text100__teal.png" aria-label="Preview — myo-rep and cluster segments — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./preview-structure-lab__390x844__dark__text100__teal.png" alt="Preview — myo-rep and cluster segments at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Preview — myo-rep and cluster segments</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1292px</small></span>
+  </a></div></section><section class="group" id="group-plan-json-validation"><h2>Plan JSON & validation</h2><div class="grid"><a class="card" href="./json-export__390x844__light__text100__teal.png" aria-label="v3 export — TM requirement without personal TM values — 390×844 Light 100%">
+    <span class="thumb"><img src="./json-export__390x844__light__text100__teal.png" alt="v3 export — TM requirement without personal TM values at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>v3 export — TM requirement without personal TM values</strong><small>390×844 · Light · teal · Text 100% · 390×1240px</small></span>
+  </a><a class="card" href="./json-export__390x844__dark__text100__teal.png" aria-label="v3 export — TM requirement without personal TM values — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./json-export__390x844__dark__text100__teal.png" alt="v3 export — TM requirement without personal TM values at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>v3 export — TM requirement without personal TM values</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1240px</small></span>
+  </a><a class="card" href="./json-import-valid__320x568__dark__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 320×568 Studio dark 100%">
+    <span class="thumb"><img src="./json-import-valid__320x568__dark__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 320×568, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>320×568 · Studio dark · teal · Text 100% · 320×1666px</small></span>
+  </a><a class="card" href="./json-import-valid__360x800__dark__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 360×800 Studio dark 100%">
+    <span class="thumb"><img src="./json-import-valid__360x800__dark__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 360×800, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>360×800 · Studio dark · teal · Text 100% · 360×1517px</small></span>
+  </a><a class="card" href="./json-import-valid__390x844__light__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 390×844 Light 100%">
+    <span class="thumb"><img src="./json-import-valid__390x844__light__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>390×844 · Light · teal · Text 100% · 390×1514px</small></span>
+  </a><a class="card" href="./json-import-valid__390x844__light__text200__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 390×844 Light 200%">
+    <span class="thumb"><img src="./json-import-valid__390x844__light__text200__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 390×844, Light, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>390×844 · Light · teal · Text 200% · 390×4737px</small></span>
+  </a><a class="card" href="./json-import-valid__390x844__dark__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./json-import-valid__390x844__dark__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1514px</small></span>
+  </a><a class="card" href="./json-import-valid__390x844__dark__text200__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 390×844 Studio dark 200%">
+    <span class="thumb"><img src="./json-import-valid__390x844__dark__text200__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 390×844, Studio dark, text 200%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>390×844 · Studio dark · teal · Text 200% · 390×4737px</small></span>
+  </a><a class="card" href="./json-import-valid__412x844__amoled__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 412×844 AMOLED 100%">
+    <span class="thumb"><img src="./json-import-valid__412x844__amoled__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 412×844, AMOLED, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>412×844 · AMOLED · teal · Text 100% · 412×1466px</small></span>
+  </a><a class="card" href="./json-import-valid__412x844__dark__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 412×844 Studio dark 100%">
+    <span class="thumb"><img src="./json-import-valid__412x844__dark__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 412×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>412×844 · Studio dark · teal · Text 100% · 412×1466px</small></span>
+  </a><a class="card" href="./json-import-valid__430x932__dark__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 430×932 Studio dark 100%">
+    <span class="thumb"><img src="./json-import-valid__430x932__dark__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 430×932, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>430×932 · Studio dark · teal · Text 100% · 430×1395px</small></span>
+  </a><a class="card" href="./json-import-valid__768x1024__dark__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 768×1024 Studio dark 100%">
+    <span class="thumb"><img src="./json-import-valid__768x1024__dark__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 768×1024, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>768×1024 · Studio dark · teal · Text 100% · 768×1092px</small></span>
+  </a><a class="card" href="./json-import-valid__820x1180__dark__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 820×1180 Studio dark 100%">
+    <span class="thumb"><img src="./json-import-valid__820x1180__dark__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 820×1180, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>820×1180 · Studio dark · teal · Text 100% · 820×1180px</small></span>
+  </a><a class="card" href="./json-import-valid__844x390__dark__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 844×390 Phone landscape 100%">
+    <span class="thumb"><img src="./json-import-valid__844x390__dark__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 844×390, Phone landscape, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>844×390 · Phone landscape · teal · Text 100% · 844×1053px</small></span>
+  </a><a class="card" href="./json-import-valid__1024x768__dark__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 1024×768 Studio dark 100%">
+    <span class="thumb"><img src="./json-import-valid__1024x768__dark__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 1024×768, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>1024×768 · Studio dark · teal · Text 100% · 1024×875px</small></span>
+  </a><a class="card" href="./json-import-valid__1280x800__dark__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 1280×800 Studio dark 100%">
+    <span class="thumb"><img src="./json-import-valid__1280x800__dark__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 1280×800, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>1280×800 · Studio dark · teal · Text 100% · 1280×875px</small></span>
+  </a><a class="card" href="./json-import-valid__1440x900__dark__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 1440×900 Studio dark 100%">
+    <span class="thumb"><img src="./json-import-valid__1440x900__dark__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 1440×900, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>1440×900 · Studio dark · teal · Text 100% · 1440×900px</small></span>
+  </a><a class="card" href="./json-import-valid__1920x1080__dark__text100__teal.png" aria-label="Legacy import preview — straight-set normalization + adjustments — 1920×1080 Studio dark 100%">
+    <span class="thumb"><img src="./json-import-valid__1920x1080__dark__text100__teal.png" alt="Legacy import preview — straight-set normalization + adjustments at 1920×1080, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Legacy import preview — straight-set normalization + adjustments</strong><small>1920×1080 · Studio dark · teal · Text 100% · 1920×1080px</small></span>
+  </a><a class="card" href="./json-import-dirty__390x844__light__text100__teal.png" aria-label="Dirty v3 import — unknown fields reported, sanitized — 390×844 Light 100%">
+    <span class="thumb"><img src="./json-import-dirty__390x844__light__text100__teal.png" alt="Dirty v3 import — unknown fields reported, sanitized at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dirty v3 import — unknown fields reported, sanitized</strong><small>390×844 · Light · teal · Text 100% · 390×1371px</small></span>
+  </a><a class="card" href="./json-import-dirty__390x844__dark__text100__teal.png" aria-label="Dirty v3 import — unknown fields reported, sanitized — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./json-import-dirty__390x844__dark__text100__teal.png" alt="Dirty v3 import — unknown fields reported, sanitized at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Dirty v3 import — unknown fields reported, sanitized</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1371px</small></span>
+  </a><a class="card" href="./json-import-invalid__390x844__light__text100__teal.png" aria-label="Invalid JSON — confirmation disabled — 390×844 Light 100%">
+    <span class="thumb"><img src="./json-import-invalid__390x844__light__text100__teal.png" alt="Invalid JSON — confirmation disabled at 390×844, Light, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Invalid JSON — confirmation disabled</strong><small>390×844 · Light · teal · Text 100% · 390×1207px</small></span>
+  </a><a class="card" href="./json-import-invalid__390x844__dark__text100__teal.png" aria-label="Invalid JSON — confirmation disabled — 390×844 Studio dark 100%">
+    <span class="thumb"><img src="./json-import-invalid__390x844__dark__text100__teal.png" alt="Invalid JSON — confirmation disabled at 390×844, Studio dark, text 100%" loading="lazy"></span>
+    <span class="meta"><strong>Invalid JSON — confirmation disabled</strong><small>390×844 · Studio dark · teal · Text 100% · 390×1207px</small></span>
+  </a></div></section>
+<section class="group" id="all"><h2>All captures · manifest</h2><p>Machine-readable index: <a href="./manifest.json">manifest.json</a>. 540 audit rows are included with overflow, clipped-control and 44px target outcomes. Screens: examples, builder-bench, builder-squat, builder-percentage, builder-drop, builder-restpause, builder-pullup, builder-unilateral, builder-timed-carry, builder-repeated, builder-skill-targets, builder-structure-lab, builder-detail, builder-segment-detail, builder-validation, builder-empty, preview-bench, preview-percentage, preview-drop, preview-restpause, preview-pullup, preview-unilateral, preview-timed-carry, preview-repeated, preview-skill-targets, preview-structure-lab, json-export, json-import-valid, json-import-dirty, json-import-invalid.</p></section>
+<footer>Generated by docs/design/advanced-programming-0.41/tools/m2-render-gallery.mjs · M2 isolated harness only · synthetic data · no shipped assets.</footer>
+</main></body></html>

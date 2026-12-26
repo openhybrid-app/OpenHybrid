@@ -123,7 +123,8 @@ test('completing a second side in the draft previews partial→full volume witho
   state.weeks['1'].liftOrder.mon = ['Bulgarian Split Squat'];
   const unchanged = buildSavedWorkoutDraft(state.weeks['1'], 'mon');
   const baseline = previewSavedWorkoutCorrection(state, '1', 'mon', unchanged);
-  assert.equal(baseline.before.volumeKg, 400);
+  assert.equal(baseline.before.volumeKg, 0, 'partial work is excluded from working volume');
+  assert.equal(baseline.before.partialVolumeKg, 400, 'completed partial-side work is preserved separately');
   assert.equal(baseline.before.sets, 0, 'a partial-side row is not a full working set');
   assert.equal(baseline.after.sets, 0);
   assert.equal(baseline.material, false);
@@ -134,15 +135,19 @@ test('completing a second side in the draft previews partial→full volume witho
   draft.lifts['Bulgarian Split Squat'][0].sides.left.w = '22.5';
   const weightPreview = previewSavedWorkoutCorrection(state, '1', 'mon', draft);
   assert.equal(weightPreview.sidesChanged, true, 'editing a side weight is a real side change');
-  assert.equal(weightPreview.before.volumeKg, 400);
-  assert.equal(weightPreview.after.volumeKg, 450);
+  assert.equal(weightPreview.before.partialVolumeKg, 400);
+  assert.equal(weightPreview.after.partialVolumeKg, 450);
+  assert.equal(weightPreview.before.volumeKg, 0);
+  assert.equal(weightPreview.after.volumeKg, 0);
   draft.lifts['Bulgarian Split Squat'][0].sides.left.w = '20';
 
   draft.lifts['Bulgarian Split Squat'][0].sides.right.c = true;
   draft.lifts['Bulgarian Split Squat'][0].c = true;
   const preview = previewSavedWorkoutCorrection(state, '1', 'mon', draft);
-  assert.equal(preview.before.volumeKg, 400);
+  assert.equal(preview.before.volumeKg, 0);
+  assert.equal(preview.before.partialVolumeKg, 400);
   assert.equal(preview.after.volumeKg, 800);
+  assert.equal(preview.after.partialVolumeKg, 0);
   assert.equal(preview.before.sets, 0);
   assert.equal(preview.after.sets, 1);
   assert.equal(preview.material, true);

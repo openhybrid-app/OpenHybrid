@@ -12,6 +12,7 @@ import {
 } from './state.js';
 import { trackVisibleViewport } from './ui/visible-viewport.js';
 import { getWeekModifier } from './schema.js';
+import { liftTarget } from './engine.js';
 import {
   browseExercises, canonicalExerciseId, EQUIPMENT, EXERCISE_CATEGORIES,
   EXERCISE_CATEGORY_LABELS, MUSCLE_GROUPS, equipmentLabel, normaliseExerciseName,
@@ -55,6 +56,20 @@ import { analyseProgramDraft, isDraftProgram } from './programs/studio-model.js'
 import { isFavourite, setFavourite, sortFavouritesFirst } from './exercises/favourites.js';
 import { confirmModal } from './ui/confirm-modal.js';
 import { showToast } from './toast.js';
+import {
+  hasCanonicalPlan, editableCanonicalPlan, commitCanonicalPlan,
+  applyTargetPatchToCanonicalPlan, planWithUpdatedPolicy, findCanonicalBlockForLiftKey,
+  findCanonicalBlocks, canonicalPlanSummary,
+} from './progression/canonical-plan.js';
+import { openSetPlanBuilder, planSummaryForLift } from './workout/set-plan-builder-ui.js';
+import { prepareSetPlanForSave } from './set-plan/set-plan-authoring.js';
+import { openPolicySheet, POLICY_LABELS } from './progression/policy-ui.js';
+import { openTrainingMaxManager } from './progression/training-max-ui.js';
+import { listTrainingMaxes, activeTrainingMax, trainingMaxUsage } from './progression/training-max-store.js';
+import { policySummary, normalizeProgressionPolicy, normalizeDeloadRule } from './progression/policy.js';
+import { readAvailableEquipment } from './equipment-profiles.js';
+import { resolveExercise } from './exercises/catalog.js';
+import { todayKey } from './dates.js';
 
 let activeBuilderId = null;
 let activeSection = 'plan';
@@ -441,7 +456,7 @@ function renderSectionNav() {
 /** Schedule: clean vertical weekly rows. Live analysis lives in its own tab. */
 function renderPlanScreen(program) {
   const weekKey = scopeWeek || String(appState.currentWeek || '1');
-  const weekPreview = previewProgramWeek(program, weekKey);
+  const weekPreview = previewProgramWeek(program, weekKey, appState);
   const tiles = EDITOR_DAYS.map((key) => {
     const day = viewDay(program, key) || {};
     const item = dayTrainingSummary(day);
@@ -503,6 +518,51 @@ function renderPlanScreen(program) {
 }
 
 /** Analysis: live program check plus the logger checks/preview in one tab. */
+
+function buildTargetProgressionChecks(program, weekKey = '1') {
+  const issues = [];
+  if (!hasCanonicalPlan(program)) return issues;
+  const plan = program.prescriptionPlan;
+  const available = readAvailableEquipment(appState);
+  const setupCtxByKey = new Map();
+  for (const [day, blocks] of Object.entries(plan.days || {})) {
+    for (const block of Array.isArray(blocks) ? blocks : []) {
+      const name = block?.exerciseName || block?.exerciseId || 'Exercise';
+      const baseName = String(name).replace(/\s+·\s+Block\s+\d+$/i, '').trim();
+      let setup = setupCtxByKey.get(baseName);
+      if (!setup) { setup = resolveSheetSetup(appState, baseName); setupCtxByKey.set(baseName, setup); }
+      const exercise = resolveExercise(baseName);
+      const missingEquipment = (exercise?.equipment || []).filter((key) => key in available && available[key] === false);
+      if (missingEquipment.length) {
+        issues.push({ level: 'warning', message: `Equipment not available for ${name}: ${missingEquipment.join(', ')}` });
+      }
+      for (const set of Array.isArray(block?.sets) ? block.sets : []) {
+        if (set?.load?.kind === 'trainingMaxPercent') {
+          const tm = activeTrainingMax(appState, {
+            exerciseId: block.exerciseId,
+            setupId: setup.id ?? null,
+            equipmentProfileId: appState.settings?.activeEquipmentProfileId || null,
+            programId: program.id || null,
+            sessionDate: todayKey(),
+          });
+          if (!tm) issues.push({ level: 'error', message: `Needs training max · ${name} (${set.load.percent}% of TM)` });
+        }
+        if (set?.shape === 'reps' && set?.reps?.kind === 'legacy') {
+          issues.push({ level: 'warning', message: `Unsupported rep text · ${name} (${set.reps.text || 'legacy'})` });
+        }
+        if (Array.isArray(set?.segments)) {
+          for (const segment of set.segments) {
+            if (segment?.kind === 'drop' && !segment.load) {
+              // Inherited drop load is valid; explicit percentage refs are validated by the model.
+            }
+          }
+        }
+      }
+    }
+  }
+  return issues;
+}
+
 function renderAnalysisScreen(program) {
   const weekKey = String(appState.currentWeek || '1');
   const analysis = analyseProgramDraft(program, { weekKey });
@@ -517,6 +577,7 @@ function renderAnalysisScreen(program) {
     }
     return changes;
   }, []);
+  const targetChecks = buildTargetProgressionChecks(program, weekKey);
   const analysisNotes = [];
   if (analysis.repeated.length) {
     analysisNotes.push(`Repeated lifts: ${analysis.repeated.slice(0, 4).map((entry) => `${entry.name} (${entry.count}×)`).join(' · ')}`);
@@ -553,6 +614,7 @@ function renderAnalysisScreen(program) {
         ${analysis.muscle.topMuscles.length ? `<div class="program-editor__analysis-muscles" aria-label="Top projected muscle groups">${analysis.muscle.topMuscles.slice(0, 6).map((row) => `<span><b>${escapeHtml(row.label)}</b> ${row.credit.toFixed(row.credit % 1 ? 1 : 0)} credits</span>`).join('')}</div>` : '<p class="program-editor__analysis-note">No mapped muscle credits yet — add catalogue exercises to preview distribution.</p>'}
         ${weekChanges.length ? `<div class="program-editor__analysis-block"><h4>Meaningful week changes</h4><ul>${weekChanges.slice(0, 6).map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul></div>` : ''}
         <div class="program-editor__analysis-block"><h4>Notes</h4><ul>${analysisNotes.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul></div>
+        <div class="program-editor__analysis-block" data-target-progression-checks><h4>Targets &amp; progression</h4>${targetChecks.length ? `<ul>${targetChecks.map((issue) => `<li class="is-${escapeHtml(issue.level)}">${escapeHtml(issue.message)}</li>`).join('')}</ul>` : '<p class="program-editor__analysis-valid">No missing training maxes, unsupported rep text or missing equipment found in the structured plan.</p>'}</div>
         ${warnings.length ? `<div class="program-editor__analysis-block program-editor__analysis-block--issues"><h4>Needs attention</h4><ul>${warnings.slice(0, 6).map((issue) => `<li>${escapeHtml(issue.message)}</li>`).join('')}</ul></div>` : '<p class="program-editor__analysis-valid">No missing prescriptions or scheduling conflicts found for this week.</p>'}
       </section>
       <div class="program-editor__analysis-checks">${renderPreview(program)}</div>
@@ -661,6 +723,79 @@ function renderSchedule(program) {
   `;
 }
 
+
+function openProgramPolicyEditor({ focusDeload = false } = {}) {
+  const program = getProgram();
+  if (!program) return;
+  const canonical = hasCanonicalPlan(program);
+  const initialPolicy = canonical
+    ? normalizeProgressionPolicy(program.prescriptionPlan.progression) || normalizeProgressionPolicy('double')
+    : normalizeProgressionPolicy(program.progressionStyle || 'double') || normalizeProgressionPolicy('double');
+  const initialDeload = canonical
+    ? normalizeDeloadRule(program.prescriptionPlan.deloadRule)
+    : normalizeDeloadRule(program.deloadRule);
+  openPolicySheet({
+    title: focusDeload ? 'Program deload rule' : 'Program progression',
+    scopeLabel: 'Program default',
+    policy: initialPolicy,
+    allowInherit: false,
+    deloadRule: initialDeload,
+    allowDeloadRule: true,
+    inheritedDeloadLabel: initialDeload ? '' : 'No custom rule yet — half sets is the built-in default.',
+    onSave({ policy: nextPolicy, deloadRule: nextRule }) {
+      const edit = canonical
+        ? { ok: true, plan: JSON.parse(JSON.stringify(program.prescriptionPlan)), converted: false }
+        : editableCanonicalPlan(program, { weekKey: '1' });
+      if (!edit.ok) { showToast(edit.error || 'Could not update this program rule', true); return; }
+      const updated = planWithUpdatedPolicy(edit.plan, {
+        policy: nextPolicy || normalizeProgressionPolicy('double'),
+        deloadRule: nextRule,
+      });
+      if (!updated.ok) { showToast(updated.error || 'Could not update this program rule', true); return; }
+      markUndoable(focusDeload ? 'Updated deload rule' : 'Updated progression rule');
+      const committed = commitCanonicalPlan(program, updated.plan);
+      if (!committed.ok) { showToast(committed.issues?.[0]?.message || 'Could not update this program rule', true); return; }
+      const mappedStyle = LEGACY_STYLE_FROM_POLICY[nextPolicy?.preset || ''];
+      if (mappedStyle) program.progressionStyle = mappedStyle;
+      else delete program.progressionStyle;
+      if (nextRule) program.deloadRule = nextRule;
+      else delete program.deloadRule;
+      persistProgram();
+      renderBuilderUI();
+      showToast(focusDeload ? 'Deload rule saved' : 'Program progression saved');
+    },
+  });
+}
+
+function renderProgressionPolicyCard(program) {
+  const canonical = hasCanonicalPlan(program);
+  const plan = canonical ? program.prescriptionPlan : null;
+  const policy = canonical
+    ? normalizeProgressionPolicy(plan.progression) || normalizeProgressionPolicy('double')
+    : normalizeProgressionPolicy(program.progressionStyle || 'double') || normalizeProgressionPolicy('double');
+  const overridden = canonical
+    ? Object.values(plan.days || {}).flat().filter((block) => block?.progression != null).length
+    : Object.values(program.prescriptions || {}).flatMap((day) => Object.values(day || {})).filter((entry) => entry?.progressionStyle).length;
+  const tmRecords = listTrainingMaxes(appState);
+  const usage = trainingMaxUsage(appState);
+  const usedExercises = [...usage.keys()].length;
+  const deloadRule = canonical ? normalizeDeloadRule(plan.deloadRule) : normalizeDeloadRule(program.deloadRule);
+  return `
+    <div class="program-editor__policy-card" aria-label="Progression rules summary">
+      <div class="program-editor__policy-row">
+        <div><strong>Program default: ${escapeHtml(policySummary(policy))}</strong><small>${overridden ? `${overridden} exercise override${overridden === 1 ? '' : 's'}` : 'No per-exercise overrides'}</small></div>
+        <button type="button" class="program-editor__style-reset" data-action="b-open-program-policy">Change progression…</button>
+      </div>
+      <div class="program-editor__policy-row">
+        <div><strong>Deload: ${escapeHtml(deloadRuleSummary(deloadRule))}</strong><small>${deloadRule ? 'Only reduces shown targets after preview; history stays untouched.' : 'Built-in default: half sets, no load change.'}</small></div>
+        <button type="button" class="program-editor__style-reset" data-action="b-open-program-deload">Deload rule…</button>
+      </div>
+      <div class="program-editor__policy-row">
+        <div><strong>Training maxes: ${tmRecords.length ? `${tmRecords.length} record${tmRecords.length === 1 ? '' : 's'}${usedExercises ? ` · ${usedExercises} exercise${usedExercises === 1 ? '' : 's'} used` : ''}` : 'None yet'}</strong><small>Dated working references for percentage loads; personal data stays on this device and in backups only.</small></div>
+      </div>
+    </div>`;
+}
+
 function renderProgression(program) {
   const simple = progressionMode === 'simple';
   const explicitStyle = program.progressionStyle;
@@ -677,7 +812,7 @@ function renderProgression(program) {
         <div>
           <div class="program-editor__eyebrow">BLOCK</div>
           <h2 id="builderProgressionTitle">Progression</h2>
-          <p>Weekly targets apply when an exercise has no target of its own. A deload week halves every working set, including per-exercise targets.</p>
+          <p>Weekly targets apply when an exercise has no target of its own. A deload week halves every working set, including per-exercise targets. Set plan structures and progression rules are configured separately.</p>
         </div>
       </div>
       <div class="program-editor__coach-style">
@@ -694,6 +829,7 @@ function renderProgression(program) {
         </div>
         ${explicitStyle ? '<button type="button" class="program-editor__style-reset" data-action="b-prog-style-reset">Use app default instead</button>' : ''}
       </div>
+      ${renderProgressionPolicyCard(program)}
       <div class="program-editor__mode" role="tablist" aria-label="Progression editing mode">
         <button class="program-editor__mode-btn${simple ? ' is-active' : ''}" role="tab" aria-selected="${simple}"
                 data-action="b-prog-mode" data-mode="simple">Simple</button>
@@ -792,7 +928,7 @@ function renderWeekRow(program, week, completedBefore = 1) {
 
 function renderPreview(program) {
   const issues = validateProgramDraft(program);
-  const days = previewProgramWeek(program, previewWeek).filter((day) => day.lifts.length || day.run);
+  const days = previewProgramWeek(program, previewWeek, appState).filter((day) => day.lifts.length || day.run);
   const volumeProjection = renderProgramVolumeProjection(program);
   return `
     <section id="builderSection-preview" aria-labelledby="builderPreviewTitle">
@@ -803,7 +939,20 @@ function renderPreview(program) {
       ${issues.length ? `<div class="program-editor__issues" role="status">${issues.map((issue) => `<button data-action="b-open-issue" data-day="${issue.day || ''}" data-field="${issue.field || ''}" class="is-${issue.level}">${issue.level === 'error' ? 'Fix' : 'Check'} · ${escapeHtml(issue.message)}</button>`).join('')}</div>` : `<div class="program-editor__valid">Ready to train · no schedule issues found</div>`}
       ${volumeProjection}
       <div class="program-editor__preview-list">
-        ${days.length ? days.map((day) => `<article class="program-editor__preview-day"><div><span>${day.label}</span><strong>${escapeHtml(day.title)}</strong></div>${day.run ? `<p class="program-editor__preview-run">${escapeHtml(day.lifts?.length ? 'Cross-training' : 'Activity')} · ${escapeHtml(day.run)}</p>` : ''}<ul>${day.lifts.map((lift) => `<li><span>${escapeHtml(lift.name)}</span><strong>${escapeHtml(String(lift.sets))} × ${escapeHtml(String(lift.reps))}</strong></li>`).join('')}</ul></article>`).join('') : `<div class="program-editor__empty-static"><strong>No training sessions yet</strong><span>Add a workout in Schedule.</span></div>`}
+        ${days.length ? days.map((day) => `<article class="program-editor__preview-day"><div><span>${day.label}</span><strong>${escapeHtml(day.title)}</strong></div>${day.run ? `<p class="program-editor__preview-run">${escapeHtml(day.lifts?.length ? 'Cross-training' : 'Activity')} · ${escapeHtml(day.run)}</p>` : ''}<ul>${day.lifts.map((lift) => {
+          const unit = appState.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg';
+          const extras = [];
+          if (lift.mode === 'time' && Number(lift.sec) > 0) extras.push(`${formatPreviewDuration(Number(lift.sec))} hold`);
+          if (lift.mode === 'distance' && Number(lift.dist) > 0) extras.push(`${Math.round(Number(lift.dist) * 100) / 100} m`);
+          if (Number(lift.weight) > 0) extras.push(`${displayWeightString(Number(lift.weight), unit)} ${unit}`);
+          if (Number(lift.restSec) > 0) extras.push(`Rest ${Math.round(Number(lift.restSec))}s`);
+          if (lift.targetLoad?.kind === 'trainingMaxPercent' && lift.targetLoad?.percent != null) extras.push(`${lift.targetLoad.percent}% of TM`);
+          if (lift.targetStatus && lift.targetStatus !== 'resolved') extras.push(String(lift.targetStatus).replace(/-/g, ' '));
+          const repsLabel = lift.mode === 'time' && Number(lift.sec) > 0 ? String(lift.sec)
+            : lift.mode === 'distance' && Number(lift.dist) > 0 ? String(lift.dist)
+              : String(lift.reps);
+          return `<li><span>${escapeHtml(lift.name)}</span><strong>${escapeHtml(String(lift.sets))} × ${escapeHtml(repsLabel)}${extras.length ? ` <small class="program-editor__preview-target">${escapeHtml(extras.join(' · '))}</small>` : ''}</strong></li>`;
+        }).join('')}</ul></article>`).join('') : `<div class="program-editor__empty-static"><strong>No training sessions yet</strong><span>Add a workout in Schedule.</span></div>`}
       </div>
       ${reconciliation.preservedDays ? `<p class="program-editor__preserved">${reconciliation.preservedDays} started or logged workout slot${reconciliation.preservedDays === 1 ? ' was' : 's were'} preserved while this plan changed.</p>` : ''}
     </section>
@@ -846,12 +995,154 @@ function renderProgramVolumeProjection(program) {
   </section>`;
 }
 
+
+// ── Canonical target plan draft (0.41) ──────────────────────────────────────
+const LEGACY_STYLE_FROM_POLICY = Object.freeze({
+  double: 'double', linear: 'linear', rep: 'rep-first', 'rep-first': 'rep-first',
+  autoregulated: 'autoregulated',
+});
+
+function sheetProgram(program, draft = targetPlanDraft) {
+  if (!draft || !program) return program;
+  return { ...program, prescriptionPlan: draft };
+}
+
+function ensureTargetPlanDraft(program, dayKey, name) {
+  if (targetPlanDraft) return { ok: true, plan: targetPlanDraft, converted: targetPlanDirty };
+  const weekKey = '1';
+  const edit = editableCanonicalPlan(program, { weekKey });
+  if (!edit.ok) return { ok: false, error: edit.error || 'Could not convert this plan to a structured set plan.' };
+  targetPlanDraft = edit.plan;
+  targetPlanDirty = true;
+  return { ok: true, plan: edit.plan, converted: true };
+}
+
+function policyForProgramDisplay(program) {
+  if (hasCanonicalPlan(program)) {
+    return normalizeProgressionPolicy(program.prescriptionPlan.progression)
+      || normalizeProgressionPolicy('double');
+  }
+  return normalizeProgressionPolicy(program?.progressionStyle || 'double')
+    || normalizeProgressionPolicy('double');
+}
+
+function blockPolicySummary(block, program) {
+  const blockPolicy = normalizeProgressionPolicy(block?.progression);
+  if (blockPolicy) return `${policySummary(blockPolicy)} · exercise override`;
+  const planPolicy = hasCanonicalPlan(program)
+    ? normalizeProgressionPolicy(program.prescriptionPlan.progression)
+    : normalizeProgressionPolicy(program?.progressionStyle);
+  return `${policySummary(planPolicy || normalizeProgressionPolicy('double'))} · program default`;
+}
+
+
+function formatPreviewDuration(total) {
+  const seconds = Math.max(0, Math.round(Number(total) || 0));
+  const mins = Math.floor(seconds / 60);
+  const rem = seconds % 60;
+  return mins > 0 ? `${mins}:${String(rem).padStart(2, '0')}` : `${rem}s`;
+}
+
+function deloadRuleSummary(rule) {
+  if (!rule) return 'Half sets (legacy default)';
+  const volume = rule.volumeReduce === 'percent' ? `Volume −${rule.volumePercent}%`
+    : rule.volumeReduce === 'halve' ? 'Half sets' : 'No volume change';
+  const load = rule.loadReduce === 'percent' ? `load −${rule.loadPercent}%` : 'no load change';
+  return `${volume} · ${load}${rule.cadenceWeeks ? ` · every ${rule.cadenceWeeks} weeks` : ''} · preview only`;
+}
+
+function targetSheetTmStatus(program, day, name) {
+  const baseProgram = sheetProgram(program);
+  const block = hasCanonicalPlan(baseProgram)
+    ? findCanonicalBlockForLiftKey(baseProgram.prescriptionPlan, day, name)
+    : null;
+  const baseName = name.replace(/\s+·\s+Block\s+\d+$/i, '').trim();
+  const setupCtx = resolveSheetSetup(appState, baseName);
+  const sessionDate = appState.weeks?.[appState.currentWeek]?.dates?.[day] || todayKey();
+  const query = {
+    exerciseId: block?.exerciseId || canonicalExerciseId(baseName) || `custom:${baseName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+    setupId: setupCtx.id ?? null,
+    equipmentProfileId: appState.settings?.activeEquipmentProfileId || null,
+    programId: program?.id || null,
+    sessionDate,
+  };
+  const active = activeTrainingMax(appState, query);
+  const needsTm = block
+    ? (block.sets || []).some((set) => set.load?.kind === 'trainingMaxPercent')
+    : false;
+  if (needsTm && !active) return { text: 'No matching training max for this date — percentage loads stay unresolved until you set one.', missing: true, query };
+  if (active) return { text: `Training max: ${displayWeightString(active.valueKg, sheetUnit())} ${sheetUnitLabel()} · effective ${active.effectiveDate}`, missing: false, query };
+  return { text: 'No training max yet for this scope. Add one before using a % of training max target.', missing: false, query };
+}
+
+function sheetUnit() { return appState.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg'; }
+function sheetUnitLabel() { return sheetUnit() === 'lbs' ? 'lbs' : 'kg'; }
+function resolveSheetSetup(state, name) {
+  // local lightweight read of active setup matching exercise-setups contract
+  const prefs = state?.settings?.exercisePrefs || {};
+  const keys = [name, name.toLowerCase(), canonicalExerciseId(name), normaliseExerciseName(name)].filter(Boolean);
+  let prefsEntry = null;
+  for (const key of keys) { if (prefs[key] && typeof prefs[key] === 'object') { prefsEntry = prefs[key]; break; } }
+  if (!prefsEntry) {
+    for (const [key, value] of Object.entries(prefs)) {
+      if (key.toLowerCase() === name.toLowerCase() && value && typeof value === 'object') { prefsEntry = value; break; }
+    }
+  }
+  const setups = Array.isArray(prefsEntry?.setups) ? prefsEntry.setups : [];
+  const activeId = prefsEntry?.activeSetupId;
+  const setup = setups.find((entry) => entry && entry.id === activeId && entry.archived !== true) || null;
+  return { id: setup?.id || null, setup };
+}
+
+function openTargetSheetVisible() {
+  const root = ensureTargetSheet();
+  const program = getProgram();
+  if (!root || !program || !targetEdit) return;
+  const displayed = sheetProgram(program);
+  const title = root.querySelector('#builderTargetTitle');
+  if (title) title.textContent = targetEdit.name;
+  const initialWeekScope = scopeWeek || '';
+  populateTargetScopeSelect(root, program, initialWeekScope);
+  fillTargetSheetFields(root, displayed, targetEdit.day, targetEdit.name, initialWeekScope || null);
+  const body = root.querySelector('.program-editor__target-body');
+  if (body) body.scrollTop = 0;
+  root.classList.add('active');
+  openManagedModal(root, { initialFocus: '#bTargetSets' });
+  if (body) body.scrollTop = 0;
+}
+
+function hideTargetSheetOnly() {
+  const root = document.getElementById('builderTargetSheet');
+  if (!root) return;
+  root.classList.remove('active');
+  closeManagedModal(root);
+}
+
 /**
  * What the Schedule row shows for one lift: the athlete's own target when set,
  * otherwise the week's default. `own` is what the row labels.
  */
 function rowTarget(program, day, name) {
   const weekKey = String(appState.currentWeek || '1');
+  if (hasCanonicalPlan(program)) {
+    const modifier = getWeekModifier(program, weekKey);
+    const blueprint = viewDay(program, day) || program?.days?.[day] || {};
+    const target = liftTarget(blueprint.desc, name, modifier, { program, week: weekKey, dayKey: day, state: appState });
+    if (target) {
+      const block = findCanonicalBlockForLiftKey(program.prescriptionPlan, day, name);
+      const working = (block?.sets || []).filter((set) => set.class !== 'warmup').length || target.sets || 1;
+      const targetText = target.mode === 'time' ? `${target.sets} × ${target.sec || target.reps || ''}s`
+        : target.mode === 'distance' ? `${target.sets} × ${target.dist || target.reps || ''}m`
+          : `${target.sets} × ${target.reps}`;
+      return {
+        sets: target.sets, reps: target.reps, own: true,
+        targetText,
+        effort: target.targetRirMin != null ? `RIR ${target.targetRirMin}${target.targetRirMax != null && target.targetRirMax !== target.targetRirMin ? `–${target.targetRirMax}` : ''}` : '',
+        sourceLabel: 'Set plan',
+        advanced: working > 0 && ((block?.sets || []).some((set) => set.class !== 'working' && set.class !== 'warmup') || (block?.sets || []).some((set) => set.segments?.length)),
+      };
+    }
+  }
   const weekOwn = weekTargetFor(program, weekKey, day, name);
   const own = weekOwn || targetFor(program, day, name);
   if (own) {
@@ -868,6 +1159,11 @@ function rowTarget(program, day, name) {
 
 /** Which row the target sheet is editing. */
 let targetEdit = null;
+/** @type {any|null} */
+let targetPlanDraft = null;
+let targetPlanDirty = false;
+/** @type {string|null} */
+let targetPlanInitialStyle = null;
 
 function ensureTargetSheet() {
   let root = document.getElementById('builderTargetSheet');
@@ -921,6 +1217,22 @@ function ensureTargetSheet() {
           <label><span>Alternatives</span><input id="bTargetAlternatives" type="text" maxlength="240" placeholder="Optional" autocomplete="off"></label>
         </div>
         <label class="program-editor__target-notes"><span>Exercise note</span><input id="bTargetNotes" type="text" maxlength="240" placeholder="Cue, setup or focus for this exercise" autocomplete="off"></label>
+        <section class="program-editor__target-advanced" aria-label="Set plan and progression">
+          <div class="program-editor__target-advanced-row">
+            <div><strong>Set plan</strong><small id="bTargetSetPlanSummary">Straight sets</small><p>Different work on individual sets lives here. Optional — sets × reps stays the default.</p></div>
+            <button type="button" class="program-editor__style-reset" data-action="b-open-set-plan">Set plan</button>
+          </div>
+          <div class="program-editor__target-advanced-row">
+            <div><strong>Progression</strong><small id="bTargetPolicySummary">Double progression · program default</small><p>How the next target is chosen. Structure and method are independent.</p></div>
+            <button type="button" class="program-editor__style-reset" data-action="b-open-target-policy">Change rule</button>
+          </div>
+          <div class="program-editor__target-advanced-row">
+            <div><strong>Training max</strong><small id="bTargetTmStatus">No training max yet.</small><p id="bTargetPercentHint">Only needed for percentage loads. A dated working reference — never guessed from an estimated 1RM.</p></div>
+            <button type="button" class="program-editor__style-reset" data-action="b-manage-tm">Manage</button>
+          </div>
+          <label class="program-editor__target-notes"><span>% of training max <small>Optional</small></span><input id="bTargetPercent" type="number" min="1" max="150" step="0.5" inputmode="decimal" placeholder="e.g. 87.5"></label>
+          <p id="bTargetLoadHint" class="program-editor__target-hint">For a percentage target leave Starting load blank and enter a percent here. Without a matching dated training max the target stays unresolved — no 0 kg fallback.</p>
+        </section>
         <p class="program-editor__target-hint">A deload week halves these sets once. Rest, starting load and optional RIR effort are used by the logger. Choose “Week N only” to override one week without changing other weeks; the plan-wide target stays inherited. Set shape/load convention fields are saved, exported/imported and applied to materialised sets.</p>
       </div>
       <div class="program-editor__target-actions">
@@ -942,18 +1254,77 @@ function populateTargetScopeSelect(root, program, selectedWeek = '') {
 }
 
 function fillTargetSheetFields(root, program, day, name, weekKey) {
+  const set = (id, value) => {
+    const control = /** @type {HTMLInputElement|HTMLSelectElement|HTMLElement|null} */ (root.querySelector(id));
+    if (!control) return;
+    if ('value' in control) control.value = value == null ? '' : String(value);
+    else control.textContent = value == null ? '' : String(value);
+  };
+  const unit = sheetUnit();
+  const canonicalBlock = hasCanonicalPlan(program)
+    ? findCanonicalBlockForLiftKey(program.prescriptionPlan, day, name)
+    : null;
+  if (canonicalBlock) {
+    const sets = Array.isArray(canonicalBlock.sets) ? canonicalBlock.sets : [];
+    const working = sets.filter((entry) => entry.class !== 'warmup');
+    const anchor = working.find((entry) => entry.class === 'top')
+      || working.find((entry) => entry.class === 'working')
+      || working.find((entry) => entry.class === 'amrap' || entry.class === 'failure')
+      || working[0] || sets[0] || {};
+    const load = anchor.load || {};
+    const effort = anchor.effort || null;
+    const loadMode = load.kind === 'bodyweight' ? 'bodyweight'
+      : load.kind === 'assisted' ? 'assisted'
+        : load.kind === 'banded' ? 'banded'
+          : 'weighted';
+    const repsText = canonicalRepTextForSheet(anchor.reps);
+    const appliedKg = anchor.appliedLoadKg ?? anchor.targetLoadKg ?? null;
+    set('#bTargetSets', working.length || sets.length);
+    set('#bTargetReps', repsText);
+    set('#bTargetRest', anchor.restSec ?? '');
+    set('#bTargetWeight', load.kind === 'absolute' && load.kg != null ? displayWeightString(load.kg, unit) : (load.kind === 'addedLoad' && load.kg != null ? displayWeightString(load.kg, unit) : ''));
+    set('#bTargetPercent', load.kind === 'trainingMaxPercent' ? load.percent : '');
+    set('#bTargetRirMin', effort ? effort.rirMin : '');
+    set('#bTargetRirMax', effort ? effort.rirMax : '');
+    set('#bTargetMode', anchor.shape === 'time' || anchor.shape === 'distance' ? anchor.shape : 'reps');
+    set('#bTargetSec', anchor.shape === 'time' ? anchor.durationSec ?? '' : '');
+    set('#bTargetDist', anchor.shape === 'distance' ? anchor.distanceM ?? '' : '');
+    set('#bTargetLoadMode', loadMode);
+    set('#bTargetBand', load.band || '');
+    set('#bTargetAssist', load.assistKg != null ? displayWeightString(load.assistKg, unit) : '');
+    set('#bTargetBasis', '');
+    set('#bTargetTempo', anchor.tempo || '');
+    set('#bTargetAlternatives', Array.isArray(canonicalBlock.alternatives) ? canonicalBlock.alternatives.join(', ') : '');
+    set('#bTargetNotes', canonicalBlock.notes || '');
+    set('#bTargetProgression', '');
+    const weightLabel = root.querySelector('#bTargetWeightLabel');
+    if (weightLabel) weightLabel.textContent = `Starting load (${sheetUnitLabel()})`;
+    const hint = root.querySelector('#builderTargetDefault');
+    if (hint) hint.textContent = `Set plan · ${working.length} working set${working.length === 1 ? '' : 's'}${load.kind === 'trainingMaxPercent' ? ` · ${load.percent}% of training max` : ''}${anchor.tempo ? ` · tempo ${anchor.tempo}` : ''}`;
+    const structured = working.some((entry) => entry.class !== 'working') || working.some((entry) => Array.isArray(entry.segments) && entry.segments.length);
+    const first = working[0] || sets[0];
+    const setPlanText = structured
+      ? `${(first?.class || 'working').replace(/^./, (c) => c.toUpperCase())}${working.length > 1 ? ` + ${working.length - 1} more` : ''}`
+      : `Straight sets · ${working.length} set${working.length === 1 ? '' : 's'}`;
+    set('#bTargetSetPlanSummary', setPlanText);
+    set('#bTargetPolicySummary', blockPolicySummary(canonicalBlock, program));
+    targetPlanInitialStyle = canonicalBlock.progression?.preset || null;
+    const tmStatus = targetSheetTmStatus(getProgram() || program, day, name);
+    const tmEl = root.querySelector('#bTargetTmStatus');
+    if (tmEl) {
+      tmEl.textContent = tmStatus.text;
+      tmEl.dataset.missing = tmStatus.missing ? 'true' : 'false';
+    }
+    return;
+  }
   const own = weekKey ? weekTargetFor(program, weekKey, day, name) : targetFor(program, day, name);
   const current = effectiveTargetFor(program, day, name, weekKey || undefined) || {};
   const mod = getWeekModifier(program, weekKey || appState.currentWeek || '1') || {};
-  const unit = appState.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg';
-  const set = (id, value) => {
-    const input = /** @type {HTMLInputElement|HTMLSelectElement|null} */ (root.querySelector(id));
-    if (input) input.value = value == null ? '' : String(value);
-  };
   set('#bTargetSets', current?.sets ?? mod.sets ?? 3);
   set('#bTargetReps', current?.reps ?? mod.reps ?? '8');
   set('#bTargetRest', current?.restSec ?? '');
   set('#bTargetWeight', current?.weight != null ? displayWeightString(current.weight, unit) : '');
+  set('#bTargetPercent', '');
   set('#bTargetRirMin', current?.targetRirMin ?? '');
   set('#bTargetRirMax', current?.targetRirMax ?? '');
   set('#bTargetMode', current?.mode === 'time' || current?.mode === 'distance' ? current.mode : 'reps');
@@ -964,16 +1335,40 @@ function fillTargetSheetFields(root, program, day, name, weekKey) {
   set('#bTargetAssist', current?.assistKg ?? '');
   set('#bTargetBasis', current?.basis || '');
   set('#bTargetProgression', current?.progressionStyle || '');
+  targetPlanInitialStyle = current?.progressionStyle || null;
   set('#bTargetTempo', current?.tempo || '');
   set('#bTargetAlternatives', Array.isArray(current?.alternatives) ? current.alternatives.join(', ') : '');
   set('#bTargetNotes', current?.notes || '');
   const weightLabel = root.querySelector('#bTargetWeightLabel');
-  if (weightLabel) weightLabel.textContent = `Starting load (${unit})`;
+  if (weightLabel) weightLabel.textContent = `Starting load (${sheetUnitLabel()})`;
   const hint = root.querySelector('#builderTargetDefault');
   if (hint) hint.textContent = `Week default: ${mod.sets || 3} × ${mod.reps == null ? '8' : mod.reps}${own ? ' · this exercise has its own target' : ''}`;
   const explain = explainLiftPrescription(appState, program, day, name, weekKey || appState.currentWeek || '1');
   const effective = root.querySelector('#bTargetEffective');
   if (effective) effective.textContent = explain?.summary ? `Effective: ${explain.summary}${explain.progressionStyle ? ` · ${({ double: 'Double', linear: 'Linear', 'rep-first': 'Rep-first', autoregulated: 'Autoregulated' })[explain.progressionStyle] || explain.progressionStyle} (${explain.progressionSource || 'default'})` : ''}` : '';
+  const setPlanEl = root.querySelector('#bTargetSetPlanSummary');
+  if (setPlanEl) setPlanEl.textContent = `Straight sets · ${Number(current?.sets ?? mod.sets ?? 3)} set${Number(current?.sets ?? mod.sets ?? 3) === 1 ? '' : 's'}`;
+  const policyEl = root.querySelector('#bTargetPolicySummary');
+  if (policyEl) {
+    const style = current?.progressionStyle || program.progressionStyle || appState.settings?.progressionStrategy || 'double';
+    const label = { double: 'Double progression', linear: 'Linear', 'rep-first': 'Rep progression', autoregulated: 'Autoregulated (RIR/RPE)' }[style] || 'Double progression';
+    policyEl.textContent = `${label} · ${current?.progressionStyle ? 'exercise override' : program.progressionStyle ? 'program default' : 'app default'}`;
+  }
+  const tmStatus = targetSheetTmStatus(getProgram() || program, day, name);
+  const tmEl = root.querySelector('#bTargetTmStatus');
+  if (tmEl) {
+    tmEl.textContent = tmStatus.text;
+    tmEl.dataset.missing = tmStatus.missing ? 'true' : 'false';
+  }
+}
+
+function canonicalRepTextForSheet(reps) {
+  if (!reps || typeof reps !== 'object') return '';
+  if (reps.kind === 'fixed') return String(reps.reps);
+  if (reps.kind === 'range') return `${reps.min}-${reps.max}`;
+  if (reps.kind === 'amrap') return `${reps.min}+`;
+  if (reps.kind === 'legacy') return String(reps.text || '');
+  return '';
 }
 
 function openLiftTargetSheet(day, index) {
@@ -981,25 +1376,105 @@ function openLiftTargetSheet(day, index) {
   const name = viewDay(program, day)?.lifts?.[index];
   if (!program || !name) return;
   targetEdit = { day, index, name };
-  const root = ensureTargetSheet();
-  const title = root.querySelector('#builderTargetTitle');
-  if (title) title.textContent = name;
-  const initialWeekScope = scopeWeek || '';
-  populateTargetScopeSelect(root, program, initialWeekScope);
-  fillTargetSheetFields(root, program, day, name, initialWeekScope || null);
-  const body = root.querySelector('.program-editor__target-body');
-  if (body) body.scrollTop = 0;
-  root.classList.add('active');
-  openManagedModal(root, { initialFocus: '#bTargetSets' });
-  if (body) body.scrollTop = 0;
+  targetPlanDraft = hasCanonicalPlan(program) ? JSON.parse(JSON.stringify(program.prescriptionPlan)) : null;
+  targetPlanDirty = false;
+  openTargetSheetVisible();
 }
 
 function closeLiftTargetSheet() {
-  const root = document.getElementById('builderTargetSheet');
-  if (!root) return;
-  root.classList.remove('active');
-  closeManagedModal(root);
+  hideTargetSheetOnly();
   targetEdit = null;
+  targetPlanDraft = null;
+  targetPlanDirty = false;
+  targetPlanInitialStyle = null;
+}
+
+function openSetPlanFromTargetSheet() {
+  const program = getProgram();
+  if (!program || !targetEdit) return;
+  const draftInfo = ensureTargetPlanDraft(program, targetEdit.day, targetEdit.name);
+  if (!draftInfo.ok) { showToast(draftInfo.error || 'Could not open the set plan', true); return; }
+  const draft = draftInfo.plan;
+  const block = findCanonicalBlockForLiftKey(draft, targetEdit.day, targetEdit.name);
+  const baseName = targetEdit.name.replace(/\s+·\s+Block\s+\d+$/i, '').trim();
+  hideTargetSheetOnly();
+  openSetPlanBuilder({
+    plan: draft,
+    dayKey: targetEdit.day,
+    liftKey: targetEdit.name,
+    exerciseId: block?.exerciseId || canonicalExerciseId(baseName) || `custom:${baseName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+    exerciseName: block?.exerciseName || baseName,
+    onSave(plan) {
+      targetPlanDraft = plan;
+      targetPlanDirty = true;
+      openTargetSheetVisible();
+    },
+    onCancel() {
+      openTargetSheetVisible();
+    },
+  });
+}
+
+function openTargetPolicySheet() {
+  const program = getProgram();
+  if (!program || !targetEdit) return;
+  const draftInfo = ensureTargetPlanDraft(program, targetEdit.day, targetEdit.name);
+  if (!draftInfo.ok) { showToast(draftInfo.error || 'Could not open progression rules', true); return; }
+  const draft = draftInfo.plan;
+  const block = findCanonicalBlockForLiftKey(draft, targetEdit.day, targetEdit.name);
+  const programPolicy = normalizeProgressionPolicy(draft.progression) || normalizeProgressionPolicy('double');
+  hideTargetSheetOnly();
+  openPolicySheet({
+    title: 'Progression rule',
+    scopeLabel: `Exercise · ${targetEdit.name}`,
+    policy: block?.progression || null,
+    inheritedLabel: `Inherits program: ${policySummary(programPolicy)}`,
+    allowInherit: true,
+    allowDeloadRule: false,
+    exerciseName: targetEdit.name,
+    onSave({ policy: nextPolicy }) {
+      const nextPlan = JSON.parse(JSON.stringify(targetPlanDraft || draft));
+      const found = findCanonicalBlockForLiftKey(nextPlan, targetEdit.day, targetEdit.name);
+      if (found) {
+        if (nextPolicy) found.progression = nextPolicy;
+        else delete found.progression;
+      }
+      const prepared = prepareSetPlanForSave(nextPlan);
+      if (!prepared.ok) {
+        showToast(prepared.issues?.[0]?.message || 'Could not save that progression rule', true);
+      } else {
+        targetPlanDraft = prepared.plan;
+        targetPlanDirty = true;
+      }
+      openTargetSheetVisible();
+    },
+    onCancel() {
+      openTargetSheetVisible();
+    },
+  });
+}
+
+function openTargetTmManager() {
+  const program = getProgram();
+  if (!program || !targetEdit) return;
+  const baseName = targetEdit.name.replace(/\s+·\s+Block\s+\d+$/i, '').trim();
+  const displayed = sheetProgram(program);
+  const block = hasCanonicalPlan(displayed)
+    ? findCanonicalBlockForLiftKey(displayed.prescriptionPlan, targetEdit.day, targetEdit.name)
+    : null;
+  hideTargetSheetOnly();
+  openTrainingMaxManager({
+    state: appState,
+    exerciseId: block?.exerciseId || canonicalExerciseId(baseName) || null,
+    exerciseName: baseName,
+    programId: program.id,
+    onSaved() {
+      void saveStateToLocalStorage(true);
+    },
+    onClose() {
+      openTargetSheetVisible();
+    },
+  });
 }
 
 function saveLiftTarget() {
@@ -1008,39 +1483,146 @@ function saveLiftTarget() {
   const root = document.getElementById('builderTargetSheet');
   const value = (id) => /** @type {HTMLInputElement|HTMLSelectElement|null} */ (root?.querySelector(id))?.value ?? '';
   const unit = appState.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg';
-  const scopeWeek = value('#bTargetScope') || null;
-  markUndoable(scopeWeek ? `Week ${scopeWeek} target for ${targetEdit.name}` : `Target for ${targetEdit.name}`);
-  setLiftTarget(program, targetEdit.day, targetEdit.name, {
-    sets: value('#bTargetSets'),
+  const scopeWeekValue = value('#bTargetScope') || null;
+  const percentRaw = value('#bTargetPercent').trim();
+  const useCanonical = Boolean(targetPlanDraft) || hasCanonicalPlan(program) || percentRaw !== '';
+  if (!useCanonical) {
+    markUndoable(scopeWeekValue ? `Week ${scopeWeekValue} target for ${targetEdit.name}` : `Target for ${targetEdit.name}`);
+    setLiftTarget(program, targetEdit.day, targetEdit.name, {
+      sets: value('#bTargetSets'),
+      reps: value('#bTargetReps'),
+      restSec: value('#bTargetRest'),
+      weight: toCanonicalWeight(value('#bTargetWeight'), unit),
+      targetRirMin: value('#bTargetRirMin'),
+      targetRirMax: value('#bTargetRirMax'),
+      mode: value('#bTargetMode'),
+      sec: value('#bTargetSec'),
+      dist: value('#bTargetDist'),
+      loadMode: value('#bTargetLoadMode'),
+      band: value('#bTargetBand'),
+      assistKg: value('#bTargetAssist'),
+      basis: value('#bTargetBasis'),
+      tempo: value('#bTargetTempo'),
+      alternatives: value('#bTargetAlternatives'),
+      notes: value('#bTargetNotes'),
+      progressionStyle: value('#bTargetProgression'),
+    }, { week: scopeWeekValue });
+    persistProgram();
+    closeLiftTargetSheet();
+    renderBuilderUI();
+    return;
+  }
+  // Canonical structured target edit. Convert lazily on a clone; zero writes
+  // happen until Save succeeds.
+  let draft = targetPlanDraft;
+  if (!draft) {
+    const edit = editableCanonicalPlan(program, { weekKey: '1' });
+    if (!edit.ok) { showToast(edit.error || 'Could not convert this target', true); return; }
+    draft = edit.plan;
+  }
+  if (percentRaw !== '') {
+    const percent = Number(percentRaw);
+    if (!Number.isFinite(percent) || percent <= 0 || percent > 150) {
+      showToast('Enter a % of training max between 1 and 150, or leave it blank.', true);
+      return;
+    }
+  }
+  const shape = value('#bTargetMode') === 'time' ? 'time' : value('#bTargetMode') === 'distance' ? 'distance' : 'reps';
+  const assistRaw = value('#bTargetAssist').trim();
+  const patch = {
+    sets: Number(value('#bTargetSets')),
     reps: value('#bTargetReps'),
-    restSec: value('#bTargetRest'),
-    weight: toCanonicalWeight(value('#bTargetWeight'), unit),
-    targetRirMin: value('#bTargetRirMin'),
-    targetRirMax: value('#bTargetRirMax'),
-    mode: value('#bTargetMode'),
-    sec: value('#bTargetSec'),
-    dist: value('#bTargetDist'),
+    restSec: value('#bTargetRest') === '' ? null : Number(value('#bTargetRest')),
+    weight: value('#bTargetWeight') === '' ? null : toCanonicalWeight(value('#bTargetWeight'), unit),
+    ...(percentRaw !== '' ? { percent: Number(percentRaw) } : {}),
+    mode: shape,
+    sec: value('#bTargetSec') === '' ? null : Number(value('#bTargetSec')),
+    dist: value('#bTargetDist') === '' ? null : Number(value('#bTargetDist')),
     loadMode: value('#bTargetLoadMode'),
     band: value('#bTargetBand'),
-    assistKg: value('#bTargetAssist'),
-    basis: value('#bTargetBasis'),
+    assistKg: assistRaw === '' ? null : (unit === 'lbs' ? toCanonicalWeight(assistRaw, 'lbs') : Number(assistRaw)),
     tempo: value('#bTargetTempo'),
-    alternatives: value('#bTargetAlternatives'),
     notes: value('#bTargetNotes'),
-    progressionStyle: value('#bTargetProgression'),
-  }, { week: scopeWeek });
+    alternatives: value('#bTargetAlternatives'),
+    targetRirMin: value('#bTargetRirMin'),
+    targetRirMax: value('#bTargetRirMax'),
+  };
+  const result = applyTargetPatchToCanonicalPlan(draft, { dayKey: targetEdit.day, liftKey: targetEdit.name, patch });
+  if (!result.ok) {
+    showToast(result.issues?.[0]?.message || 'That target is not valid. Check the values and try again.', true);
+    return;
+  }
+  const wasLegacy = !hasCanonicalPlan(program);
+  markUndoable(`Target for ${targetEdit.name}`);
+  const committed = commitCanonicalPlan(program, result.plan);
+  if (!committed.ok) {
+    showToast(committed.issues?.[0]?.message || 'Could not save that target', true);
+    return;
+  }
   persistProgram();
   closeLiftTargetSheet();
   renderBuilderUI();
+  if (wasLegacy) showToast('Target saved as a structured set plan');
 }
 
 function clearLiftTargetFromSheet() {
   const program = getProgram();
   if (!program || !targetEdit) return;
   const root = document.getElementById('builderTargetSheet');
-  const scopeWeek = /** @type {HTMLSelectElement|null} */ (root?.querySelector('#bTargetScope'))?.value || null;
-  markUndoable(scopeWeek ? `Removed ${targetEdit.name}'s week ${scopeWeek} target` : `Removed ${targetEdit.name}'s target`);
-  clearLiftTarget(program, targetEdit.day, targetEdit.name, { week: scopeWeek });
+  const scopeWeekValue = /** @type {HTMLSelectElement|null} */ (root?.querySelector('#bTargetScope'))?.value || null;
+  if (!targetPlanDraft && !hasCanonicalPlan(program)) {
+    markUndoable(scopeWeekValue ? `Removed ${targetEdit.name}'s week ${scopeWeekValue} target` : `Removed ${targetEdit.name}'s target`);
+    clearLiftTarget(program, targetEdit.day, targetEdit.name, { week: scopeWeekValue });
+    persistProgram();
+    closeLiftTargetSheet();
+    renderBuilderUI();
+    return;
+  }
+  const draftInfo = ensureTargetPlanDraft(program, targetEdit.day, targetEdit.name);
+  if (!draftInfo.ok) { showToast(draftInfo.error || 'Could not reset this target', true); return; }
+  const modifier = getWeekModifier(program, appState.currentWeek || '1');
+  const baseName = targetEdit.name.replace(/\s+·\s+Block\s+\d+$/i, '').trim();
+  const block = findCanonicalBlockForLiftKey(draftInfo.plan, targetEdit.day, targetEdit.name);
+  const result = applyTargetPatchToCanonicalPlan(draftInfo.plan, {
+    dayKey: targetEdit.day,
+    liftKey: targetEdit.name,
+    exerciseId: block?.exerciseId || canonicalExerciseId(baseName) || `custom:${baseName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+    patch: {
+      sets: Number(modifier.sets) || 3,
+      reps: String(modifier.reps ?? 8),
+      weight: null,
+      mode: 'reps',
+      restSec: null,
+      tempo: '',
+      notes: '',
+      alternatives: '',
+      loadMode: 'weighted',
+      band: '',
+      assistKg: null,
+      targetRirMin: '',
+      targetRirMax: '',
+      targetReps: { kind: 'fixed', reps: Math.max(1, Number.parseInt(String(modifier.reps ?? 8), 10) || 8) },
+    },
+  });
+  if (!result.ok) { showToast(result.issues?.[0]?.message || 'Could not reset that target', true); return; }
+  const nextPlan = JSON.parse(JSON.stringify(result.plan));
+  const found = findCanonicalBlockForLiftKey(nextPlan, targetEdit.day, targetEdit.name);
+  if (found) {
+    delete found.progression;
+    delete found.deloadRule;
+    delete found.effortTarget;
+    delete found.trainingMaxId;
+    if (Array.isArray(found.sets)) {
+      for (const set of found.sets) {
+        if (set?.progressionRole === 'anchor') delete set.progression;
+      }
+    }
+  }
+  const prepared = prepareSetPlanForSave(nextPlan);
+  if (!prepared.ok) { showToast(prepared.issues?.[0]?.message || 'Could not reset that target', true); return; }
+  markUndoable(`Reset ${targetEdit.name} to week default`);
+  const committed = commitCanonicalPlan(program, prepared.plan);
+  if (!committed.ok) { showToast(committed.issues?.[0]?.message || 'Could not reset that target', true); return; }
   persistProgram();
   closeLiftTargetSheet();
   renderBuilderUI();
@@ -1740,6 +2322,11 @@ document.addEventListener('click', async (event) => {
   else if (action === 'b-close-target') closeLiftTargetSheet();
   else if (action === 'b-target-save') saveLiftTarget();
   else if (action === 'b-target-clear') clearLiftTargetFromSheet();
+  else if (action === 'b-open-set-plan') openSetPlanFromTargetSheet();
+  else if (action === 'b-open-target-policy') openTargetPolicySheet();
+  else if (action === 'b-manage-tm') openTargetTmManager();
+  else if (action === 'b-open-program-policy') openProgramPolicyEditor({ focusDeload: false });
+  else if (action === 'b-open-program-deload') openProgramPolicyEditor({ focusDeload: true });
   // The row menu is appended to <body>, so it is outside the builder container.
   // While the editor is open it is the editor's menu and its actions must route.
   else if (!target.closest('#builderViewContainer')
@@ -1766,13 +2353,25 @@ document.addEventListener('click', async (event) => {
     const name = program?.days?.[day]?.lifts?.[index];
     if (name) {
       openActionMenu(target, exerciseRowMenuItems({
-        day, index, count: program.days[day].lifts.length, name,
+        day, index, count: program.days[day].lifts.length, name, extended: true,
       }), { label: 'Exercise actions' });
     }
   }
   else if (action === 'b-move-up' && day) moveLift(day, index, -1);
   else if (action === 'b-move-down' && day) moveLift(day, index, 1);
   else if (action === 'b-remove-lift' && day) removeLift(day, index);
+  else if ((action === 'b-edit-set-plan' || action === 'b-edit-exercise-policy') && day && Number.isInteger(index)) {
+    const program = getProgram();
+    const name = program?.days?.[day]?.lifts?.[index];
+    if (program && name) {
+      selectedDay = day;
+      targetEdit = { day, index, name };
+      targetPlanDraft = hasCanonicalPlan(program) ? JSON.parse(JSON.stringify(program.prescriptionPlan)) : null;
+      targetPlanDirty = false;
+      if (action === 'b-edit-set-plan') openSetPlanFromTargetSheet();
+      else openTargetPolicySheet();
+    }
+  }
   else if (action === 'b-exercise-settings' && day && Number.isInteger(index)) {
     // Preferences are keyed by the canonical exercise name, exactly like the
     // cockpit. The sheet re-renders the builder when it closes so a newly set
@@ -2031,7 +2630,21 @@ document.addEventListener('change', (event) => {
     const root = document.getElementById('builderTargetSheet');
     const program = getProgram();
     if (root && program && targetEdit) {
-      fillTargetSheetFields(root, program, targetEdit.day, targetEdit.name, target.value || null);
+      fillTargetSheetFields(root, sheetProgram(program), targetEdit.day, targetEdit.name, target.value || null);
+    }
+    return;
+  }
+  if (target.id === 'bTargetPercent' && targetEdit) {
+    const root = document.getElementById('builderTargetSheet');
+    const tmEl = root?.querySelector('#bTargetTmStatus');
+    if (tmEl) {
+      const percent = String(target.value || '').trim();
+      const status = targetSheetTmStatus(sheetProgram(getProgram()), targetEdit.day, targetEdit.name);
+      tmEl.textContent = percent === ''
+        ? status.text
+        : status.text.startsWith('Training max:')
+          ? `${status.text} · ${percent}% = ${displayWeightString(Number(status.query ? activeTrainingMax(appState, status.query)?.valueKg || 0 : 0) * Number(percent) / 100, sheetUnit())} ${sheetUnitLabel()} before rounding`
+          : status.text;
     }
     return;
   }

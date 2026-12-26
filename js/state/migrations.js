@@ -26,6 +26,8 @@ import { reportHandledError } from '../monitoring/report-error.js';
 import { hasRunData, migrateLegacyRunSessions } from './run-sessions.js';
 import { normalizeSex } from '../profile/sex.js';
 import { defaultGarminState } from '../health/garmin-model.js';
+import { normalizeTrainingMaxes } from '../progression/training-max-store.js';
+import { validateProgramPrescriptionPlan, normalizeProgramPrescriptionPlan } from '../prescription/model.js';
 
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
@@ -509,10 +511,54 @@ const MIGRATIONS = [
       }
     }
   },
+  // v23 → v24: add the canonical training-max store and validate any canonical
+  // v2 prescription plans already present. Historical weeks, archived weeks,
+  // logged sets, PRs, e1RM, routes, photos, health data and plans that were not
+  // deliberately upgraded stay byte-identical. No session/snapshot data is
+  // invented for old weeks; new fields are written only by new user actions.
+  (state) => {
+    const isObj = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+    let tmCounter = 0;
+    const tmFactory = (prefix) => `${prefix}_v24mig_${(tmCounter += 1).toString(36)}`;
+    const tm = normalizeTrainingMaxes(state.trainingMaxes, { idFactory: tmFactory, timestamp: 0 });
+    state.trainingMaxes = tm.records;
+    if (tm.dropped.length || tm.repaired.length) {
+      reportHandledError('migration:v24-training-max-repair', {
+        message: 'Repaired training-max records during schema v24 upgrade',
+        kept: tm.records.length,
+        dropped: tm.dropped.length,
+        repaired: tm.repaired.length,
+      });
+    }
+    if (state.trainingMaxesTrash == null) delete state.trainingMaxesTrash;
+    if (Array.isArray(state.customPrograms)) {
+      for (const program of state.customPrograms) {
+        if (!isObj(program) || !isObj(program.prescriptionPlan)) continue;
+        if (program.prescriptionPlan.version !== 2) {
+          reportHandledError('migration:v24-plan-dropped', { message: 'Dropped unsupported prescription plan version' });
+          delete program.prescriptionPlan;
+          continue;
+        }
+        const check = validateProgramPrescriptionPlan(program.prescriptionPlan);
+        if (!check.ok) {
+          reportHandledError('migration:v24-plan-dropped', {
+            message: 'Dropped invalid canonical prescription plan; legacy fields remain',
+            errors: check.errors?.length || 0,
+          });
+          delete program.prescriptionPlan;
+          continue;
+        }
+        const normalized = normalizeProgramPrescriptionPlan(program.prescriptionPlan, {
+          idFactory: (prefix) => `${prefix}_v24mig_${(++tmCounter).toString(36)}`,
+        });
+        if (normalized.ok) program.prescriptionPlan = normalized.plan;
+      }
+    }
+  },
 
 ];
 
-export const CURRENT_SCHEMA_VERSION = MIGRATIONS.length; // 23
+export const CURRENT_SCHEMA_VERSION = MIGRATIONS.length; // 24
 
 /** Error raised when a state upgrade cannot safely commit. */
 export class StateMigrationError extends Error {
@@ -669,6 +715,32 @@ function validateStep(state, version) {
       }
     }
     if (!Array.isArray(state.manualActivities)) throw new Error('manualActivities must be an array');
+  }
+
+  if (version === 24) {
+    if (!Array.isArray(state.trainingMaxes)) throw new Error('trainingMaxes must be an array');
+    for (const week of Object.values(state.weeks || {})) {
+      if (!week || typeof week !== 'object') continue;
+      for (const key of ['sessions', 'sessionSnapshots', 'sessionOverrides', 'sessionContexts']) {
+        if (week[key] != null && (typeof week[key] !== 'object' || Array.isArray(week[key]))) {
+          throw new Error(`week.${key} must be an occurrence-keyed object`);
+        }
+      }
+      if (week.sessionSnapshots && typeof week.sessionSnapshots === 'object') {
+        for (const [sessionId, snapshot] of Object.entries(week.sessionSnapshots)) {
+          if (!snapshot || typeof snapshot !== 'object' || snapshot.sessionOccurrenceId !== sessionId) {
+            throw new Error('session snapshot must be keyed by its own sessionOccurrenceId');
+          }
+        }
+      }
+      if (week.sessions && typeof week.sessions === 'object') {
+        for (const [sessionId, session] of Object.entries(week.sessions)) {
+          if (!session || typeof session !== 'object' || session.sessionOccurrenceId !== sessionId) {
+            throw new Error('session must be keyed by its own sessionOccurrenceId');
+          }
+        }
+      }
+    }
   }
 }
 

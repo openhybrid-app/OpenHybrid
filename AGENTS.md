@@ -7,12 +7,15 @@ public OpenHybrid repository.*
   (public, AGPL-3.0-only).
 - **Production web:** <https://openhybrid.app> (Cloudflare Worker `openhybrid`;
   `www` redirects to the apex).
-- **Current baseline:** package public release **0.40.0** (Studio 3.0 public
-  beta; production web and Android public beta), schema **v23**, Android
-  `androidVersionCode` **1660**, package `app.openhybrid.android`. Production
-  web at <https://openhybrid.app> runs **0.40.0** (build `bf6a12e927efd`,
-  service-worker cache `openhybrid-v122-merge-hd900c0c36b21`, Worker
-  `e5536e0f-6c23-4c21-869e-b07afb117a7c`). Release commit/tag `v0.40.0` is
+- **Current baseline:** package public release **0.41.0** (Advanced Programming
+  & Progression public beta; production web and Android public beta), schema
+  **v24**, Android `androidVersionCode` **1662**, package
+  `app.openhybrid.android`. Production web at <https://openhybrid.app> runs
+  **0.41.0** (build `b449bda4de0a7`, service-worker cache
+  `openhybrid-v122-merge-hcb9e0524641e`). Annotated tag `v0.41.0` marks the
+  protected PR #38 squash merge to `main`; exact merge, tag-object and Worker
+  identities are recorded in `HANDOFF.md` and the 0.41.0 release notes. The
+  preserved 0.40.0 release tag `v0.40.0` is
   `50ac3672e1d8507f74803e8bebcc75eed3de35cb` (PR #32 squash merge). The 0.39.0
   release (`v0.39.0`, versionCode 1659), 0.38.0 release (`v0.38.0`,
   versionCode 1656), 0.37.1 release (`v0.37.1`, versionCode 1655), 0.37.0
@@ -133,7 +136,7 @@ Do not create parallel progress, audit, or checklist trackers.
 | `npm run precache:gen` | Regenerate `sw.js` after shipped changes; review generated output. |
 | `npm run version:check` | Verify `package.json` version/versionCode and mirrors stay synced. |
 | `npm run verify` | Required before commit: typecheck, version/build-id/precache/workflow/theme guards, Node tests and smoke. |
-| `npm run browser:verify` | 94 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs`; bounded timeout/retry. |
+| `npm run browser:verify` | 96 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs`; bounded timeout/retry. |
 | `npm run preflight` | `verify` plus the full browser suite; required for high-risk changes (storage/schema, PWA/SW, Android/release/signing, shared UI/navigation/theme, CI). |
 | `npm run contrast:audit`, `npm run perf:baseline`, `npm run tap:map` | Extra audits for visual/performance/navigation changes. |
 
@@ -147,7 +150,7 @@ uncertainty runs the full suite. Branch protection and security settings are
 documented in `docs/DEPLOYMENT.md`.
 
 Current ratcheted facts (change the owning inventory/registry and docs together):
-navigation has one declared intent registry (there are 524 today); exercises are
+navigation has one declared intent registry (there are 538 today); exercises are
 163 reviewed core + 5,555 imported = 5,718 entries with 185 reviewed instruction
 sets (163 core + 5,555 = 5,718; 22 imported entries promoted in place).
 

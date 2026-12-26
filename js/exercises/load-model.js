@@ -16,6 +16,7 @@ import { resolveExercise } from './catalog.js';
 import { getExercisePrefs } from '../workout/exercise-prefs.js';
 import { calculateSet, hasSetCalculation, hasPerformedIndependentSide } from '../workout/set-calculator.js';
 import { SET_CALC_VERSION, validLoadModelFields, WORK_LOAD_MODES } from '../workout/set-conventions.js';
+import { generateCatalogueLoadModel } from './load-classification.js';
 
 const BASE = Object.freeze({
   loadClass: 'external-load',
@@ -35,13 +36,18 @@ const BASE = Object.freeze({
 });
 
 function freezeModel(model) {
-  const unilateral = model.laterality !== 'bilateral';
+  const laterality = model.laterality === 'unilateral' || model.laterality === 'alternating'
+    ? model.laterality : 'bilateral';
+  const unilateral = laterality !== 'bilateral';
   return Object.freeze({
     ...model,
-    sideStructure: unilateral ? model.sideStructure : 'paired',
-    sideUnit: unilateral ? model.sideUnit : null,
+    laterality,
+    sideStructure: unilateral ? (model.sideStructure || 'paired') : 'paired',
+    sideUnit: unilateral ? (model.sideUnit ?? null) : null,
     repEntryDefault: unilateral ? (model.repEntryDefault === 'total' ? 'total' : 'per-side') : 'standard',
-    weightEntryDefault: model.implementsMovedPerRep > 1 ? model.weightEntryDefault : 'combined',
+    weightEntryDefault: Number(model.implementsMovedPerRep) > 1
+      ? (model.weightEntryDefault || 'per-implement') : 'combined',
+    requiresConfirmation: model.requiresConfirmation === true,
   });
 }
 
@@ -466,35 +472,12 @@ function coreDefault(entry) {
 }
 
 function generatedDefault(entry) {
-  const equipment = Array.isArray(entry.equipment) ? entry.equipment : [];
-  const isBodyweight = entry.bodyweight === true || equipment.includes('bodyweight');
-  if (isBodyweight) {
-    return freezeModel({
-      ...BODYWEIGHT_BASE,
-      laterality: entry.unilateral === true ? 'unilateral' : 'bilateral',
-      repEntryDefault: entry.unilateral === true ? 'per-side' : 'standard',
-      sideUnit: entry.unilateral === true ? 'side' : null,
-      defaultShape: entry.movement === 'carry' ? 'distance' : 'reps',
-      e1rmPolicy: 'suppress',
-      modelSource: 'generated-default',
-    });
-  }
-  return freezeModel({
-    ...BASE,
-    loadClass: 'external-load',
-    laterality: entry.unilateral === true ? 'unilateral' : 'bilateral',
-    sideStructure: 'paired',
-    // Conservative fallback: never assume a pair for thousands of unreviewed
-    // entries. The athlete can set implements per rep in exercise preferences.
-    implementsMovedPerRep: 1,
-    weightEntryDefault: 'combined',
-    repEntryDefault: entry.unilateral === true ? 'per-side' : 'standard',
-    sideUnit: entry.unilateral === true ? 'side' : null,
-    defaultShape: entry.movement === 'carry' ? 'distance' : 'reps',
-    e1rmPolicy: 'suppress',
-    modelSource: 'generated-default',
-    requiresConfirmation: true,
-  });
+  // Deterministic, catalogue-wide equipment/name rules. They classify every
+  // imported entry without guessing a pair from the word "dumbbell"; single,
+  // unilateral, alternating, kettlebell, band, timed and carry conventions are
+  // handled explicitly. A legitimate weighted repetition entry therefore has
+  // a non-zero default instead of silently requiring confirmation.
+  return freezeModel(generateCatalogueLoadModel(entry));
 }
 
 /**
@@ -515,11 +498,23 @@ const GENERATED_ASSISTED_MODEL = freezeModel({
 export function catalogueLoadModel(nameOrId) {
   const entry = resolveExercise(nameOrId);
   if (!entry) return freezeModel({ ...BASE, e1rmPolicy: 'suppress', requiresConfirmation: true });
-  if (CORE_OVERRIDES[entry.id]) return CORE_OVERRIDES[entry.id];
-  if (GENERATED_ASSISTED_IDS.includes(entry.id)) return GENERATED_ASSISTED_MODEL;
-  if (GENERATED_OVERRIDES[entry.id]) return GENERATED_OVERRIDES[entry.id];
-  if (LIBRARY_21_OVERRIDES[entry.id]) return LIBRARY_21_OVERRIDES[entry.id];
-  return entry.sourceId ? generatedDefault(entry) : coreDefault(entry);
+  let model;
+  if (CORE_OVERRIDES[entry.id]) model = CORE_OVERRIDES[entry.id];
+  else if (GENERATED_ASSISTED_IDS.includes(entry.id)) {
+    // Keep the reviewed assistance classification but derive side handling
+    // from the movement name (single-arm assisted pull-ups are unilateral).
+    const generated = generateCatalogueLoadModel(entry);
+    model = freezeModel({ ...generated, loadClass: 'assisted-bodyweight', supportsAssistance: true, requiresConfirmation: false, modelSource: 'reviewed-override' });
+  }
+  else if (GENERATED_OVERRIDES[entry.id]) model = GENERATED_OVERRIDES[entry.id];
+  else if (LIBRARY_21_OVERRIDES[entry.id]) model = LIBRARY_21_OVERRIDES[entry.id];
+  else model = entry.sourceId ? generatedDefault(entry) : coreDefault(entry);
+  const equipment = Array.isArray(entry.equipment) ? entry.equipment : [];
+  if (!model.defaultLoadMode && model.loadClass === 'external-load'
+    && equipment.length > 0 && equipment.every((item) => item === 'bands')) {
+    model = freezeModel({ ...model, defaultLoadMode: 'banded' });
+  }
+  return model;
 }
 
 export function mergeLoadModel(model, overrides) {
@@ -558,6 +553,7 @@ export function bandRoleForModel(model) {
 
 /** Default load mode for a NEW row with no explicit athlete choice. */
 export function defaultLoadModeForModel(model) {
+  if (model?.defaultLoadMode === 'banded' && model?.loadClass === 'external-load') return 'banded';
   if (model?.loadClass === 'external-load') return 'weighted';
   if (model?.loadClass === 'assisted-bodyweight' && model?.supportsAssistance === true) return 'assisted';
   return 'bodyweight';
@@ -598,6 +594,9 @@ export function resolveLoadModeForModel(set, model) {
   if (model?.loadClass !== 'external-load' && !Number.isFinite(Number.parseFloat(set?.w))) {
     return defaultLoadModeForModel(model);
   }
+  if (model?.loadClass === 'external-load' && model?.defaultLoadMode === 'banded') {
+    return 'banded';
+  }
   return 'weighted';
 }
 
@@ -612,8 +611,8 @@ export function calculationSnapshotFor(set, exerciseName, state) {
     loadMode,
     weightEntry: weightEntryDefault,
     repEntry: repEntryDefault,
-    implementsMovedPerRep: model.requiresConfirmation ? 0 : model.implementsMovedPerRep,
-    optionalAddedResistance: !model.requiresConfirmation && model.optionalAddedResistance,
+    implementsMovedPerRep: model.implementsMovedPerRep,
+    optionalAddedResistance: model.optionalAddedResistance,
     sideLogging: model.laterality !== 'bilateral' && model.sideStructure === 'paired'
       && model.sideLogging === 'independent' ? 'independent' : 'paired',
   };

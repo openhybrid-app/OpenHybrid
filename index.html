@@ -1777,17 +1777,26 @@
       <header class="finish-review__bar">
         <button type="button" class="finish-review__icon-btn" data-action="cancel-finish-modal" aria-label="Back to workout">←</button>
         <div class="finish-review__headcopy">
-          <span class="finish-review__eyebrow" id="summaryModalCopy">Review your completed work before finishing.</span>
+          <span class="finish-review__eyebrow">Workout review</span>
           <h2 id="summaryModalTitle">Finish workout?</h2>
         </div>
         <button type="button" class="finish-review__icon-btn" data-action="cancel-finish-modal" aria-label="Close review"><span data-icon="close" aria-hidden="true"></span></button>
       </header>
       <div class="finish-review__scroll" id="summaryReviewScroll">
-        <div class="summary-workout-row">
-          <span class="summary-workout-name" id="summaryWorkoutName"></span>
-          <button type="button" class="summary-workout-rename" data-action="rename-active-workout">Rename</button>
+        <div class="finish-review__context">
+          <div class="summary-workout-row">
+            <span class="summary-workout-name" id="summaryWorkoutName"></span>
+            <button type="button" class="summary-workout-rename" data-action="rename-active-workout">Rename</button>
+          </div>
+          <p id="summaryCompletionProgress" class="finish-review__progress"></p>
+          <p id="summaryModalCopy" class="finish-review__copy">Review your completed work before finishing.</p>
         </div>
-        <p id="summaryCompletionProgress" class="finish-review__progress"></p>
+        <div class="finish-review__totals" aria-label="Workout working totals">
+          <div><span>Volume</span><strong id="summaryVolume">0 kg</strong></div>
+          <div><span>Working sets</span><strong id="summarySets">0</strong></div>
+          <div><span>Exercises</span><strong id="summaryExercises">0</strong></div>
+        </div>
+        <p id="summaryPartialNote" class="finish-review__partial" hidden></p>
         <div id="summaryPreview" class="finish-review__preview" aria-label="Workout detail preview"></div>
         <!-- Notable progress. Hidden entirely when nothing was beaten — most good
              sessions are not PR sessions, and praise on every one of them teaches
@@ -1810,9 +1819,6 @@
             <textarea id="summaryNotes" rows="2" placeholder="Anything worth remembering next time" class="finish-review__input"></textarea>
           </div>
         </details>
-        <!-- Legacy compact values kept for assistive/test parity; the detailed
-             preview above is the one visible presentation. -->
-        <div hidden aria-hidden="true"><span id="summaryVolume">0 kg</span><span id="summarySets">0</span></div>
       </div>
       <footer class="finish-review__dock">
         <p id="summarySaveStatus" class="summary-save-status" role="alert" hidden></p>

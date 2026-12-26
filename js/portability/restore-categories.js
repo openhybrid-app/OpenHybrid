@@ -85,9 +85,13 @@ export function projectStateForMergeCategories(state, selected) {
   }
   if (picked.has('plans')) {
     for (const key of PLAN_KEYS) copyKey(key);
+    // Personal training-max records are required by canonical percentage plans;
+    // keep them with the plan domain so references never dangle after merge.
+    copyKey('trainingMaxes');
   }
   if (picked.has('setup')) {
     copyKey('customExercises');
+    copyKey('trainingMaxes');
   }
   if (picked.has('body')) {
     for (const key of BODY_KEYS) copyKey(key);

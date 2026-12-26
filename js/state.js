@@ -4,7 +4,8 @@
 // Auth lives in ./state/auth.js
 // Import/Export lives in ./state/import-export.js
 // ==========================================
-import { liftTarget, prescribeSetsForLift, reconcilePrescribedSets, jtRoleStampsForCtx, computeExercisePRs } from './engine.js';
+import { liftTarget, prescribeSetsForLift, reconcilePrescribedSets, reconcileCanonicalRows, jtRoleStampsForCtx, computeExercisePRs } from './engine.js';
+import { hasCanonicalPlan } from './progression/canonical-plan.js';
 import { getWeekModifier, getPrescriptionTarget } from './schema.js';
 import { DEFAULT_REST_TIERS } from './workout/rest-duration.js';
 import { defaultStudio3Prefs } from './theme/tokens.studio3.js';
@@ -35,6 +36,7 @@ import { ensureEquipmentProfiles, projectActiveEquipmentProfile } from './equipm
 import { ensureRoutines } from './routines/store.js';
 import { defaultShareStudioPrefs, normalizeShareStudioPrefs } from './share/studio-prefs.js';
 import { defaultGarminState, sanitizeGarminState } from './health/garmin-model.js';
+import { ensureTrainingMaxStore } from './progression/training-max-store.js';
 import { planCustomExercise } from './exercises/custom.js';
 import { rebindRestSourceRow } from './timers.js';
 import {
@@ -76,6 +78,7 @@ export let appState = {
   exerciseStats: {},
   customExercises: [],
   customPrograms: [],
+  trainingMaxes: [],
   // Reusable session templates and their folders. Deliberately NOT programs:
   // they never resolve through getProgramById and never own a week slot.
   routines: [],
@@ -627,7 +630,7 @@ export function verifyWeekStorageSchema(wk) {
 
         liftNames.forEach(liftName => {
           appState.weeks[wk].lifts[d][liftName] =
-            prescribeSetsForLift(wk, d, liftName, dayBlueprint.desc, weekModifier, { program: activeProgram, week: wk, dayKey: d });
+            prescribeSetsForLift(wk, d, liftName, dayBlueprint.desc, weekModifier, { program: activeProgram, week: wk, dayKey: d, state: appState });
         });
         // Stamp the explicit display order (blueprint order). Render reads this
         // instead of object-key enumeration, which would otherwise float any
@@ -667,10 +670,12 @@ export function verifyWeekStorageSchema(wk) {
         continue;
       }
       if (ownPlan != null) continue; // the athlete owns this lift's set count today
-      const ctx = { program: activeProgram, week: wk, dayKey: day };
+      const ctx = { program: activeProgram, week: wk, dayKey: day, state: appState };
       const target = liftTarget(blueprint.desc, liftName, modifier, ctx);
       const existing = week.lifts?.[day]?.[liftName];
-      const reconciled = reconcilePrescribedSets(existing, target.sets, jtRoleStampsForCtx(ctx, liftName));
+      const reconciled = hasCanonicalPlan(activeProgram)
+        ? reconcileCanonicalRows(existing, prescribeSetsForLift(wk, day, liftName, blueprint.desc, modifier, ctx))
+        : reconcilePrescribedSets(existing, target.sets, jtRoleStampsForCtx(ctx, liftName));
       if (!week.lifts[day]) week.lifts[day] = {};
       week.lifts[day][liftName] = reconciled;
     }
@@ -766,7 +771,7 @@ export function reconcileActiveProgramEdits(programId) {
       const liftNames = (blueprint.lifts || []).filter(name => typeof name === 'string' && name.trim());
       const next = {};
       for (const liftName of liftNames) {
-        next[liftName] = prescribeSetsForLift(wk, day, liftName, blueprint.desc, modifier, { program, week: wk, dayKey: day });
+        next[liftName] = prescribeSetsForLift(wk, day, liftName, blueprint.desc, modifier, { program, week: wk, dayKey: day, state: appState });
       }
       week.lifts[day] = next;
       week.liftOrder[day] = [...liftNames];
@@ -779,7 +784,7 @@ export function reconcileActiveProgramEdits(programId) {
 
 // ── Plans 3.0 program revisions, start date and safe restore ─────────────────
 
-const REVISION_FIELDS = ['name', 'totalWeeks', 'days', 'weeklyVolModifiers', 'prescriptions', 'weekOverrides', 'progressionStyle', 'dossier'];
+const REVISION_FIELDS = ['name', 'totalWeeks', 'days', 'weeklyVolModifiers', 'prescriptions', 'prescriptionPlan', 'weekOverrides', 'progressionStyle', 'deloadRule', 'dossier'];
 const MAX_PROGRAM_REVISIONS = 12;
 
 function revisionSnapshot(program) {
@@ -935,7 +940,7 @@ export function reseedActiveProgramIntoWeek(wk) {
       // pass; the replacement stays exactly as the athlete left it.
       if (swapsByReplaced.has(liftName)) return;
       if (!existing[liftName] || !liftHasLoggedData(existing[liftName])) {
-        existing[liftName] = prescribeSetsForLift(wk, d, liftName, dayBlueprint?.desc, weekModifier, { program, week: wk, dayKey: d });
+        existing[liftName] = prescribeSetsForLift(wk, d, liftName, dayBlueprint?.desc, weekModifier, { program, week: wk, dayKey: d, state: appState });
         // Re-prescribed from this program+week's target — the athlete's own set
         // count belonged to the scaffolding that was just replaced.
         clearSessionSetPlan(week, d, liftName);
@@ -1869,6 +1874,7 @@ export async function pullEngineDataFromStorage() {
   }
 
   const baseDefaults = {
+    trainingMaxes: [],
     schemaVersion: 0, // 0 = legacy/unstamped; migrateState() upgrades + stamps on load
     currentWeek: '1', activeProgramId: 'hybrid_engine', weekStartedAt: null,
     weeks: {}, exerciseStats: {}, customExercises: [], customPrograms: [],
@@ -2020,6 +2026,10 @@ settings: { name: '', sex: null, studio3: defaultStudio3Prefs(), weightUnit: 'kg
     showMigrationRecovery(migrationError);
     throw migrationError;
   }
+
+  // Ensure the v24 training-max store is normalized on every boot path (even
+  // a current-schema blob that skipped migration).
+  ensureTrainingMaxStore(appState);
 
   // Even a stamped blob can carry a legacy/manual value; converge it to the
   // canonical value or the temporary unresolved null. Never invent a choice.

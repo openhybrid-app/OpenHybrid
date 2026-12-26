@@ -1,11 +1,12 @@
 {
   "format": "openhybrid-export",
   "version": 4,
-  "schemaVersion": 23,
+  "schemaVersion": 24,
   "exportedAt": "2026-11-30T09:00:00.000Z",
   "appVersion": "0.12.0",
   "state": {
-    "schemaVersion": 23,
+    "schemaVersion": 24,
+    "trainingMaxes": [],
     "unitBasis": "kg",
     "currentWeek": "2",
     "activeProgramId": "hybrid_engine",

@@ -16,14 +16,14 @@
     "DEVICE-DEPENDENT / OUTSTANDING"
   ],
   "counts": {
-    "destinations": 129,
+    "destinations": 139,
     "byStatus": {
-      "live": 114,
+      "live": 124,
       "orphan": 11,
       "alias": 4
     },
     "byDisposition": {
-      "REFINED": 105,
+      "REFINED": 115,
       "REDESIGNED": 50,
       "CONSOLIDATED": 14,
       "REMOVED WITH JUSTIFICATION": 1,
@@ -31,15 +31,15 @@
       "DEVICE-DEPENDENT / OUTSTANDING": 1
     },
     "modalRoots": 29,
-    "actionIntents": 524,
+    "actionIntents": 538,
     "actionGroups": {
       "navigate": 45,
       "dynamicNavigate": 5,
-      "sheet": 69,
+      "sheet": 82,
       "dismiss": 51,
       "destructive": 18,
       "external": 51,
-      "mutate": 285
+      "mutate": 286
     }
   },
   "destinations": [
@@ -54,7 +54,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery home \u00d7 mobile/tablet/desktop/ultrawide, light/dark, 200%"
+      "evidence": "gallery home × mobile/tablet/desktop/ultrawide, light/dark, 200%"
     },
     {
       "id": "train",
@@ -67,7 +67,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery train \u00d7 mobile/tablet/desktop, cockpit draft/active \u00d7 mobile/desktop/ultrawide"
+      "evidence": "gallery train × mobile/tablet/desktop, cockpit draft/active × mobile/desktop/ultrawide"
     },
     {
       "id": "progress",
@@ -80,7 +80,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery progress hub + contexts \u00d7 mobile/desktop/ultrawide; responsive audit"
+      "evidence": "gallery progress hub + contexts × mobile/desktop/ultrawide; responsive audit"
     },
     {
       "id": "plans",
@@ -106,7 +106,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery settings home \u00d7 mobile/tablet/desktop; persistent category rail"
+      "evidence": "gallery settings home × mobile/tablet/desktop; persistent category rail"
     },
     {
       "id": "profile",
@@ -119,7 +119,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery profile/settings page \u00d7 desktop; responsive audit"
+      "evidence": "gallery profile/settings page × desktop; responsive audit"
     },
     {
       "id": "settings/athlete",
@@ -145,7 +145,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery settings category pages \u00d7 desktop; persistent category rail"
+      "evidence": "gallery settings category pages × desktop; persistent category rail"
     },
     {
       "id": "settings/connected-apps",
@@ -223,7 +223,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery train \u00d7 mobile/tablet/desktop; cockpit draft/active \u00d7 mobile/desktop/ultrawide"
+      "evidence": "gallery train × mobile/tablet/desktop; cockpit draft/active × mobile/desktop/ultrawide"
     },
     {
       "id": "train/library",
@@ -236,7 +236,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery library + library-detail master-detail \u00d7 mobile/desktop"
+      "evidence": "gallery library + library-detail master-detail × mobile/desktop"
     },
     {
       "id": "train/exercise",
@@ -249,7 +249,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery library-detail master-detail \u00d7 mobile/desktop"
+      "evidence": "gallery library-detail master-detail × mobile/desktop"
     },
     {
       "id": "train/cockpit",
@@ -262,7 +262,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery cockpit draft + active session \u00d7 mobile/desktop/ultrawide; input target audit"
+      "evidence": "gallery cockpit draft + active session × mobile/desktop/ultrawide; input target audit"
     },
     {
       "id": "progress/hub",
@@ -275,7 +275,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery progress hub \u00d7 mobile/desktop/ultrawide; responsive audit"
+      "evidence": "gallery progress hub × mobile/desktop/ultrawide; responsive audit"
     },
     {
       "id": "progress/strength",
@@ -468,7 +468,7 @@
     {
       "id": "progress/monthly-report",
       "kind": "screen",
-      "label": "Review \u00b7 Month",
+      "label": "Review · Month",
       "owner": "js/analytics/views/view-monthly-report.js",
       "parent": "progress/hub",
       "module": null,
@@ -481,7 +481,7 @@
     {
       "id": "progress/year-review",
       "kind": "screen",
-      "label": "Review \u00b7 Year",
+      "label": "Review · Year",
       "owner": "js/analytics/views/view-year-review.js",
       "parent": "progress/hub",
       "module": null,
@@ -637,7 +637,7 @@
     {
       "id": "progress/recovery-score",
       "kind": "screen",
-      "label": "Recovery \u00b7 Stats",
+      "label": "Recovery · Stats",
       "owner": "js/analytics.js",
       "parent": "progress/hub",
       "module": "recovery",
@@ -653,7 +653,7 @@
     {
       "id": "progress/training-status",
       "kind": "screen",
-      "label": "Recovery \u00b7 Stats",
+      "label": "Recovery · Stats",
       "owner": "js/analytics.js",
       "parent": "progress/hub",
       "module": "recovery",
@@ -669,7 +669,7 @@
     {
       "id": "progress/load-focus",
       "kind": "screen",
-      "label": "Recovery \u00b7 Stats",
+      "label": "Recovery · Stats",
       "owner": "js/analytics.js",
       "parent": "progress/hub",
       "module": "recovery",
@@ -685,7 +685,7 @@
     {
       "id": "progress/stress-balance",
       "kind": "screen",
-      "label": "Recovery \u00b7 Stats",
+      "label": "Recovery · Stats",
       "owner": "js/analytics.js",
       "parent": "progress/hub",
       "module": "recovery",
@@ -701,7 +701,7 @@
     {
       "id": "progress/progress",
       "kind": "screen",
-      "label": "Review \u00b7 Week",
+      "label": "Review · Week",
       "owner": "js/analytics.js",
       "parent": "progress/hub",
       "module": null,
@@ -717,7 +717,7 @@
     {
       "id": "progress/streak",
       "kind": "screen",
-      "label": "Review \u00b7 Week",
+      "label": "Review · Week",
       "owner": "js/analytics.js",
       "parent": "progress/hub",
       "module": null,
@@ -733,7 +733,7 @@
     {
       "id": "progress/goal-progress",
       "kind": "screen",
-      "label": "Review \u00b7 Week",
+      "label": "Review · Week",
       "owner": "js/analytics.js",
       "parent": "progress/hub",
       "module": null,
@@ -749,7 +749,7 @@
     {
       "id": "progress/run-crossref",
       "kind": "screen",
-      "label": "Running \u00b7 Stats",
+      "label": "Running · Stats",
       "owner": "js/analytics.js",
       "parent": "progress/hub",
       "module": "running",
@@ -765,7 +765,7 @@
     {
       "id": "progress/vdot",
       "kind": "screen",
-      "label": "Running \u00b7 Stats",
+      "label": "Running · Stats",
       "owner": "js/analytics.js",
       "parent": "progress/hub",
       "module": "running",
@@ -781,7 +781,7 @@
     {
       "id": "progress/avg-pace",
       "kind": "screen",
-      "label": "Running \u00b7 Stats",
+      "label": "Running · Stats",
       "owner": "js/analytics.js",
       "parent": "progress/hub",
       "module": "running",
@@ -797,7 +797,7 @@
     {
       "id": "progress/weekly-summary",
       "kind": "screen",
-      "label": "Review \u00b7 Month",
+      "label": "Review · Month",
       "owner": "js/analytics.js",
       "parent": "progress/hub",
       "module": null,
@@ -894,6 +894,58 @@
       "label": "Equipment",
       "owner": "js/settings/render.js",
       "parent": "settings/training",
+      "module": null,
+      "status": "live",
+      "aliasOf": null,
+      "disposition": "REFINED",
+      "rationale": "Inherits the shared Studio 2.0 token, typography, control, chart/table and empty-state layer; responsive container behavior retained and covered by the destination/tap-map verification.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
+    },
+    {
+      "id": "settings/appearance",
+      "kind": "screen",
+      "label": "Appearance & Personalisation",
+      "owner": "js/settings/render.js",
+      "parent": "settings/personalisation",
+      "module": null,
+      "status": "live",
+      "aliasOf": null,
+      "disposition": "REFINED",
+      "rationale": "Inherits the shared Studio 2.0 token, typography, control, chart/table and empty-state layer; responsive container behavior retained and covered by the destination/tap-map verification.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
+    },
+    {
+      "id": "settings/appearance/home",
+      "kind": "screen",
+      "label": "Customise Home",
+      "owner": "js/studio3/appearance-page.js",
+      "parent": "settings/appearance",
+      "module": null,
+      "status": "live",
+      "aliasOf": null,
+      "disposition": "REFINED",
+      "rationale": "Inherits the shared Studio 2.0 token, typography, control, chart/table and empty-state layer; responsive container behavior retained and covered by the destination/tap-map verification.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
+    },
+    {
+      "id": "settings/appearance/icons",
+      "kind": "screen",
+      "label": "App icon",
+      "owner": "js/studio3/appearance-page.js",
+      "parent": "settings/appearance",
+      "module": null,
+      "status": "live",
+      "aliasOf": null,
+      "disposition": "REFINED",
+      "rationale": "Inherits the shared Studio 2.0 token, typography, control, chart/table and empty-state layer; responsive container behavior retained and covered by the destination/tap-map verification.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
+    },
+    {
+      "id": "settings/appearance/seasons",
+      "kind": "screen",
+      "label": "Seasonal themes",
+      "owner": "js/studio3/appearance-page.js",
+      "parent": "settings/appearance",
       "module": null,
       "status": "live",
       "aliasOf": null,
@@ -1029,7 +1081,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery plans home \u00d7 mobile/desktop; responsive audit"
+      "evidence": "gallery plans home × mobile/desktop; responsive audit"
     },
     {
       "id": "plans/browse",
@@ -1055,7 +1107,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery plans-detail \u00d7 desktop; responsive audit"
+      "evidence": "gallery plans-detail × desktop; responsive audit"
     },
     {
       "id": "plans/editor",
@@ -1068,7 +1120,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery plans-editor \u00d7 mobile/desktop; responsive audit"
+      "evidence": "gallery plans-editor × mobile/desktop; responsive audit"
     },
     {
       "id": "plans/calendar",
@@ -1081,7 +1133,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery plans-calendar \u00d7 mobile/desktop; responsive audit"
+      "evidence": "gallery plans-calendar × mobile/desktop; responsive audit"
     },
     {
       "id": "history/activities",
@@ -1094,7 +1146,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery history list + detail master-detail \u00d7 mobile/desktop/ultrawide"
+      "evidence": "gallery history list + detail master-detail × mobile/desktop/ultrawide"
     },
     {
       "id": "history/day",
@@ -1120,7 +1172,7 @@
       "aliasOf": null,
       "disposition": "REDESIGNED",
       "rationale": "Studio 2.0 typography, spacing, surfaces, hierarchy and responsive architecture applied; layout/interaction adapted at mobile/tablet/desktop breakpoints without changing data ownership or calculation models.",
-      "evidence": "gallery history-detail master-detail \u00d7 mobile/desktop/ultrawide"
+      "evidence": "gallery history-detail master-detail × mobile/desktop/ultrawide"
     },
     {
       "id": "history/edit",
@@ -1760,56 +1812,82 @@
       "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
     },
     {
-      "id": "settings/appearance",
-      "kind": "screen",
-      "label": "Appearance & Personalisation",
-      "owner": "js/settings/render.js",
-      "parent": "settings/personalisation",
+      "id": "sheet/volume-recovery",
+      "kind": "sheet",
+      "label": "Workout volume check",
+      "owner": "js/workout/volume-recovery-ui.js",
+      "parent": "settings/data.backup",
       "module": null,
       "status": "live",
       "aliasOf": null,
-      "disposition": "REDESIGNED",
-      "rationale": "Additive Studio 3.0 Appearance & Personalisation destination approved under M6; preserves all existing settings, adds local appearance/Home/launcher/seasonal controls with registry, backup and migration coverage.",
-      "evidence": "Studio 3.0 appearance runtime/page; settings registry/store, destination registry, Studio 3 theme/prefs tests and browser Settings checks"
+      "disposition": "REFINED",
+      "rationale": "Shared sheet/dialog component restyled with Studio 2.0 tokens, 44px controls and readable tablet/desktop panel sizing; original actions, focus/Escape handling and data contracts retained.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
     },
     {
-      "id": "settings/appearance/home",
-      "kind": "screen",
-      "label": "Customise Home",
-      "owner": "js/studio3/appearance-page.js",
-      "parent": "settings/appearance",
+      "id": "sheet/next-target-why",
+      "kind": "sheet",
+      "label": "Why this target",
+      "owner": "js/progression/recommendation-ui.js",
+      "parent": null,
       "module": null,
       "status": "live",
       "aliasOf": null,
-      "disposition": "REDESIGNED",
-      "rationale": "Additive Studio 3.0 Appearance & Personalisation destination approved under M6; preserves all existing settings, adds local appearance/Home/launcher/seasonal controls with registry, backup and migration coverage.",
-      "evidence": "Studio 3.0 appearance runtime/page; settings registry/store, destination registry, Studio 3 theme/prefs tests and browser Settings checks"
+      "disposition": "REFINED",
+      "rationale": "Shared sheet/dialog component restyled with Studio 2.0 tokens, 44px controls and readable tablet/desktop panel sizing; original actions, focus/Escape handling and data contracts retained.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
     },
     {
-      "id": "settings/appearance/icons",
-      "kind": "screen",
-      "label": "App icon",
-      "owner": "js/studio3/appearance-page.js",
-      "parent": "settings/appearance",
+      "id": "sheet/progression-history",
+      "kind": "sheet",
+      "label": "Progression history",
+      "owner": "js/progression/recommendation-ui.js",
+      "parent": null,
       "module": null,
       "status": "live",
       "aliasOf": null,
-      "disposition": "REDESIGNED",
-      "rationale": "Additive Studio 3.0 Appearance & Personalisation destination approved under M6; preserves all existing settings, adds local appearance/Home/launcher/seasonal controls with registry, backup and migration coverage.",
-      "evidence": "Studio 3.0 appearance runtime/page; settings registry/store, destination registry, Studio 3 theme/prefs tests and browser Settings checks"
+      "disposition": "REFINED",
+      "rationale": "Shared sheet/dialog component restyled with Studio 2.0 tokens, 44px controls and readable tablet/desktop panel sizing; original actions, focus/Escape handling and data contracts retained.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
     },
     {
-      "id": "settings/appearance/seasons",
-      "kind": "screen",
-      "label": "Seasonal themes",
-      "owner": "js/studio3/appearance-page.js",
-      "parent": "settings/appearance",
+      "id": "sheet/progression-policy",
+      "kind": "sheet",
+      "label": "Progression rules",
+      "owner": "js/progression/policy-ui.js",
+      "parent": null,
       "module": null,
       "status": "live",
       "aliasOf": null,
-      "disposition": "REDESIGNED",
-      "rationale": "Additive Studio 3.0 Appearance & Personalisation destination approved under M6; preserves all existing settings, adds local appearance/Home/launcher/seasonal controls with registry, backup and migration coverage.",
-      "evidence": "Studio 3.0 appearance runtime/page; settings registry/store, destination registry, Studio 3 theme/prefs tests and browser Settings checks"
+      "disposition": "REFINED",
+      "rationale": "Shared sheet/dialog component restyled with Studio 2.0 tokens, 44px controls and readable tablet/desktop panel sizing; original actions, focus/Escape handling and data contracts retained.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
+    },
+    {
+      "id": "sheet/training-max-manager",
+      "kind": "sheet",
+      "label": "Training maxes",
+      "owner": "js/progression/training-max-ui.js",
+      "parent": null,
+      "module": null,
+      "status": "live",
+      "aliasOf": null,
+      "disposition": "REFINED",
+      "rationale": "Shared sheet/dialog component restyled with Studio 2.0 tokens, 44px controls and readable tablet/desktop panel sizing; original actions, focus/Escape handling and data contracts retained.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
+    },
+    {
+      "id": "sheet/set-plan-builder",
+      "kind": "sheet",
+      "label": "Set plan",
+      "owner": "js/workout/set-plan-builder-ui.js",
+      "parent": "plans/editor",
+      "module": null,
+      "status": "live",
+      "aliasOf": null,
+      "disposition": "REFINED",
+      "rationale": "Shared sheet/dialog component restyled with Studio 2.0 tokens, 44px controls and readable tablet/desktop panel sizing; original actions, focus/Escape handling and data contracts retained.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
     }
   ],
   "modalRoots": [
@@ -2092,10 +2170,10 @@
   "actionIntentSummary": {
     "navigate": 45,
     "dynamicNavigate": 5,
-    "sheet": 69,
+    "sheet": 82,
     "dismiss": 51,
     "destructive": 18,
     "external": 51,
-    "mutate": 285
+    "mutate": 286
   }
 }

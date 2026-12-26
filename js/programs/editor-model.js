@@ -36,11 +36,11 @@ export const EDITOR_DAY_LABELS = Object.freeze({
 /**
  * @param {any} program
  * @param {string} label  what was done, in the athlete's language
- * @returns {null | { label:string, days:any, weeklyVolModifiers:any, prescriptions:any }}
+ * @returns {null | { label:string, days:any, weeklyVolModifiers:any, prescriptions:any, prescriptionPlan?:any, progressionStyle?:any, deloadRule?:any }}
  */
 export function captureProgramDraft(program, label) {
   if (!program) return null;
-  return {
+  const snapshot = {
     label: String(label || 'Last change'),
     days: JSON.parse(JSON.stringify(program.days || {})),
     weeklyVolModifiers: JSON.parse(JSON.stringify(program.weeklyVolModifiers || {})),
@@ -49,6 +49,10 @@ export function captureProgramDraft(program, label) {
     // `days` brought the lift back with the WRONG target — or no target at all.
     prescriptions: JSON.parse(JSON.stringify(program.prescriptions || {})),
   };
+  if (program.prescriptionPlan) snapshot.prescriptionPlan = JSON.parse(JSON.stringify(program.prescriptionPlan));
+  if (program.progressionStyle != null) snapshot.progressionStyle = program.progressionStyle;
+  if (program.deloadRule) snapshot.deloadRule = JSON.parse(JSON.stringify(program.deloadRule));
+  return snapshot;
 }
 
 /**
@@ -63,6 +67,12 @@ export function restoreProgramDraft(program, snapshot) {
   const prescriptions = JSON.parse(JSON.stringify(snapshot.prescriptions || {}));
   if (Object.keys(prescriptions).length) program.prescriptions = prescriptions;
   else delete program.prescriptions;
+  if (snapshot.prescriptionPlan) program.prescriptionPlan = JSON.parse(JSON.stringify(snapshot.prescriptionPlan));
+  else delete program.prescriptionPlan;
+  if (snapshot.progressionStyle != null) program.progressionStyle = snapshot.progressionStyle;
+  else delete program.progressionStyle;
+  if (snapshot.deloadRule) program.deloadRule = JSON.parse(JSON.stringify(snapshot.deloadRule));
+  else delete program.deloadRule;
   return true;
 }
 
@@ -354,13 +364,13 @@ export function makeProgramDayRest(day, opts = {}) {
   }
 }
 
-export function previewProgramWeek(program, weekKey = '1') {
+export function previewProgramWeek(program, weekKey = '1', state = null) {
   const modifier = getWeekModifier(program, weekKey);
   return EDITOR_DAYS.map((key) => {
     const day = dayBlueprintForWeek(program, weekKey, key) || {};
     const lifts = (Array.isArray(day.lifts) ? day.lifts : [])
       .filter((name) => typeof name === 'string' && name.trim())
-      .map((name) => ({ name, ...liftTarget(day.desc, name, modifier, { program, week: weekKey, dayKey: key }) }));
+      .map((name) => ({ name, ...liftTarget(day.desc, name, modifier, { program, week: weekKey, dayKey: key, ...(state ? { state } : {}) }) }));
     const runText = day.activity && hasPlannedActivity(day)
     ? (String(day.runs || '').trim() && !/^rest$/i.test(String(day.runs || '').trim())
       ? String(day.runs).trim()

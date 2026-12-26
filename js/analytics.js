@@ -3,7 +3,7 @@
 // ==========================================
 import { navigationOrigin } from './navigation/history.js';
 import { getProgramById, saveStateToLocalStorage } from './state.js';
-import { isCompletedSet, setVolume } from './set-utils.js';
+import { isCompletedSet, setVolume, isValidWorkingSet } from './set-utils.js';
 import { todayKey } from './dates.js';
 import { parsePaceSeconds, parseThresholdPace, parseThresholdPaceForUnit } from './analytics/utils.js';
 import { renderStrengthAnalytics, setStrengthTab, getStrengthTab } from './analytics/views/view-strength.js';
@@ -986,14 +986,15 @@ function collectAnalyticsData() {
         if (!Array.isArray(dayLifts[lift])) continue;
         dayLifts[lift].forEach(s => {
           const completed = isCompletedSet(s);
-          if (completed && s.type !== 'W') {
+          const working = isValidWorkingSet(s);
+          if (working) {
             weekVol += setVolume(s);
             data.globalTotalSets++;
           }
           // Per-set RIR is measured effort too; reading only `s.rpe` made an
           // imported RIR-only set invisible to the weekly RPE average.
           const effort = effortForSet(s);
-          if (completed && s.type !== 'W' && effort.rpe != null && effort.rpe > 0 && effort.rpe <= 10) {
+          if (completed && s.type !== 'W' && working && effort.rpe != null && effort.rpe > 0 && effort.rpe <= 10) {
             daySetRpeSum += effort.rpe;
             daySetRpeCount++;
           }

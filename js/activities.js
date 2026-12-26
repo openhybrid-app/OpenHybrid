@@ -123,7 +123,7 @@ function replacementPrescription(state, weekKey, day) {
   const lifts = {};
   const modifier = getWeekModifier(program, weekKey);
   for (const name of names) {
-    try { lifts[name] = prescribeSetsForLift(weekKey, day, name, blueprint.desc, modifier, { program, week: weekKey, dayKey: day }); }
+    try { lifts[name] = prescribeSetsForLift(weekKey, day, name, blueprint.desc, modifier, { program, week: weekKey, dayKey: day, state }); }
     catch (_) { /* a deleted log must not invent a broken prescription */ }
   }
   return { lifts, liftOrder: Object.keys(lifts) };

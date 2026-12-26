@@ -186,8 +186,27 @@ export function snapshotStats(state, dbCounts = {}) {
   const customProgramIds = new Set((Array.isArray(state?.customPrograms) ? state.customPrograms : []).map((program) => program?.id).filter(Boolean));
   const programmes = customPrograms + (activeProgramId && !customProgramIds.has(activeProgramId) ? 1 : 0);
 
+  let sessionSnapshotsCount = 0;
+  let structuredSetsCount = 0;
+  for (const week of Object.values(weeks)) {
+    if (!isRecord(week)) continue;
+    if (isRecord(week.sessionSnapshots)) sessionSnapshotsCount += Object.keys(week.sessionSnapshots).length;
+    for (const dayLifts of Object.values(isRecord(week.lifts) ? week.lifts : {})) {
+      if (!isRecord(dayLifts)) continue;
+      for (const list of Object.values(dayLifts)) {
+        if (!Array.isArray(list)) continue;
+        for (const set of list) {
+          if (isRecord(set) && (Array.isArray(set.segments) || Array.isArray(set.targetSegments))) structuredSetsCount += 1;
+        }
+      }
+    }
+  }
+  const trainingMaxesCount = Array.isArray(state?.trainingMaxes) ? state.trainingMaxes.length : 0;
   return {
     schemaVersion: Number.isInteger(state?.schemaVersion) ? state.schemaVersion : 0,
+    trainingMaxes: trainingMaxesCount,
+    sessionSnapshots: sessionSnapshotsCount,
+    structuredSets: structuredSetsCount,
     weeks: Object.keys(weeks).length,
     archivedWeeks,
     weeksWithContent,

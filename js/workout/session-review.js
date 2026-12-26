@@ -24,6 +24,7 @@
 // than showing nothing.
 // =============================================================================
 import { isValidWorkingSet, setVolume } from '../set-utils.js';
+import { accountStrengthSets } from './volume-accounting.js';
 import {
   bestRecordBefore, bestRecordForSession, isRecord, prKindLabel,
   recordCandidates, recordPreviousValue, previousComparableRecord,
@@ -61,12 +62,9 @@ export function buildSessionReview(state, opts = /** @type {any} */ ({})) {
 
   for (const lift of names) {
     const sets = dayLifts[lift];
-    let liftSets = 0;
-    for (const set of sets) {
-      if (!isValidWorkingSet(set)) continue;   // warm-ups and 0-rep rows are not training
-      volume += setVolume(set);
-      liftSets++;
-    }
+    const totals = accountStrengthSets(sets);
+    const liftSets = totals.workingSets;
+    volume += totals.workingVolumeKg;
     if (!liftSets) continue;
     workingSets += liftSets;
     exercisesWorked++;

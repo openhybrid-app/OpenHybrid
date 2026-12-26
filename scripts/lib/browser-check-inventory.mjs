@@ -189,6 +189,8 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   { script: 'scripts/m1-data-safety-browser-check.mjs', seconds: 30.0 },
   { script: 'scripts/m1-split-storage-browser-check.mjs', seconds: 25.0 },
   // M1 failed-write rollback matrix and first-week baseline/readiness captures.
+  // 0.40.1 historical 0 kg snapshot recovery workflow (preview, explicit ambiguous convention, backup, rollback).
+  { script: 'scripts/hotfix-volume-recovery-browser-check.mjs', seconds: 16.0 },
   { script: 'scripts/m1-rollback-browser-check.mjs', seconds: 45.0 },
   { script: 'scripts/m1-first-week-browser-check.mjs', seconds: 45.0 },
   // Mandatory Sex: onboarding, existing/legacy profiles, blocking Back/direct/
@@ -252,6 +254,10 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   // mission-critical sample workout, Reset/Exit/Get started, blocked services
   // and offline shell continuity.
   { script: 'scripts/demo-mode-browser-check.mjs', seconds: 85.0 },
+  // 0.41.0 Advanced Programming: legacy→canonical target conversion, structured
+  // set-plan builder, policy/TM manager/settings, frozen occurrence snapshot,
+  // structured segment logging, session override/Why explanation and receipt.
+  { script: 'scripts/advanced-programming-browser-check.mjs', seconds: 45.0 },
   // Slowest in the suite: three full app boots, one with five years of history.
   // Last so it never delays a faster check's failure.
   { script: 'scripts/performance-baseline.mjs', seconds: 35.3 },

@@ -15,6 +15,7 @@ import { isValidWorkingSet } from '../set-utils.js';
 import { indexSlotsByDate, weekStartOf, addDaysISO, localDayKey } from './weekly-aggregate.js';
 import { resolveExercise } from '../exercises/catalog.js';
 import { estimatedE1rmForSet, isE1rmPr } from '../strength/e1rm.js';
+import { canonicalRecordView } from '../workout/canonical-set-view.js';
 
 // Backwards-compatible strength-metrics entry point. The implementation lives
 // in one dependency-free primitive shared by the logger, recap and analytics.
@@ -56,7 +57,7 @@ export function liftE1rmByCalendarWeek(state, opts = {}) {
           if (!rec) { rec = { best: 0, bestSet: null, validSetCount: 0, programWeeks: new Set() }; m.set(wk, rec); }
           rec.validSetCount++;
           rec.programWeeks.add(slot.weekNum);
-          if (e > rec.best) { rec.best = e; rec.bestSet = { weight: parseFloat(s.w) || 0, reps: parseInt(s.r, 10) || 0, date }; }
+          if (e > rec.best) { const view = canonicalRecordView(s); rec.best = e; rec.bestSet = { weight: parseFloat(view.w) || 0, reps: parseInt(view.r, 10) || 0, date }; }
         }
       }
     }

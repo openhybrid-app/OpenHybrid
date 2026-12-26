@@ -12,6 +12,8 @@ import { getWeekModifier } from '../schema.js';
 import { resolveExercise } from '../exercises/catalog.js';
 import { recoverySignalForState } from '../workout/recovery-context.js';
 import { resolveProgramPhase } from '../programs/phase.js';
+import { recommendationForLift, recommendationStallSummary } from '../progression/service.js';
+import { hasCanonicalPlan } from '../progression/canonical-plan.js';
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
@@ -36,18 +38,38 @@ export function buildStallList(state, program) {
     for (const lift of lifts) {
       if (!lift) continue;
       try {
+        const destinationDate = state.weeks?.[String(week)]?.dates?.[day] || undefined;
         const target = liftTarget(program.days?.[day]?.desc, lift, modifier, {
-          program, week, dayKey: day,
+          program, week, dayKey: day, state,
         });
-        // Same engine route as the logger and Home, including strict TI1 for
-        // barbell prescriptions, adaptive decisions for other lifts, setup
-        // comparisons and the active program's progression precedence.
+        const targetText = `${target?.sets || 0} × ${target?.reps == null ? '' : target.reps}`;
+        if (hasCanonicalPlan(program)) {
+          const recResult = recommendationForLift(state, program, {
+            weekKey: week, dayKey: day, liftName: lift,
+            sessionDate: destinationDate, unit: state.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg',
+            recoverySignal,
+          });
+          if (recResult.ok && recResult.recommendation) {
+            const miss = recommendationStallSummary(recResult.recommendation, target, lift, { surface: 'progress' });
+            if (miss) {
+              out.push({
+                lift,
+                liftId: resolveExercise(lift)?.id || lift,
+                day,
+                target: targetText,
+                message: `${miss.message.replace(/\.$/, '')} — ${recResult.recommendation.fallback || 'review the load and recovery.'}`,
+              });
+            }
+            continue;
+          }
+        }
+        // Specialised authored models (J&T/Shed) keep their existing diagnostic.
         const diagnostic = computeDiagnosticForLift(
           week, day, lift, Number(repGoalFromTarget(target?.reps)) || 0,
           {
             program,
             target,
-            date: state.weeks?.[String(week)]?.dates?.[day] || undefined,
+            date: destinationDate,
             recoverySignal,
           },
         );
@@ -56,7 +78,7 @@ export function buildStallList(state, program) {
           lift,
           liftId: resolveExercise(lift)?.id || lift,
           day,
-          target: `${target?.sets || 0} × ${target?.reps == null ? '' : target.reps}`,
+          target: targetText,
           message: diagnostic.message || `${lift} has not improved — hold the load and review recovery.`,
         });
       } catch {

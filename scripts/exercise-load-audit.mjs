@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXERCISES, CORE_EXERCISES } from '../js/exercises/catalog.js';
 import { catalogueLoadModel, previewSetCalculation } from '../js/exercises/load-model.js';
+import { classifyLoadEntry, classificationLabel } from '../js/exercises/load-classification.js';
 import { getExerciseTechnique } from '../js/exercises/technique.js';
 import { bundledProgramFrequency } from '../js/exercises/program-frequency.js';
 
@@ -55,9 +56,9 @@ export function loadConventions(model) {
 function simulateVolume(entry, model) {
   const base = { c: true };
   const set = model.defaultShape === 'time'
-    ? { ...base, w: 20, sec: 30 }
+    ? { ...base, w: 20, sec: 30, mode: 'time' }
     : model.defaultShape === 'distance'
-      ? { ...base, w: 20, r: 10, d: 20 }
+      ? { ...base, w: 20, dist: 20, mode: 'distance' }
       : { ...base, w: 20, r: 10 };
   return previewSetCalculation(set, entry.id, null);
 }
@@ -70,31 +71,39 @@ export function buildLoadAudit(exercises = EXERCISES) {
     const calc = simulateVolume(entry, model);
     const validExternalResistance = model.loadClass === 'external-load';
     const externalVolumeKg = Number(calc.externalVolumeKg) || 0;
+    const bandDefault = model.defaultLoadMode === 'banded';
+    const classification = classifyLoadEntry(entry, model);
+    const weightedRepDefault = validExternalResistance && model.defaultShape === 'reps' && !bandDefault;
     return {
       id: entry.id,
       name: entry.name,
       source: entry.sourceId ? 'imported' : 'core',
       category: entry.category,
       movement: entry.movement,
+      equipment: entry.equipment || [],
       bundledProgramme: bundled.byId.has(entry.id),
       technique: technique.coverage,
       classification: classifyLoadModel(model),
+      loadCategory: classification.category,
+      loadCategoryLabel: classificationLabel(classification.category),
+      loadTags: classification.tags,
       conventions: loadConventions(model),
       loadClass: model.loadClass,
       laterality: model.laterality || 'bilateral',
       implementsMovedPerRep: model.implementsMovedPerRep,
       weightEntryDefault: model.weightEntryDefault,
       defaultShape: model.defaultShape,
+      defaultLoadMode: model.defaultLoadMode || (model.loadClass === 'external-load' ? 'weighted' : model.loadClass),
       e1rmPolicy: model.e1rmPolicy,
       modelSource: model.modelSource,
       requiresConfirmation: model.requiresConfirmation === true,
-      zeroVolume: validExternalResistance && model.defaultShape !== 'time' && externalVolumeKg === 0,
+      zeroVolume: weightedRepDefault && externalVolumeKg === 0,
       timedExternalNoVolume: validExternalResistance && model.defaultShape === 'time' && externalVolumeKg === 0,
       zeroVolumeReason: !validExternalResistance ? 'not-external-load'
         : model.defaultShape === 'time' && externalVolumeKg === 0 ? 'timed-external-volume-not-applicable'
-        : externalVolumeKg === 0 && model.requiresConfirmation
-          ? 'generated-default-requires-confirmation-snapshot-implements-zero'
-          : externalVolumeKg === 0 ? 'other-zero-volume' : 'ok',
+        : model.defaultShape === 'distance' && externalVolumeKg === 0 ? 'distance-external-volume-not-tonnage'
+        : bandDefault ? 'banded-resistance-separate-from-tonnage'
+        : externalVolumeKg === 0 ? 'unexpected-zero-volume' : 'ok',
     };
   });
 
@@ -135,6 +144,7 @@ export function buildLoadAudit(exercises = EXERCISES) {
         reviewedPartial: rows.filter((row) => row.technique.reviewed && !(row.technique === 'complete')).length,
         unavailable: rows.filter((row) => row.technique === 'unavailable').length,
       },
+      loadCategories: countBy((row) => row.loadCategory),
       load: {
         confirmedExternal: rows.filter((row) => row.loadClass === 'external-load' && !row.requiresConfirmation).length,
         unresolvedExternal: rows.filter((row) => row.loadClass === 'external-load' && row.requiresConfirmation).length,
@@ -143,9 +153,12 @@ export function buildLoadAudit(exercises = EXERCISES) {
         assisted: rows.filter((row) => row.loadClass === 'assisted-bodyweight').length,
         timed: rows.filter((row) => row.defaultShape === 'time').length,
         distance: rows.filter((row) => row.defaultShape === 'distance').length,
+        bandedDefault: rows.filter((row) => row.defaultLoadMode === 'banded').length,
         recordsZeroVolumeExternal: zeroExternal.length,
         confirmedExternalZeroVolume: zeroExternal.filter((row) => !row.requiresConfirmation).length,
         unresolvedExternalZeroVolume: zeroExternal.filter((row) => row.requiresConfirmation).length,
+        legitimateWeightedRepZeroVolume: zeroExternal.filter((row) => row.loadClass === 'external-load'
+          && row.defaultShape === 'reps' && row.defaultLoadMode !== 'banded').length,
       },
     },
     findings: {
@@ -164,7 +177,7 @@ export function buildLoadAudit(exercises = EXERCISES) {
         count: zeroExternal.length,
         repsShape: zeroExternal.filter((row) => row.defaultShape === 'reps').length,
         distanceShape: zeroExternal.filter((row) => row.defaultShape === 'distance').length,
-        note: 'These imported identities keep the conservative generated-default and require athlete confirmation. Conventions were not guessed; reviewed core, bundled programme and the 115 high-value imported guides are explicitly corrected.',
+        note: 'All catalogue entries are classified deterministically. Legitimate weighted repetition entries calculate a conservative one-implement or reviewed convention immediately; ambiguity is surfaced in exercise settings, never by silently zeroing volume.',
       },
       remainingUnresolvedCommonCandidates: {
         count: unresolvedCommonCandidates.length,

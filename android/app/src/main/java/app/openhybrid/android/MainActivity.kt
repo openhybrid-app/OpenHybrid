@@ -50,6 +50,9 @@ class MainActivity : AppCompatActivity() {
 
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var lastBackPressTime = 0L
+    private var activityResumed = false
+    private var webPageReady = false
+    private var pendingOpenWorkout = false
 
     /**
      * Latest top inset (status bar / display cutout) in CSS pixels, published to
@@ -129,6 +132,13 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // A notification launch (ongoing timer or completed-rest alert) carries
+        // the same OPEN_WORKOUT action; dispatch it only after the WebView page
+        // and JS bootstrap are ready, then hand off to onResume/onPageFinished.
+        if (intent?.action == WorkoutLiveNotification.ACTION_OPEN_WORKOUT) {
+            intent.action = null
+            pendingOpenWorkout = true
+        }
         // Repair the Studio 3.0 device-local launcher alias state on every launch.
         Studio3LauncherIconBridge.repair(this)
 
@@ -221,6 +231,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        activityResumed = true
         AppVisibility.resumed = true
         webView.onResume()
         webView.resumeTimers()
@@ -232,7 +243,14 @@ class MainActivity : AppCompatActivity() {
                 "window.dispatchEvent(new Event('app:foreground'));",
                 null,
             )
+            // If the athlete arrived by tapping a workout/rest notification,
+            // foreground reconciliation runs first, then the return event lets
+            // JS preserve the existing cockpit DOM/scroll instead of rebuilding.
+            dispatchPendingOpenWorkoutIfReady()
         }
+        // Re-publish insets once layout settles after a warm return (status bar,
+        // navigation bar, cutout and keyboard safe-area values stay current).
+        webView.post { applySafeAreaToDocument() }
     }
 
     override fun onDestroy() {
@@ -243,18 +261,28 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.action == "app.openhybrid.android.OPEN_WORKOUT") {
+        if (intent.action == WorkoutLiveNotification.ACTION_OPEN_WORKOUT) {
             intent.action = null
-            webView.post {
-                webView.evaluateJavascript(
-                    "window.dispatchEvent(new Event('hybrid:open-workout'));",
-                    null,
-                )
-            }
+            pendingOpenWorkout = true
+            // Repeated taps while already foreground must still reach JS (which
+            // no-ops in the active cockpit and only navigates when elsewhere).
+            if (activityResumed) dispatchPendingOpenWorkoutIfReady()
+        }
+    }
+
+    private fun dispatchPendingOpenWorkoutIfReady() {
+        if (!pendingOpenWorkout || !activityResumed || !webPageReady) return
+        pendingOpenWorkout = false
+        webView.post {
+            webView.evaluateJavascript(
+                "window.dispatchEvent(new Event('hybrid:open-workout'));",
+                null,
+            )
         }
     }
 
     override fun onPause() {
+        activityResumed = false
         AppVisibility.resumed = false
         super.onPause()
         webView.onPause()
@@ -485,6 +513,8 @@ class MainActivity : AppCompatActivity() {
             // A cold start can deliver the first insets callback before the
             // layout has its final size; ask again now that the document exists.
             webView.requestApplyInsets()
+            webPageReady = true
+            dispatchPendingOpenWorkoutIfReady()
         }
 
         override fun onPageCommitVisible(view: WebView, url: String) {

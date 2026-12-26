@@ -33,6 +33,7 @@ import { canonicalExerciseId } from '../exercises/catalog.js';
 import { normalizeUi } from '../ui/customize.js';
 import { createRestDayLookup } from '../metrics/streak-calendar.js';
 import { evaluateSessionCompletion } from '../workout/completion-policy.js';
+import { canonicalRecordView } from '../workout/canonical-set-view.js';
 
 const TONE_COLOR = {
   positive: 'var(--color-green)',
@@ -226,7 +227,7 @@ export function computeDashboardModel(state, days, program, selectedDay, opts = 
       if (!Array.isArray(dayLifts[lift])) continue;
       dayLifts[lift].forEach(s => {
         consistencyTotal++; if (due) consistencyTotalToDate++;
-        if (isDone(s)) { consistencyDone++; if (due) consistencyDoneToDate++; sets++; reps += parseInt(s.r, 10) || 0; }
+        if (isDone(s)) { consistencyDone++; if (due) consistencyDoneToDate++; sets++; reps += parseInt(canonicalRecordView(s).r, 10) || 0; }
       });
     }
   });
@@ -443,7 +444,8 @@ function computeBig3(state) {
         const exerciseId = canonicalExerciseId(lift);
         lifts[day][lift].forEach(s => {
           if (!isDone(s) || s.type === 'W' || s.isWarmup) return;
-          const w0 = num(s.w), r0 = parseInt(s.r, 10) || 0;
+          const view = canonicalRecordView(s);
+          const w0 = num(view.w), r0 = parseInt(view.r, 10) || 0;
           if (w0 <= 0 || r0 <= 0) return;
           const e = estimatedE1rmForSet(lift, s);
           if (exerciseId === 'back_squat') { if (e > sq) sq = e; }

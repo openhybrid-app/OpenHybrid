@@ -1705,20 +1705,90 @@ clips at 320–430px in Light or Studio dark. Verification:
     reference); never relax `script-src`, add telemetry or modify the
     allowlist to silence it.
 - **M3 Workout Logging and Portability contracts (`0.23.0`, additive; no schema migration beyond v21):**
-  - **Loading conventions and frozen snapshots (WLC-02/09):**
+  - **Loading conventions and frozen snapshots (WLC-02/09; corrected in consolidated 0.41.0):**
     `js/workout/convention-summary.js` owns coherent convention view/labels/
     plain-language explanations and draft normalization;
     `exerciseLoadModelForState` merges catalogue metadata, saved
     `settings.exercisePrefs[key].loadModel` and the active setup's optional
-    `loadModel` override. Generated metadata-only entries start with
-    `requiresConfirmation: true` and calculate `implementsMovedPerRep: 0` until
-    the athlete confirms/saves a convention; custom/unknown exercises use the
-    same editable path. Completion calls `stampCompletedSet` (all newly
-    completed rows, including bilateral and partial independent-side sets) to
-    write `calcVersion: 2` + `calc`; stamped rows are never restamped by later
-    preference/catalogue/setup changes. `conventionModelView`/
-    `coherentConventionDraft` keep bilateral `repEntry: 'standard'` and derive
-    valid snapshots for external/bodyweight/added/assisted/banded classes.
+    `loadModel` override. Metadata-only imported entries are classified by
+    `js/exercises/load-classification.js` using reviewed equipment and name
+    conventions separating implements moved, weight-entry convention, rep-entry
+    convention, sides performed, independent-side completion, external-load
+    eligibility and PR/e1RM policy; explicit reviewed overrides resolve known
+    one-arm movements (e.g. Dumbbell One Arm Lunge = one combined dumbbell ×
+    per-side reps × 2 sides); a legitimate weighted repetition entry ALWAYS
+    calculates non-zero work with its conservative default. `requiresConfirmation`
+    is only a prompt to review an ambiguous convention (custom/unknown or
+    ambiguous `other` equipment), never a zero-volume switch. Band-only entries
+    default to `loadMode: 'banded'` (band work tracked separately, no fabricated
+    external tonnage); assistance, body mass, holds and carries never fabricate
+    tonnage. Custom/unknown exercises use a conservative one-implement combined
+    editable fallback. Explicit user/setup/per-set overrides win for new stamps.
+    Completion calls `stampCompletedSet` (all newly completed rows, including
+    bilateral and partial independent-side sets) to write `calcVersion: 2` +
+    `calc`; stamped rows are never restamped by later preference/catalogue/setup
+    changes. `conventionModelView`/`coherentConventionDraft` keep bilateral
+    `repEntry: 'standard'` and derive valid snapshots for
+    external/bodyweight/added/assisted/banded classes.
+  - **One volume contract (consolidated 0.41.0):**
+    `js/workout/volume-accounting.js` is the single working-volume policy for
+    active workout header, exercise/set totals, finish review, recap, History,
+    Home, Progress, weekly/monthly/year reports, exercise statistics, Share
+    Studio, exports and coaching/load calculations. Canonical kilograms keep
+    internal precision; presentation converts/rounds. Completed bilateral and
+    fully completed independent-side sets count one working set and their work
+    once. Partial independent-side work (one side complete) is preserved in
+    `partialVolumeKg`/`partialTonnage`, visible as partial work, but is NOT a
+    working set and never inflates working volume or set counts — matching the
+    approved Advanced Programming accounting contract. Warm-ups are excluded
+    from working volume (optional raw warm-up work stays separate). Legacy rows
+    without a version-2 snapshot retain their exact historical basis/per-side
+    formula. Failed/legacy edge calculations never add fabricated bodyweight,
+    assistance, band, time or distance tonnage.
+  - **Cross-implementation parity (consolidated 0.41.0):**
+    `tests/release_041_accounting_parity.test.js` pins equivalent production
+    `calculateSet`/`volume-accounting` and M1 `set-accounting` outputs across
+    convention families, independent sides/partials, overrides, frozen
+    snapshots, structured segments and legacy rows. Intentional legacy/warm-up/
+    structured PR eligibility differences are documented in
+    `docs/release-0.41.0/ACCOUNTING-PARITY.md`.
+  - **Historical volume recovery (consolidated 0.41.0 corrective pass, backup v3):**
+    `js/workout/volume-recovery.js` detects only completed historical snapshots
+    with the exact old bug signature (`calcVersion: 2`, valid v2 snapshot,
+    external-load weighted repetition, `implementsMovedPerRep: 0`, combined/
+    standard fallback, not warm-up). `previewVolumeRecovery` is read-only and
+    reports old/new totals per workout; known-safe catalogue/user/setup
+    conventions resolve automatically, ambiguous/unknown rows require an
+    explicit `volume-recovery-convention` choice and fail closed until every
+    ambiguity is confirmed. Recovery preserves logged weights, reps, dates,
+    names, notes, PR flags and frozen e1RM/PR policy; only the affected frozen
+    snapshot fields are repaired. In-progress sessions/drafts, invalid snapshots
+    and unaffected rows are skipped. Backup v3 binds dataset/profile/setup
+    identity, week occurrence/date, lift ordinal/set count, lift/ordering,
+    stable set identity or full-row deterministic fingerprints, explicit
+    `entryCount`/per-entry `order` and a deterministic integrity digest over the
+    complete ordered payload/metadata; removed/inserted/duplicated/reordered/
+    modified entries and legacy v1/v2 formats are rejected explicitly while
+    existing backup bytes are preserved (the unkeyed digest detects accidental
+    corruption/consistency, not a deliberate attacker who recomputes it).
+    Rollback reconstructs each original row without mutating state, verifies
+    presence flags/version/known historical defect signature plus
+    before/before-content fingerprints, and only commits after every entry
+    passes. `js/workout/volume-recovery-transaction.js` provides the durable
+    journal/staged-committed-backup transaction: previous backup is preserved
+    until the workout state commit resolves; reload reconciles aborted,
+    committed and mixed split-storage states from authoritative persisted
+    state/content generation (reading split archived slices; failing closed if
+    unavailable and never deciding from stale in-memory state alone);
+    storage/quota/remove/restore failures are explicit; tab ownership/lease and
+    exact raw checks prevent stale tabs overwriting newer journals/backups. Preview planning exposes a
+    `planFingerprint`; apply rejects stale previews after workout/settings
+    changes and revalidates every row before mutation. Both apply and rollback
+    are all-or-nothing and idempotent; edit/deletion/replacement/reordering/
+    setup/convention/snapshot conflicts leave the exact state unchanged and are
+    reported without partial writes. Full design and limits:
+    `docs/release-0.41.0/RECOVERY-INTEGRITY.md`. No automatic migration runs
+    against owner data.
   - **Independent L/R sides (WLC-03/05/11):**
     `js/workout/independent-sides.js` gates expansion to paired
     unilateral/alternating exercises and provides pure seeding/evidence/side
@@ -3097,3 +3167,13 @@ program; draft branches only, no merge/deploy/tag.*
   separately with adjacent ≥44px region buttons. Evidence:
   `docs/design/studio-2.0/` (inventory, components, interactions, responsive,
   accessibility, gallery, verification and raw logs).
+
+
+## 0.41.0 — Advanced Programming & Progression contracts
+
+- **Canonical plans.** `js/progression/canonical-plan.js` is the only production writer of `customPrograms[].prescriptionPlan` (version 2). Conversion from legacy plans is clone-only; commit validates through M1/M2 model + `prepareSetPlanForSave`, syncs legacy day lift names (repeated blocks use `Exercise · Block N`), removes redundant legacy `prescriptions`/legacy week override maps and keeps historical weeks/floors untouched. Fresh canonical rows carry stable `blockId/setId/segmentId`, target metadata and per-set rest/tempo/effort/notes; segment structures count one working-set equivalent with segment volume once and primary-segment PR/e1RM.
+- **Training maxes.** `state.trainingMaxes` is append-only and bounded (2,000 records global, 200/exercise). Records require exact exercise/setup/environment/program scope and effective date; edits append superseding records; missing/mismatched TM resolves as explicit needs-input, never 0 kg. Personal TM values/references are excluded from portable plan JSON and travel only in complete backups/merges.
+- **Unified recommendation owner.** `js/progression/service.js` + `recommendation.js` wrap the deterministic evaluator for cockpit/Home/Train previews, explanation sheets, recap Why, stall/insight adapters and canonical progression timeline. It never mutates state; compatibility adapters expose legacy shapes only at the boundary; suggestions never auto-write sets/history; overrides are session-scoped to `sessionOccurrenceId`, re-evaluated for feasibility, clear on finish/discard/restart and retain original suggestion/warnings.
+- **Occurrence-keyed sessions and snapshots.** `js/workout/session-runtime.js` owns `week.sessions[sessionOccurrenceId]`, `sessionSnapshots`, `sessionOverrides`, `sessionContexts`; week/day is never a snapshot/override key. Begin captures a deep-frozen resolved snapshot (setup/equipment/rounding/TM/policy) before logging; sync keeps editable `week.lifts[day]` rows and performed identities/segments aligned; finish/discard/delete/Undo keep collections coherent; copied one-off workouts clear completion/PR/setup stamps but keep editable targets.
+- **Schema v24 portability and recovery.** v23→v24 migration is additive, idempotent and preserves numeric/archived/one-off weeks and legacy programmes; malformed TMs/plans are repaired/dropped with report. Import validation sanitizes TM/session/snapshot/override/context/plan shapes with bounds and local-wins merge rules; split-storage archived week slices and Android mirror include new fields generically; selected-category restore carries training maxes with plans/setup; backup coverage counts TMs/snapshots/structured sets. Old backups remain readable.
+- **UI and accessibility.** New Studio surfaces (target sheet set-plan/policy/TM sections, set-plan builder, policy/deload sheets, training-max manager, Why/override sheet, progression history, reduced-training context marker) use existing Studio 3.0 tokens/components, labelled controls, live status, 44px actions, focus/Escape/Back return, reduced-motion support and verified phone/tablet/desktop/200% layouts without horizontal overflow. No new runtime dependency, backend, account, telemetry, remote media or external AI was introduced.

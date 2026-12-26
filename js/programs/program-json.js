@@ -20,6 +20,8 @@ import { isProgressionStyle } from './progression-style.js';
 import { validLoadModelFields } from '../workout/set-conventions.js';
 import { normalizeDayActivity, DAY_ACTIVITY_FIELDS } from './hybrid-plan.js';
 import { normalizeDayBlueprint } from './week-overrides.js';
+import { normalizeProgramPrescriptionPlan, validateProgramPrescriptionPlan } from '../prescription/model.js';
+import { normalizeDeloadRule } from '../progression/policy.js';
 
 export const PLAN_FILE_FORMAT = 'openhybrid-plan';
 export const PLAN_FILE_VERSION = 2;
@@ -28,7 +30,7 @@ const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const PLAN_KEYS = new Set([
   'name', 'totalWeeks', 'tagline', 'description', 'category', 'difficulty',
   'equipment', 'goals', 'days', 'prescriptions', 'weekOverrides', 'weeklyVolModifiers',
-  'progressionStyle', 'progressionModel', 'dossier', 'notes',
+  'progressionStyle', 'progressionModel', 'prescriptionPlan', 'deloadRule', 'dossier', 'notes',
 ]);
 const ENVELOPE_KEYS = new Set(['format', 'version', 'exportedAt', 'plan']);
 const DAY_FIELDS = new Set(['title', 'badge', 'color', 'desc', 'runs', 'lifts', 'activity', 'progressionStyle']);
@@ -587,6 +589,44 @@ function planContent(plan, report = null) {
     else note(report, 'progressionStyle', plan.progressionStyle, null, 'unsupported progression style; omitted');
   }
   const progressionModel = stringField(report, 'progressionModel', plan, 'progressionModel', '');
+  let prescriptionPlan = null;
+  if (plan?.prescriptionPlan !== undefined) {
+    const rawPlan = plan.prescriptionPlan;
+    if (!isRecord(rawPlan) || rawPlan.version !== 2) {
+      note(report, 'prescriptionPlan', rawPlan, null, 'unsupported structured plan; omitted');
+    } else {
+      const check = validateProgramPrescriptionPlan(rawPlan);
+      if (!check.ok) {
+        note(report, 'prescriptionPlan', rawPlan, null, 'invalid structured plan; omitted');
+      } else {
+        const normalized = normalizeProgramPrescriptionPlan(rawPlan, { idFactory: undefined });
+        if (!normalized.ok) note(report, 'prescriptionPlan', rawPlan, null, 'invalid structured plan; omitted');
+        else {
+          // Portable plan files never carry personal training-max references:
+          // another device resolves the athlete's own active TM for that scope.
+          prescriptionPlan = JSON.parse(JSON.stringify(normalized.plan));
+          for (const blocks of Object.values(prescriptionPlan.days || {})) {
+            for (const block of Array.isArray(blocks) ? blocks : []) {
+              delete block.trainingMaxId;
+              for (const set of Array.isArray(block?.sets) ? block.sets : []) {
+                delete set.trainingMaxId;
+                if (isRecord(set.load)) delete set.load.trainingMaxId;
+              }
+            }
+          }
+          if (normalized.adjustments?.length) {
+            note(report, 'prescriptionPlan', rawPlan, prescriptionPlan, `${normalized.adjustments.length} structured plan value${normalized.adjustments.length === 1 ? '' : 's'} normalized`);
+          }
+        }
+      }
+    }
+  }
+  let deloadRule = null;
+  if (plan?.deloadRule !== undefined) {
+    const rule = normalizeDeloadRule(plan.deloadRule);
+    if (!rule) note(report, 'deloadRule', plan.deloadRule, null, 'invalid deload rule; omitted');
+    else deloadRule = rule;
+  }
   const rawDossier = plan?.dossier;
   if (rawDossier !== undefined && !isRecord(rawDossier)) {
     note(report, 'dossier', rawDossier, null, 'expected creator/focus/philosophy text; using defaults');
@@ -614,6 +654,8 @@ function planContent(plan, report = null) {
     weeklyVolModifiers: normalizeWeeks(plan?.weeklyVolModifiers, totalWeeks, report),
     ...(progressionStyle ? { progressionStyle } : {}),
     progressionModel,
+    ...(prescriptionPlan ? { prescriptionPlan } : {}),
+    ...(deloadRule ? { deloadRule } : {}),
     dossier,
     ...(notes ? { notes } : {}),
   };

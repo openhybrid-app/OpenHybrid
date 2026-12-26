@@ -126,15 +126,34 @@ try {
     const seen = await page.evaluate(() => {
       const details = document.getElementById('summaryEffortDetails');
       const buttons = [...document.querySelectorAll('#summaryModal .btn-action-block')];
+      const style = (el) => el ? {
+        bg: getComputedStyle(el).backgroundColor,
+        color: getComputedStyle(el).color,
+        border: getComputedStyle(el).borderTopColor,
+        width: Math.round(el.getBoundingClientRect().width),
+        height: Math.round(el.getBoundingClientRect().height),
+      } : null;
+      const header = document.querySelector('#summaryModal .finish-review__bar')?.getBoundingClientRect();
+      const scroll = document.getElementById('summaryReviewScroll');
+      const scrollRect = scroll?.getBoundingClientRect();
+      const first = scroll?.firstElementChild?.getBoundingClientRect();
       return {
         effortOpen: details ? details.open : null,
         notes: document.getElementById('summaryNotes')?.value || '',
         highlightsShown: !document.getElementById('summaryHighlights')?.hidden,
         primary: buttons[0]?.textContent?.trim(),
         primaryIsFilled: (buttons[0]?.className || '').includes('btn-blue'),
+        buttonStyles: buttons.map((b) => style(b)),
         discardSeparated: !!document.querySelector('.summary-danger #summaryDiscardAction'),
         smallControls: buttons.filter((b) => b.getBoundingClientRect().height < 43).length,
         overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+        volume: document.getElementById('summaryVolume')?.textContent?.trim() || '',
+        sets: document.getElementById('summarySets')?.textContent?.trim() || '',
+        exercises: document.getElementById('summaryExercises')?.textContent?.trim() || '',
+        copyInBody: !!document.getElementById('summaryReviewScroll')?.contains(document.getElementById('summaryModalCopy')),
+        headerScrollClear: !!(header && scrollRect && first && scrollRect.top >= header.bottom - 1 && first.top >= header.bottom - 1),
+        headline: document.getElementById('summaryModalTitle')?.textContent?.trim() || '',
+        eyebrow: document.querySelector('#summaryModal .finish-review__eyebrow')?.textContent?.trim() || '',
       };
     });
     console.log(`finish sheet ${width}px/${theme}:`, JSON.stringify(seen));
@@ -143,6 +162,14 @@ try {
     if (!seen.highlightsShown) failures.push(`${width}px: a session that beat its previous best must show notable progress`);
     if (seen.primary !== 'Finish Workout' || !seen.primaryIsFilled) failures.push(`${width}px: Finish must be the one dominant action`);
     if (!seen.discardSeparated) failures.push(`${width}px: the destructive action must be separated from the safe ones`);
+    const [primaryStyle, resumeStyle, discardStyle] = seen.buttonStyles || [];
+    if (primaryStyle && resumeStyle && resumeStyle.bg === primaryStyle.bg) failures.push(`${width}px: Resume still shares the filled primary background (${resumeStyle.bg})`);
+    if (primaryStyle && discardStyle && discardStyle.bg === primaryStyle.bg) failures.push(`${width}px: Discard still shares the filled primary background (${discardStyle.bg})`);
+    if (discardStyle && primaryStyle && discardStyle.color === primaryStyle.color) failures.push(`${width}px: Discard lacks its destructive colour distinction`);
+    if (seen.volume !== '2,100 kg' || seen.sets !== '4' || seen.exercises !== '1') failures.push(`${width}px: finish totals are wrong (${seen.volume}/${seen.sets}/${seen.exercises})`);
+    if (!seen.copyInBody) failures.push(`${width}px: explanatory copy should sit in the scroll body, not the tiny header eyebrow`);
+    if (!seen.headerScrollClear) failures.push(`${width}px: scroll content is clipped under the header`);
+    if (!seen.headline || !seen.eyebrow) failures.push(`${width}px: heading hierarchy missing`);
     if (seen.smallControls) failures.push(`${width}px: ${seen.smallControls} sheet buttons below the 44px target`);
     if (seen.overflow) failures.push(`${width}px: horizontal overflow in the finish sheet`);
     if (errors.length) failures.push(`${width}px: browser errors: ${errors.join(' | ')}`);

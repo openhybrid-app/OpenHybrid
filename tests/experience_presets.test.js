@@ -386,7 +386,7 @@ test('module visibility DOM hooks reflect preset modules without changing health
   assert.equal(root.dataset.moduleHealth, 'off');
 });
 
-test('v23 upgrade and merge keep existing settings/layout and preserve explicit choices', () => {
+test('v23→v24 upgrade and merge keep existing settings/layout and preserve explicit choices', () => {
   const upgraded = populatedState({
     modules: { running: true, fasting: true, health: true, recovery: true },
     ui: { home: { hidden: ['bodyweight'], order: [] }, progress: { hidden: ['fasting'], order: [] } },
@@ -394,8 +394,8 @@ test('v23 upgrade and merge keep existing settings/layout and preserve explicit 
   upgraded.schemaVersion = 23;
   const before = JSON.stringify(upgraded.settings);
   migrateState(upgraded, {});
-  assert.equal(upgraded.schemaVersion, 23);
-  assert.equal(JSON.stringify(upgraded.settings), before, 'v23 migration leaves presentation settings untouched');
+  assert.equal(upgraded.schemaVersion, 24);
+  assert.equal(JSON.stringify(upgraded.settings), before, 'v23→v24 migration leaves presentation settings untouched');
   assert.equal(Object.hasOwn(upgraded.settings, 'experiencePreset'), false);
 
   const local = populatedState({ modules: { running: true, fasting: true, health: true, recovery: true } });

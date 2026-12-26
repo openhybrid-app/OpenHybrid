@@ -1,0 +1,98 @@
+{
+  "captures": [
+    {
+      "kind": "notification-return",
+      "file": "notification-return-750.png",
+      "viewport": "390x420",
+      "beforeY": 750,
+      "maxScroll": 2169,
+      "afterY": 0,
+      "preserved": false
+    },
+    {
+      "kind": "finish-screen",
+      "file": "finish-screen-dark-390.png",
+      "viewport": "390x844",
+      "theme": "dark",
+      "zoom": false,
+      "buttons": [
+        {
+          "text": "Finish Workout",
+          "bg": "rgb(57, 213, 179)",
+          "color": "rgb(9, 13, 12)"
+        },
+        {
+          "text": "Resume Workout",
+          "bg": "rgb(57, 213, 179)",
+          "color": "rgb(9, 13, 12)"
+        },
+        {
+          "text": "Discard workout",
+          "bg": "rgb(57, 213, 179)",
+          "color": "rgb(9, 13, 12)"
+        }
+      ],
+      "headerBottom": 105.42893981933594,
+      "volume": "1,890 kg",
+      "firstName": "Upper Strength",
+      "overflow": 0
+    },
+    {
+      "kind": "finish-screen",
+      "file": "finish-screen-light-390.png",
+      "viewport": "390x844",
+      "theme": "light",
+      "zoom": false,
+      "buttons": [
+        {
+          "text": "Finish Workout",
+          "bg": "rgb(28, 131, 108)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Resume Workout",
+          "bg": "rgb(28, 131, 108)",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Discard workout",
+          "bg": "rgb(28, 131, 108)",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "headerBottom": 105.4300765991211,
+      "volume": "1,890 kg",
+      "firstName": "Upper Strength",
+      "overflow": 0
+    },
+    {
+      "kind": "finish-screen",
+      "file": "finish-screen-320-200.png",
+      "viewport": "320x844",
+      "theme": "dark",
+      "zoom": true,
+      "buttons": [
+        {
+          "text": "Finish Workout",
+          "bg": "rgb(57, 213, 179)",
+          "color": "rgb(9, 13, 12)"
+        },
+        {
+          "text": "Resume Workout",
+          "bg": "rgb(57, 213, 179)",
+          "color": "rgb(9, 13, 12)"
+        },
+        {
+          "text": "Discard workout",
+          "bg": "rgb(57, 213, 179)",
+          "color": "rgb(9, 13, 12)"
+        }
+      ],
+      "headerBottom": 526.4400939941406,
+      "volume": "1,890 kg",
+      "firstName": "Upper Strength",
+      "overflow": 0
+    }
+  ],
+  "rootLabel": "oh-main-before"
+}

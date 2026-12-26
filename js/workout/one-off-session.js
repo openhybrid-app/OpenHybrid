@@ -79,6 +79,22 @@ function blankCopiedSet(set) {
   // A fresh copied session records the setup active when each new set is
   // actually completed, never a historical stamp cloned from the source day.
   delete next.setupId;
+  // A copy keeps editable values (load/reps/duration/distance/type) so the
+  // athlete can adjust them, but never carries performed-session identity or
+  // frozen calculator/snapshot timestamps into the new occurrence.
+  delete next.performedSetId;
+  delete next.completedAt;
+  delete next.calc;
+  delete next.calcVersion;
+  if (Array.isArray(next.segments)) {
+    next.segments = next.segments.map((segment) => {
+      if (!segment || typeof segment !== 'object') return segment;
+      const copied = { ...segment, c: false };
+      delete copied.completed;
+      delete copied.performedSegmentId;
+      return copied;
+    });
+  }
   return next;
 }
 

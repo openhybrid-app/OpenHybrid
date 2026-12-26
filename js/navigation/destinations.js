@@ -285,6 +285,11 @@ export const DESTINATIONS = Object.freeze([
   { id: 'sheet/backup-remote-history', kind: 'sheet', label: 'Remote backups', owner: 'js/settings/backup-sheets.js', parent: 'settings/data.backup', module: null, status: 'live' },
   { id: 'sheet/backup-contents', kind: 'sheet', label: 'Backup contents', owner: 'js/settings/backup-sheets.js', parent: 'settings/data.backup', module: null, status: 'live' },
   { id: 'sheet/storage-diagnostics', kind: 'sheet', label: 'Storage and recovery', owner: 'js/settings/backup-sheets.js', parent: 'settings/data.backup', module: null, status: 'live' },
+  { id: 'sheet/volume-recovery', kind: 'sheet', label: 'Workout volume check', owner: 'js/workout/volume-recovery-ui.js', parent: 'settings/data.backup', module: null, status: 'live' },  { id: 'sheet/next-target-why', kind: 'sheet', label: 'Why this target', owner: 'js/progression/recommendation-ui.js', parent: null, module: null, status: 'live' },
+  { id: 'sheet/progression-history', kind: 'sheet', label: 'Progression history', owner: 'js/progression/recommendation-ui.js', parent: null, module: null, status: 'live', reachedBy: 'flow', note: 'Opened from Exercise options progression history.' },
+  { id: 'sheet/progression-policy', kind: 'sheet', label: 'Progression rules', owner: 'js/progression/policy-ui.js', parent: null, module: null, status: 'live' },
+  { id: 'sheet/training-max-manager', kind: 'sheet', label: 'Training maxes', owner: 'js/progression/training-max-ui.js', parent: null, module: null, status: 'live' },
+  { id: 'sheet/set-plan-builder', kind: 'sheet', label: 'Set plan', owner: 'js/workout/set-plan-builder-ui.js', parent: 'plans/editor', module: null, status: 'live' },
 ]);
 
 /** @type {Readonly<Record<string, Destination>>} */
@@ -326,6 +331,12 @@ export const SHEET_ROOTS = Object.freeze({
   'sheet/backup-remote-history': '#remoteBackupsSheet',
   'sheet/backup-contents': '#backupContentsSheet',
   'sheet/storage-diagnostics': '#storageDiagnosticsSheet',
+  'sheet/volume-recovery': '#volumeRecoverySheet',
+  'sheet/next-target-why': '#featureSheet-next-target-why',
+  'sheet/progression-history': '#featureSheet-progression-history',
+  'sheet/progression-policy': '#featureSheet-policy-sheet',
+  'sheet/training-max-manager': '#featureSheet-training-max-manager',
+  'sheet/set-plan-builder': '#featureSheet-set-plan-builder',
 });
 
 /** Destinations no control reaches today. This list may only shrink. */
@@ -475,9 +486,22 @@ export const SHEET_ACTIONS = Object.freeze({
   'open-remote-backups-sheet': 'sheet/backup-remote-history',
   'open-backup-contents-sheet': 'sheet/backup-contents',
   'open-storage-diagnostics-sheet': 'sheet/storage-diagnostics',
+  'open-volume-recovery': 'sheet/volume-recovery',
   'edit-activity': 'history/edit',
   'rate-program': 'sheet/rating',
   'history-calendar-day': 'history/day',
+  'open-target-why': 'sheet/next-target-why',
+  'open-preview-target-why': 'sheet/next-target-why',
+  'open-recap-target-why': 'sheet/next-target-why',
+  'b-open-target-policy': 'sheet/progression-policy',
+  'b-edit-exercise-policy': 'sheet/progression-policy',
+  'b-open-program-policy': 'sheet/progression-policy',
+  'b-open-program-deload': 'sheet/progression-policy',
+  'open-deload-defaults': 'sheet/progression-policy',
+  'open-training-max-manager': 'sheet/training-max-manager',
+  'b-manage-tm': 'sheet/training-max-manager',
+  'b-open-set-plan': 'sheet/set-plan-builder',
+  'b-edit-set-plan': 'sheet/set-plan-builder',
 });
 
 /** @type {ReadonlyArray<string>} */
@@ -899,6 +923,7 @@ export const MUTATE_ACTIONS = Object.freeze([
   'b-week-layout-future',
   'b-week-layout-reset',
   'b-week-scope',
+  'save-session-context',
 ]);
 
 /**

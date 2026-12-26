@@ -491,9 +491,12 @@
 /* Train prescription row hierarchy: name/target on line one, previous and
    suggested next target line two — never hidden behind a second table. */
 .today-card--train .today-card__preview--workout .today-card__preview-row {
-  grid-template-columns: minmax(20px, 1.5em) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(20px, 1.5em) minmax(0, 1fr) auto auto;
   column-gap: 7px; row-gap: 1px; align-items: baseline;
   min-block-size: 0; padding-block: 8px;
+}
+.today-card--train .today-card__preview--workout .today-card__target-help {
+  grid-column: 4; grid-row: 1; align-self: center; justify-self: end;
 }
 .today-card--train .today-card__preview--workout .today-card__preview-target {
   text-align: right; white-space: nowrap; font-weight: 700; color: var(--text);

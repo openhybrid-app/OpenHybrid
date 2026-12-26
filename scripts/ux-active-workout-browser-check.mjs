@@ -1271,33 +1271,235 @@ async function runTi1EvidencePass(browser) {
   }
 }
 
+// 0.40.1 — Android ongoing-workout / rest-complete notification return.
+// Native MainActivity dispatches `hybrid:open-workout`; the web layer must
+// preserve the exact running cockpit (DOM, scroll, open exercise, unfinished
+// input, rest/elapsed clocks, navigation entries) instead of rebuilding it and
+// resetting window scroll to 0.
+async function runNotificationReturnPass(browser) {
+  const { context, page, errors } = await newPage(browser, {
+    width: 390, height: 420, theme: 'dark',
+    stateTransform: (state) => {
+      // Long synthetic workout: extra added exercises make middle/bottom scroll
+      // positions meaningful (owner reproduction used a 750px scroll offset).
+      const week = state.weeks['5'];
+      week.liftMeta = week.liftMeta || { mon: {} };
+      week.liftMeta.mon = week.liftMeta.mon || {};
+      for (const name of ['Incline Dumbbell Press', 'Lateral Raise', 'Cable Triceps Pushdown']) {
+        week.lifts.mon[name] = Array.from({ length: 5 }, () => ({ r: '' }));
+        if (!week.liftOrder.mon.includes(name)) week.liftOrder.mon.push(name);
+        week.liftMeta.mon[name] = { origin: 'added' };
+      }
+    },
+  });
+  try {
+    await enterCockpit(page);
+    await startOrResume(page);
+    const card = page.locator('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)').first();
+    const firstRow = card.locator('.cockpit-set-row').first();
+    await firstRow.locator('.input-weight-node').fill('60');
+    await firstRow.locator('.input-set-value-node').fill('5');
+    await firstRow.locator('.gym-check').click();
+    await page.waitForSelector('#cockpitTimerBar.active');
+    // Let any card/rest smooth-scroll animation settle before measuring.
+    await page.waitForTimeout(700);
+    // Leave one unfinished row with typed values in the still-open exercise.
+    const unfinished = card.locator('.cockpit-set-row').nth(1);
+    await unfinished.locator('.input-weight-node').fill('62.5');
+    await unfinished.locator('.input-set-value-node').fill('6');
+    await page.waitForTimeout(350);
+
+    const readGeometry = () => page.evaluate(() => {
+      const root = document.documentElement;
+      const expanded = [...document.querySelectorAll('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)')]
+        .map((el) => el.getAttribute('data-liftname'));
+      const inputs = [...document.querySelectorAll('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-set-row')]
+        .map((row) => ({
+          w: row.querySelector('.input-weight-node')?.value ?? '',
+          v: row.querySelector('.input-set-value-node')?.value ?? '',
+        }));
+      return {
+        scrollY: Math.round(window.scrollY),
+        maxScroll: Math.max(0, Math.round((document.scrollingElement?.scrollHeight || root.scrollHeight) - window.innerHeight)),
+        expanded,
+        inputs,
+        restStatus: document.getElementById('restTimerStatus')?.textContent?.trim() || '',
+        restClock: document.getElementById('cockpitTimerClock')?.textContent?.trim() || '',
+        elapsed: document.getElementById('cockpitActiveElapsed')?.textContent?.trim()
+          || document.getElementById('workoutDurationClock')?.textContent?.trim() || '',
+        volume: document.getElementById('cockpitActiveVolume')?.textContent?.trim() || '',
+        sets: document.getElementById('cockpitActiveSets')?.textContent?.trim() || '',
+        cockpitActive: !!document.querySelector('#trainCockpit') &&
+          !document.getElementById('view-workout')?.classList.contains('is-hidden')
+          && !document.querySelector('#trainCockpit [hidden]'),
+        historyLength: history.length,
+        checked: [...document.querySelectorAll('#cockpitExercisesContainer .cockpit-set-row .gym-check')]
+          .map((input) => input.checked),
+      };
+    });
+
+    const first = await readGeometry();
+    await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-set-row')];
+      window.__notificationProbe = {
+        container: document.getElementById('cockpitExercisesContainer'),
+        card: document.querySelector('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)'),
+        input: rows[1]?.querySelector('.input-weight-node'),
+      };
+      window.__notificationPreserved = 0;
+      document.addEventListener('hybrid:workout-return-preserved', () => { window.__notificationPreserved += 1; }, { once: true });
+    });
+
+    for (const target of ['middle', 'bottom']) {
+      const y = await page.evaluate((position) => {
+        const max = Math.max(0, document.scrollingElement.scrollHeight - window.innerHeight);
+        const next = position === 'bottom' ? Math.max(0, document.scrollingElement.scrollHeight) : Math.min(max, Math.max(750, Math.floor(max / 2)));
+        window.scrollTo(0, next);
+        return Math.round(window.scrollY);
+      }, target);
+      await page.waitForTimeout(80);
+      const before = await readGeometry();
+      const atBottom = target === 'bottom' ? await page.evaluate(() => {
+        const y = window.scrollY;
+        window.scrollTo(0, y + 100);
+        const stayed = Math.abs(window.scrollY - y) <= 1;
+        window.scrollTo(0, y);
+        return stayed;
+      }) : null;
+      await page.evaluate(() => window.dispatchEvent(new Event('hybrid:open-workout')));
+      await page.waitForTimeout(80);
+      const after = await readGeometry();
+      const probe = await page.evaluate(() => ({
+        sameContainer: window.__notificationProbe.container === document.getElementById('cockpitExercisesContainer'),
+        sameCardConnected: !!window.__notificationProbe.card?.isConnected,
+        sameInputConnected: !!window.__notificationProbe.input?.isConnected,
+        sameInputValue: window.__notificationProbe.input?.value || '',
+        preservedEvents: window.__notificationPreserved,
+        stored: JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}'),
+      }));
+      check(before.scrollY >= 300, `notification ${target}: fixture did not scroll enough (${before.scrollY}px, max ${before.maxScroll})`);
+      if (target === 'bottom') check(atBottom === true, `notification bottom: scroll did not reach the bottom (${before.scrollY} vs ${before.maxScroll}, requested ${y})`);
+      if (target === 'middle') check(y >= 700, `notification middle: scroll ${y} was not near the 750px reproduction offset`);
+      check(after.scrollY === before.scrollY, `notification ${target}: scroll moved ${before.scrollY} → ${after.scrollY}`);
+      check(JSON.stringify(after.expanded) === JSON.stringify(before.expanded), `notification ${target}: expanded exercise changed`);
+      check(JSON.stringify(after.inputs) === JSON.stringify(before.inputs), `notification ${target}: unfinished inputs changed (${JSON.stringify(before.inputs)} -> ${JSON.stringify(after.inputs)})`);
+      check(after.restStatus === before.restStatus && after.restClock === before.restClock, `notification ${target}: rest countdown was reset (${before.restStatus}/${before.restClock} -> ${after.restStatus}/${after.restClock})`);
+      check(after.sets === before.sets && after.volume === before.volume, `notification ${target}: workout totals changed (${before.sets}/${before.volume} -> ${after.sets}/${after.volume})`);
+      check(after.checked.join(',') === before.checked.join(','), `notification ${target}: completed-set state changed`);
+      check(after.historyLength === before.historyLength, `notification ${target}: navigation history gained an entry (${before.historyLength} -> ${after.historyLength})`);
+      check(probe.sameContainer, `notification ${target}: cockpit container DOM was reconstructed`);
+      check(probe.sameCardConnected, `notification ${target}: expanded exercise card DOM was reconstructed`);
+      check(probe.sameInputConnected, `notification ${target}: unfinished input DOM was replaced`);
+      check(probe.sameInputValue === '62.5', `notification ${target}: unfinished input value was replaced (${probe.sameInputValue})`);
+      check(probe.preservedEvents >= 1, `notification ${target}: notification return did not take the preserved path`);
+    }
+
+    // Repeated taps remain no-ops and never duplicate activity/sets.
+    const beforeRepeats = await readGeometry();
+    const workoutDataSnapshot = () => page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}');
+      const weeks = {};
+      for (const [weekKey, week] of Object.entries(state.weeks || {})) {
+        weeks[weekKey] = {};
+        for (const [day, lifts] of Object.entries(week?.lifts || {})) {
+          weeks[weekKey][day] = Object.fromEntries(Object.entries(lifts || {}).map(([name, sets]) => [
+            name, Array.isArray(sets) ? sets.map((row) => `${row.w ?? ''}|${row.r ?? ''}|${row.c === true ? 1 : 0}`) : sets,
+          ]));
+        }
+      }
+      return JSON.stringify({ weeks, activeStrengthSessionKey: state.activeStrengthSessionKey || null, currentWeek: state.currentWeek });
+    });
+    // Let the pending 400ms draft autosave from the unfinished input flush first.
+    await page.waitForTimeout(650);
+    const storedBefore = await workoutDataSnapshot();
+    for (let i = 0; i < 3; i += 1) {
+      await page.evaluate(() => window.dispatchEvent(new Event('hybrid:open-workout')));
+      await page.waitForTimeout(35);
+    }
+    const afterRepeats = await readGeometry();
+    const storedAfter = await workoutDataSnapshot();
+    check(afterRepeats.scrollY === beforeRepeats.scrollY, 'repeated notification taps reset scroll');
+    check(afterRepeats.historyLength === beforeRepeats.historyLength, 'repeated notification taps added navigation entries');
+    check(storedAfter === storedBefore, 'repeated notification taps rewrote workout data');
+
+    // From another surface, the notification opens the one active workout
+    // without resurrecting an old session or duplicating history entries.
+    await page.click('.bottom-nav .nav-item[data-target="home"]');
+    await page.waitForTimeout(200);
+    const homeHistory = await page.evaluate(() => history.length);
+    await page.evaluate(() => window.dispatchEvent(new Event('hybrid:open-workout')));
+    await page.waitForTimeout(250);
+    const returned = await readGeometry();
+    check(returned.expanded.length >= 1, 'notification from Home did not open the active workout cockpit');
+    check(returned.sets === beforeRepeats.sets && returned.volume === beforeRepeats.volume, 'notification from Home changed active totals');
+    check(returned.checked.join(',') === beforeRepeats.checked.join(','), 'notification from Home reset or duplicated completed sets');
+    const repeatHomeHistory = await page.evaluate(() => history.length);
+    await page.evaluate(() => window.dispatchEvent(new Event('hybrid:open-workout')));
+    await page.waitForTimeout(100);
+    check(await page.evaluate(() => history.length) === repeatHomeHistory, 'notification return from Home pushed duplicate history entries');
+    check(repeatHomeHistory >= homeHistory, 'notification return did not navigate');
+
+    // Cold/no-timer state: a stale notification must never open a non-running
+    // cockpit or resurrect a discarded/completed session.
+    await page.evaluate(() => {
+      localStorage.removeItem('hybrid_workoutStartTime');
+      localStorage.removeItem('hybrid_workoutSessionKey');
+    });
+    const stale = await newPage(browser, { width: 390, theme: 'dark' });
+    try {
+      await stale.page.evaluate(() => window.dispatchEvent(new Event('hybrid:open-workout')));
+      await stale.page.waitForTimeout(180);
+      const staleCockpit = await stale.page.evaluate(() => {
+        const view = document.getElementById('view-workout');
+        const cockpit = document.getElementById('trainCockpit');
+        return {
+          activeHead: !!document.getElementById('cockpitActiveHead')?.offsetParent,
+          cockpitFace: !!cockpit && !cockpit.hidden && !!view?.classList.contains('active'),
+          startVisible: !!document.getElementById('startWorkoutBtn')?.offsetParent,
+        };
+      });
+      check(!staleCockpit.activeHead && !staleCockpit.cockpitFace,
+        `stale notification opened a cockpit without an active timer (${JSON.stringify(staleCockpit)})`);
+      check(stale.errors.length === 0, `stale notification browser errors: ${stale.errors.join(' | ')}`);
+    } finally {
+      await stale.context.close();
+    }
+    check(errors.length === 0, `notification return browser errors: ${errors.join(' | ')}`);
+  } finally {
+    await context.close();
+  }
+}
+
 const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
 try {
-  for (const [width, theme] of [[320, 'dark'], [390, 'dark'], [412, 'dark'], [390, 'light']]) {
-    await runVisualPass(browser, { width, theme });
+  if (process.env.UX1_NOTIFY_ONLY !== '1') {
+    for (const [width, theme] of [[320, 'dark'], [390, 'dark'], [412, 'dark'], [390, 'light']]) {
+      await runVisualPass(browser, { width, theme });
+    }
+    await runVisualPass(browser, { width: 320, theme: 'dark', zoom: true });
+    await runRestLayoutPass(browser, { width: 320, theme: 'dark' });
+    await runRestLayoutPass(browser, { width: 320, theme: 'light', zoom: true });
+    await runRestLayoutPass(browser, { width: 390, theme: 'light' });
+    await runRestLayoutPass(browser, { width: 390, theme: 'dark', zoom: true });
+    await runRestLayoutPass(browser, { width: 390, theme: 'dark', safeBottom: 48 });
+    await runRestLayoutPass(browser, { width: 412, theme: 'light' });
+    await runRestLayoutPass(browser, { width: 412, theme: 'dark' });
+    await runInteractionPass(browser);
+    await runPersistencePass(browser, 'kg');
+    await runPersistencePass(browser, 'lbs');
+    await runPersistencePass(browser, 'kg', { range: true });
+    await runPersistencePass(browser, 'lbs', { range: true });
+    await runFocusTruthPass(browser);
+    await runWithdrawnSetPass(browser);
+    await runSuggestionEligibilityPass(browser);
+    await runTi1EvidencePass(browser);
+    await runPlanPrecedencePass(browser);
+    await runBulkLogTruthPass(browser);
+    await runLifecycleGuardPass(browser);
+    await runResumeAndOfflinePass(browser);
+    await runHybridPass(browser);
   }
-  await runVisualPass(browser, { width: 320, theme: 'dark', zoom: true });
-  await runRestLayoutPass(browser, { width: 320, theme: 'dark' });
-  await runRestLayoutPass(browser, { width: 320, theme: 'light', zoom: true });
-  await runRestLayoutPass(browser, { width: 390, theme: 'light' });
-  await runRestLayoutPass(browser, { width: 390, theme: 'dark', zoom: true });
-  await runRestLayoutPass(browser, { width: 390, theme: 'dark', safeBottom: 48 });
-  await runRestLayoutPass(browser, { width: 412, theme: 'light' });
-  await runRestLayoutPass(browser, { width: 412, theme: 'dark' });
-  await runInteractionPass(browser);
-  await runPersistencePass(browser, 'kg');
-  await runPersistencePass(browser, 'lbs');
-  await runPersistencePass(browser, 'kg', { range: true });
-  await runPersistencePass(browser, 'lbs', { range: true });
-  await runFocusTruthPass(browser);
-  await runWithdrawnSetPass(browser);
-  await runSuggestionEligibilityPass(browser);
-  await runTi1EvidencePass(browser);
-  await runPlanPrecedencePass(browser);
-  await runBulkLogTruthPass(browser);
-  await runLifecycleGuardPass(browser);
-  await runResumeAndOfflinePass(browser);
-  await runHybridPass(browser);
+  await runNotificationReturnPass(browser);
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));

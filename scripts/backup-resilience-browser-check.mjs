@@ -51,7 +51,7 @@ const FAST = { minIterations: 1000 };
 
 function localState({ name = 'Synthetic Athlete', theme = 'dark', textSize = 'default' } = {}) {
   return {
-    schemaVersion: 23,
+    schemaVersion: 24,
     currentWeek: '1',
     activeProgramId: 'hybrid_engine',
     activeActivationId: 'act_local',

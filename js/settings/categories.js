@@ -115,7 +115,7 @@ export const SETTINGS_PAGE_META = Object.freeze({
   },
   'training.progression': {
     icon: 'chart', tone: 'green', module: '',
-    keywords: ['progression', 'progress', 'increment', 'step', 'load', 'double', 'linear', 'rep first', 'autoregulated', 'rir', 'rpe', 'effort', 'recovery aware', 'strategy', 'goal', 'hypertrophy', 'endurance', 'strength'],
+    keywords: ['progression', 'progress', 'increment', 'step', 'load', 'double', 'linear', 'rep first', 'autoregulated', 'rir', 'rpe', 'effort', 'recovery aware', 'strategy', 'goal', 'hypertrophy', 'endurance', 'strength', 'training max', 'training maxes', 'tm', 'percentage', 'deload', 'deload defaults', 'set plan'],
   },
   'training.timers': {
     icon: 'clock', tone: 'orange', module: '',

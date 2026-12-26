@@ -11,6 +11,7 @@
 // goal emphasises, and never prescribes a rep scheme.
 // =============================================================================
 import { isValidWorkingSet } from '../set-utils.js';
+import { canonicalRecordView } from '../workout/canonical-set-view.js';
 import { effortForSet, isFailedSet } from '../workout/effort.js';
 import { addDaysISO } from '../dates.js';
 import { inRange } from './ranges.js';
@@ -94,7 +95,7 @@ export function buildIntensityMix(state, { range, goal = 'hybrid' } = /** @type 
   let unratedSets = 0;
 
   forEachWorkingSet(state, range, (set) => {
-    const reps = parseInt(set?.r, 10) || 0;
+    const reps = parseInt(canonicalRecordView(set)?.r, 10) || 0;
     if (reps > 0) {
       repCounts[repBandKey(reps)] += 1;
       totalRepSets += 1;

@@ -41,6 +41,7 @@ import { isBodyweightExercise, resolvedLoadMode } from '../workout/load-mode.js'
 import { calculateSet, hasSetCalculation, setCalculationCohort } from '../workout/set-calculator.js';
 import { exercisePerformanceHistory } from '../workout/exercise-history.js';
 import { exerciseStatForName, resolveExercise } from '../exercises/catalog.js';
+import { canonicalRecordView } from '../workout/canonical-set-view.js';
 
 // Re-exported so every existing importer keeps one import path. The template
 // imports the leaf module directly so a row render cannot pull the catalogue.
@@ -115,6 +116,7 @@ function hasBodyweightLoadMeaning(exerciseName) {
  * @returns {'e1rm'|'hold'|'carry'|'reps'|null}
  */
 export function recordKindForSet(set, exerciseName) {
+  set = canonicalRecordView(set);
   if (!set || isWarmupSet(set)) return null;
   if (hasSetCalculation(set)) {
     const calc = calculateSet(set);
@@ -246,11 +248,14 @@ export function previousComparableRecord(bests, candidate) {
 export function bestRecordForSession(exerciseName, sets) {
   /** @type {RecordBests} */
   const best = { e1rm: null, hold: null, carry: null, reps: [] };
-  for (const set of sets || []) {
-    if (!isValidWorkingSet(set)) continue;
-    const kind = recordKindForSet(set, exerciseName);
+  for (const original of sets || []) {
+    const view = canonicalRecordView(original);
+    if (!isValidWorkingSet(view)) continue;
+    const kind = recordKindForSet(view, exerciseName);
     if (!kind) continue;
-    mergeCohortRecord(best, recordForSet(kind, set, exerciseName));
+    const record = recordForSet(kind, view, exerciseName);
+    record.set = original;
+    mergeCohortRecord(best, record);
   }
   return best;
 }
@@ -312,11 +317,14 @@ export function bestRecordFromHistory(exerciseName, rows, state = null) {
   /** @type {RecordBests} */
   const best = { e1rm: null, hold: null, carry: null, reps: [] };
   for (const row of rows || []) {
-    for (const set of row?.workingSets || []) {
-      if (!isValidWorkingSet(set)) continue;
-      const kind = recordKindForSet(set, exerciseName);
+    for (const original of row?.workingSets || []) {
+      const view = canonicalRecordView(original);
+      if (!isValidWorkingSet(view)) continue;
+      const kind = recordKindForSet(view, exerciseName);
       if (!kind) continue;
-      mergeCohortRecord(best, recordForSet(kind, set, exerciseName));
+      const record = recordForSet(kind, view, exerciseName);
+      record.set = original;
+      mergeCohortRecord(best, record);
     }
   }
   const legacyMax = numeric(exerciseStatForName(state?.exerciseStats, exerciseName)?.legacyMax);
@@ -450,13 +458,14 @@ export function restampSessionRecords(state, weekKey, day) {
       if (!set || typeof set !== 'object') continue;
       delete set.isPR;
       delete set.prKind;
-      if (!isValidWorkingSet(set)) continue;
+      const view = canonicalRecordView(set);
+      if (!isValidWorkingSet(view)) continue;
       // Each set is judged against the all-time baseline for its OWN shape, not
       // against another set in the same session — the same rule the live
       // cockpit applies when it ticks the set.
-      const kind = recordKindForSet(set, liftName);
+      const kind = recordKindForSet(view, liftName);
       if (!kind) continue;
-      const record = recordForSet(kind, set, liftName);
+      const record = recordForSet(kind, view, liftName);
       if (!isRecord(kind, record, previousComparableRecord(prior, record))) continue;
       set.isPR = true;
       set.prKind = kind;

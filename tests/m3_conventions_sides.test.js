@@ -244,11 +244,13 @@ test('independent side work reaches History recap and Share Studio without doubl
   state.weeks['1'].liftOrder.mon = ['Bulgarian Split Squat'];
 
   const recap = buildSessionRecap(state, '1', 'mon');
-  assert.equal(recap.tonnage, 1200, 'full pair 800 + partial completed side 400');
+  assert.equal(recap.tonnage, 800, 'working volume is the full pair only; partial side work is separate');
+  assert.equal(recap.partialTonnage, 400, 'completed partial side work is preserved separately');
   assert.equal(recap.workingSets, 1, 'only the completed pair counts as a working set');
   assert.equal(recap.lifts.length, 1);
   assert.equal(recap.lifts[0].name, 'Bulgarian Split Squat');
-  assert.equal(recap.lifts[0].volume, 1200);
+  assert.equal(recap.lifts[0].volume, 800);
+  assert.equal(recap.lifts[0].partialVolume, 400);
   assert.equal(recap.lifts[0].setList.length, 2, 'partial side work stays visible in Breakdown');
   assert.equal(recap.lifts[0].setList[1].partial, true);
   assert.deepEqual(recap.lifts[0].setList[0].sides.left, { w: '20', r: '10', c: true });
@@ -349,14 +351,14 @@ test('side logging toggles only for paired unilateral exercises and seals callab
 });
 
 
-test('generated metadata-only entries require an explicit convention before calculating, and preferences round-trip through backup sanitization', () => {
+test('catalogue-rule entries calculate legitimate work immediately; unknown exercises keep a conservative editable override and preferences round-trip through backup sanitization', () => {
   const state = baseState();
   const metadataName = 'Press Under';
-  const unconfirmed = loadModelForExercise(metadataName, state);
-  assert.equal(unconfirmed.modelSource, 'generated-default');
-  assert.equal(unconfirmed.requiresConfirmation, true);
-  const zero = stampCompletedSet({ w: '100', r: '5', c: true }, metadataName, state);
-  assert.equal(calculateSet(zero).volumeKg, 0, 'unconfirmed fallback never assumes a load meaning');
+  const ruled = loadModelForExercise(metadataName, state);
+  assert.equal(ruled.modelSource, 'catalogue-rule');
+  assert.equal(ruled.requiresConfirmation, false);
+  const worked = stampCompletedSet({ w: '100', r: '5', c: true }, metadataName, state);
+  assert.equal(calculateSet(worked).volumeKg, 500, 'legitimate weighted repetition work is never silently zero');
 
   setExerciseConvention(state, metadataName, {
     implementsMovedPerRep: 1, weightEntry: 'combined', laterality: 'bilateral',
@@ -366,12 +368,18 @@ test('generated metadata-only entries require an explicit convention before calc
   assert.equal(calculateSet(confirmed).volumeKg, 500);
   assert.match(exerciseConventionExplanation(state, metadataName, 'kg'), /Enter the weight shown on the single load/i);
 
-  setExerciseConvention(state, 'My Custom Lift', {
+  const unknownName = 'My Custom Lift';
+  const unknown = loadModelForExercise(unknownName, state);
+  assert.equal(unknown.modelSource, 'generated-default');
+  assert.equal(unknown.requiresConfirmation, true, 'uncatalogued exercises still prompt for convention review');
+  assert.equal(calculateSet(stampCompletedSet({ w: '40', r: '5', c: true }, unknownName, state)).volumeKg, 200,
+    'unconfirmed custom fallback is conservative one-implement combined, never zero');
+  setExerciseConvention(state, unknownName, {
     implementsMovedPerRep: 2, weightEntry: 'combined', laterality: 'bilateral',
   });
-  const custom = loadModelForExercise('My Custom Lift', state);
+  const custom = loadModelForExercise(unknownName, state);
   assert.equal(custom.requiresConfirmation, false);
-  assert.equal(calculateSet(stampCompletedSet({ w: '40', r: '5', c: true }, 'My Custom Lift', state)).volumeKg, 200);
+  assert.equal(calculateSet(stampCompletedSet({ w: '40', r: '5', c: true }, unknownName, state)).volumeKg, 200);
 
   setExerciseConvention(state, 'Dumbbell Bench Press', {
     implementsMovedPerRep: 2, weightEntry: 'per-implement', laterality: 'bilateral',

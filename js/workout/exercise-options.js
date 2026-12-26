@@ -43,6 +43,7 @@ import {
 import { displayWeightString, normalizeWeightUnit, toCanonicalWeight } from '../metrics/weight-unit.js';
 import { normalizeWeightList } from '../equipment-profiles.js';
 import { resolveExercise } from '../exercises/catalog.js';
+import { openProgressionHistorySheet } from '../progression/recommendation-ui.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -243,6 +244,10 @@ export function openExerciseOptions(name, options = {}) {
         </div>
         <p class="exercise-config__hint" data-progression-source></p>
         <button type="button" class="exercise-config__reset" data-reset-progression>Reset to inherit</button>
+        <div class="exercise-config__section-head" style="margin-top:8px">
+          <span class="exercise-config__effective">Progression history</span>
+          <button type="button" class="exercise-config__reset" data-open-progression-history>View history</button>
+        </div>
         <details class="exercise-config__details exercise-config__details--nested" id="exerciseConfigEffortDetails"${preference.effortTarget ? ' open' : ''}>
           <summary>Preferred effort range <span class="exercise-config__summary-value" data-effort-summary></span></summary>
           <div class="exercise-config__details-body">
@@ -875,6 +880,12 @@ export function openExerciseOptions(name, options = {}) {
           || overlay.querySelector('#exerciseConfigSetupDetails summary'));
         refocus?.focus();
       }
+      return;
+    }
+    if (target.closest('[data-open-progression-history]')) {
+      const activeProgram = state?.customPrograms?.find((entry) => entry?.id === state.activeProgramId)
+        || resolveProgramForState(state, state?.activeProgramId);
+      openProgressionHistorySheet({ state, program: activeProgram, exerciseName: name });
       return;
     }
     if (target.closest('[data-cm="cancel"]')) { close(); return; }

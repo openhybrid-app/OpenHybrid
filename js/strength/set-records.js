@@ -24,6 +24,7 @@
 import {
   SET_MODE, isRepSet, isValidWorkingSet, setModeOf,
 } from '../set-utils.js';
+import { canonicalRecordView } from '../workout/canonical-set-view.js';
 
 /**
  * Rep targets the table answers for: the load you can move for a single, a
@@ -156,8 +157,9 @@ function bestRepsInSessionFor(sessions) {
     const sets = Array.isArray(session?.workingSets) ? session.workingSets : [];
     let reps = 0;
     let counted = false;
-    for (const set of sets) {
-      if (!isValidWorkingSet(set) || !isRepSet(set)) continue;
+    for (const original of sets) {
+      const set = canonicalRecordView(original);
+      if (!isValidWorkingSet(original) || !isRepSet(set)) continue;
       reps += whole(set.r);
       counted = true;
     }
@@ -238,8 +240,9 @@ export function buildSetRecords(sessions, exerciseName) {
       : [];
     if (!sets.length) return;
     const date = String(session?.date || '');
-    for (const set of sets) working.push({ set, date, sessionIndex, activityId: session?.activityId });
-    latest = { sets, index: sessionIndex };
+    const views = sets.map((set) => canonicalRecordView(set));
+    for (const set of views) working.push({ set, date, sessionIndex, activityId: session?.activityId });
+    latest = { sets: views, index: sessionIndex };
   });
 
   if (!working.length || !latest) return emptyResult();

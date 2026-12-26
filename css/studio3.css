@@ -1309,3 +1309,34 @@ html[data-studio3] body .s3-swatch__name { overflow-wrap: break-word; word-break
   html[data-studio3] body #view-workout .cockpit-active-sticky { padding-bottom: 4px; }
   html[data-studio3] body #view-workout .cockpit-exercise-rail__item { padding-top: 4px; padding-bottom: 4px; }
 }
+
+/* 0.40.1 — action hierarchy must survive Studio 3 token styling.
+   Only primary actions use the filled action colour; secondary stays outlined
+   and destructive stays a quiet red outline instead of inheriting teal. */
+html[data-studio3] .finish-review .btn-action-block.btn-ghost,
+html[data-studio3] .finish-review .btn-action-block.btn-secondary,
+html[data-studio3] .volume-recovery .btn-action-block.btn-ghost {
+  background: transparent !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border-strong) !important;
+  font-weight: 650;
+}
+html[data-studio3] .finish-review .btn-action-block.btn-ghost:hover,
+html[data-studio3] .finish-review .btn-action-block.btn-secondary:hover,
+html[data-studio3] .volume-recovery .btn-action-block.btn-ghost:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent) !important;
+}
+html[data-studio3] .finish-review .btn-action-block.btn-danger,
+html[data-studio3] .finish-review .btn-action-block.btn-danger-quiet {
+  background: transparent !important;
+  color: var(--danger-text, var(--danger)) !important;
+  border: 1px solid color-mix(in srgb, var(--danger) 38%, transparent) !important;
+  font-weight: 650;
+}
+html[data-studio3] .finish-review .btn-action-block.btn-danger:hover,
+html[data-studio3] .finish-review .btn-action-block.btn-danger-quiet:hover {
+  background: color-mix(in srgb, var(--danger) 10%, transparent) !important;
+}
+html[data-studio3] .finish-review__totals > div { background: var(--surface-1); border-color: var(--divider); }
+html[data-studio3] .finish-review__copy,
+html[data-studio3] .finish-review__progress { color: var(--text-2); }

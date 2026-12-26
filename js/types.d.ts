@@ -166,6 +166,8 @@ export interface AppState {
   exerciseStats: Record<string, any>;
   customExercises: any[];
   customPrograms: any[];
+  /** Immutable dated training-max records (schema v24). */
+  trainingMaxes?: any[];
   /** Reusable session templates (never programs). Seeded by ensureRoutines. */
   routines?: Routine[];
   /** Routine folders; metadata only, routines never leave appState. */

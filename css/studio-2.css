@@ -894,6 +894,13 @@ table, .records-table, .activity-detail-table { border-collapse: collapse; }
 .today-card__preview-name { font-weight: 640; }
 .today-card__preview-target { color: var(--text); font-weight: 690; }
 .today-card__preview-detail--next { color: var(--accent-text); font-weight: 650; }
+.today-card__target-help {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--accent-text); font: inherit; font-size: 0.72rem;
+  font-weight: 650; text-decoration: underline; cursor: pointer;
+}
+.today-card__target-help:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .today-card__show-all { min-height: var(--s2-control-sm); color: var(--accent-text); font-weight: 650; }
 .tl-prep-details { border-top-color: var(--s2-border-soft); }
 .tl-prep-details > summary { color: var(--text); font-weight: 660; }

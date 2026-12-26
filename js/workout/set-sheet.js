@@ -132,7 +132,8 @@ function render(liftName, setIndex) {
   const restScope = document.getElementById('setSheetRestScope');
   if (restScope) {
     const day = activeWorkoutDay(state, getSelectedDay());
-    const planRest = getProgramById(state.activeProgramId)?.prescriptions?.[day]?.[liftName]?.restSec;
+    const legacyPlanRest = getProgramById(state.activeProgramId)?.prescriptions?.[day]?.[liftName]?.restSec;
+    const planRest = legacyPlanRest ?? set.targetRestSec ?? null;
     const effectiveRest = resolveRestDuration({
       liftName,
       setType: type,

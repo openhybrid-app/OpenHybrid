@@ -1,8 +1,69 @@
 # openHybrid — maintainer handoff
 
-*Current baseline snapshot: 25 December 2026.*
+*Current baseline snapshot: 26 December 2026.*
 
-## Current baseline · 0.40.0 (versionCode 1660) · 25 December 2026
+## Current baseline · 0.41.0 (versionCode 1662, schema v24) · 26 December 2026
+
+**Merged, deployed, tagged and publicly released.** Protected PR #38 squash
+merge to `main`; annotated tag `v0.41.0`. Public version **0.41.0**, Android
+`versionCode` **1662**, schema **v24**, internal build **`b449bda4de0a7`**,
+service-worker cache **`openhybrid-v122-merge-hcb9e0524641e`**.
+
+- **Advanced Programming & Progression (M4–M8).** Completed the approved
+  author → execute → next-target → explain/override loop on top of the
+  consolidated M1/M2/M3 foundation: Studio 3.0 target/set-plan/policy/
+  training-max sheets and Settings Training → Progression rows; dated
+  append-only training-max manager and deload defaults/rules; canonical v2
+  structured plans with per-set targets/roles/rest/tempo/effort/notes,
+  structured drop/rest-pause/myo-rep/cluster segments, repeated block
+  identities and percentage/training-max/relative load targets; weekly
+  preview and Analysis checks for missing TM/unsupported reps/equipment;
+  occurrence-keyed sessions and immutable resolved snapshots captured before
+  logging; unified deterministic recommendation/explanation owner with
+  structured evidence, equipment rounding, recovery/return/deload/stall/hard
+  guards, Why this target sheet and session-scoped overrides that expire on
+  finish/discard/restart; explicit reduced-training context markers; truthful
+  one-set-equivalent/segment-once accounting and primary-segment PR/e1RM for
+  recap/history/analytics with additive CSV structured columns and progression
+  history timeline.
+- **Schema v24 data safety.** Additive v23→v24 migration validates canonical
+  plans and normalizes the training-max store with a report while preserving
+  all historical/archived/one-off weeks and legacy programmes. Import/validation/
+  merge/restore-category/split-storage/Android-mirror paths cover training maxes
+  and occurrence-keyed sessions, snapshots, overrides and contexts with local-
+  wins security rules. Plan JSON preserves canonical structured plans without
+  personal TM values/references. Old backups remain readable.
+- **Release artifacts.** Public GitHub pre-release
+  **OpenHybrid 0.41.0 — Advanced Programming & Progression**
+  (<https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.0>)
+  publishes signed Garmin-enabled universal `OpenHybrid-0.41.0.apk`
+  (`4,902,677` bytes; SHA-256
+  `27c4319b62bc5794763ccfd40e7fc0ce45b8042da355bf545f725f71c6830b83`) and
+  `SHA256SUMS.txt`; the signed AAB (`5,903,458` bytes; SHA-256
+  `dcb4d2c8f74979bfe38d7e831a0d52ccb6b45b4c927f2135f743de12ada80029`) remains
+  private.
+  Signing certificate SHA-256
+  `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
+  Previous public 0.40.0/1660 and earlier releases/assets remain preserved;
+  private 1661/earlier foundation artifacts are untouched.
+- **Verification.** `npm run verify` passed privacy, typecheck, version
+  validation, build-id/precache, workflow/theme/evidence guards, **4,774
+  Node tests** and smoke. Real-Chromium inventory passed **96/96** checks
+  including `advanced-programming-browser-check.mjs` (editor conversion/cancel,
+  set-plan builder, policy/TM manager/settings, preview/deload, frozen snapshot,
+  segment/override/context lifecycle, receipt, responsive/theme variants).
+  Android Gradle unit/lint/release build, `verify-android-release.mjs` signed
+  identity/targetSdk 36/non-debuggable/compiled Garmin marker checks and emulator
+  upgrade verification passed. Production Cloudflare Worker `openhybrid` serves the verified `main` tree with strict CSP/headers, `/demo` and offline reload.
+- **Post-release manual gates (not claimed complete):** physical Pixel 8 Pro
+  acceptance (hardware sensors/permissions/alarms, launcher timing/shortcuts,
+  background GPS/Health Connect/notification behaviour), live Garmin Connect
+  Personal API/Health Connect validation, and privacy/terms review before any
+  store submission. Emulator/browser checks prove software contracts, not
+  physical-device behaviour.
+
+## Previous baseline · 0.40.0 (versionCode 1660) · 25 December 2026
+
 
 **Merged, deployed, tagged and publicly released.** Public release commit
 `50ac3672e1d8507f74803e8bebcc75eed3de35cb` (PR #32 squash merge; exact tree
@@ -63,7 +124,7 @@ Android `versionCode` **1660**, schema **v23** unchanged, internal build
   `openHybrid` brand mark and wordmark; stale Studio 2.0 chrome labels are gone.
 - **Protected merge and checks.** PR #32 passed exact-head Privacy audit, Web
   static verification, Android verification, three real-Chromium browser shards
-  (94 checks), CodeQL/Analyze JavaScript, Semgrep, dependency-review and
+  (95 checks), CodeQL/Analyze JavaScript, Semgrep, dependency-review and
   Required verification before squash merge at `50ac3672`. Post-merge `main`
   Security scanning run `51724383065` passed. Tag-triggered release workflow
   failed closed at the disabled-publication guard as expected (run
@@ -71,7 +132,7 @@ Android `versionCode` **1660**, schema **v23** unchanged, internal build
 - **Local verification.** Clean release-worktree `npm ci` + `npm run verify`
   passed privacy, typecheck, version `0.40.0`/1660, build-id, precache,
   workflow/theme/Studio 3 evidence guards, **4,592 Node tests (0 fail, 0 skip)**
-  and smoke. Local full real-Chromium suite passed **94/94 checks**. Metadata,
+  and smoke. Local full real-Chromium suite passed **95/95 checks**. Metadata,
   copy and real-browser captures refreshed in the post-release docs closeout.
 - **Production web.** Cloudflare Worker version
   `e5536e0f-6c23-4c21-869e-b07afb117a7c` deployed 25 Dec 2026 from
@@ -166,7 +227,7 @@ Android `versionCode` **1660**, schema **v23** unchanged, internal build
   Settings 4.0, Workout Experience 3.0, Plans 3.0, native GPS/FIT/Health
   Connect, optional Android Garmin Connect Personal API build flag, local
   backup/restore and optional encrypted WebDAV backup.
-- Public surfaces include 94 real-Chromium product checks, 524 declared
+- Public surfaces include 96 real-Chromium product checks, 538 declared
   navigation intents, 58 built-in programs, 5,718 exercises (163 reviewed core
   + 5,555 imported, 185 reviewed instruction sets) and schema v23 additive
   migration/backup coverage.
@@ -183,7 +244,7 @@ Android `versionCode` **1660**, schema **v23** unchanged, internal build
   protection, private vulnerability reporting; workflow permissions are
   read-only and no signing secrets are stored in GitHub Actions.
 - Local gates: `npm run verify` (static, Node tests, smoke), `npm run
-  browser:verify` (94 checks), `npm run preflight`, Android Gradle
+  browser:verify` (95 checks), `npm run preflight`, Android Gradle
   tests/lint/assemble and emulator instrumentation. Privacy gates run in
   `npm run verify` and exact-head CI; never bypass pre-commit/commit-msg/pre-push
   hooks.

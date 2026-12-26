@@ -299,7 +299,7 @@ test('shipped 0.30.0 / schema v22 state upgrades additively to v23 without rewri
   const beforeWeeks = JSON.stringify(legacy.weeks);
   const beforeProgram = JSON.stringify(legacy.customPrograms[0]);
   const migrated = migrateState(legacy);
-  assert.equal(migrated.schemaVersion, 23);
+  assert.equal(migrated.schemaVersion, CURRENT_SCHEMA_VERSION);
   assert.equal(JSON.stringify(migrated.weeks), beforeWeeks, 'weeks/history untouched');
   assert.equal(JSON.stringify(migrated.customPrograms[0]), beforeProgram, 'existing plan untouched');
   assert.deepEqual(migrated.manualActivities, []);

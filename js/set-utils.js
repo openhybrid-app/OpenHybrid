@@ -12,6 +12,7 @@
 import { plural } from './util.js';
 import { SET_MODE, isCompletedSet, isWarmupSet, setModeOf } from './workout/set-facts.js';
 import { calculateSet, hasSetCalculation } from './workout/set-calculator.js';
+import { isStructuredSetRow, structuredSetMetrics } from './workout/canonical-volume.js';
 
 export { SET_MODE, isCompletedSet, isWarmupSet, setModeOf };
 
@@ -38,6 +39,7 @@ export function isDistanceSet(s) {
  * @returns {boolean}
  */
 export function isValidWorkingSet(s) {
+  if (isStructuredSetRow(s)) return structuredSetMetrics(s).working;
   if (hasSetCalculation(s)) return calculateSet(s).workingSets > 0;
   if (!isCompletedSet(s) || isWarmupSet(s)) return false;
   const mode = setModeOf(s);
@@ -48,6 +50,7 @@ export function isValidWorkingSet(s) {
 
 /** Tonnage in kilograms. Untagged rows retain the historical formula. */
 export function setVolume(s) {
+  if (isStructuredSetRow(s)) return structuredSetMetrics(s).volumeKg;
   return calculateSet(s).volumeKg;
 }
 
@@ -65,8 +68,15 @@ export function dayVolume(dayLifts, { includeWarmups = false } = {}) {
     if (!Array.isArray(sets)) continue;
     for (const s of sets) {
       const calc = hasSetCalculation(s) ? calculateSet(s) : null;
-      if (calc ? (includeWarmups || !isWarmupSet(s)) : (includeWarmups ? isCompletedSet(s) : isValidWorkingSet(s))) {
-        vol += calc ? calc.volumeKg : setVolume(s);
+      if (calc) {
+        // Working volume only: complete working sets (including fully
+        // completed independent-side sets). Partial-side work and warm-ups are
+        // never mixed into working volume; includeWarmups adds raw warm-up
+        // work for the optional display path only.
+        if (calc.workingSets > 0) vol += calc.volumeKg;
+        else if (includeWarmups && isWarmupSet(s) && isCompletedSet(s)) vol += calc.volumeKg;
+      } else if (includeWarmups ? isCompletedSet(s) : isValidWorkingSet(s)) {
+        vol += setVolume(s);
       }
     }
   }

@@ -169,6 +169,10 @@ import { settingAnchor, settingsEntry, settingsEntryByAnchor, settingsPageById, 
 import { SETTINGS_CATEGORIES, settingsCategoryById, settingsCategoryForPage, settingsCategoryForRoute } from './settings/categories.js';
 import { REST_PRESETS, restPresetFor } from './settings/rest-presets.js';
 import { DEFAULT_REST_TIERS } from './workout/rest-duration.js';
+import { openTrainingMaxManager } from './progression/training-max-ui.js';
+import { openDeloadRuleSheet } from './progression/policy-ui.js';
+import { normalizeDeloadRule } from './progression/policy.js';
+import { beginCanonicalSession, findSessionForDay, setSessionContext } from './workout/session-runtime.js';
 
 let _getState;
 let _importInFlight = false;
@@ -631,6 +635,23 @@ export function openWorkoutSettings() {
   const store = settingsStore();
   if (!sheet || !host || !state || !store) return;
   const currentTitle = activeWorkoutSettingsTitle(state);
+  const wk = activeWorkoutWeekKey(state);
+  const day = activeWorkoutDay(state, selectedDay || 'mon');
+  const weekData = state.weeks?.[wk];
+  const session = findSessionForDay(weekData, day);
+  const ctx = weekData?.sessionContexts?.[session?.sessionOccurrenceId] || {};
+  const sessionContextHTML = `<div class="workout-settings-session-context" aria-label="Session context">
+    <div class="settings-row">
+      <div><strong>Session context</strong><small>Optional, only for this workout. This only records your own context; it is not a diagnosis.</small></div>
+    </div>
+    <label class="workout-settings-context-check"><input type="checkbox" id="workoutSettingsReduced" ${ctx.reducedTraining === true ? 'checked' : ''}> <span><strong>Reduced training</strong><small>Recorded in history and volume, excluded from progression evidence and return staging.</small></span></label>
+    <label class="workout-settings-context-field"><span>Reason (optional)</span><select id="workoutSettingsReducedReason">
+      <option value="">Not specified</option>
+      ${[['illness', 'Illness'], ['travel', 'Travel'], ['fatigue', 'Fatigue'], ['other', 'Other']].map(([value, label]) => `<option value="${value}"${ctx.reason === value ? ' selected' : ''}>${label}</option>`).join('')}
+    </select></label>
+    <label class="workout-settings-context-field"><span>Note (optional)</span><input type="text" id="workoutSettingsContextNote" maxlength="140" value="${_esc(ctx.note || '')}" placeholder="Your own words, never inferred"></label>
+    <button type="button" class="s-action workout-settings-context-save" data-action="save-session-context">Save session context</button>
+  </div>`;
   host.innerHTML = `
     <div class="workout-settings-title-card">
       <div class="workout-settings-title-copy">
@@ -638,7 +659,7 @@ export function openWorkoutSettings() {
         <strong id="workoutSettingsActivityTitle">${_esc(currentTitle)}</strong>
       </div>
       <button type="button" class="s-action" data-action="rename-active-workout">Rename</button>
-    </div>` + workoutSettingsHTML(state, store);
+    </div>` + workoutSettingsHTML(state, store) + sessionContextHTML;
   sheet.classList.add('active');
   sheet.removeAttribute('inert');
   sheet.setAttribute('aria-hidden', 'false');
@@ -713,7 +734,7 @@ export function initSettings(getStateFn) {
     _settingsHashBound = true;
     window.addEventListener('hashchange', applySettingsRouteFromHash);
     document.addEventListener('click', (event) => {
-      const target = event.target instanceof Element ? event.target.closest('[data-setting-segment], [data-setting-step], [data-action="open-settings-page"], [data-action="open-settings-category"], [data-action="open-settings-result"], [data-action="open-workout-settings"], [data-action="close-workout-settings"], [data-action="reset-rest-override"], [data-action="reset-settings-page"], [data-action="open-customize"], [data-action="open-licenses"], [data-action="close-licenses"], [data-copy-email], [data-action="apply-experience-preset"], [data-action="restore-experience-layout"]') : null;
+      const target = event.target instanceof Element ? event.target.closest('[data-setting-segment], [data-setting-step], [data-action="open-settings-page"], [data-action="open-settings-category"], [data-action="open-settings-result"], [data-action="open-workout-settings"], [data-action="close-workout-settings"], [data-action="reset-rest-override"], [data-action="reset-settings-page"], [data-action="open-customize"], [data-action="open-licenses"], [data-action="close-licenses"], [data-copy-email], [data-action="apply-experience-preset"], [data-action="restore-experience-layout"], [data-action="open-training-max-manager"], [data-action="open-deload-defaults"], [data-action="save-session-context"]') : null;
       if (!target) return;
       const action = target.getAttribute('data-action');
       if (action === 'apply-experience-preset' || action === 'restore-experience-layout') {
@@ -810,6 +831,58 @@ export function initSettings(getStateFn) {
         return;
       }
       if (target.getAttribute('data-action') === 'open-workout-settings') { openWorkoutSettings(); return; }
+      if (target.getAttribute('data-action') === 'open-training-max-manager') {
+        const state = _getState?.();
+        if (!state) return;
+        openTrainingMaxManager({
+          state,
+          onSaved: () => { saveStateToLocalStorage(true); try { _refreshSettingsSurface(); } catch (_) {} },
+          onClose: () => { try { _refreshSettingsSurface(); } catch (_) {} },
+        });
+        return;
+      }
+      if (target.getAttribute('data-action') === 'open-deload-defaults') {
+        const state = _getState?.();
+        if (!state) return;
+        openDeloadRuleSheet({
+          title: 'Deload defaults',
+          scopeLabel: 'App default',
+          policy: { preset: 'double' },
+          deloadRule: normalizeDeloadRule(state.settings?.deloadDefaults),
+          allowDeloadRule: true,
+          onSave: ({ deloadRule }) => {
+            if (!state.settings) state.settings = {};
+            if (deloadRule) state.settings.deloadDefaults = deloadRule;
+            else delete state.settings.deloadDefaults;
+            saveStateToLocalStorage(true);
+            try { _refreshSettingsSurface(); } catch (_) {}
+            showToast(deloadRule ? 'Deload default saved' : 'Deload default reset');
+          },
+        });
+        return;
+      }
+      if (target.getAttribute('data-action') === 'save-session-context') {
+        const state = _getState?.();
+        if (!state) return;
+        const wk = activeWorkoutWeekKey(state);
+        const day = activeWorkoutDay(state, selectedDay || 'mon');
+        const week = state.weeks?.[wk];
+        if (!week) return;
+        let session = findSessionForDay(week, day);
+        if (!session) session = beginCanonicalSession(state, { weekKey: wk, dayKey: day });
+        if (!session) return;
+        const reduced = !!document.getElementById('workoutSettingsReduced')?.checked;
+        const reason = document.getElementById('workoutSettingsReducedReason')?.value || '';
+        const note = document.getElementById('workoutSettingsContextNote')?.value || '';
+        setSessionContext(state, wk, day, { reducedTraining: reduced, ...(reason ? { reason } : {}), note });
+        saveStateToLocalStorage(true).then((saved) => {
+          if (saved === false) { showToast('Could not save that session context', true); return; }
+          showToast(reduced ? 'Recorded as reduced training for this session' : 'Session context saved');
+          try { _refreshSettingsSurface(); } catch (_) {}
+          try { document.dispatchEvent(new CustomEvent('app:training-changed')); } catch (_) {}
+        });
+        return;
+      }
       if (target.getAttribute('data-action') === 'close-workout-settings') { closeWorkoutSettings(); return; }
       if (target.getAttribute('data-action') === 'open-settings-result') {
         _openSettingResult(target.getAttribute('data-context') || '', target);

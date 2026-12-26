@@ -41,6 +41,7 @@ import { hasPerformedIndependentSide } from '../workout/set-calculator.js';
 import { resolveExercise, sanitizeExerciseName } from '../exercises/catalog.js';
 import { isCanonicalSex, normalizeSex } from '../profile/sex.js';
 import { defaultGarminState, sanitizeGarminState } from '../health/garmin-model.js';
+import { normalizeTrainingMaxes } from '../progression/training-max-store.js';
 
 const DAY_KEYS = Object.freeze(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
 
@@ -250,6 +251,102 @@ function sameWeek(a, b) {
   catch { return false; }
 }
 
+
+/**
+ * Merge the occurrence-keyed v24 session collections of one week. Local same-id
+ * entities always win; imported new occurrences append. Snapshots/overrides/
+ * contexts only travel with their owning occurrence in this week.
+ */
+function mergeWeekSessionMaps(current, imported, tallies, dropped) {
+  const fields = ['sessions', 'sessionSnapshots', 'sessionOverrides', 'sessionContexts'];
+  let changed = false;
+  const out = {};
+  const sessions = isRecord(current.sessions) ? { ...current.sessions } : {};
+  const importedSessions = isRecord(imported.sessions) ? imported.sessions : {};
+  let addedSessionIds = [];
+  for (const [id, session] of Object.entries(importedSessions)) {
+    if (!isRecord(session) || session.sessionOccurrenceId !== id) {
+      dropped.push({ kind: 'session', id, reason: 'session key does not match sessionOccurrenceId' });
+      continue;
+    }
+    if (Object.hasOwn(sessions, id)) {
+      tallies.weeks.skipped += 1;
+      continue;
+    }
+    sessions[id] = clone(session);
+    addedSessionIds.push(id);
+    changed = true;
+  }
+  if (changed) out.sessions = sessions;
+  // Snapshots: add imported snapshot when its session exists locally (newly
+  // added above or a local session missing a snapshot); never overwrite one.
+  const snapshots = isRecord(current.sessionSnapshots) ? { ...current.sessionSnapshots }
+    : (isRecord(imported.sessionSnapshots) && addedSessionIds.length ? {} : null);
+  if (snapshots) {
+    let snapChanged = false;
+    for (const [id, snapshot] of Object.entries(isRecord(imported.sessionSnapshots) ? imported.sessionSnapshots : {})) {
+      if (!Object.hasOwn(sessions, id) || Object.hasOwn(snapshots, id)) continue;
+      if (!isRecord(snapshot) || snapshot.sessionOccurrenceId !== id) {
+        dropped.push({ kind: 'snapshot', id, reason: 'snapshot has no matching session occurrence' });
+        continue;
+      }
+      snapshots[id] = clone(snapshot);
+      snapChanged = true;
+      changed = true;
+    }
+    if (snapChanged || (isRecord(current.sessionSnapshots))) out.sessionSnapshots = snapshots;
+  }
+  const overrides = isRecord(current.sessionOverrides) ? { ...current.sessionOverrides } : {};
+  let overrideChanged = false;
+  for (const [id, list] of Object.entries(isRecord(imported.sessionOverrides) ? imported.sessionOverrides : {})) {
+    const session = sessions[id];
+    if (!session || session.status === 'finished' || !Array.isArray(list)) continue;
+    const existing = Array.isArray(overrides[id]) ? [...overrides[id]] : [];
+    const seen = new Set(existing.map((entry) => entry?.overrideId));
+    for (const entry of list) {
+      if (!isRecord(entry) || entry.sessionOccurrenceId !== id || seen.has(entry.overrideId)) continue;
+      existing.push(clone(entry));
+      seen.add(entry.overrideId);
+      overrideChanged = true;
+    }
+    if (existing.length) overrides[id] = existing;
+  }
+  if (overrideChanged) { out.sessionOverrides = overrides; changed = true; }
+  const contexts = isRecord(current.sessionContexts) ? { ...current.sessionContexts } : {};
+  let ctxChanged = false;
+  for (const [id, ctx] of Object.entries(isRecord(imported.sessionContexts) ? imported.sessionContexts : {})) {
+    if (!Object.hasOwn(sessions, id) || !isRecord(ctx) || Object.hasOwn(contexts, id)) continue;
+    contexts[id] = clone(ctx);
+    ctxChanged = true;
+  }
+  if (ctxChanged) { out.sessionContexts = contexts; changed = true; }
+  for (const field of fields) {
+    if (out[field] == null) continue;
+    if (current[field] == null && imported[field] == null) delete out[field];
+  }
+  return changed ? out : {};
+}
+
+function mergeTrainingMaxes(current, imported, counts, dropped) {
+  const local = normalizeTrainingMaxes(current, { timestamp: 0 }).records;
+  const incoming = normalizeTrainingMaxes(imported, { timestamp: 0 }).records;
+  for (const item of normalizeTrainingMaxes(imported, { timestamp: 0 }).dropped) dropped.push(item);
+  const out = [...local];
+  const seen = new Map(out.map((record) => [record.trainingMaxId, JSON.stringify(record)]));
+  for (const record of incoming) {
+    if (seen.has(record.trainingMaxId)) {
+      if (seen.get(record.trainingMaxId) === JSON.stringify(record)) counts.skipped += 1;
+      else counts.skipped += 1; // local wins on same-id conflicts
+      continue;
+    }
+    if (out.length >= 2000) { dropped.push({ kind: 'training-max', id: record.trainingMaxId, reason: 'training max limit reached' }); continue; }
+    out.push(clone(record));
+    seen.set(record.trainingMaxId, JSON.stringify(record));
+    counts.added += 1;
+  }
+  return out;
+}
+
 /**
  * Merge one populated week into another. Returns the SAME object when nothing
  * changed, so the caller can count a skip without a deep comparison.
@@ -370,6 +467,16 @@ function mergeWeek(current, imported, tallies, dropped) {
       changed = true;
     }
   }
+  // Occurrence-keyed v24 session collections travel only with their owning
+  // session occurrence; local same-id entities win.
+  const sessionMaps = mergeWeekSessionMaps(current, imported, tallies, dropped);
+  for (const field of ['sessions', 'sessionSnapshots', 'sessionOverrides', 'sessionContexts']) {
+    if (!(field in sessionMaps)) continue;
+    if (JSON.stringify(next[field]) === JSON.stringify(sessionMaps[field])) continue;
+    next[field] = sessionMaps[field];
+    changed = true;
+  }
+
   // A week-level activation stamp is identity, not content: keep the current one.
   if (imported.activationId != null && next.activationId == null) {
     next.activationId = imported.activationId;
@@ -720,7 +827,7 @@ export function mergeStates(current, imported) {
     measurements: tally(), wellness: tally(), photos: tally(), programs: tally(),
     exercises: tally(), routines: tally(), folders: tally(), settings: tally(), preferences: tally(),
     programLibrary: tally(), fasting: tally(), activityTitles: tally(), activityRecordings: tally(),
-    manualActivities: tally(), garmin: tally(), activations: tally(),
+    manualActivities: tally(), garmin: tally(), activations: tally(), trainingMaxes: tally(),
   };
   /** @type {Array<{kind:string,id:string,reason:string}>} */
   const dropped = [];
@@ -948,6 +1055,8 @@ export function mergeStates(current, imported) {
     }
     state.plannedActivityLinks = links;
   }
+
+  state.trainingMaxes = mergeTrainingMaxes(current?.trainingMaxes, imported?.trainingMaxes, counts.trainingMaxes, dropped);
 
   // Health Connect is a DEVICE grant. A file must never claim a connection it
   // does not have on this phone.
