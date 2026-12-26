@@ -5,7 +5,7 @@ OpenHybrid remains in pre-1.0 development; the current public release is
 `openhybrid.app` and the signed Android public beta both run 0.41.0, Advanced
 Programming & Progression). `v1.0.0` is reserved for the first complete, stable
 public GitHub release. Advanced Programming & Progression 0.41.0 is merged to
-`main` at the protected 0.41.0 release merge and released as annotated tag `v0.41.0`; the preserved
+`main` at `024c8f0c449df41306a8402a0bd633b73227c622` and released as annotated tag `v0.41.0`; the preserved
 Studio 3.0 release was merged through PR #32 (`50ac3672`, tree parity with
 approved candidate `d90c1074`) and released as annotated tag `v0.40.0`; the
 preserved 0.39.0 Daily Coaching Correctness & Studio 2.0 release was merged
@@ -49,7 +49,7 @@ single consolidated **0.41.0** release instead. The 1661 artifact remains
 preserved privately and is never published standalone. The consolidated 0.41.0
 foundation candidate uses **1662** so it upgrades over both public 1660 and
 private 1661 installations; **1662 is now published as the public 0.41.0
-release** (tag `v0.41.0` on the protected release merge). Production web serves 0.41.0.
+release** (tag `v0.41.0`, commit `024c8f0c449df41306a8402a0bd633b73227c622`). Production web serves 0.41.0.
 
 ## Increment rules
 
@@ -75,7 +75,7 @@ release** (tag `v0.41.0` on the protected release merge). Production web serves 
    `docs/DEPLOYMENT.md`. Preserve the production origin and record the source
    commit in the Worker version message/tag.
 4. Android public beta `0.41.0` is the current published GitHub pre-release
-   with an annotated `v0.41.0` tag on `main` at the protected release merge,
+   with an annotated `v0.41.0` tag on `main` (release commit `024c8f0c449df41306a8402a0bd633b73227c622`),
    the signed Garmin-enabled APK `OpenHybrid-0.41.0.apk` (`4,902,677`
    bytes; SHA-256 `27c4319b62bc5794763ccfd40e7fc0ce45b8042da355bf545f725f71c6830b83`) and `SHA256SUMS.txt`; the signed AAB
    (`5,903,458` bytes; SHA-256 `dcb4d2c8f74979bfe38d7e831a0d52ccb6b45b4c927f2135f743de12ada80029`) is retained privately and is

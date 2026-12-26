@@ -4,8 +4,9 @@
 
 ## Current baseline · 0.41.0 (versionCode 1662, schema v24) · 26 December 2026
 
-**Merged, deployed, tagged and publicly released.** Protected PR #38 squash
-merge to `main`; annotated tag `v0.41.0`. Public version **0.41.0**, Android
+**Merged, deployed, tagged and publicly released.** Release commit `024c8f0c449df41306a8402a0bd633b73227c622`
+(protected PR #38 squash merge to `main`); annotated tag `v0.41.0` (tag object
+`c70ece2965d765c111c1f33b6756cb8b65fe0e39`). Public version **0.41.0**, Android
 `versionCode` **1662**, schema **v24**, internal build **`b449bda4de0a7`**,
 service-worker cache **`openhybrid-v122-merge-hcb9e0524641e`**.
 
@@ -54,7 +55,8 @@ service-worker cache **`openhybrid-v122-merge-hcb9e0524641e`**.
   segment/override/context lifecycle, receipt, responsive/theme variants).
   Android Gradle unit/lint/release build, `verify-android-release.mjs` signed
   identity/targetSdk 36/non-debuggable/compiled Garmin marker checks and emulator
-  upgrade verification passed. Production Cloudflare Worker `openhybrid` serves the verified `main` tree with strict CSP/headers, `/demo` and offline reload.
+  upgrade verification passed. Production Cloudflare Worker `openhybrid` version `60dc2325-9310-49b7-9108-3f135f06cf46` (message
+  `repo-024c8f0`) serves the verified `main` tree with strict CSP/headers, `/demo` and offline reload.
 - **Post-release manual gates (not claimed complete):** physical Pixel 8 Pro
   acceptance (hardware sensors/permissions/alarms, launcher timing/shortcuts,
   background GPS/Health Connect/notification behaviour), live Garmin Connect

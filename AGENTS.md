@@ -12,9 +12,9 @@ public OpenHybrid repository.*
   **v24**, Android `androidVersionCode` **1662**, package
   `app.openhybrid.android`. Production web at <https://openhybrid.app> runs
   **0.41.0** (build `b449bda4de0a7`, service-worker cache
-  `openhybrid-v122-merge-hcb9e0524641e`). Annotated tag `v0.41.0` marks the
-  protected PR #38 squash merge to `main`; exact merge, tag-object and Worker
-  identities are recorded in `HANDOFF.md` and the 0.41.0 release notes. The
+  `openhybrid-v122-merge-hcb9e0524641e`). Release commit is `024c8f0c449df41306a8402a0bd633b73227c622`
+  (PR #38 squash merge; annotated tag `v0.41.0`, tag object `c70ece2965d765c111c1f33b6756cb8b65fe0e39`); production
+  Worker version `60dc2325-9310-49b7-9108-3f135f06cf46`. The
   preserved 0.40.0 release tag `v0.40.0` is
   `50ac3672e1d8507f74803e8bebcc75eed3de35cb` (PR #32 squash merge). The 0.39.0
   release (`v0.39.0`, versionCode 1659), 0.38.0 release (`v0.38.0`,

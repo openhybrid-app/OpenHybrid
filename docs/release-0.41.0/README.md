@@ -2,7 +2,7 @@
 
 **Status:** **released 26 December 2026** as **OpenHybrid 0.41.0 — Advanced
 Programming & Progression** (versionCode 1662, schema v24). Protected merge to
-`main` at the protected release merge; annotated tag `v0.41.0`; production web and signed
+`main` at `024c8f0c449df41306a8402a0bd633b73227c622`; annotated tag `v0.41.0` (tag object `c70ece2965d765c111c1f33b6756cb8b65fe0e39`); production web and signed
 GitHub pre-release APK published from the verified release tree. See
 [`docs/release-notes/0.41.0.md`](../release-notes/0.41.0.md) for the final
 feature, verification and installation record. The sections below preserve the
