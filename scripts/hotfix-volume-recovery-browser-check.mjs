@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBrowserContext, resolveChromium, pinClock } from './browser-runtime.mjs';
 import { buildSyntheticAthleteState, SYNTHETIC_CLOCK_MS, SYNTHETIC_STORAGE_KEY, SYNTHETIC_TIMEZONE } from './lib/synthetic-athlete.mjs';
+import { applyVolumeRecovery } from '../js/workout/volume-recovery.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const required = process.argv.includes('--required');
@@ -69,6 +70,31 @@ function fixture(theme = 'dark', withArchived = false) {
   return state;
 }
 const ARCHIVED_WEEK_KEY = 'arch:act_synthetic_hybrid:9';
+const BACKUP_KEY_DEFAULT = 'openhybrid_volume_recovery_backup_v1';
+const TX_KEY = 'openhybrid_volume_recovery_tx_v1';
+function makeBackupRaw(theme, now) {
+  const state = fixture(theme, true);
+  const result = applyVolumeRecovery(state, {
+    activeSessionKeys: [], now,
+    choices: { '4|mon|Mystery Custom Lift|0': 'pair-per-hand' },
+  });
+  if (!result.ok) throw new Error(`fixture backup generation failed: ${JSON.stringify(result)}`);
+  return JSON.stringify(result.backup);
+}
+const PREVIOUS_BACKUP_RAW = makeBackupRaw('dark', '2026-12-20T00:00:00.000Z');
+const STAGED_BACKUP_RAW = makeBackupRaw('dark', '2026-12-26T00:00:00.000Z');
+const LEGACY_V2_BACKUP_RAW = (() => {
+  const parsed = JSON.parse(PREVIOUS_BACKUP_RAW);
+  const v2 = {
+    version: 2, kind: parsed.kind, createdAt: parsed.createdAt, dataset: parsed.dataset,
+    entries: parsed.entries.map((entry) => {
+      const copy = { ...entry };
+      delete copy.order;
+      return copy;
+    }),
+  };
+  return JSON.stringify(v2);
+})();
 
 const failures = [];
 const check = (condition, message) => { if (!condition) failures.push(message); };
@@ -204,10 +230,23 @@ try {
       await context.close();
     }
   }
-  // Persistence/quota and previous-backup preservation paths (fresh light/dark context).
-  {
+  // Persistence/quota/save failures, crash boundaries, concurrent tab and legacy backups.
+  const readHydrated = async (page) => page.evaluate(async (stateKey) => {
+    const root = JSON.parse(localStorage.getItem(stateKey) || 'null');
+    if (!root) return null;
+    if (root.storageSplitVersion === 1 && root.storageSliceToken) {
+      const split = await import('/js/state/split-storage.js');
+      const loaded = await split.readSplitSnapshotState(root);
+      if (loaded?.ok) return loaded.state;
+    }
+    return root;
+  }, SYNTHETIC_STORAGE_KEY);
+  const setupFailureContext = async (seedBackup, withArchived = true) => {
     const context = await createBrowserContext(browser, { viewport: { width: 390, height: 844 }, timezoneId: SYNTHETIC_TIMEZONE, colorScheme: 'dark' });
-    await context.addInitScript(([key, value]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, value); }, [SYNTHETIC_STORAGE_KEY, JSON.stringify(fixture('dark', true))]);
+    await context.addInitScript(([stateKey, backupKey, stateRaw, backupRaw]) => {
+      if (!localStorage.getItem(stateKey)) localStorage.setItem(stateKey, stateRaw);
+      if (!localStorage.getItem(backupKey)) localStorage.setItem(backupKey, backupRaw);
+    }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, JSON.stringify(fixture('dark', withArchived)), seedBackup]);
     await context.addInitScript(pinClock, SYNTHETIC_CLOCK_MS);
     const page = await context.newPage();
     const errors = [];
@@ -215,62 +254,86 @@ try {
     page.on('console', (message) => {
       if (message.type() === 'error' && !/frame-ancestors.*ignored|net::ERR_|navigator\.vibrate|Failed to save state locally: QuotaExceededError/.test(message.text())) errors.push(message.text());
     });
-    const openRecovery = () => openRecoverySheet(page, false);
+    return { context, page, errors };
+  };
+  {
+    const { context, page, errors } = await setupFailureContext(PREVIOUS_BACKUP_RAW, true);
     try {
       await page.goto(BASE, { waitUntil: 'networkidle' });
-      await openRecovery();
+      await openRecoverySheet(page, false);
+      const initial = await page.evaluate(([stateKey, backupKey]) => ({
+        stateRaw: localStorage.getItem(stateKey),
+        backupRaw: localStorage.getItem(backupKey),
+        body: document.getElementById('volumeRecoveryBody')?.textContent || '',
+        backupRow: document.getElementById('volumeRecoveryBackupRow')?.textContent || '',
+      }), [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT]);
+      check(/Affected sets\s*8/.test(initial.body.replace(/\s+/g, ' ')), 'failure fixture should preview 8 affected sets');
+      check(/Rollback backup ready · 8 sets/.test(initial.backupRow), 'valid previous backup was not shown');
+      check(initial.backupRaw === PREVIOUS_BACKUP_RAW, 'previous valid backup changed before apply');
       await page.selectOption('#volumeRecoveryBody select[data-vr-choice]', 'pair-per-hand');
       await page.waitForFunction(() => !document.getElementById('volumeRecoveryApply')?.disabled);
-      const initialRaw = await page.evaluate((key) => localStorage.getItem(key), SYNTHETIC_STORAGE_KEY);
-      const sentinel = '{"previous-backup-sentinel":true}';
-      await page.evaluate((key) => {
-        localStorage.setItem(key, '{"previous-backup-sentinel":true}');
-        const original = Storage.prototype.setItem;
+      await page.evaluate(() => {
+        const originalSet = Storage.prototype.setItem;
+        const originalRemove = Storage.prototype.removeItem;
         window.__ohFailKey = null;
+        window.__ohFailRemoveKey = null;
         Storage.prototype.setItem = function setItem(failKey, value) {
-          if (window.__ohFailKey && failKey === window.__ohFailKey) {
-            throw new DOMException('Quota exceeded', 'QuotaExceededError');
-          }
-          return original.call(this, failKey, value);
+          if (window.__ohFailKey && failKey === window.__ohFailKey) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+          return originalSet.call(this, failKey, value);
         };
-      }, BACKUP_KEY);
+        Storage.prototype.removeItem = function removeItem(failKey) {
+          if (window.__ohFailRemoveKey && failKey === window.__ohFailRemoveKey) throw new DOMException('Remove denied', 'QuotaExceededError');
+          return originalRemove.call(this, failKey);
+        };
+      });
       const applyConfirmed = async () => {
         await page.click('#volumeRecoveryApply');
         await page.waitForSelector('.cmodal-overlay .cmodal');
         await page.locator('.cmodal__btn--ok').click();
       };
 
-      // Backup quota/store failure: no state or previous backup change.
-      await page.evaluate((key) => { window.__ohFailKey = key; }, BACKUP_KEY);
+      // Journal write failure (transaction staging quota): no state/backup change.
+      await page.evaluate(([stateKey, backupKey, txKey]) => {
+        window.__ohFailKey = txKey;
+        window.__ohInitialState = localStorage.getItem(stateKey);
+        window.__ohInitialBackup = localStorage.getItem(backupKey);
+      }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY]);
       await applyConfirmed();
-      await page.waitForFunction(() => /Could not store the rollback backup/.test(document.getElementById('volumeRecoveryStatus')?.textContent || ''), null, { timeout: 10000 });
-      const quotaFailed = await page.evaluate(([stateKey, backupKey]) => ({
-        state: localStorage.getItem(stateKey),
-        backup: localStorage.getItem(backupKey),
+      await page.waitForFunction(() => /Could not record the recovery transaction/.test(document.getElementById('volumeRecoveryStatus')?.textContent || ''), null, { timeout: 10000 });
+      const journalFailed = await page.evaluate(([stateKey, backupKey, txKey]) => ({
+        stateRaw: localStorage.getItem(stateKey),
+        initial: window.__ohInitialState,
+        backupRaw: localStorage.getItem(backupKey),
+        initialBackup: window.__ohInitialBackup,
+        journal: localStorage.getItem(txKey),
         status: document.getElementById('volumeRecoveryStatus')?.textContent || '',
-      }), [SYNTHETIC_STORAGE_KEY, BACKUP_KEY]);
-      check(quotaFailed.state === initialRaw, 'quota failure changed persisted workout state');
-      check(quotaFailed.backup === sentinel, 'quota failure did not restore previous backup');
+      }), [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY]);
+      check(journalFailed.stateRaw === journalFailed.initial, 'journal quota failure changed persisted state');
+      check(journalFailed.backupRaw === journalFailed.initialBackup, 'journal quota failure changed previous backup');
+      check(journalFailed.journal === null, 'journal quota failure left a journal');
 
-      // Save failure after backup store: original state and previous backup kept.
+      // State save failure after journal prepared: original data + previous backup kept, journal cleared.
       await page.evaluate((key) => { window.__ohFailKey = key; }, SYNTHETIC_STORAGE_KEY);
       await applyConfirmed();
       await page.waitForFunction(() => /Could not save changes/.test(document.getElementById('volumeRecoveryStatus')?.textContent || ''), null, { timeout: 10000 });
-      const saveFailed = await page.evaluate(([stateKey, backupKey]) => ({
-        state: localStorage.getItem(stateKey),
-        backup: localStorage.getItem(backupKey),
-        status: document.getElementById('volumeRecoveryStatus')?.textContent || '',
+      const saveFailed = await page.evaluate(([stateKey, backupKey, txKey]) => ({
+        stateRaw: localStorage.getItem(stateKey),
+        initial: window.__ohInitialState,
+        backupRaw: localStorage.getItem(backupKey),
+        initialBackup: window.__ohInitialBackup,
+        journal: localStorage.getItem(txKey),
         body: document.getElementById('volumeRecoveryBody')?.textContent || '',
-      }), [SYNTHETIC_STORAGE_KEY, BACKUP_KEY]);
-      check(saveFailed.state === initialRaw, 'save failure changed persisted workout state');
-      check(saveFailed.backup === sentinel, 'save failure did not restore previous backup');
+      }), [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY]);
+      check(saveFailed.stateRaw === saveFailed.initial, 'save failure changed persisted workout state');
+      check(saveFailed.backupRaw === saveFailed.initialBackup, 'save failure changed previous backup');
+      check(saveFailed.journal === null, 'save failure left a recovery journal');
       check(/Affected sets\s*8/.test(saveFailed.body.replace(/\s+/g, ' ')), 'save failure lost the affected preview');
 
-      // Clear failure: normal apply succeeds, replacing previous backup.
+      // Normal apply commits state + v3 backup and persists archived-week split slices.
       await page.evaluate(() => { window.__ohFailKey = null; });
       await applyConfirmed();
       await page.waitForFunction(() => /Corrected 8 historical sets/.test(document.getElementById('volumeRecoveryStatus')?.textContent || ''), null, { timeout: 10000 });
-      const corrected = await page.evaluate(async ([stateKey, backupKey, archivedKey]) => {
+      const corrected = await page.evaluate(async ([stateKey, backupKey, txKey, archivedKey]) => {
         const backup = JSON.parse(localStorage.getItem(backupKey) || 'null');
         const root = JSON.parse(localStorage.getItem(stateKey));
         let hydrated = root;
@@ -281,91 +344,249 @@ try {
         }
         return {
           stateRaw: localStorage.getItem(stateKey),
+          backupRaw: localStorage.getItem(backupKey),
           backupVersion: backup?.version,
           backupEntries: backup?.entries?.length || 0,
+          backupIntegrity: backup?.integrity,
+          journal: localStorage.getItem(txKey),
           rear: hydrated.weeks['4'].lifts.mon['Dumbbell Incline Rear Fly'][0]?.calc?.implementsMovedPerRep,
           archivedInRoot: Object.keys(root.weeks || {}).some((key) => key.startsWith('arch:')),
           splitMarker: root.storageSplitVersion,
           archivedRear: hydrated.weeks?.[archivedKey]?.lifts?.mon?.['Dumbbell Incline Rear Fly']?.[0]?.calc?.implementsMovedPerRep,
         };
-      }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY, ARCHIVED_WEEK_KEY]);
-      check(corrected.rear === 2 && corrected.backupVersion === 2 && corrected.backupEntries === 8, 'normal apply did not commit corrected state and v2 backup');
+      }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY, ARCHIVED_WEEK_KEY]);
+      check(corrected.rear === 2 && corrected.backupVersion === 3 && corrected.backupEntries === 8 && /^[0-9a-f]{16}$/.test(corrected.backupIntegrity || ''),
+        'normal apply did not commit corrected state and v3 backup');
+      check(corrected.journal === null, 'normal apply left a recovery journal');
       check(corrected.splitMarker === 1 && corrected.archivedInRoot === false && corrected.archivedRear === 2,
         'archived-week recovery did not persist through split-storage slices');
 
-      // Rollback save failure: corrected state and backup remain, UI reverts to corrected state.
+      // Rollback state-save failure: corrected state + backup remain, journal cleared.
       await page.evaluate((key) => { window.__ohFailKey = key; }, SYNTHETIC_STORAGE_KEY);
       await page.click('#volumeRecoveryBackupRow [data-vr-rollback]');
       await page.waitForSelector('.cmodal-overlay .cmodal');
       await page.locator('.cmodal__btn--ok').click();
       await page.waitForFunction(() => /Could not save the rollback/.test(document.getElementById('volumeRecoveryStatus')?.textContent || ''), null, { timeout: 10000 });
-      const rollbackFailed = await page.evaluate(([stateKey, backupKey]) => {
-        const state = JSON.parse(localStorage.getItem(stateKey));
-        return {
-          stateRaw: localStorage.getItem(stateKey),
-          backupVersion: JSON.parse(localStorage.getItem(backupKey) || 'null')?.version,
-          rear: state.weeks['4'].lifts.mon['Dumbbell Incline Rear Fly'][0]?.calc?.implementsMovedPerRep,
-          body: document.getElementById('volumeRecoveryBody')?.textContent || '',
-          status: document.getElementById('volumeRecoveryStatus')?.textContent || '',
-        };
-      }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY]);
+      const rollbackFailed = await page.evaluate(([stateKey, backupKey, txKey]) => ({
+        stateRaw: localStorage.getItem(stateKey),
+        backupRaw: localStorage.getItem(backupKey),
+        journal: localStorage.getItem(txKey),
+        body: document.getElementById('volumeRecoveryBody')?.textContent || '',
+      }), [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY]);
       check(rollbackFailed.stateRaw === corrected.stateRaw, 'rollback save failure changed persisted corrected state');
-      check(rollbackFailed.backupVersion === 2 && rollbackFailed.rear === 2, 'rollback save failure lost corrected data or backup');
+      check(rollbackFailed.backupRaw === corrected.backupRaw, 'rollback save failure changed backup');
+      check(rollbackFailed.journal === null, 'rollback save failure left a recovery journal');
       check(/No affected historical sets found/.test(rollbackFailed.body), 'rollback save failure did not restore corrected in-memory state');
 
-      // Reload after failed rollback: corrected state and backup still present.
-      await page.reload({ waitUntil: 'networkidle' });
-      await openRecovery();
-      const afterFailedRollbackReload = await page.evaluate(async ([stateKey, backupKey, archivedKey]) => {
-        const root = JSON.parse(localStorage.getItem(stateKey));
-        let state = root;
-        if (root?.storageSplitVersion === 1 && root?.storageSliceToken) {
-          const split = await import('/js/state/split-storage.js');
-          const loaded = await split.readSplitSnapshotState(root);
-          if (loaded?.ok) state = loaded.state;
-        }
-        return {
-          rear: state.weeks['4'].lifts.mon['Dumbbell Incline Rear Fly'][0]?.calc?.implementsMovedPerRep,
-          archivedRear: state.weeks?.[archivedKey]?.lifts?.mon?.['Dumbbell Incline Rear Fly']?.[0]?.calc?.implementsMovedPerRep,
-          splitMarker: root.storageSplitVersion,
-          backupVersion: JSON.parse(localStorage.getItem(backupKey) || 'null')?.version,
-          body: document.getElementById('volumeRecoveryBody')?.textContent || '',
-          backupRow: document.getElementById('volumeRecoveryBackupRow')?.textContent || '',
-        };
-      }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY, ARCHIVED_WEEK_KEY]);
-      check(afterFailedRollbackReload.rear === 2 && afterFailedRollbackReload.archivedRear === 2
-        && afterFailedRollbackReload.splitMarker === 1 && afterFailedRollbackReload.backupVersion === 2,
-        'failed rollback state did not survive reload through split storage');
-      check(/No affected historical sets found/.test(afterFailedRollbackReload.body) && /Rollback backup ready/.test(afterFailedRollbackReload.backupRow), 'failed rollback reload lost backup/preview state');
-
-      // Successful rollback after reload restores original and clears backup.
+      // Rollback commit backup-removal failure: state persisted old, journal+backup remain;
+      // reload reconciles the committed rollback and clears both.
+      await page.evaluate(([stateKey, backupKey]) => {
+        window.__ohFailKey = null;
+        window.__ohFailRemoveKey = backupKey;
+        window.__ohCorrectedBackup = localStorage.getItem(backupKey);
+      }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT]);
       await page.click('#volumeRecoveryBackupRow [data-vr-rollback]');
       await page.waitForSelector('.cmodal-overlay .cmodal');
       await page.locator('.cmodal__btn--ok').click();
-      await page.waitForFunction(() => /Restored 8 historical snapshots/.test(document.getElementById('volumeRecoveryStatus')?.textContent || ''), null, { timeout: 10000 });
-      const finalRollback = await page.evaluate(async ([stateKey, backupKey, archivedKey]) => {
+      await page.waitForFunction(() => /could not be finalized|Reload to reconcile/.test(document.getElementById('volumeRecoveryStatus')?.textContent || ''), null, { timeout: 10000 });
+      const removeFailed = await page.evaluate(([stateKey, backupKey, txKey]) => ({
+        backupRaw: localStorage.getItem(backupKey),
+        correctedBackup: window.__ohCorrectedBackup,
+        journal: localStorage.getItem(txKey),
+        status: document.getElementById('volumeRecoveryStatus')?.textContent || '',
+      }), [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY]);
+      check(removeFailed.backupRaw === removeFailed.correctedBackup, 'rollback remove failure lost backup');
+      check(removeFailed.journal !== null, 'rollback remove failure did not preserve recovery journal');
+      check(!/Restored/.test(removeFailed.status), 'rollback remove failure reported success');
+
+      await page.reload({ waitUntil: 'networkidle' });
+      await openRecoverySheet(page, false);
+      const afterRollbackReconcile = await page.evaluate(([backupKey, txKey]) => ({
+        backup: localStorage.getItem(backupKey),
+        journal: localStorage.getItem(txKey),
+      }), [BACKUP_KEY_DEFAULT, TX_KEY]);
+      const rollbackState = await readHydrated(page);
+      check(afterRollbackReconcile.backup === null && afterRollbackReconcile.journal === null, 'reload did not reconcile interrupted rollback transaction');
+      check(rollbackState.weeks['4'].lifts.mon['Dumbbell Incline Rear Fly'][0]?.calc?.implementsMovedPerRep === 0, 'interrupted rollback did not restore original row');
+
+      // Pending apply journal from a crashed tab (before state save): reload aborts and preserves backup.
+      await page.evaluate(async ([stateKey, backupKey, txKey, previousRaw]) => {
+        const { applyVolumeRecovery: apply } = await import('/js/workout/volume-recovery.js');
+        const { createVolumeRecoveryApplyJournal } = await import('/js/workout/volume-recovery-transaction.js');
+        const root = JSON.parse(localStorage.getItem(stateKey));
+        let original = root;
+        if (root.storageSplitVersion === 1 && root.storageSliceToken) {
+          const split = await import('/js/state/split-storage.js');
+          const loaded = await split.readSplitSnapshotState(root);
+          if (loaded?.ok) original = loaded.state;
+        }
+        const clone = JSON.parse(JSON.stringify(original));
+        const result = apply(clone, {
+          activeSessionKeys: [], now: '2026-12-26T00:00:00.000Z',
+          choices: { '4|mon|Mystery Custom Lift|0': 'pair-per-hand' },
+        });
+        if (!result.ok) throw new Error('clone apply failed ' + JSON.stringify(result));
+        const journal = createVolumeRecoveryApplyJournal({
+          backup: result.backup, baseCommittedRaw: previousRaw, txId: 'crashed_apply_before',
+          ownerTabId: 'crashed_other_tab', now: Date.now() - 120000, leaseMs: 1000,
+        });
+        if (!journal.ok) throw new Error('journal build failed ' + JSON.stringify(journal));
+        localStorage.setItem(backupKey, previousRaw);
+        localStorage.setItem(txKey, journal.raw);
+      }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY, PREVIOUS_BACKUP_RAW]);
+      await page.reload({ waitUntil: 'networkidle' });
+      await openRecoverySheet(page, false);
+      const afterPendingApplyAbort = await page.evaluate(([backupKey, txKey]) => ({
+        backup: localStorage.getItem(backupKey), journal: localStorage.getItem(txKey),
+      }), [BACKUP_KEY_DEFAULT, TX_KEY]);
+      const abortState = await readHydrated(page);
+      check(afterPendingApplyAbort.journal === null, 'reload did not reconcile pending apply journal');
+      check(afterPendingApplyAbort.backup === PREVIOUS_BACKUP_RAW, 'pending apply abort did not preserve previous backup');
+      check(abortState.weeks['4'].lifts.mon['Dumbbell Incline Rear Fly'][0]?.calc?.implementsMovedPerRep === 0, 'pending apply abort changed state');
+
+      // Pending apply journal with state already committed: reload finishes backup promotion.
+      await page.evaluate(async ([stateKey, backupKey, txKey, previousRaw]) => {
+        const { createVolumeRecoveryApplyJournal } = await import('/js/workout/volume-recovery-transaction.js');
+        const { applyVolumeRecovery: apply } = await import('/js/workout/volume-recovery.js');
+        const root = JSON.parse(localStorage.getItem(stateKey));
+        let current = root;
+        if (root.storageSplitVersion === 1 && root.storageSliceToken) {
+          const split = await import('/js/state/split-storage.js');
+          const loaded = await split.readSplitSnapshotState(root);
+          if (loaded?.ok) current = loaded.state;
+        }
+        const clone = JSON.parse(JSON.stringify(current));
+        const result = apply(clone, {
+          activeSessionKeys: [], now: '2026-12-26T00:00:00.000Z',
+          choices: { '4|mon|Mystery Custom Lift|0': 'pair-per-hand' },
+        });
+        if (!result.ok) throw new Error('staged clone apply failed ' + JSON.stringify(result));
+        const journal = createVolumeRecoveryApplyJournal({
+          backup: result.backup, baseCommittedRaw: previousRaw, txId: 'crashed_apply_after',
+          ownerTabId: 'crashed_other_tab', now: Date.now() - 120000, leaseMs: 1000,
+        });
+        if (!journal.ok) throw new Error('journal build failed');
+        localStorage.setItem(stateKey, JSON.stringify(clone));
+        localStorage.setItem(backupKey, previousRaw);
+        localStorage.setItem(txKey, journal.raw);
+        sessionStorage.setItem('oh_expected_staged_backup', JSON.stringify(result.backup));
+      }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY, PREVIOUS_BACKUP_RAW]);
+      await page.reload({ waitUntil: 'networkidle' });
+      const afterPendingApplyCommit = await page.evaluate(([backupKey, txKey]) => ({
+        backup: localStorage.getItem(backupKey), journal: localStorage.getItem(txKey),
+        expected: sessionStorage.getItem('oh_expected_staged_backup'),
+      }), [BACKUP_KEY_DEFAULT, TX_KEY]);
+      const committedState = await readHydrated(page);
+      check(afterPendingApplyCommit.journal === null, 'reload did not finish pending apply journal');
+      check(afterPendingApplyCommit.backup === afterPendingApplyCommit.expected, 'reload did not promote staged backup on committed state');
+      check(committedState.weeks['4'].lifts.mon['Dumbbell Incline Rear Fly'][0]?.calc?.implementsMovedPerRep === 2, 'committed pending apply state was not retained');
+
+      // Pending rollback journal with state already restored: reload clears committed backup.
+      await page.evaluate(async ([stateKey, backupKey, txKey]) => {
+        const { createVolumeRecoveryRollbackJournal, classifyVolumeRecoveryBackupLayout } = await import('/js/workout/volume-recovery-transaction.js');
+        const { rollbackVolumeRecovery } = await import('/js/workout/volume-recovery.js');
+        const backupRaw = localStorage.getItem(backupKey);
+        const backup = JSON.parse(backupRaw);
         const root = JSON.parse(localStorage.getItem(stateKey));
         let state = root;
-        if (root?.storageSplitVersion === 1 && root?.storageSliceToken) {
+        if (root.storageSplitVersion === 1 && root.storageSliceToken) {
           const split = await import('/js/state/split-storage.js');
           const loaded = await split.readSplitSnapshotState(root);
           if (loaded?.ok) state = loaded.state;
         }
-        const mon = state.weeks['4'].lifts.mon;
-        return {
-          rear: mon['Dumbbell Incline Rear Fly'][0]?.calc?.implementsMovedPerRep,
-          ez: mon['EZ Barbell Curl'][0]?.calc?.implementsMovedPerRep,
-          custom: mon['Mystery Custom Lift'][0]?.calc?.implementsMovedPerRep,
-          archivedRear: state.weeks?.[archivedKey]?.lifts?.mon?.['Dumbbell Incline Rear Fly']?.[0]?.calc?.implementsMovedPerRep,
-          splitMarker: root.storageSplitVersion,
-          backup: localStorage.getItem(backupKey),
-        };
-      }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY, ARCHIVED_WEEK_KEY]);
-      check(finalRollback.rear === 0 && finalRollback.ez === 0 && finalRollback.custom === 0
-        && finalRollback.archivedRear === 0 && finalRollback.splitMarker === 1 && finalRollback.backup === null,
-        `delayed rollback did not restore original snapshots through split storage and clear backup: ${JSON.stringify(finalRollback)}`);
-      check(errors.length === 0, `storage failure scenario browser errors: ${errors.join(' | ')}`);
-      console.log('volume recovery persistence/quota failure paths: ok');
+        const start = classifyVolumeRecoveryBackupLayout(state, backup);
+        if (!start.ok) throw new Error('rollback start layout conflict ' + JSON.stringify(start.conflicts));
+        const result = rollbackVolumeRecovery(state, backup);
+        if (!result.ok) throw new Error('rollback fixture failed ' + JSON.stringify(result));
+        const journal = createVolumeRecoveryRollbackJournal({
+          backup, baseCommittedRaw: backupRaw, startLayout: start.layout, txId: 'crashed_rollback_after',
+          ownerTabId: 'crashed_other_tab', now: Date.now() - 120000, leaseMs: 1000,
+        });
+        if (!journal.ok) throw new Error('rollback journal build failed ' + JSON.stringify(journal));
+        localStorage.setItem(stateKey, JSON.stringify(state));
+        localStorage.setItem(backupKey, backupRaw);
+        localStorage.setItem(txKey, journal.raw);
+      }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY]);
+      await page.reload({ waitUntil: 'networkidle' });
+      const afterPendingRollback = await page.evaluate(([backupKey, txKey]) => ({
+        backup: localStorage.getItem(backupKey), journal: localStorage.getItem(txKey),
+      }), [BACKUP_KEY_DEFAULT, TX_KEY]);
+      const rolledState = await readHydrated(page);
+      check(afterPendingRollback.backup === null && afterPendingRollback.journal === null, 'reload did not reconcile pending rollback journal');
+      check(rolledState.weeks['4'].lifts.mon['Dumbbell Incline Rear Fly'][0]?.calc?.implementsMovedPerRep === 0, 'pending rollback state was not restored');
+
+      // Concurrent tab transaction: active foreign journal blocks Apply without being overwritten.
+      await page.reload({ waitUntil: 'networkidle' });
+      await openRecoverySheet(page, false);
+      await page.selectOption('#volumeRecoveryBody select[data-vr-choice]', 'pair-per-hand');
+      await page.waitForFunction(() => !document.getElementById('volumeRecoveryApply')?.disabled);
+      await page.evaluate(async ([stateKey, backupKey, txKey, stagedRaw]) => {
+        const { createVolumeRecoveryApplyJournal } = await import('/js/workout/volume-recovery-transaction.js');
+        const backup = JSON.parse(stagedRaw);
+        const journal = createVolumeRecoveryApplyJournal({
+          backup, baseCommittedRaw: null, txId: 'other_tab_active',
+          ownerTabId: 'other_active_tab', now: Date.now(), leaseMs: 60000,
+        });
+        if (!journal.ok) throw new Error('other tab journal failed');
+        window.__ohOtherJournal = journal.raw;
+        window.__ohStateBeforeOther = localStorage.getItem(stateKey);
+        localStorage.setItem(backupKey, '');
+        localStorage.removeItem(backupKey);
+        localStorage.setItem(txKey, journal.raw);
+      }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY, STAGED_BACKUP_RAW]);
+      await page.click('#volumeRecoveryApply');
+      await page.waitForFunction(() => /Another tab has a recovery transaction in progress/.test(document.getElementById('volumeRecoveryStatus')?.textContent || ''), null, { timeout: 10000 });
+      const concurrent = await page.evaluate(([stateKey, backupKey, txKey]) => ({
+        stateRaw: localStorage.getItem(stateKey),
+        stateBefore: window.__ohStateBeforeOther,
+        backup: localStorage.getItem(backupKey),
+        journal: localStorage.getItem(txKey),
+        otherJournal: window.__ohOtherJournal,
+        status: document.getElementById('volumeRecoveryStatus')?.textContent || '',
+      }), [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY]);
+      check(concurrent.stateRaw === concurrent.stateBefore, 'concurrent tab journal changed persisted workout state');
+      check(concurrent.backup === null, 'concurrent tab journal changed backup slot');
+      check(concurrent.journal === concurrent.otherJournal, 'concurrent apply overwrote another tab journal');
+      check(errors.length === 0, `persistence/failure scenario browser errors: ${errors.join(' | ')}`);
+      console.log('volume recovery persistence, split-storage, failure and crash-reconcile paths: ok');
+    } finally {
+      await context.close();
+    }
+  }
+  // Legacy v2 committed backup is preserved, blocks apply, and can only be
+  // discarded explicitly.
+  {
+    const sentinel = LEGACY_V2_BACKUP_RAW;
+    const { context, page, errors } = await setupFailureContext(sentinel, false);
+    try {
+      await page.goto(BASE, { waitUntil: 'networkidle' });
+      await openRecoverySheet(page, false);
+      const legacy = await page.evaluate(([backupKey]) => ({
+        raw: localStorage.getItem(backupKey),
+        backupRow: document.getElementById('volumeRecoveryBackupRow')?.textContent || '',
+        disabled: document.getElementById('volumeRecoveryApply')?.disabled,
+        hasDownload: !!document.querySelector('#volumeRecoveryBackupRow [data-vr-download-backup]'),
+        hasDiscard: !!document.querySelector('#volumeRecoveryBackupRow [data-vr-discard-backup]'),
+      }), [BACKUP_KEY_DEFAULT]);
+      check(legacy.raw === sentinel, 'legacy backup bytes were modified');
+      check(/preserved but cannot be restored/.test(legacy.backupRow), 'legacy backup warning not shown');
+      check(/older format v2/.test(legacy.backupRow), 'legacy backup version warning missing');
+      check(legacy.disabled === true, 'apply was enabled while incompatible backup existed');
+      check(legacy.hasDownload && legacy.hasDiscard, 'legacy backup download/discard controls missing');
+      await page.click('#volumeRecoveryBackupRow [data-vr-discard-backup]');
+      await page.waitForSelector('.cmodal-overlay .cmodal');
+      await page.locator('.cmodal__btn--ok').click();
+      await page.waitForFunction(() => /Old incompatible recovery backup discarded/.test(document.getElementById('volumeRecoveryStatus')?.textContent || ''), null, { timeout: 10000 });
+      const discarded = await page.evaluate((backupKey) => ({
+        raw: localStorage.getItem(backupKey),
+        backupRow: document.getElementById('volumeRecoveryBackupRow')?.textContent || '',
+      }), BACKUP_KEY_DEFAULT);
+      check(discarded.raw === null, 'explicit discard did not remove old backup');
+      check(/No recovery backup is stored/.test(discarded.backupRow), 'backup row did not refresh after explicit discard');
+      await page.selectOption('#volumeRecoveryBody select[data-vr-choice]', 'pair-per-hand');
+      await page.waitForFunction(() => !document.getElementById('volumeRecoveryApply')?.disabled);
+      check(errors.length === 0, `legacy backup scenario browser errors: ${errors.join(' | ')}`);
+      console.log('volume recovery legacy/invalid backup preservation and explicit discard: ok');
     } finally {
       await context.close();
     }

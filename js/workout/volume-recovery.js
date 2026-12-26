@@ -34,7 +34,7 @@ import { exerciseConfigKey } from './exercise-prefs.js';
 import { isCompletedSet, isWarmupSet, setSummary } from '../set-utils.js';
 import { accountStrengthSets } from './volume-accounting.js';
 
-export const VOLUME_RECOVERY_BACKUP_VERSION = 2;
+export const VOLUME_RECOVERY_BACKUP_VERSION = 3;
 export const VOLUME_RECOVERY_KIND = 'openhybrid-volume-recovery';
 
 export const VOLUME_RECOVERY_CONVENTIONS = Object.freeze([
@@ -97,6 +97,47 @@ function fingerprint(value) {
   h1 = (h1 ^ (h1 >>> 16)) >>> 0;
   h2 = (h2 ^ (h2 >>> 16)) >>> 0;
   return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
+}
+
+const BACKUP_HASH_RE = /^[0-9a-f]{16}$/;
+
+/** Deterministic payload covered by a backup integrity digest (ordered entries). */
+function backupIntegrityPayload(backup) {
+  return {
+    version: backup?.version,
+    kind: backup?.kind,
+    createdAt: backup?.createdAt,
+    dataset: backup?.dataset,
+    entryCount: backup?.entryCount,
+    entries: backup?.entries,
+  };
+}
+
+/**
+ * Deterministic non-cryptographic digest over the complete ordered backup
+ * payload + metadata. Detects accidental corruption and inconsistent edits;
+ * it is not a keyed signature and does not protect against a deliberate
+ * attacker who can recompute the digest.
+ */
+export function computeVolumeRecoveryBackupIntegrity(backup) {
+  return fingerprint(backupIntegrityPayload(backup));
+}
+
+function buildBackup({ createdAt, dataset, entries }) {
+  const base = {
+    version: VOLUME_RECOVERY_BACKUP_VERSION,
+    kind: VOLUME_RECOVERY_KIND,
+    createdAt,
+    dataset: clone(dataset),
+    entryCount: entries.length,
+    entries,
+  };
+  return { ...base, integrity: computeVolumeRecoveryBackupIntegrity(base) };
+}
+
+/** Deterministic digest for transaction journals and integrity checks. */
+export function volumeRecoveryDigest(value) {
+  return fingerprint(value);
 }
 
 function stripCalcFields(set) {
@@ -634,6 +675,7 @@ export function applyVolumeRecovery(state, options = /** @type {any} */ ({})) {
     staged.push({ set, after, before, locator });
     entries.push({
       key: item.key,
+      order: 0,
       locator,
       occurrence: clone(item.identity.occurrence),
       identity: {
@@ -657,13 +699,9 @@ export function applyVolumeRecovery(state, options = /** @type {any} */ ({})) {
   })));
   const orNow = options.now != null ? options.now : Date.now();
   const createdAt = typeof orNow === 'number' ? new Date(orNow).toISOString() : String(orNow);
-  const backup = {
-    version: VOLUME_RECOVERY_BACKUP_VERSION,
-    kind: VOLUME_RECOVERY_KIND,
-    createdAt,
-    dataset: preview.dataset,
-    entries,
-  };
+  entries.sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0));
+  entries.forEach((entry, index) => { entry.order = index; });
+  const backup = buildBackup({ createdAt, dataset: preview.dataset, entries });
   return {
     ok: true,
     preview,
@@ -675,35 +713,124 @@ export function applyVolumeRecovery(state, options = /** @type {any} */ ({})) {
   };
 }
 
-function validEntryShape(entry) {
+function isNullableString(value) {
+  return value === null || typeof value === 'string';
+}
+
+function isNullableInteger(value) {
+  return value === null || Number.isInteger(value);
+}
+
+function validDatasetShape(dataset) {
+  if (!isRecord(dataset)) return false;
+  for (const key of ['schemaVersion', 'activeActivationId', 'activeProgramId', 'sex', 'name', 'setupFingerprint', 'fingerprint']) {
+    if (!Object.prototype.hasOwnProperty.call(dataset, key)) return false;
+  }
+  if (dataset.schemaVersion !== null && typeof dataset.schemaVersion !== 'number') return false;
+  if (!isNullableString(dataset.activeActivationId) || !isNullableString(dataset.activeProgramId)) return false;
+  if (!isNullableString(dataset.sex) || !isNullableString(dataset.name)) return false;
+  if (typeof dataset.setupFingerprint !== 'string' || !BACKUP_HASH_RE.test(dataset.setupFingerprint)) return false;
+  if (typeof dataset.fingerprint !== 'string' || !BACKUP_HASH_RE.test(dataset.fingerprint)) return false;
+  return true;
+}
+
+function validKnownHistoricalDefectSnapshot(snapshot) {
+  return isRecord(snapshot)
+    && validCalculationSnapshot(snapshot)
+    && snapshot.version === SET_CALC_VERSION
+    && snapshot.loadClass === 'external-load'
+    && snapshot.loadMode === 'weighted'
+    && Number(snapshot.implementsMovedPerRep) === 0
+    && snapshot.weightEntry === 'combined'
+    && snapshot.repEntry === 'standard';
+}
+
+function validRecoveredSnapshot(snapshot) {
+  return isRecord(snapshot)
+    && validCalculationSnapshot(snapshot)
+    && snapshot.version === SET_CALC_VERSION
+    && snapshot.loadClass === 'external-load'
+    && snapshot.loadMode === 'weighted'
+    && Number.isInteger(snapshot.implementsMovedPerRep)
+    && snapshot.implementsMovedPerRep > 0;
+}
+
+function validEntryShape(entry, expectedOrder = null) {
   if (!isRecord(entry)) return false;
   const locator = entry.locator;
-  if (!isRecord(locator) || typeof locator.weekKey !== 'string' || typeof locator.day !== 'string'
-    || typeof locator.lift !== 'string' || !Number.isInteger(locator.setIndex) || locator.setIndex < 0) return false;
+  if (!isRecord(locator) || typeof locator.weekKey !== 'string' || !locator.weekKey
+    || typeof locator.day !== 'string' || !locator.day
+    || typeof locator.lift !== 'string' || !locator.lift
+    || !Number.isInteger(locator.setIndex) || locator.setIndex < 0) return false;
+  const locatorKey = `${locator.weekKey}|${locator.day}|${locator.lift}|${locator.setIndex}`;
+  if (typeof entry.key !== 'string' || entry.key !== locatorKey) return false;
+  if (!Number.isInteger(entry.order) || entry.order < 0) return false;
+  if (expectedOrder != null && entry.order !== expectedOrder) return false;
   if (!isRecord(entry.occurrence) || !isRecord(entry.identity)) return false;
-  if (typeof entry.beforeFingerprint !== 'string' || typeof entry.afterFingerprint !== 'string') return false;
-  if (typeof entry.beforeContentFingerprint !== 'string' || typeof entry.afterContentFingerprint !== 'string') return false;
+  const occ = entry.occurrence;
+  if (!isNullableString(occ.activationId) || !isNullableString(occ.sessionId) || !isNullableString(occ.date)) return false;
+  if (!isNullableInteger(occ.liftOrdinal) || !isNullableInteger(occ.liftSetCount)) return false;
+  const identity = entry.identity;
+  if (!isNullableString(identity.stableIdKey) || !isNullableString(identity.stableId)) return false;
+  if ((identity.stableIdKey == null) !== (identity.stableId == null)) return false;
+  if (identity.stableId != null && !['performedSetId', 'setId', 'rowId', 'id'].includes(identity.stableIdKey)) return false;
+  if (!isNullableInteger(identity.liftOrdinal)) return false;
+  if (identity.liftOrdinal != null && occ.liftOrdinal != null && identity.liftOrdinal !== occ.liftOrdinal) return false;
+  for (const key of ['beforeFingerprint', 'afterFingerprint', 'beforeContentFingerprint', 'afterContentFingerprint']) {
+    if (typeof entry[key] !== 'string' || !BACKUP_HASH_RE.test(entry[key])) return false;
+  }
+  if (entry.beforeFingerprint === entry.afterFingerprint) return false;
+  if (entry.beforeContentFingerprint !== entry.afterContentFingerprint) return false;
   if (!isRecord(entry.before) || !isRecord(entry.after)) return false;
-  if (typeof entry.after.calcVersion !== 'number' || !isRecord(entry.after.calc)) return false;
-  if (!validCalculationSnapshot(entry.after.calc)) return false;
-  if (!Object.prototype.hasOwnProperty.call(entry.before, 'hasCalc') || !Object.prototype.hasOwnProperty.call(entry.before, 'hasCalcVersion')) return false;
-  if (entry.before.hasCalc && !isRecord(entry.before.calc)) return false;
-  if (entry.before.hasCalcVersion && typeof entry.before.calcVersion !== 'number') return false;
+  if (entry.before.hasCalc !== true || entry.before.hasCalcVersion !== true) return false;
+  if (entry.before.calcVersion !== SET_CALC_VERSION || !validKnownHistoricalDefectSnapshot(entry.before.calc)) return false;
+  if (entry.after.calcVersion !== SET_CALC_VERSION || !validRecoveredSnapshot(entry.after.calc)) return false;
   return true;
 }
 
 function validateBackup(backup) {
-  if (!isRecord(backup) || backup.version !== VOLUME_RECOVERY_BACKUP_VERSION
-    || backup.kind !== VOLUME_RECOVERY_KIND || !Array.isArray(backup.entries)
-    || backup.entries.length === 0) return { ok: false, reason: 'invalid-backup' };
-  if (!isRecord(backup.dataset) || typeof backup.dataset.fingerprint !== 'string') return { ok: false, reason: 'invalid-backup' };
+  if (!isRecord(backup) || backup.kind !== VOLUME_RECOVERY_KIND) {
+    return { ok: false, reason: 'invalid-backup', detail: 'invalid-shape' };
+  }
+  if (backup.version !== VOLUME_RECOVERY_BACKUP_VERSION) {
+    return {
+      ok: false, reason: 'invalid-backup', detail: 'unsupported-backup-version',
+      version: backup.version ?? null,
+    };
+  }
+  if (!Array.isArray(backup.entries) || backup.entries.length === 0) {
+    return { ok: false, reason: 'invalid-backup', detail: 'invalid-entries' };
+  }
+  if (!Number.isInteger(backup.entryCount) || backup.entryCount !== backup.entries.length) {
+    return { ok: false, reason: 'invalid-backup', detail: 'entry-count-mismatch' };
+  }
+  if (typeof backup.createdAt !== 'string' || !Number.isFinite(Date.parse(backup.createdAt))) {
+    return { ok: false, reason: 'invalid-backup', detail: 'invalid-created-at' };
+  }
+  if (!validDatasetShape(backup.dataset)) {
+    return { ok: false, reason: 'invalid-backup', detail: 'invalid-dataset' };
+  }
+  if (typeof backup.integrity !== 'string' || !BACKUP_HASH_RE.test(backup.integrity)) {
+    return { ok: false, reason: 'invalid-backup', detail: 'missing-integrity' };
+  }
+  if (backup.integrity !== computeVolumeRecoveryBackupIntegrity(backup)) {
+    return { ok: false, reason: 'invalid-backup', detail: 'integrity-mismatch' };
+  }
   const keys = new Set();
   const locators = new Set();
-  for (const entry of backup.entries) {
-    if (!validEntryShape(entry)) return { ok: false, reason: 'invalid-backup' };
+  let previousKey = null;
+  for (let index = 0; index < backup.entries.length; index += 1) {
+    const entry = backup.entries[index];
+    if (!validEntryShape(entry, index)) return { ok: false, reason: 'invalid-backup', detail: 'invalid-entry' };
     const key = String(entry.key || '');
     const locatorKey = `${entry.locator.weekKey}|${entry.locator.day}|${entry.locator.lift}|${entry.locator.setIndex}`;
-    if (!key || keys.has(key) || locators.has(locatorKey)) return { ok: false, reason: 'invalid-backup' };
+    if (!key || keys.has(key) || locators.has(locatorKey)) {
+      return { ok: false, reason: 'invalid-backup', detail: 'duplicate-entry' };
+    }
+    if (previousKey != null && key <= previousKey) {
+      return { ok: false, reason: 'invalid-backup', detail: 'entry-order-mismatch' };
+    }
+    previousKey = key;
     keys.add(key);
     locators.add(locatorKey);
   }
@@ -712,6 +839,88 @@ function validateBackup(backup) {
 
 export function validateVolumeRecoveryBackup(backup) {
   return validateBackup(backup);
+}
+
+/**
+ * Compare one current stored row with a backup entry's before/after snapshots.
+ * Pure: never mutates state. Returns phase 'before' | 'after' or a conflict.
+ * @param {any} state
+ * @param {any} entry
+ * @returns {{ phase: 'before'|'after'|null, reason?: string }}
+ */
+export function classifyVolumeRecoveryEntryRow(state, entry) {
+  const locator = entry?.locator;
+  if (!isRecord(locator)) return { phase: null, reason: 'invalid-locator' };
+  const week = state?.weeks?.[locator.weekKey];
+  if (!week || typeof week !== 'object') return { phase: null, reason: 'missing-set' };
+  const set = week?.lifts?.[locator.day]?.[locator.lift]?.[locator.setIndex];
+  if (!set) return { phase: null, reason: 'missing-set' };
+  if (!identityMatches(entry, set, state, locator)) return { phase: null, reason: 'identity-or-occurrence-changed' };
+  const ordinal = currentLiftOrdinal(state, locator.weekKey, locator.day, locator.lift);
+  if (entry.identity?.liftOrdinal != null && ordinal !== entry.identity.liftOrdinal) {
+    return { phase: null, reason: 'reordered' };
+  }
+  const matchesBefore = rowMatchesEntrySide(set, entry, 'before');
+  const matchesAfter = rowMatchesEntrySide(set, entry, 'after');
+  if (matchesBefore) return { phase: 'before' };
+  if (matchesAfter) return { phase: 'after' };
+  return { phase: null, reason: 'changed-after-recovery' };
+}
+
+function rowMatchesEntrySide(set, entry, side) {
+  if (!isRecord(set)) return false;
+  if (side === 'before') {
+    const before = entry.before;
+    if (!isRecord(before)) return false;
+    const hasCalcVersion = Object.prototype.hasOwnProperty.call(set, 'calcVersion');
+    const hasCalc = Object.prototype.hasOwnProperty.call(set, 'calc');
+    if (hasCalcVersion !== before.hasCalcVersion) return false;
+    if (before.hasCalcVersion && set.calcVersion !== before.calcVersion) return false;
+    if (hasCalc !== before.hasCalc) return false;
+    if (before.hasCalc && stableStringify(set.calc) !== stableStringify(before.calc)) return false;
+    return rowFingerprint(set) === entry.beforeFingerprint
+      && rowContentFingerprint(set) === entry.beforeContentFingerprint;
+  }
+  const after = entry.after;
+  if (!isRecord(after)) return false;
+  if (set.calcVersion !== after.calcVersion) return false;
+  if (!Object.prototype.hasOwnProperty.call(set, 'calc') || !isRecord(set.calc)) return false;
+  if (stableStringify(set.calc) !== stableStringify(after.calc)) return false;
+  return rowFingerprint(set) === entry.afterFingerprint
+    && rowContentFingerprint(set) === entry.afterContentFingerprint;
+}
+
+/**
+ * Reconstruct a row's historical original (before) or corrected (after)
+ * snapshot from a current row + validated backup entry, without mutating state.
+ * Rejects mismatched fingerprints or invalid historical/recovered snapshots.
+ * @param {any} currentSet
+ * @param {any} entry
+ * @param {'before'|'after'} phase
+ */
+export function reconstructVolumeRecoveryRow(currentSet, entry, phase) {
+  if (!isRecord(currentSet) || !isRecord(entry)) return null;
+  if (phase === 'before') {
+    if (!isRecord(entry.before) || entry.before.hasCalc !== true || entry.before.hasCalcVersion !== true) return null;
+    const row = { ...currentSet, calcVersion: entry.before.calcVersion, calc: clone(entry.before.calc) };
+    if (!isAffectedZeroImplementSnapshot(row)) return null;
+    if (rowFingerprint(row) !== entry.beforeFingerprint
+      || rowContentFingerprint(row) !== entry.beforeContentFingerprint) return null;
+    return row;
+  }
+  if (phase === 'after') {
+    if (!isRecord(entry.after)) return null;
+    const row = { ...currentSet, calcVersion: entry.after.calcVersion, calc: clone(entry.after.calc) };
+    if (!validRecoveredSnapshot(row.calc)) return null;
+    if (rowFingerprint(row) !== entry.afterFingerprint
+      || rowContentFingerprint(row) !== entry.afterContentFingerprint) return null;
+    return row;
+  }
+  return null;
+}
+
+export function replaceVolumeRecoveryRows(state, replacements) {
+  replaceRows(state, replacements);
 }
 
 /**
@@ -725,7 +934,10 @@ export function validateVolumeRecoveryBackup(backup) {
 export function rollbackVolumeRecovery(state, backup, options = {}) {
   const shape = validateBackup(backup);
   if (!shape.ok) {
-    return { ok: false, reason: 'invalid-backup', restoredSetCount: 0, skippedSetCount: 0, conflicts: [] };
+    return {
+      ok: false, reason: 'invalid-backup', detail: shape.detail || null,
+      restoredSetCount: 0, skippedSetCount: 0, conflicts: [],
+    };
   }
   if (!datasetMatches(backup, state)) {
     return {
@@ -744,34 +956,27 @@ export function rollbackVolumeRecovery(state, backup, options = {}) {
       conflicts.push({ key: entry.key, reason: 'active-or-missing-session' });
       continue;
     }
-    const set = week?.lifts?.[locator.day]?.[locator.lift]?.[locator.setIndex];
-    if (!set) {
-      conflicts.push({ key: entry.key, reason: 'missing-set' });
-      continue;
-    }
-    if (!identityMatches(entry, set, state, locator)) {
-      conflicts.push({ key: entry.key, reason: 'identity-or-occurrence-changed' });
-      continue;
-    }
-    if (rowFingerprint(set) === entry.beforeFingerprint
-      && rowContentFingerprint(set) === entry.beforeContentFingerprint) {
+    const status = classifyVolumeRecoveryEntryRow(state, entry);
+    if (status.phase === 'before') {
       unchangedCount += 1;
       continue;
     }
-    if (rowFingerprint(set) !== entry.afterFingerprint
-      || rowContentFingerprint(set) !== entry.afterContentFingerprint
-      || set.calcVersion !== entry.after.calcVersion
-      || stableStringify(set.calc) !== stableStringify(entry.after.calc)) {
+    if (status.phase !== 'after') {
+      conflicts.push({ key: entry.key, reason: status.reason || 'changed-after-recovery' });
+      continue;
+    }
+    const set = week?.lifts?.[locator.day]?.[locator.lift]?.[locator.setIndex];
+    const originalRow = reconstructVolumeRecoveryRow(set, entry, 'before');
+    if (!originalRow) {
+      conflicts.push({ key: entry.key, reason: 'original-snapshot-mismatch' });
+      continue;
+    }
+    const currentAfter = reconstructVolumeRecoveryRow(set, entry, 'after');
+    if (!currentAfter) {
       conflicts.push({ key: entry.key, reason: 'changed-after-recovery' });
       continue;
     }
-    // Also verify the row is still in the same ordered position in its lift/day.
-    const ordinal = currentLiftOrdinal(state, locator.weekKey, locator.day, locator.lift);
-    if (entry.identity.liftOrdinal != null && ordinal !== entry.identity.liftOrdinal) {
-      conflicts.push({ key: entry.key, reason: 'reordered' });
-      continue;
-    }
-    staged.push({ entry, set });
+    staged.push({ entry, originalRow });
   }
   if (conflicts.length) {
     return {
@@ -782,14 +987,9 @@ export function rollbackVolumeRecovery(state, backup, options = {}) {
       conflicts,
     };
   }
-  replaceRows(state, staged.map(({ entry, set }) => {
-    const row = { ...set };
-    if (entry.before.hasCalcVersion) row.calcVersion = entry.before.calcVersion;
-    else delete row.calcVersion;
-    if (entry.before.hasCalc) row.calc = clone(entry.before.calc);
-    else delete row.calc;
-    return { locator: entry.locator, row };
-  }));
+  replaceRows(state, staged.map(({ entry, originalRow }) => ({
+    locator: entry.locator, row: originalRow,
+  })));
   return {
     ok: true,
     reason: '',

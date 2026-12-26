@@ -23,6 +23,9 @@ rather than a standalone 0.40.1 release:
   branch; M3 remains in its own stacked draft PR and production schema v24
   persistence stays disabled.
 
+### PR ancestry note (R4)
+- PR #37 (`opencode/hotfix-0.40.1`) and PR #38 (`opencode/consolidated-0.41.0`) share foundation commit `aba6e692b334068278f42e8c68f8f49add3abf1e`. PR #37 head `ca2978e98cf85427a28fa1eb86adc4c12b9d0463` adds only a generated-identity refresh to `js/build-info.js` and `sw.js`; all substantive production changes from PR #37 are present in the consolidated foundation (which also includes accepted M1/M2 parity and later recovery corrections) with its own regenerated identities for the final tree. No redundant build-identifier commit was introduced solely to force ancestry parity.
+
 ## Corrections in this foundation
 
 ### Part B — catalogue classification semantics
@@ -51,13 +54,26 @@ rather than a standalone 0.40.1 release:
   convention-family golden numeric tests are retained and extended.
 
 ### Part C — historical recovery and rollback integrity
-- `js/workout/volume-recovery.js` backup format **v2** binds:
-  - dataset/profile/setup identity (rejects unrelated profile, import or
-    restored/altered dataset),
-  - week activation/session occurrence, date, lift ordinal and lift set count,
-  - stable set id where present, else deterministic full-row fingerprints
-    (weight, reps, completion, sides, exercise, setup, convention, note, effort
-    and calculation snapshot).
+- `js/workout/volume-recovery.js` backup format **v3** adds explicit
+  `entryCount`, deterministic per-entry `order` and a complete ordered
+  payload/metadata integrity digest to the v2 bindings (dataset/profile/setup
+  identity; activation/occurrence/date/lift ordinal/set count; stable set id or
+  full-row fingerprints for weight, reps, completion, sides, exercise, setup,
+  convention, note, effort and calculation snapshot). Validation rejects
+  removed/inserted/duplicated/reordered/modified entries and altered
+  metadata/flags/version/snapshots; legacy v1/v2 backups are rejected explicitly
+  and preserved for download/explicit discard, never silently overwritten.
+- R2 rollback reconstructs every original row without mutating state, validates
+  its historical defect snapshot/presence flags/version against the known
+  zero-implement signature and before/before-content fingerprints, and only
+  commits after all entries pass (all-or-nothing).
+- R3 `js/workout/volume-recovery-transaction.js` implements crash-consistent
+  staged/committed backup records through a durable integrity-digested journal:
+  previous committed backup is untouched until the state save resolves; reload
+  reconciles aborted, committed and mixed split-storage states; failures are
+  explicit and preserved; tab ownership/lease prevents stale tabs overwriting
+  newer transactions. Full design/limitations/regression evidence:
+  [`RECOVERY-INTEGRITY.md`](RECOVERY-INTEGRITY.md).
 - `applyVolumeRecovery` and `rollbackVolumeRecovery` validate every row and
   preview fingerprint **before any mutation**; rollback is all-or-nothing,
   rejects changed/deleted/reordered/replaced/duplicated rows, changed setup or
@@ -66,19 +82,22 @@ rather than a standalone 0.40.1 release:
 - Preview planning exposes a `planFingerprint`; apply rejects stale previews
   when workouts or settings changed after review (including while the confirm
   dialog is open). Explicit ambiguous convention choices are preserved.
-- `js/workout/volume-recovery-ui.js` binds Apply to the reviewed preview and
-  totals, revalidates after confirmation, preserves the previous backup until
-  the new backup and state save succeed, restores both on persistence/quota or
-  save failure, and restores the corrected state/backup if rollback persistence
-  fails. Backups remain available across reload/restart via local storage and
-  participate in split-storage/Android save paths.
+- `js/workout/volume-recovery-ui.js` binds Apply/Rollback to reviewed
+  previews, uses the crash-safe transaction for both paths, blocks while a
+  legacy/damaged backup exists (with download/explicit discard), reconciles on
+  startup/open, and never reports success for failed write/remove/restore
+  verification. Backups remain available across reload/restart via local
+  storage and participate in split-storage/Android save paths.
 - `applyVolumeRecovery`/`rollbackVolumeRecovery` replace only touched
   week/day/lift shells so split-storage slice diffing sees archived-week
   corrections and rollbacks (instead of in-place row mutation). The extended
   recovery browser check verifies archived-week split-storage apply/reload,
-  quota/store failure, save failure, previous-backup preservation, rollback
-  save failure and delayed rollback across reload in both regular and 200% text
-  layouts; unit tests cover exact snapshot/identity/atomicity regressions.
+  journal quota failure, save failure, rollback save/remove failures,
+  previous-backup preservation, pending-transaction reload before/after state
+  commit, concurrent-tab blocking, legacy v2 preservation/explicit discard and
+  delayed rollback in regular and 200% text layouts; unit tests cover complete
+  backup integrity, original-snapshot reconstruction and every transaction
+  crash boundary.
 
 ### Part D — consolidated accounting parity
 - Production `js/workout/volume-accounting.js` now covers the same structured

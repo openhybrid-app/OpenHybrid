@@ -404,11 +404,9 @@ test('idempotent apply/rollback and tampered/missing backup preserve exact state
   assert.equal(rejected.restoredSetCount, 0);
   assert.deepEqual(tampered, before);
 
-  // Backup missing one row entry from the original apply still restores only
-  // matching rows when otherwise valid? No: backup shape valid but original
-  // entry absent is intentional—we require exact affected snapshot set only if
-  // the backup itself is complete; a missing entry cannot be detected without
-  // re-previewing, so malformed empty/duplicate backups are rejected above.
+  // Complete-payload integrity/count/order rejection of missing entries is
+  // covered by tests/release_041_recovery_hardening.test.js (R1); malformed
+  // empty/duplicate backups are rejected above.
 });
 
 test('apply and rollback replace touched week/day/lift shells so split-storage slices detect archived-week changes', () => {

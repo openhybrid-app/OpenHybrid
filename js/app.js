@@ -87,7 +87,7 @@ import {
   initMeasurementsSheet, openMeasurementsSheet, closeMeasurementsSheet, saveMeasurementsSheet,
   deleteMeasurementEntry, setMeasurementUnit,
 } from './measurements-sheet.js';
-import { openVolumeRecoverySheet } from './workout/volume-recovery-ui.js';
+import { openVolumeRecoverySheet, reconcileVolumeRecoveryOnStartup } from './workout/volume-recovery-ui.js';
 import { initSessionRecap, openSessionRecap, closeSessionRecap, isSessionRecapOpen, sharePRFromRecap, shareWorkoutFromRecap, recapHistoryDestination } from './session-recap.js';
 import { initDragDrop } from './dragdrop.js';
 import {
@@ -3945,6 +3945,11 @@ async function bootstrapApp() {
     }, e.detail?.trigger || null));
     determineDefaultCalendarDay();
     await pullEngineDataFromStorage();
+    // Reconcile any interrupted historical recovery transaction before views
+    // render or new recovery writes can start (preserves prior backup/journal).
+    try {
+      await reconcileVolumeRecoveryOnStartup({ state: appState, saveState: saveStateToLocalStorage });
+    } catch (_) { /* recovery reconciliation preserves pending journal for later */ }
     // Recovery may immediately attach a device-local active session to app
     // state, so the stored training history must be loaded first.
     initGpsTracker();

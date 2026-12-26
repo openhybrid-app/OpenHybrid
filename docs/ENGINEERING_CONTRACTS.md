@@ -1752,7 +1752,7 @@ clips at 320–430px in Light or Studio dark. Verification:
     snapshots, structured segments and legacy rows. Intentional legacy/warm-up/
     structured PR eligibility differences are documented in
     `docs/release-0.41.0/ACCOUNTING-PARITY.md`.
-  - **Historical volume recovery (consolidated 0.41.0, backup v2):**
+  - **Historical volume recovery (consolidated 0.41.0 corrective pass, backup v3):**
     `js/workout/volume-recovery.js` detects only completed historical snapshots
     with the exact old bug signature (`calcVersion: 2`, valid v2 snapshot,
     external-load weighted repetition, `implementsMovedPerRep: 0`, combined/
@@ -1763,19 +1763,29 @@ clips at 320–430px in Light or Studio dark. Verification:
     ambiguity is confirmed. Recovery preserves logged weights, reps, dates,
     names, notes, PR flags and frozen e1RM/PR policy; only the affected frozen
     snapshot fields are repaired. In-progress sessions/drafts, invalid snapshots
-    and unaffected rows are skipped. Backup v2 binds dataset/profile/setup
-    identity, week occurrence/date, lift order and lift set count, stable set
-    identity where present and full-row deterministic fingerprints; backups from
-    unrelated profiles/imports or restored/altered datasets are rejected.
-    Preview planning exposes a `planFingerprint`; apply rejects stale previews
-    after workout/settings changes and revalidates every row before mutation.
-    Both apply and rollback are all-or-nothing and idempotent; edit/deletion/
-    replacement/reordering/setup/convention/snapshot conflicts leave the exact
-    state unchanged and are reported without partial writes. Settings → Data &
-    backup → Check workout volume binds confirmation to reviewed totals/choices,
-    preserves the previous backup until new backup/state persistence succeeds,
-    restores backup/state on quota or save failure, and restores corrected state
-    plus backup if rollback persistence fails. No automatic migration runs
+    and unaffected rows are skipped. Backup v3 binds dataset/profile/setup
+    identity, week occurrence/date, lift ordinal/set count, lift/ordering,
+    stable set identity or full-row deterministic fingerprints, explicit
+    `entryCount`/per-entry `order` and a deterministic integrity digest over the
+    complete ordered payload/metadata; removed/inserted/duplicated/reordered/
+    modified entries and legacy v1/v2 formats are rejected explicitly while
+    existing backup bytes are preserved (the unkeyed digest detects accidental
+    corruption/consistency, not a deliberate attacker who recomputes it).
+    Rollback reconstructs each original row without mutating state, verifies
+    presence flags/version/known historical defect signature plus
+    before/before-content fingerprints, and only commits after every entry
+    passes. `js/workout/volume-recovery-transaction.js` provides the durable
+    journal/staged-committed-backup transaction: previous backup is preserved
+    until the workout state commit resolves; reload reconciles aborted,
+    committed and mixed split-storage states; storage/quota/remove/restore
+    failures are explicit; tab ownership/lease and exact raw checks prevent
+    stale tabs overwriting newer journals/backups. Preview planning exposes a
+    `planFingerprint`; apply rejects stale previews after workout/settings
+    changes and revalidates every row before mutation. Both apply and rollback
+    are all-or-nothing and idempotent; edit/deletion/replacement/reordering/
+    setup/convention/snapshot conflicts leave the exact state unchanged and are
+    reported without partial writes. Full design and limits:
+    `docs/release-0.41.0/RECOVERY-INTEGRITY.md`. No automatic migration runs
     against owner data.
   - **Independent L/R sides (WLC-03/05/11):**
     `js/workout/independent-sides.js` gates expansion to paired

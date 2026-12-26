@@ -4,21 +4,28 @@
 //
 // Settings → Data & backup → "Check workout volume". Preview-only until the
 // athlete confirms; ambiguous conventions must be explicitly chosen; every
-// apply writes a compact exact rollback backup before saving.
+// apply/rollback runs through the crash-consistent transaction module and
+// stores a verified rollback backup before reporting success.
 // =============================================================================
 import { closeManagedModal, openManagedModal } from '../ui/modal-stack.js';
 import { confirmModal } from '../ui/confirm-modal.js';
 import { saveTextExport } from '../portability/export-service.js';
-import { showToast } from '../state.js';
 import { fromCanonicalWeight } from '../metrics/weight-unit.js';
 import { todayKey } from '../dates.js';
 import {
   applyVolumeRecovery, previewVolumeRecovery, rollbackVolumeRecovery,
-  validateVolumeRecoveryBackup, VOLUME_RECOVERY_CONVENTIONS,
-  VOLUME_RECOVERY_BACKUP_VERSION, VOLUME_RECOVERY_KIND,
+  VOLUME_RECOVERY_CONVENTIONS,
 } from './volume-recovery.js';
+import {
+  VOLUME_RECOVERY_BACKUP_KEY, readCommittedRecoveryBackup,
+  classifyVolumeRecoveryBackupLayout,
+  readVolumeRecoveryJournal, createVolumeRecoveryApplyJournal,
+  writeVolumeRecoveryJournal, commitVolumeRecoveryApplyTransaction,
+  abortVolumeRecoveryTransaction, createVolumeRecoveryRollbackJournal,
+  commitVolumeRecoveryRollbackTransaction, reconcileVolumeRecoveryTransaction,
+} from './volume-recovery-transaction.js';
 
-export const VOLUME_RECOVERY_BACKUP_KEY = 'openhybrid_volume_recovery_backup_v1';
+export { VOLUME_RECOVERY_BACKUP_KEY };
 
 const clone = (value) => value == null ? value : JSON.parse(JSON.stringify(value));
 const esc = (value) => String(value == null ? '' : value)
@@ -31,43 +38,8 @@ function formatKg(weightKg, state) {
   return `${Math.round((Number(value) || 0)).toLocaleString('en-AU')} ${unit}`;
 }
 
-function readBackupRaw() {
-  try { return localStorage.getItem(VOLUME_RECOVERY_BACKUP_KEY); } catch { return null; }
-}
-
-function readBackup() {
-  try {
-    const raw = localStorage.getItem(VOLUME_RECOVERY_BACKUP_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (parsed?.version !== VOLUME_RECOVERY_BACKUP_VERSION || parsed?.kind !== VOLUME_RECOVERY_KIND) return null;
-    return validateVolumeRecoveryBackup(parsed).ok ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function restoreBackupRaw(raw) {
-  try {
-    if (raw == null) localStorage.removeItem(VOLUME_RECOVERY_BACKUP_KEY);
-    else localStorage.setItem(VOLUME_RECOVERY_BACKUP_KEY, raw);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function storeBackup(backup) {
-  try {
-    localStorage.setItem(VOLUME_RECOVERY_BACKUP_KEY, JSON.stringify(backup));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function clearBackup() {
-  try { localStorage.removeItem(VOLUME_RECOVERY_BACKUP_KEY); } catch { /* storage unavailable */ }
+function storageSafe() {
+  try { return typeof localStorage !== 'undefined' ? localStorage : undefined; } catch { return undefined; }
 }
 
 function ensureRoot() {
@@ -104,11 +76,41 @@ function ensureRoot() {
   return root;
 }
 
+function reconcileMessage(result) {
+  if (!result || result.ok) return '';
+  if (result.reason === 'transaction-active-in-other-tab') {
+    return 'Another tab has a recovery transaction in progress. Reload or wait for it to finish before continuing.';
+  }
+  if (result.reason === 'reconcile-conflict') {
+    return 'A pending recovery transaction conflicts with current data. Its journal and backup were preserved; reload to investigate.';
+  }
+  if (result.reason === 'invalid-journal') {
+    return 'A pending recovery transaction journal is invalid and was preserved. No workout data or backup was changed.';
+  }
+  if (result.reason === 'storage-read-failed') {
+    return 'Could not read recovery transaction storage. Reload and try again; no data was changed.';
+  }
+  return 'A pending recovery transaction could not be reconciled; its journal and backup were preserved.';
+}
+
+/**
+ * Reconcile any pending recovery transaction at application startup.
+ * Safe to call when no transaction exists.
+ */
+export async function reconcileVolumeRecoveryOnStartup({ state, saveState } = /** @type {any} */ ({})) {
+  if (!state) return { ok: true, action: 'none' };
+  try {
+    return await reconcileVolumeRecoveryTransaction(state, { storage: storageSafe(), saveState });
+  } catch {
+    return { ok: false, reason: 'storage-read-failed' };
+  }
+}
+
 /**
  * Open the read-only preview and explicit recovery workflow.
  * @param {{ state: any, saveState?: (suppress?: boolean, options?: any) => Promise<boolean>|boolean, onChanged?: () => void, activeSessionKeys?: string[] }} options
  */
-export function openVolumeRecoverySheet(options) {
+export async function openVolumeRecoverySheet(options) {
   if (typeof document === 'undefined') return;
   const { state, saveState, onChanged } = options;
   const activeSessionKeys = Array.isArray(options.activeSessionKeys) ? options.activeSessionKeys : [];
@@ -121,20 +123,41 @@ export function openVolumeRecoverySheet(options) {
   let choices = {};
   let busy = false;
   let message = '';
+  let messageTone = '';
   let displayedPreview = null;
 
   const setStatus = (text, tone = '') => {
     message = text;
+    messageTone = tone;
     if (!status) return;
     status.textContent = text;
     status.hidden = !text;
     status.dataset.tone = tone;
   };
 
+  // Reconcile any pending transaction (including from an interrupted tab) before
+  // displaying preview or backup controls.
+  /** @type {{ ok: boolean, action?: string, reason?: string }} */
+  let startup = { ok: true, action: 'none' };
+  try {
+    startup = await reconcileVolumeRecoveryTransaction(state, { storage: storageSafe(), saveState });
+  } catch {
+    startup = { ok: false, reason: 'storage-read-failed' };
+  }
+  if (!startup.ok) {
+    setStatus(reconcileMessage(startup), 'error');
+  } else if (['committed-apply', 'committed-rollback', 'aborted', 'repaired-aborted'].includes(startup.action)) {
+    setStatus('Recovered a pending recovery transaction safely.', 'ok');
+    if (['committed-apply', 'committed-rollback'].includes(startup.action)) onChanged?.();
+  }
+
   const render = () => {
     const preview = previewVolumeRecovery(state, { choices, activeSessionKeys });
     displayedPreview = preview;
-    const backup = readBackup();
+    const committed = readCommittedRecoveryBackup(storageSafe());
+    const backup = committed.ok ? committed.backup : null;
+    const hasIncompatibleBackup = committed.ok && (committed.status === 'legacy' || committed.status === 'invalid');
+    const backupUnavailable = !committed.ok;
     const ambiguousSets = preview.workouts.flatMap((workout) => workout.sets
       .filter((entry) => entry.confidence === 'ambiguous').map((entry) => ({ ...entry, date: workout.date })));
     const actionable = preview.workouts.some((workout) => workout.sets.some((entry) => entry.resolved && !entry.keep));
@@ -180,18 +203,24 @@ export function openVolumeRecoverySheet(options) {
               </label>`).join('')}
           </section>` : ''}`
       }`;
-    if (backup?.entries?.length) {
+    if (!committed.ok) {
+      backupRow.innerHTML = '<span>Could not read the stored recovery backup. It was not changed.</span>';
+    } else if (backup?.entries?.length) {
       backupRow.innerHTML = `<span>Rollback backup ready · ${backup.entries.length} set${backup.entries.length === 1 ? '' : 's'} · ${esc(String(backup.createdAt || '').slice(0, 16).replace('T', ' '))}</span>
         <div><button type="button" class="volume-recovery__link" data-vr-download-backup>Download backup</button><button type="button" class="volume-recovery__link volume-recovery__link--warn" data-vr-rollback>Restore before-recovery snapshots</button></div>`;
+    } else if (hasIncompatibleBackup) {
+      backupRow.innerHTML = `<span>Stored recovery backup preserved but cannot be restored (${committed.status === 'legacy' ? `older format${committed.version != null ? ` v${esc(committed.version)}` : ''}` : 'damaged'}).</span>
+        <div><button type="button" class="volume-recovery__link" data-vr-download-backup>Download backup</button><button type="button" class="volume-recovery__link volume-recovery__link--warn" data-vr-discard-backup>Discard old backup</button></div>`;
     } else {
       backupRow.innerHTML = '<span>No recovery backup is stored on this device yet.</span>';
     }
     if (status) {
       status.textContent = message;
       status.hidden = !message;
+      status.dataset.tone = messageTone;
     }
-    applyBtn.disabled = busy || unresolved > 0 || !actionable;
-    applyBtn.textContent = busy ? 'Saving…' : unresolved > 0 ? 'Confirm conventions to continue' : 'Apply corrections';
+    applyBtn.disabled = busy || unresolved > 0 || !actionable || hasIncompatibleBackup || backupUnavailable;
+    applyBtn.textContent = busy ? 'Saving…' : unresolved > 0 ? 'Confirm conventions to continue' : (hasIncompatibleBackup || backupUnavailable) ? 'Resolve stored backup first' : 'Apply corrections';
     applyBtn.hidden = preview.affectedSetCount === 0;
     // Preserve select focus after re-render.
     if (document.activeElement && document.activeElement.getAttribute('data-vr-choice')) {
@@ -210,28 +239,87 @@ export function openVolumeRecoverySheet(options) {
     const target = /** @type {HTMLElement} */ (event.target);
     if (target === root || target.closest('[data-vr-close]')) { close(); return; }
     if (target.closest('[data-vr-download-backup]')) {
-      const backup = readBackup();
-      if (!backup) return;
+      const committed = readCommittedRecoveryBackup(storageSafe());
+      if (!committed.ok || !committed.raw) {
+        setStatus('Could not read the stored recovery backup.', 'error');
+        render();
+        return;
+      }
+      let content = committed.raw;
+      try { content = JSON.stringify(JSON.parse(committed.raw), null, 2); } catch { /* keep raw */ }
       try {
         await saveTextExport({
           filename: `openhybrid-volume-recovery-backup-${todayKey()}.json`,
-          content: JSON.stringify(backup, null, 2),
+          content,
           mime: 'application/json',
         });
         setStatus('Recovery backup downloaded.', 'ok');
       } catch {
         setStatus('Could not download the backup on this device.', 'error');
       }
+      render();
+      return;
+    }
+    if (target.closest('[data-vr-discard-backup]')) {
+      if (busy) return;
+      const committed = readCommittedRecoveryBackup(storageSafe());
+      if (!committed.ok || !committed.raw || (committed.status !== 'legacy' && committed.status !== 'invalid')) {
+        render();
+        return;
+      }
+      const pending = readVolumeRecoveryJournal(storageSafe());
+      if (!pending.ok || pending.journal) {
+        setStatus('A recovery transaction is pending; resolve it before discarding the old backup.', 'error');
+        render();
+        return;
+      }
+      const ok = await confirmModal({
+        title: 'Discard old recovery backup?',
+        message: 'The stored backup uses an older format or is damaged and cannot be restored automatically. Discard it only if you have downloaded it or do not need it; this cannot be undone.',
+        confirmLabel: 'Discard old backup',
+        cancelLabel: 'Cancel',
+      });
+      if (!ok) return;
+      const store = storageSafe();
+      try {
+        if (!store) throw new Error('unavailable');
+        const raw = store.getItem(VOLUME_RECOVERY_BACKUP_KEY);
+        if (raw === committed.raw) store.removeItem(VOLUME_RECOVERY_BACKUP_KEY);
+        if (store.getItem(VOLUME_RECOVERY_BACKUP_KEY) != null) throw new Error('not cleared');
+        setStatus('Old incompatible recovery backup discarded.', 'ok');
+      } catch {
+        setStatus('Could not discard the old backup — it was preserved.', 'error');
+      }
+      render();
       return;
     }
     if (target.closest('[data-vr-rollback]')) {
       if (busy) return;
-      const backup = readBackup();
-      if (!backup) {
-        setStatus('The stored recovery backup is missing or invalid — reload the check and try again.', 'error');
+      const pre = await reconcileVolumeRecoveryTransaction(state, { storage: storageSafe(), saveState });
+      if (!pre.ok) { setStatus(reconcileMessage(pre), 'error'); render(); return; }
+      if (pre.action !== 'none') {
+        setStatus('Recovered a pending recovery transaction; review the refreshed state.', 'ok');
         render();
         return;
       }
+      const committed = readCommittedRecoveryBackup(storageSafe());
+      if (!committed.ok) {
+        setStatus('Could not read the stored recovery backup. No rows were restored.', 'error');
+        render();
+        return;
+      }
+      if (committed.status === 'legacy' || committed.status === 'invalid') {
+        setStatus('The stored backup cannot be restored and was preserved. Download or discard it first; no rows were restored.', 'error');
+        render();
+        return;
+      }
+      if (!committed.backup || !committed.raw) {
+        setStatus('The stored recovery backup is missing — reload the check and try again.', 'error');
+        render();
+        return;
+      }
+      const backup = committed.backup;
+      const backupRawBefore = committed.raw;
       const ok = await confirmModal({
         title: 'Restore before-recovery snapshots?',
         message: 'This reverses the last volume correction only if every affected row and its context is unchanged. Restore is all-or-nothing; conflicts leave all rows untouched.',
@@ -242,8 +330,14 @@ export function openVolumeRecoverySheet(options) {
       busy = true;
       render();
       const beforeRollbackWeeks = clone(state.weeks || {});
-      const backupRawBefore = readBackupRaw();
+      let pendingRaw = null;
+      let stateSaveAttempted = false;
       try {
+        const start = classifyVolumeRecoveryBackupLayout(state, backup);
+        if (!start.ok) {
+          setStatus(`${start.conflicts.length} row${start.conflicts.length === 1 ? '' : 's'} changed or no longer match the recovery backup. No rows were restored.`, 'error');
+          return;
+        }
         const result = rollbackVolumeRecovery(state, backup, { activeSessionKeys });
         if (!result.ok) {
           state.weeks = beforeRollbackWeeks;
@@ -252,22 +346,59 @@ export function openVolumeRecoverySheet(options) {
             : 'The backup is missing or invalid. No rows were restored.', 'error');
           return;
         }
-        if (result.restoredSetCount > 0 && saveState) {
-          const saved = await saveState(true, { requireLocal: true, notifyFailure: false });
-          if (saved === false) {
-            state.weeks = beforeRollbackWeeks;
-            restoreBackupRaw(backupRawBefore);
-            setStatus('Could not save the rollback — the recovered data and backup were kept; no rows were restored.', 'error');
-            return;
-          }
+        const journal = createVolumeRecoveryRollbackJournal({
+          backup,
+          baseCommittedRaw: backupRawBefore,
+          startLayout: start.layout,
+        });
+        if (!journal.ok) {
+          state.weeks = beforeRollbackWeeks;
+          setStatus('Could not prepare the recovery transaction. No rows were restored.', 'error');
+          return;
         }
-        clearBackup();
+        const prepared = writeVolumeRecoveryJournal(journal.journal, storageSafe());
+        if (!prepared.ok) {
+          state.weeks = beforeRollbackWeeks;
+          setStatus(prepared.reason === 'transaction-in-progress'
+            ? 'Another recovery transaction is in progress. Reload before restoring snapshots.'
+            : 'Could not record the recovery transaction. No rows were restored and the backup was kept.', 'error');
+          return;
+        }
+        pendingRaw = prepared.raw;
+        let saved = true;
+        if (result.restoredSetCount > 0 && saveState) {
+          stateSaveAttempted = true;
+          try { saved = (await saveState(true, { requireLocal: true, notifyFailure: false })) !== false; } catch { saved = false; }
+        }
+        if (saved === false) {
+          state.weeks = beforeRollbackWeeks;
+          const abort = abortVolumeRecoveryTransaction(pendingRaw, { storage: storageSafe() });
+          pendingRaw = null;
+          setStatus(abort.ok
+            ? 'Could not save the rollback — the recovered data and backup were kept; no rows were restored.'
+            : 'Could not save the rollback or clear the pending transaction. Reload to reconcile; no rows were restored.', 'error');
+          return;
+        }
+        const commit = commitVolumeRecoveryRollbackTransaction(pendingRaw, state, { storage: storageSafe() });
+        if (!commit.ok) {
+          setStatus(commit.reason === 'transaction-conflict'
+            ? 'Another tab changed recovery data; the newer transaction was left intact. Reload to review.'
+            : 'The rollback was saved but the recovery transaction could not be finalized. Reload to reconcile.', 'error');
+          return;
+        }
+        pendingRaw = null;
         choices = {};
         setStatus(`Restored ${result.restoredSetCount} historical snapshot${result.restoredSetCount === 1 ? '' : 's'}.`, 'ok');
         onChanged?.();
       } catch {
-        state.weeks = beforeRollbackWeeks;
-        restoreBackupRaw(backupRawBefore);
+        if (!stateSaveAttempted) state.weeks = beforeRollbackWeeks;
+        if (pendingRaw) {
+          const abort = abortVolumeRecoveryTransaction(pendingRaw, { storage: storageSafe() });
+          if (!abort.ok) {
+            setStatus('Rollback failed without saving; the pending transaction was preserved for reconciliation. Reload to review.', 'error');
+            return;
+          }
+        }
         setStatus('Rollback failed safely; your data was not changed.', 'error');
       } finally {
         busy = false;
@@ -277,6 +408,13 @@ export function openVolumeRecoverySheet(options) {
     }
     if (target.closest('[data-vr-apply]')) {
       if (busy) return;
+      const pre = await reconcileVolumeRecoveryTransaction(state, { storage: storageSafe(), saveState });
+      if (!pre.ok) { setStatus(reconcileMessage(pre), 'error'); render(); return; }
+      if (pre.action !== 'none') {
+        setStatus('Recovered a pending recovery transaction; review the refreshed preview before applying.', 'ok');
+        render();
+        return;
+      }
       const preview = previewVolumeRecovery(state, { choices, activeSessionKeys });
       if (!displayedPreview || preview.planFingerprint !== displayedPreview.planFingerprint) {
         setStatus('Your data changed while reviewing. Preview refreshed — review the updated totals before applying.', 'error');
@@ -285,6 +423,24 @@ export function openVolumeRecoverySheet(options) {
       }
       if (preview.unresolvedAmbiguousCount > 0) {
         setStatus('Confirm every ambiguous loading convention first.', 'error');
+        render();
+        return;
+      }
+      const existingJournal = readVolumeRecoveryJournal(storageSafe());
+      if (!existingJournal.ok || existingJournal.journal) {
+        setStatus('A recovery transaction is already pending. Reload to reconcile before applying.', 'error');
+        render();
+        return;
+      }
+      const committedBefore = readCommittedRecoveryBackup(storageSafe());
+      if (!committedBefore.ok) {
+        setStatus('Could not read the stored recovery backup. No data was changed.', 'error');
+        render();
+        return;
+      }
+      if (committedBefore.status === 'legacy' || committedBefore.status === 'invalid') {
+        setStatus('An existing recovery backup could not be validated (older format or damaged) and was preserved. Download or discard it before applying new corrections.', 'error');
+        render();
         return;
       }
       const reviewed = preview;
@@ -298,8 +454,14 @@ export function openVolumeRecoverySheet(options) {
       busy = true;
       render();
       const beforeWeeks = clone(state.weeks || {});
-      const previousBackupRaw = readBackupRaw();
+      let pendingRaw = null;
+      let stateSaveAttempted = false;
       try {
+        const committedNow = readCommittedRecoveryBackup(storageSafe());
+        if (!committedNow.ok || committedNow.status === 'legacy' || committedNow.status === 'invalid') {
+          setStatus('An existing recovery backup could not be validated and was preserved. No data was changed.', 'error');
+          return;
+        }
         const result = applyVolumeRecovery(state, {
           choices, activeSessionKeys,
           expectedPreviewFingerprint: reviewed.planFingerprint,
@@ -319,32 +481,62 @@ export function openVolumeRecoverySheet(options) {
         if (result.beforeKg !== reviewed.totalBeforeKg || result.afterKg !== reviewed.totalAfterKg
           || result.changedSetCount !== reviewed.workouts.flatMap((workout) => workout.sets).filter((entry) => entry.resolved && !entry.keep).length) {
           state.weeks = beforeWeeks;
-          restoreBackupRaw(previousBackupRaw);
           setStatus('The correction plan did not match the reviewed totals. No data was changed.', 'error');
           return;
         }
-        if (!storeBackup(result.backup)) {
+        const journal = createVolumeRecoveryApplyJournal({
+          backup: result.backup,
+          baseCommittedRaw: committedNow.raw,
+        });
+        if (!journal.ok) {
           state.weeks = beforeWeeks;
-          restoreBackupRaw(previousBackupRaw);
-          setStatus('Could not store the rollback backup on this device — no data was changed.', 'error');
+          setStatus('Could not prepare the recovery transaction. No data was changed.', 'error');
           return;
         }
+        const prepared = writeVolumeRecoveryJournal(journal.journal, storageSafe());
+        if (!prepared.ok) {
+          state.weeks = beforeWeeks;
+          setStatus(prepared.reason === 'transaction-in-progress'
+            ? 'Another recovery transaction is in progress. Reload before applying.'
+            : 'Could not record the recovery transaction. No data was changed and the previous backup was kept.', 'error');
+          return;
+        }
+        pendingRaw = prepared.raw;
         let saved = true;
         if (saveState) {
-          saved = await saveState(true, { requireLocal: true, notifyFailure: false });
+          stateSaveAttempted = true;
+          try { saved = (await saveState(true, { requireLocal: true, notifyFailure: false })) !== false; } catch { saved = false; }
         }
         if (saved === false) {
           state.weeks = beforeWeeks;
-          restoreBackupRaw(previousBackupRaw);
-          setStatus('Could not save changes — your original data and previous backup were kept.', 'error');
+          const abort = abortVolumeRecoveryTransaction(pendingRaw, { storage: storageSafe() });
+          pendingRaw = null;
+          setStatus(abort.ok
+            ? 'Could not save changes — your original data and previous backup were kept.'
+            : 'Could not save changes or clear the pending transaction. Reload to reconcile; no success was recorded.', 'error');
           return;
         }
+        const commit = commitVolumeRecoveryApplyTransaction(pendingRaw, state, { storage: storageSafe() });
+        if (!commit.ok) {
+          setStatus(commit.reason === 'transaction-conflict'
+            ? 'Another tab changed recovery data; the newer transaction and backup were left intact. Reload to review.'
+            : 'Corrections were saved, but the rollback backup could not be finalized. Reload to reconcile the pending transaction.', 'error');
+          return;
+        }
+        pendingRaw = null;
         choices = {};
         setStatus(`Corrected ${result.changedSetCount} historical set${result.changedSetCount === 1 ? '' : 's'} (${formatKg(result.beforeKg, state)} → ${formatKg(result.afterKg, state)}). PR flags and logged values are unchanged.`, 'ok');
         onChanged?.();
       } catch {
-        state.weeks = beforeWeeks;
-        restoreBackupRaw(previousBackupRaw);
+        if (!stateSaveAttempted) state.weeks = beforeWeeks;
+        if (pendingRaw) {
+          const abort = abortVolumeRecoveryTransaction(pendingRaw, { storage: storageSafe() });
+          if (!abort.ok) {
+            setStatus('Apply failed; the pending recovery transaction was preserved for reconciliation. Reload to review.', 'error');
+            return;
+          }
+          if (!stateSaveAttempted) state.weeks = beforeWeeks;
+        }
         setStatus('Could not apply corrections — your data was kept.', 'error');
       } finally {
         busy = false;
@@ -375,9 +567,18 @@ export function closeVolumeRecoverySheet() {
 }
 
 export function hasStoredVolumeRecoveryBackup() {
-  return !!readBackup();
+  const committed = readCommittedRecoveryBackup(storageSafe());
+  return committed.ok && committed.status === 'valid';
 }
 
 export function removeStoredVolumeRecoveryBackup() {
-  clearBackup();
+  const store = storageSafe();
+  if (!store) return false;
+  try {
+    const raw = store.getItem(VOLUME_RECOVERY_BACKUP_KEY);
+    if (raw != null) store.removeItem(VOLUME_RECOVERY_BACKUP_KEY);
+    return store.getItem(VOLUME_RECOVERY_BACKUP_KEY) == null;
+  } catch {
+    return false;
+  }
 }
