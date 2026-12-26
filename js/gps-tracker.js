@@ -19,6 +19,7 @@ import { saveMapToDB } from './db.js';
 import { isDemoActive } from './demo/isolation.js';
 import { showToast, appState, saveStateToLocalStorage, verifyWeekStorageSchema } from './state.js';
 import { ensureLeaflet } from './ui/leaflet-loader.js';
+import { canRequestMapTiles, readMapPrefs, tileProviderFor } from './map/map-preferences.js';
 import { confirmModal } from './ui/confirm-modal.js';
 import {
   isNativeGpsAvailable, ensureLocationPermission,
@@ -182,13 +183,46 @@ async function buildLiveMap() {
   const mapId = ui().map;
   const el = document.getElementById(mapId);
   if (!el) return;
+  const prefs = readMapPrefs(appState);
+  if (prefs.mode === 'hidden') { el.hidden = true; return; }
+  el.hidden = false;
   try { await ensureLeaflet(); } catch { return; }
   if (typeof L === 'undefined') return;
   if (_liveMap) { _liveMap.remove(); }
-  _liveMap    = L.map(mapId, { zoomControl: true, dragging: true, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: true });
+  _liveMap    = L.map(mapId, { zoomControl: true, dragging: true, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: true, fadeAnimation: false });
   _liveLine   = L.polyline([], { color: '#f43f5e', weight: 4, opacity: 0.9 }).addTo(_liveMap);
   _liveMarker = null;
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(_liveMap);
+  if (canRequestMapTiles(prefs)) {
+    const provider = tileProviderFor(prefs);
+    L.tileLayer(provider.url, {
+      attribution: provider.attribution,
+      maxZoom: provider.maxZoom || 19,
+      ...(provider.subdomains ? { subdomains: provider.subdomains } : {}),
+      preload: false,
+      updateWhenIdle: true,
+      keepBuffer: 0,
+    }).addTo(_liveMap);
+    el.classList.add('map-tiles-enabled');
+  } else {
+    // Route-only live tracking: no third-party tile request is made.
+    el.classList.add('map-route-only');
+  }
+}
+
+// Rebuild the live map only after an explicit preference/consent change, so a
+// map left in route-only mode never starts requesting tiles implicitly.
+if (typeof document !== 'undefined') {
+  document.addEventListener('map:preferences-changed', () => {
+    if (!_liveMap) return;
+    const prefs = readMapPrefs(appState);
+    if (prefs.mode === 'hidden') { destroyLiveMap(); const el = document.getElementById(ui().map); if (el) el.hidden = true; return; }
+    const saved = _coords.slice();
+    destroyLiveMap();
+    void buildLiveMap().then(() => {
+      if (!_liveMap) return;
+      saved.forEach((coord) => pushToLiveMap(coord[0], coord[1]));
+    });
+  });
 }
 
 function pushToLiveMap(lat, lng) {

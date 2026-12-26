@@ -22,6 +22,7 @@ import {
   vdotFromThresholdPace,
 } from './calculations/running-calcs.js';
 import { runSessionsForDay } from '../state/run-sessions.js';
+import { storedRunCadence } from '../activities/cadence.js';
 
 const DAY_KEYS = Object.freeze(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
 const RANGE_WEEKS = Object.freeze({ '4w': 4, '12w': 12, '6m': 26, '1y': 52 });
@@ -202,7 +203,7 @@ export function collectRunningHistory(state, options = {}) {
           distanceKm, durationSec, paceSecPerKm, paceEligible,
           averageHeartRate: Math.max(0, parseFloat(run?.avgHR) || 0),
           maximumHeartRate: Math.max(0, parseFloat(run?.maxHR) || 0),
-          cadence: Math.max(0, parseFloat(run?.avgCadence) || 0),
+          cadence: storedRunCadence(run) || 0,
           elevationGain: Math.max(0, parseFloat(run?.elev) || 0),
           calories: Math.max(0, parseFloat(run?.cals) || 0),
           rpe: Math.max(0, parseFloat(run?.rpe) || 0),

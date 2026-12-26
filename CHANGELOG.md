@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.41.1 — Accuracy, Map Privacy & Logger Refinements
+
+- **Structured volume & logger accuracy.** Structured parents count one working-set equivalent and segments once under stored conventions; conventions stay readable (`20kg each × 10`, `20kg × 10/leg`); live summaries/cards refresh immediately; independent set numbering, equipment-disambiguated rail names, canonical renamed workout names, activation-start guards, first-ever previous-best honesty and equipment-aware rounded drop-set percentages with honest actual percentage.
+- **Interactive maps with explicit consent.** Offline SVG/Route-only default, Hidden mode, one-time OpenStreetMap tile consent with revoke in Settings, shared preferences across live/recap/activity maps, pace/HR/elevation/speed overlays and legends, markers, direction cues, laps, full-screen/reset and chart sync, with route-model gap/pause/outlier protection.
+- **Chart geometry, cadence & grammar.** Zero readings inside plot domains, missing values as breaks, clips/clamps for plotted SVG; semantics-aware running stride→steps-per-minute normalisation retaining raw source and preserving cycling/walking/already-normalised values; count-aware UI copy.
+- **Logger UX.** Multi-select picker staging/order/count/add-in-one-save with focus preservation; card working/previous volume and progress; previous-tap fill for untouched sets; interactive per-exercise volume breakdown; rest-dock accessibility/next-set advancement; purpose-built empty workout state.
+- **Verification:** schema remains v24; version 0.41.1 / versionCode 1663 candidate prepared for independent review; downstream physical-device and live-integration gates remain manual. See [release notes](docs/release-notes/0.41.1.md).
+
 ## 0.41.0 — Advanced Programming & Progression
 
 - **Structured set programming.** Canonical v2 plans, per-set targets/roles/rest/tempo/effort/notes, structured drop/rest-pause/myo-rep/cluster segments, repeated block identities and percentage/training-max/relative load targets. Set plan builder, program target/policy/deload sheets, preview and analysis checks use the existing Studio 3.0 language with zero-write Cancel and Undo.

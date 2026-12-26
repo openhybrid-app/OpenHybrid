@@ -27,6 +27,9 @@
 // week); copy adds an extra planned session on a date (multiple sessions/day).
 // =============================================================================
 import { addDaysISO, localDayKey, startOfProgramWeek } from '../dates.js';
+import {
+  activeActivation, isBeforeActivationPlanStart,
+} from '../programs/plan-dates.js';
 import { classifyPlannedSession } from '../workout/planned-session.js';
 import { secureRandomSuffix } from '../util/secure-id.js';
 import { buildCopySnapshot } from '../programs/copy-session.js';
@@ -213,6 +216,10 @@ export function scheduleEntryForDay(state, program, weekStartISO, day) {
 export function scheduledDayForDate(state, program, dateISO) {
   const date = localDayKey(dateISO);
   if (!date) return null;
+  // A programme cannot own, schedule or mark missed calendar days before the
+  // active activation actually began. Explicitly backdated programmes set an
+  // earlier startDate and are unaffected.
+  if (isBeforeActivationPlanStart(state, date)) return null;
   for (const weekStart of Object.keys(state?.weekSchedule || {})) {
     if (!localDayKey(weekStart)) continue;
     const moves = weekMoves(state, weekStart);

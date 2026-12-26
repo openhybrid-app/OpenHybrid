@@ -19,7 +19,9 @@
 // never collapses the day to one boolean and never mutates state.
 // =============================================================================
 import { addDaysISO, daysBetween, localDayKey, startOfProgramWeek, todayKey } from '../dates.js';
-import { activeActivation, programWeekStartISO } from '../programs/plan-dates.js';
+import {
+  activeActivation, isBeforeActivationPlanStart, programWeekStartISO,
+} from '../programs/plan-dates.js';
 import { dayBlueprintForWeek } from '../programs/week-overrides.js';
 import { resolveProgramPhase } from '../programs/phase.js';
 import {
@@ -109,6 +111,19 @@ function resolveProgrammeWeek({ state, program, dateISO }) {
     const start = startOfProgramWeek(dateISO);
     if (!start) continue;
     return { weekNumber, weekStartISO: start, anchored: true, activation, duration, inProgramme: true };
+  }
+  if (isBeforeActivationPlanStart(state, dateISO, activation)) {
+    // Days before the active run began have no programme slot. Stored history
+    // and one-off/manual activities remain factual below; planned sessions
+    // cannot be due or missed before activation.
+    return {
+      weekNumber: null,
+      weekStartISO: startOfProgramWeek(dateISO),
+      anchored: true,
+      activation,
+      duration,
+      inProgramme: false,
+    };
   }
   if (activationAnchor) {
     for (let week = 1; week <= duration; week += 1) {

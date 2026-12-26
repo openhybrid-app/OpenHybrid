@@ -36,6 +36,9 @@ import { automaticBackupSupported } from '../portability/auto-backup.js';
 import { cachedRemoteBackupStatus } from '../portability/remote-backup.js';
 import { renderSupportFunding, renderSupportLinksGroup } from '../support.js';
 import {
+  MAP_MODES, TILE_CONSENT_EXPLANATION, normalizeMapPrefs, readMapPrefs,
+} from '../map/map-preferences.js';
+import {
   settingsEntry, settingsForPage, settingsPageForRoute, settingEnabled, settingVisible,
   settingsPageById,
 } from './registry.js';
@@ -72,6 +75,7 @@ export function workoutSettingsHTML(state, store) {
       rows: [
         controlRow('workoutPresentation', state, store, { icon: 'sliders', tone: 'blue' }),
         controlRow('restTimerEnabled', state, store, { icon: 'clock', tone: 'blue' }),
+        controlRow('suppressFinalSetRest', state, store, { icon: 'clock', tone: 'blue' }),
         controlRow('showPlateHints', state, store, { icon: 'scale', tone: 'teal' }),
         controlRow('autoWarmupRamp', state, store, { icon: 'activity', tone: 'orange' }),
         controlRow('keepAwake', state, store, { icon: 'clock', tone: 'green' }),
@@ -513,7 +517,7 @@ function genericGroups(pageId, state, store) {
   if (pageId === 'training.workout') {
     add('Workout logging', ['workoutPresentation', 'effortTrackingMode', 'rateWarmupEffort', 'previousValuesScope', 'showPlateHints', 'keepAwake', 'livePR']);
     add('Warm-up', ['autoWarmupRamp']);
-    add('Rest timer', ['restTimerEnabled']);
+    add('Rest timer', ['restTimerEnabled', 'suppressFinalSetRest']);
     const rest = state?.settings?.restPeriods || DEFAULT_REST_TIERS;
     groups.push(settingsGroup({
       label: 'Rest defaults',
@@ -781,6 +785,37 @@ function equipmentPage(state, store) {
 }
 
 /** @param {any} state */
+function mapSettingsGroup(state) {
+  const prefs = normalizeMapPrefs(readMapPrefs(state));
+  const modeLabel = prefs.mode === 'interactive'
+    ? (prefs.tileConsent ? 'Interactive map tiles on' : 'Interactive map (tiles not allowed)')
+    : prefs.mode === 'hidden' ? 'Hidden' : 'Route only (offline)';
+  const modeButtons = `<div class="s-segmented" role="group" aria-label="Map display mode">
+    <button type="button" class="s-segmented__chip${prefs.mode === 'route' ? ' is-selected' : ''}" data-action="set-map-mode" data-map-mode="route" aria-pressed="${prefs.mode === 'route'}">Route only</button>
+    <button type="button" class="s-segmented__chip${prefs.mode === 'interactive' ? ' is-selected' : ''}" data-action="set-map-mode" data-map-mode="interactive" aria-pressed="${prefs.mode === 'interactive'}">Interactive</button>
+    <button type="button" class="s-segmented__chip${prefs.mode === 'hidden' ? ' is-selected' : ''}" data-action="set-map-mode" data-map-mode="hidden" aria-pressed="${prefs.mode === 'hidden'}">Hidden</button>
+  </div>`;
+  const consentControl = `<button type="button" class="s-action" data-action="set-map-consent" data-allow="${prefs.tileConsent ? 'false' : 'true'}">${prefs.tileConsent ? 'Turn off map tiles' : 'Allow map tiles'}</button>`;
+  return settingsGroup({
+    label: 'Maps & route privacy',
+    anchor: 'map',
+    rows: [
+      settingsRow({
+        id: 'settingsMapModeRow', label: 'Map display', icon: 'map-pin', tone: 'teal',
+        summary: modeLabel, control: modeButtons,
+        footnote: 'Route only draws your recorded GPS outline on this device with no network requests. Hidden removes maps completely. Interactive loads OpenStreetMap tiles only after you allow them.',
+      }),
+      settingsRow({
+        id: 'settingsMapConsentRow', label: 'Map tile provider consent', icon: 'download', tone: prefs.tileConsent ? 'green' : 'slate',
+        summary: prefs.tileConsent ? 'OpenStreetMap tiles allowed' : 'No third-party map requests',
+        control: consentControl,
+        footnote: TILE_CONSENT_EXPLANATION.message,
+      }),
+    ],
+    footnote: 'Your GPS track, workout sets and notes are never sent to a map tile provider. Changing this affects live, recap and activity maps.',
+  });
+}
+
 function dataPage(state) {
   const backup = describeLastBackup(state?.lastBackupAt);
   const raw = (() => { try { return localStorage.getItem('hybrid_engine_v2_state') || ''; } catch { return ''; } })();
@@ -860,6 +895,7 @@ function dataPage(state) {
       ],
       footnote: 'Data lives only on this device. Uninstalling or clearing browser data removes it; keep a backup.',
     })}
+    ${mapSettingsGroup(state)}
     ${settingsGroup({
       label: 'Danger zone',
       rows: [dangerRow({ label: 'Reset all data', description: 'Delete every workout, run, route, measurement, setting and progress photo. Export a backup archive and the separate photo ZIP first.', action: 'reset-all-data' })],
@@ -1071,7 +1107,7 @@ function timersPage(state, store) {
         settingsRow({ label: 'Accessory', icon: 'dumbbell', tone: 'orange', control: input('settingsRestAccessory', 'Accessory rest', rest.accessory, 'restPeriods.accessory') }),
         settingsRow({ label: 'Isolation', icon: 'dumbbell', tone: 'green', control: input('settingsRestIsolation', 'Isolation rest', rest.isolation, 'restPeriods.isolation') }),
       ],
-      footnote: 'The timer ± buttons remember a per-exercise override. These are the defaults.',
+      footnote: 'Warm-up rest is separate from working-set tiers. The timer ± buttons remember a per-exercise working-set override; these are the defaults.',
     })}
 `;
 }

@@ -43,7 +43,7 @@ test('run: aerobic and anaerobic TE map to distinct, correct fields', () => {
   assert.equal(r.stats.avgHR, 150);
   assert.equal(r.stats.maxHR, 178);
   assert.equal(r.stats.elevation, 120);
-  assert.equal(r.stats.avgCadence, 85);
+  assert.equal(r.stats.avgCadence, 170, 'FIT/Garmin running cadence 85 strides/min is presented as 170 steps/min');
   assert.equal(r.stats.splits.length, 2);
 });
 

@@ -5,6 +5,7 @@
 // Pure functions — no DOM or side effects.
 // ==========================================
 import { runDaySummary, runSessionsForDay } from '../state/run-sessions.js';
+import { storedRunCadence } from '../activities/cadence.js';
 import {
   addDaysISO, indexSlotsByDate, localDayKey, weekStartOf,
 } from '../analytics/weekly-aggregate.js';
@@ -184,7 +185,7 @@ export function weeklyCadenceSeries(state, days, maxWeek) {
     if (wkData) {
       days.forEach(d => {
         for (const run of runSessionsForDay(wkData, d)) {
-          const c = parseFloat(run.avgCadence) || 0;
+          const c = storedRunCadence(run) || 0;
           if (c > 0) { sum += c; count++; }
         }
       });

@@ -89,7 +89,7 @@ export function openTimeAdaptationSheet() {
       <div class="feat-preview" role="status">
         <h4>Before &amp; after</h4>
         ${before ? `<div class="feat-compare">
-          <div><span>Remaining before</span><strong>~${before.remainingMinutes} min</strong><small>${before.remainingRange.min}–${before.remainingRange.max} min · ${before.remainingSets} sets left${before.completedSets ? ` · ${before.completedSets} sets done kept` : ''}</small></div>
+          <div><span>Remaining before</span><strong>~${before.remainingMinutes} min</strong><small>${before.remainingRange.min}–${before.remainingRange.max} min · ${before.remainingSets} ${before.remainingSets === 1 ? 'set' : 'sets'} left${before.completedSets ? ` · ${before.completedSets} ${before.completedSets === 1 ? 'set' : 'sets'} done kept` : ''}</small></div>
           <div><span>After adjustment</span><strong>${adaptation.feasible ? `~${after.remainingMinutes} min` : 'Not changed'}</strong><small>${adaptation.feasible ? `${after.remainingRange.min}–${after.remainingRange.max} min · available ${minutes} min` : 'Choose more time or unpin work'}</small></div>
         </div>` : ''}
         ${adaptation.unnecessary && adaptation.message ? `<p class="feat-note">${escapeHtml(adaptation.message)}</p>` : ''}

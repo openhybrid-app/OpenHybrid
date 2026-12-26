@@ -255,7 +255,13 @@ try {
       if (head) head.hidden = false;
       const title = document.getElementById('cockpitActiveTitle');
       if (title) title.textContent = 'Upper A';
+      // The sticky band is contained by #trainCockpit, so both the view and
+      // the cockpit must be tall enough for the band to remain pinned while
+      // scrolled. The fixture only toggles visibility (no live session), and a
+      // rest-day empty card is shorter than the bound, so pin the containing
+      // block explicitly instead of depending on fixture copy height.
       view.style.minHeight = '2200px';
+      if (cockpit) cockpit.style.minHeight = '2200px';
     });
     await page.evaluate(() => window.scrollTo(0, 420));
     await page.waitForTimeout(120);

@@ -29,7 +29,7 @@ import {
 } from '../exercises/catalog.js';
 import { bestE1rmLabel } from '../exercises/pr-label.js';
 import { activeWorkoutDay, activeWorkoutWeekKey, oneOffBlueprint } from './one-off-session.js';
-import { applyExerciseAlternative, applyExerciseSwap, validateExerciseSubstitution } from '../workout-order.js';
+import { applyExerciseAlternative, applyExerciseSwap, validateExerciseSubstitution, orderedLiftNames, sameExerciseIdentity } from '../workout-order.js';
 import { getAlternativeSuggestions } from './substitutions.js';
 import { buildSubstitutionRecommendations, preferredSubstitutionFor, savePreferredSubstitution, excludeSubstitution, recordAcceptedSubstitution } from './substitution-engine.js';
 import { readAvailableEquipment } from '../equipment-profiles.js';
@@ -42,6 +42,7 @@ import {
 } from './context.js';
 import { closeManagedModal, openManagedModal, replaceManagedModal } from '../ui/modal-stack.js';
 import { MAX_FAVOURITES, favouriteStarHTML, isFavourite, setFavourite, sortFavouritesFirst } from '../exercises/favourites.js';
+import { recentlyPerformedExercises } from '../exercises/library-model.js';
 
 /**
  * How many rows the picker shows at once. The catalogue holds thousands of
@@ -51,14 +52,174 @@ import { MAX_FAVOURITES, favouriteStarHTML, isFavourite, setFavourite, sortFavou
 const LIBRARY_PAGE_SIZE = 40;
 let _libraryPage = LIBRARY_PAGE_SIZE;
 
+/** Multi-select staging (add mode only; swap/replacement stays single-select). */
+let _pickerMultiMode = false;
+/** @type {Array<{ uid:number, name:string }>} */
+let _pickerSelection = [];
+let _pickerSelectionUid = 0;
+const MAX_PICKER_SELECTIONS = 24;
+
+function _sessionLiftIdentity(name) {
+  const appState = _getState();
+  if (!appState || !name) return null;
+  const selectedDay = activeWorkoutDay(appState, _getSelectedDay());
+  const wk = activeWorkoutWeekKey(appState);
+  const lifts = appState.weeks?.[wk]?.lifts?.[selectedDay] || {};
+  return Object.keys(lifts).some((key) => Array.isArray(lifts[key]) && sameExerciseIdentity(key, name)) ? name : null;
+}
+
+function _pickerSelectedCount(name) {
+  return _pickerSelection.filter((entry) => entry.name === name).length;
+}
+
+function _pickerSelectionMarkup(name) {
+  if (!_pickerMultiMode) return '';
+  const count = _pickerSelectedCount(name);
+  return `<span class="el-pick-mark${count > 0 ? ' is-selected' : ''}" aria-hidden="true">${count > 0 ? `✓${count > 1 ? ` ×${count}` : ''}` : '+'}</span>`;
+}
+
+function renderPickerSelectionTray() {
+  const tray = document.getElementById('elSelectionTray');
+  const list = tray?.querySelector('[data-el-selection-list]');
+  const countEl = tray?.querySelector('[data-el-selection-count]');
+  const addBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('elAddSelectedBtn'));
+  const toggle = /** @type {HTMLButtonElement|null} */ (document.getElementById('elMultiToggle'));
+  if (toggle) {
+    toggle.hidden = _libraryMode === 'swap';
+    toggle.setAttribute('aria-pressed', _pickerMultiMode ? 'true' : 'false');
+    toggle.classList.toggle('is-active', _pickerMultiMode);
+    toggle.textContent = _pickerMultiMode ? 'Done selecting' : 'Select multiple';
+  }
+  if (!tray || !list) return;
+  const visible = _libraryMode === 'add' && _pickerMultiMode;
+  tray.hidden = !visible;
+  if (!visible) return;
+  if (countEl) countEl.textContent = String(_pickerSelection.length);
+  if (addBtn) {
+    addBtn.disabled = _pickerSelection.length === 0;
+    addBtn.textContent = _pickerSelection.length === 1
+      ? 'Add 1 exercise'
+      : `Add ${_pickerSelection.length} exercises`;
+  }
+  list.innerHTML = _pickerSelection.map((entry, index) => `<li class="el-selection-row" data-el-selection-uid="${entry.uid}">
+    <span class="el-selection-order">${index + 1}</span>
+    <strong class="el-selection-name">${escapeHtml(entry.name)}</strong>
+    <span class="el-selection-actions">
+      <button type="button" data-action="el-move-selected" data-dir="up" data-el-uid="${entry.uid}" aria-label="Move ${escapeHtml(entry.name)} earlier"${index === 0 ? ' disabled' : ''}>↑</button>
+      <button type="button" data-action="el-move-selected" data-dir="down" data-el-uid="${entry.uid}" aria-label="Move ${escapeHtml(entry.name)} later"${index === _pickerSelection.length - 1 ? ' disabled' : ''}>↓</button>
+      <button type="button" data-action="el-remove-selected" data-el-uid="${entry.uid}" aria-label="Remove ${escapeHtml(entry.name)} from selection">✕</button>
+    </span>
+  </li>`).join('');
+}
+
+function _refreshPickerList() {
+  const modal = document.getElementById('addExerciseModal');
+  const list = document.getElementById('elList');
+  const active = /** @type {HTMLElement|null} */ (document.activeElement);
+  const snapshot = active && modal?.contains(active)
+    ? {
+      action: active.getAttribute('data-action') || '',
+      exname: active.getAttribute('data-exname') || '',
+      uid: active.getAttribute('data-el-uid') || '',
+      dir: active.getAttribute('data-dir') || '',
+      index: Array.from(active.closest('.el-selection-row')?.parentElement?.children || []).indexOf(active.closest('.el-selection-row')),
+    }
+    : null;
+  const scrollTop = list?.scrollTop || 0;
+  renderExerciseLibraryList(/** @type {HTMLInputElement|null} */ (document.getElementById('elSearchInput'))?.value || '');
+  if (list) list.scrollTop = scrollTop;
+  if (!snapshot) return;
+  const candidates = /** @type {HTMLElement[]} */ (Array.from(modal?.querySelectorAll('[data-action]') || []));
+  /** @type {HTMLElement|null} */
+  let restored = null;
+  if (snapshot.action === 'el-pick' || snapshot.action === 'el-info') {
+    restored = candidates.find((el) => el.getAttribute('data-action') === snapshot.action && el.getAttribute('data-exname') === snapshot.exname);
+  } else if (snapshot.action === 'el-move-selected' || snapshot.action === 'el-remove-selected') {
+    restored = candidates.find((el) => el.getAttribute('data-action') === snapshot.action
+      && el.getAttribute('data-el-uid') === snapshot.uid
+      && (!snapshot.dir || el.getAttribute('data-dir') === snapshot.dir));
+    if (!restored && snapshot.action === 'el-remove-selected') {
+      const rows = /** @type {HTMLElement[]} */ (Array.from(modal?.querySelectorAll('.el-selection-row') || []));
+      const row = rows[Math.min(snapshot.index, rows.length - 1)] || null;
+      restored = row?.querySelector('[data-action="el-remove-selected"]')
+        || row?.querySelector('[data-action="el-move-selected"]')
+        || document.getElementById('elAddSelectedBtn')
+        || document.getElementById('elMultiToggle');
+    }
+  }
+  restored?.focus?.({ preventScroll: true });
+}
+
+export function togglePickerMultiSelect() {
+  if (_libraryMode === 'swap') return false;
+  _pickerMultiMode = !_pickerMultiMode;
+  renderPickerSelectionTray();
+  _refreshPickerList();
+  return _pickerMultiMode;
+}
+
+/** Stage one exercise once for multi-select add (never duplicate a chosen or logged lift). */
+export function selectExerciseForMulti(name) {
+  if (_libraryMode !== 'add' || !name || isUnsafeRecordKey(name)) return false;
+  if (_pickerSelectedCount(name) > 0) {
+    showToast(`${name} is already selected`, true);
+    return false;
+  }
+  if (_sessionLiftIdentity(name)) {
+    showToast(`${name} is already in today's session`, true);
+    return false;
+  }
+  if (_pickerSelection.length >= MAX_PICKER_SELECTIONS) {
+    showToast(`Select up to ${MAX_PICKER_SELECTIONS} exercises at a time`, true);
+    return false;
+  }
+  _pickerSelection.push({ uid: ++_pickerSelectionUid, name });
+  renderPickerSelectionTray();
+  _refreshPickerList();
+  return true;
+}
+
+export function removePickerSelection(uid) {
+  const id = Number(uid);
+  const before = _pickerSelection.length;
+  _pickerSelection = _pickerSelection.filter((entry) => entry.uid !== id);
+  if (_pickerSelection.length === before) return false;
+  renderPickerSelectionTray();
+  _refreshPickerList();
+  return true;
+}
+
+export function movePickerSelection(uid, direction) {
+  const id = Number(uid);
+  const index = _pickerSelection.findIndex((entry) => entry.uid === id);
+  if (index < 0) return false;
+  const delta = direction === 'up' ? -1 : direction === 'down' ? 1 : 0;
+  const target = index + delta;
+  if (!delta || target < 0 || target >= _pickerSelection.length) return false;
+  const [entry] = _pickerSelection.splice(index, 1);
+  _pickerSelection.splice(target, 0, entry);
+  renderPickerSelectionTray();
+  _refreshPickerList();
+  return true;
+}
+
+export function clearPickerSelection() {
+  if (!_pickerSelection.length) return false;
+  _pickerSelection = [];
+  renderPickerSelectionTray();
+  _refreshPickerList();
+  return true;
+}
+
 
 function _exChip(item, appState) {
   const prText = bestE1rmLabel(appState, item.name);
   const prStr = prText ? `<span class="el-pr">${escapeHtml(prText)}</span>` : '';
   const meta = `${item.movement.replaceAll('_', ' ')} · ${item.equipment.map(equipmentLabel).join(', ')}`;
+  const multiAttrs = _pickerMultiMode ? ` aria-pressed="${_pickerSelectedCount(item.name) > 0}"` : '';
   return `<div class="el-exercise-row">
-    <button class="el-chip tactile-scale" data-action="el-pick" data-exname="${escapeHtml(item.name)}">
-      <span class="el-chip-copy"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(meta)}</small></span>${prStr}
+    <button class="el-chip tactile-scale${_pickerMultiMode && _pickerSelectedCount(item.name) > 0 ? ' is-selected' : ''}" data-action="el-pick" data-exname="${escapeHtml(item.name)}"${multiAttrs}>
+      <span class="el-chip-copy"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(meta)}</small></span>${prStr}${_pickerSelectionMarkup(item.name)}
     </button>
     ${favouriteStarHTML(appState, item.name)}
     <button class="el-info-btn" data-action="el-info" data-exname="${escapeHtml(item.name)}" aria-label="View details for ${escapeHtml(item.name)}">i</button>
@@ -68,7 +229,7 @@ function _exChip(item, appState) {
 function _customExChip(name, appState) {
   const prText = bestE1rmLabel(appState, name);
   const prStr = prText ? `<span class="el-pr">${escapeHtml(prText)}</span>` : '';
-  return `<div class="el-exercise-row el-exercise-row--custom"><button class="el-chip tactile-scale" data-action="el-pick" data-exname="${escapeHtml(name)}"><span class="el-chip-copy"><strong>${escapeHtml(name)}</strong><small>Custom exercise</small></span>${prStr}</button>${favouriteStarHTML(appState, name)}</div>`;
+  return `<div class="el-exercise-row el-exercise-row--custom"><button class="el-chip tactile-scale${_pickerMultiMode && _pickerSelectedCount(name) > 0 ? ' is-selected' : ''}" data-action="el-pick" data-exname="${escapeHtml(name)}"${_pickerMultiMode ? ` aria-pressed="${_pickerSelectedCount(name) > 0}"` : ''}><span class="el-chip-copy"><strong>${escapeHtml(name)}</strong><small>Custom exercise</small></span>${prStr}${_pickerSelectionMarkup(name)}</button>${favouriteStarHTML(appState, name)}</div>`;
 }
 
 export function renderExerciseLibraryList(query = '') {
@@ -113,13 +274,27 @@ export function renderExerciseLibraryList(query = '') {
     const otherMatches = matches.filter((item) => !isFavourite(appState, item.name));
     const favouriteCustom = [...activeCustomExercises].sort().filter((name) => isFavourite(appState, name));
     const otherCustom = [...activeCustomExercises].sort().filter((name) => !isFavourite(appState, name));
+    // Recent is a shortcut, not a duplicate lobby: never surface a lift that is
+    // already in today's session (including under a legacy alias) or one that
+    // the Favourites section immediately repeats.
+    const recentNames = recentlyPerformedExercises(appState, 8)
+      .filter((name) => !_sessionLiftIdentity(name) && !isFavourite(appState, name))
+      .slice(0, 6);
+    const recentSet = new Set(recentNames);
+    if (recentNames.length) {
+      html += '<div class="el-cat-label">Recent</div>';
+      html += recentNames.map((name) => {
+        const match = matches.find((item) => item.name === name);
+        return match ? _exChip(match, appState) : _customExChip(name, appState);
+      }).join('');
+    }
     if (favouriteMatches.length || favouriteCustom.length) {
       html += '<div class="el-cat-label">Favourites</div>';
       html += favouriteMatches.map((item) => _exChip(item, appState)).join('');
       html += favouriteCustom.map((name) => _customExChip(name, appState)).join('');
     }
     for (const categoryKey of Object.keys(EXERCISE_CATEGORY_LABELS)) {
-      const items = otherMatches.filter((item) => item.category === categoryKey);
+      const items = otherMatches.filter((item) => item.category === categoryKey && !recentSet.has(item.name));
       if (!items.length) continue;
       html += `<div class="el-cat-label">${EXERCISE_CATEGORY_LABELS[categoryKey]}</div>`;
       html += items.map((item) => _exChip(item, appState)).join('');
@@ -134,6 +309,7 @@ export function renderExerciseLibraryList(query = '') {
     html += `<button class="el-show-more" data-action="el-show-more">Show more of ${total}</button>`;
   }
   container.innerHTML = html;
+  renderPickerSelectionTray();
   const summary = document.getElementById('elResultSummary');
   if (summary) {
     const shown = matches.length + customMatches.length;
@@ -176,6 +352,35 @@ export function toggleExerciseFavourite(name) {
   return true;
 }
 
+function _nextExerciseKey(lifts, name) {
+  if (!Object.prototype.hasOwnProperty.call(lifts, name)) return name;
+  let block = 2;
+  while (Object.prototype.hasOwnProperty.call(lifts, `${name} · Block ${block}`)) block += 1;
+  return `${name} · Block ${block}`;
+}
+
+/** Insert one exercise block into the live day without saving. */
+function _insertExerciseBlock(appState, weekKey, selectedDay, name) {
+  const weekData = appState.weeks[weekKey];
+  if (!weekData.lifts[selectedDay]) weekData.lifts[selectedDay] = {};
+  const lifts = weekData.lifts[selectedDay];
+  // Materialise the currently shown order before appending so a new exercise
+  // lands at the bottom even when liftOrder was empty for a seeded day.
+  const existingOrder = orderedLiftNames(weekData, selectedDay);
+  if (!weekData.liftOrder) weekData.liftOrder = {};
+  weekData.liftOrder[selectedDay] = existingOrder.filter((entry) => Array.isArray(lifts[entry]));
+  const key = _nextExerciseKey(lifts, name);
+  lifts[key] = [{ w: '', r: '10', c: false }];
+  if (!weekData.liftMeta) weekData.liftMeta = {};
+  if (!weekData.liftMeta[selectedDay]) weekData.liftMeta[selectedDay] = {};
+  weekData.liftMeta[selectedDay][key] = {
+    ...(weekData.liftMeta[selectedDay][key] || {}),
+    origin: 'added',
+  };
+  if (!weekData.liftOrder[selectedDay].includes(key)) weekData.liftOrder[selectedDay].push(key);
+  return key;
+}
+
 export function addExerciseToDayFromLibrary(name) {
   if (!name) return;
   if (isUnsafeRecordKey(name)) {
@@ -189,27 +394,12 @@ export function addExerciseToDayFromLibrary(name) {
   // re-stamped `origin:'added'` and toasted "Added: X" while changing nothing —
   // the screen said one thing and state did another.
   const existing = appState.weeks?.[wk]?.lifts?.[selectedDay]?.[name];
-  if (Array.isArray(existing)) {
+  if (Array.isArray(existing) || _sessionLiftIdentity(name)) {
     closeAddExerciseModal();
     showToast(`${name} is already in today's session`, true);
     return;
   }
-  if (!appState.weeks[wk].lifts[selectedDay]) appState.weeks[wk].lifts[selectedDay] = {};
-  if (!appState.weeks[wk].lifts[selectedDay][name]) {
-    appState.weeks[wk].lifts[selectedDay][name] = [{ w: '', r: '10', c: false }];
-  }
-  if (!appState.weeks[wk].liftMeta) appState.weeks[wk].liftMeta = {};
-  if (!appState.weeks[wk].liftMeta[selectedDay]) appState.weeks[wk].liftMeta[selectedDay] = {};
-  appState.weeks[wk].liftMeta[selectedDay][name] = {
-    ...(appState.weeks[wk].liftMeta[selectedDay][name] || {}),
-    origin: 'added',
-  };
-  // Append to the explicit display order so the new exercise lands at the bottom.
-  if (!appState.weeks[wk].liftOrder) appState.weeks[wk].liftOrder = {};
-  if (!Array.isArray(appState.weeks[wk].liftOrder[selectedDay])) appState.weeks[wk].liftOrder[selectedDay] = [];
-  if (!appState.weeks[wk].liftOrder[selectedDay].includes(name)) {
-    appState.weeks[wk].liftOrder[selectedDay].push(name);
-  }
+  _insertExerciseBlock(appState, wk, selectedDay, name);
   _saveState(true);
   closeAddExerciseModal();
   rerenderWorkout();
@@ -218,6 +408,46 @@ export function addExerciseToDayFromLibrary(name) {
   // first set in reach without another tap.
   focusExerciseCard(name);
   showToast(`Added: ${name}`);
+}
+
+/** Add the staged multi-select exercises in selection order in one save. */
+export async function confirmAddSelectedExercises() {
+  if (_libraryMode !== 'add' || !_pickerSelection.length) return false;
+  if (_pickerSelection.some((entry) => isUnsafeRecordKey(entry.name))) {
+    showToast('One of the selected exercise names can’t be used', true);
+    return false;
+  }
+  const appState = _getState();
+  const selectedDay = activeWorkoutDay(appState, _getSelectedDay());
+  const wk = activeWorkoutWeekKey(appState);
+  if (!appState.weeks[wk]) return false;
+  const weekData = appState.weeks[wk];
+  if (!weekData.lifts) weekData.lifts = {};
+  if (!weekData.liftOrder) weekData.liftOrder = {};
+  if (!weekData.liftMeta) weekData.liftMeta = {};
+  const snapshot = {
+    lifts: JSON.parse(JSON.stringify(weekData.lifts[selectedDay] || {})),
+    order: JSON.parse(JSON.stringify(weekData.liftOrder[selectedDay] || [])),
+    meta: JSON.parse(JSON.stringify(weekData.liftMeta[selectedDay] || {})),
+  };
+  const added = _pickerSelection.map((entry) => _insertExerciseBlock(appState, wk, selectedDay, entry.name));
+  let saved = false;
+  try { saved = (await Promise.resolve(_saveState(true))) !== false; } catch { saved = false; }
+  if (!saved) {
+    weekData.lifts[selectedDay] = snapshot.lifts;
+    weekData.liftOrder[selectedDay] = snapshot.order;
+    weekData.liftMeta[selectedDay] = snapshot.meta;
+    rerenderWorkout();
+    showToast('Could not save the selected exercises. Nothing was changed.', true);
+    return false;
+  }
+  _pickerSelection = [];
+  _pickerMultiMode = false;
+  closeAddExerciseModal();
+  rerenderWorkout();
+  if (added[0]) focusExerciseCard(added[0]);
+  showToast(`Added ${added.length} exercise${added.length === 1 ? '' : 's'}`);
+  return true;
 }
 
 // ── Exercise swap / alternative (B3, C1) ─────────────────────────────────────
@@ -694,6 +924,13 @@ function prepareLibraryModal(mode, liftName) {
   const modal = document.getElementById('addExerciseModal');
   if (!modal) return null;
   _libraryMode = mode;
+  if (mode === 'add') {
+    _pickerMultiMode = false;
+    _pickerSelection = [];
+  } else {
+    _pickerMultiMode = false;
+    _pickerSelection = [];
+  }
   const searchInput = /** @type {HTMLInputElement|null} */ (document.getElementById('elSearchInput'));
   const customInput = /** @type {HTMLInputElement|null} */ (document.getElementById('customExerciseTextInput'));
   const categoryFilter = /** @type {HTMLSelectElement|null} */ (document.getElementById('elCategoryFilter'));
@@ -720,6 +957,7 @@ function prepareLibraryModal(mode, liftName) {
   }
   const customBtn = document.getElementById('elCustomAddBtn');
   if (customBtn) customBtn.textContent = mode === 'swap' ? 'Swap' : 'Add';
+  renderPickerSelectionTray();
   return modal;
 }
 
@@ -770,10 +1008,13 @@ export function openAddExerciseModal() {
 
 export function closeAddExerciseModal() {
   _libraryMode = 'add';
+  _pickerMultiMode = false;
+  _pickerSelection = [];
   const modal = document.getElementById('addExerciseModal');
   if (!modal) return;
   modal.classList.remove('active');
   closeManagedModal(modal);
+  renderPickerSelectionTray();
   const title = modal.querySelector('.el-title');
   if (title) title.textContent = 'Add Exercise';
   modal.setAttribute('aria-label', 'Add Exercise');
@@ -796,6 +1037,10 @@ export function pickExerciseFromLibrary(name) {
     // Read the mode before closing: closing resets it.
     closeAddExerciseModal();
     executeSwapExercise(name);
+    return;
+  }
+  if (_pickerMultiMode) {
+    selectExerciseForMulti(name);
     return;
   }
   addExerciseToDayFromLibrary(name);

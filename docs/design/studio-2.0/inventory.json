@@ -16,14 +16,14 @@
     "DEVICE-DEPENDENT / OUTSTANDING"
   ],
   "counts": {
-    "destinations": 139,
+    "destinations": 140,
     "byStatus": {
-      "live": 124,
+      "live": 125,
       "orphan": 11,
       "alias": 4
     },
     "byDisposition": {
-      "REFINED": 115,
+      "REFINED": 116,
       "REDESIGNED": 50,
       "CONSOLIDATED": 14,
       "REMOVED WITH JUSTIFICATION": 1,
@@ -31,15 +31,15 @@
       "DEVICE-DEPENDENT / OUTSTANDING": 1
     },
     "modalRoots": 29,
-    "actionIntents": 538,
+    "actionIntents": 550,
     "actionGroups": {
       "navigate": 45,
       "dynamicNavigate": 5,
-      "sheet": 82,
+      "sheet": 83,
       "dismiss": 51,
       "destructive": 18,
       "external": 51,
-      "mutate": 286
+      "mutate": 297
     }
   },
   "destinations": [
@@ -1825,6 +1825,19 @@
       "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
     },
     {
+      "id": "sheet/volume-breakdown",
+      "kind": "sheet",
+      "label": "Volume breakdown",
+      "owner": "js/workout/volume-breakdown.js",
+      "parent": "train/cockpit",
+      "module": null,
+      "status": "live",
+      "aliasOf": null,
+      "disposition": "REFINED",
+      "rationale": "Interactive working-volume breakdown opened from the live cockpit volume stat; uses the shared managed feature sheet, Studio 3.0 tokens, 44px row actions and jump back to the selected exercise card.",
+      "evidence": "destination registry + release_041_1_logger_volume / picker UX tests + shared sheet layer"
+    },
+    {
       "id": "sheet/next-target-why",
       "kind": "sheet",
       "label": "Why this target",
@@ -2170,10 +2183,10 @@
   "actionIntentSummary": {
     "navigate": 45,
     "dynamicNavigate": 5,
-    "sheet": 82,
+    "sheet": 83,
     "dismiss": 51,
     "destructive": 18,
     "external": 51,
-    "mutate": 286
+    "mutate": 297
   }
 }

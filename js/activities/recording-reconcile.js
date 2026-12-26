@@ -290,8 +290,16 @@ export function mergeRecordingMetadata(incoming, existing, options = {}) {
     originalTitle: existing.originalTitle || incoming.originalTitle || existing.title || incoming.title || '',
     notes: typeof existing.notes === 'string' && existing.notes.length ? existing.notes : (typeof incoming.notes === 'string' ? incoming.notes : ''),
   };
+  const existingHasCadence = existing?.avgCadence != null || existing?.maxCadence != null || existing?.streamSummary?.hasCadence === true;
   for (const [key, incomingValue] of Object.entries(incoming || {})) {
     if (PROTECTED_EXISTING_KEYS.has(key) || SPECIAL_MERGE_KEYS.has(key)) continue;
+    if ((key === 'cadenceNormalization' || key === 'cadenceUnit') && !replaceMode && existingHasCadence) {
+      // Cadence unit/marker is coupled to the retained existing cadence values:
+      // never adopt incoming metadata alone onto legacy raw values (or vice versa).
+      merged[key] = existing?.[key] == null ? null : clone(existing[key]);
+      keptExistingFields.push(key);
+      continue;
+    }
     const existingValue = existing?.[key];
     if (missing(incomingValue)) {
       if (!missing(existingValue)) keptExistingFields.push(key);

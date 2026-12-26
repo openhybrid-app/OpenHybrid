@@ -23,6 +23,7 @@ import { showToast } from './toast.js';
 import { renderReview, setReviewTab, getReviewTab } from './analytics/views/view-weekly-review.js';
 import { renderProjections } from './analytics/views/view-projections.js';
 import { runDaySummary, runSessionsForDay } from './state/run-sessions.js';
+import { storedRunCadence } from './activities/cadence.js';
 import { analyticsBackDestination, analyticsBackLabel } from './analytics/navigation.js';
 import { estimatedE1rmForSet } from './strength/e1rm.js';
 import { renderStrengthVolume, setStrengthVolumeTab, getStrengthVolumeTab } from './analytics/views/view-strength-volume.js';
@@ -969,7 +970,8 @@ function collectAnalyticsData() {
         if (paceS > 0 && sessionDist > 0) { weekRunTime += paceS * sessionDist; weekRunDist += sessionDist; }
         const runRpe = parseFloat(session.rpe) || 0;
         if (runRpe > 0) { weekRpeSum += runRpe; weekRpeCount++; }
-        if (session.avgCadence) { weekCadenceSum += parseFloat(session.avgCadence); weekCadenceCount++; }
+        const sessionCadence = storedRunCadence(session);
+        if (sessionCadence) { weekCadenceSum += sessionCadence; weekCadenceCount++; }
         if (session.trainingEffect) { weekTeSum += parseFloat(session.trainingEffect); weekTeCount++; }
       });
       if (Array.isArray(run.hrZones)) {

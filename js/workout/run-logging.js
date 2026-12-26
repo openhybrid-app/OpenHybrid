@@ -148,6 +148,7 @@ export function renderCockpitRunMap({ appState, weekData, weekKey, selectedDay }
     thresholdSec: appState.thresholdPaceSeconds,
     activationId: appState.activeActivationId,
     sessionId: runContext.sessionId,
+    state: appState,
   });
 }
 

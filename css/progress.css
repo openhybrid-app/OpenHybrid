@@ -4351,3 +4351,116 @@ html[data-theme="light"] .actd-share-dialog { box-shadow: var(--elevation-3); }
 .ichart__marker-detail { margin: 4px 0 8px; padding: 8px 10px; border-left: 2px solid var(--accent); border-radius: 0; background: var(--surface-2); color: var(--text); font-size: .72rem; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
 .ichart__marker-detail-title { display: block; margin-bottom: 3px; font-size: .78rem; font-weight: 780; color: var(--text); }
 .ichart__marker-detail-lines { margin: 0; padding-left: 16px; display: grid; gap: 2px; color: var(--text-2); }
+
+/* ==========================================================================
+   Interactive activity route maps (0.41.1) — Studio 3.0 surfaces
+   ========================================================================== */
+.actd-route-section .actd-map-controls { display: grid; gap: 7px; margin: 4px 0 8px; min-width: 0; }
+.actd-map-modes, .actd-map-overlays { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.actd-map-modes button, .actd-map-overlays button, .actd-map-tool, .actd-map-lap {
+  min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--divider);
+  background: transparent; color: var(--text-2); font: inherit; font-size: .72rem; font-weight: 750;
+  cursor: pointer; touch-action: manipulation; max-width: 100%; overflow-wrap: anywhere;
+}
+.actd-map-modes button.is-active, .actd-map-overlays button.is-active, .actd-map-lap.is-active {
+  background: var(--action-fill); border-color: transparent; color: var(--action-ink);
+}
+.actd-map-modes button:focus-visible, .actd-map-overlays button:focus-visible,
+.actd-map-tool:focus-visible, .actd-map-lap:focus-visible {
+  outline: 2px solid var(--focus-ring); outline-offset: 2px;
+}
+.actd-route-consent-note, .actd-route-hidden { margin: 4px 0 8px; color: var(--text-2); font-size: .72rem; line-height: 1.45; }
+.actd-route-map-wrap { position: relative; display: grid; gap: 8px; min-width: 0; }
+.actd-route-map-stage {
+  position: relative; height: 220px; min-width: 0; border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--divider); background: var(--surface-2);
+}
+.actd-route-fallback { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 8px; box-sizing: border-box; color: var(--accent); }
+.actd-route-fallback .actd-route { width: 100%; height: 100%; max-height: 204px; color: var(--accent); }
+.actd-route-leaflet { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--surface-2); z-index: 1; }
+[data-map-ready="true"] [data-route-fallback] { display: none; }
+.actd-route-fallback[hidden], .actd-route-leaflet[hidden], .actd-route-map-tools[hidden],
+.actd-map-overlays[hidden], .actd-map-laps[hidden], .actd-map-legend[hidden],
+.actd-route-map-status[hidden], .actd-route-consent-note[hidden], .actd-route-hidden[hidden] {
+  display: none !important;
+}
+.actd-route-map-tools { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.actd-map-legend { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--divider); border-radius: 10px; background: var(--surface-2); min-width: 0; }
+.actd-map-legend__head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .67rem; color: var(--text-2); }
+.actd-map-legend__head strong { color: var(--text); font-weight: 780; }
+.actd-map-legend__scale { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 8px; border-radius: 999px; overflow: hidden; }
+.actd-map-legend__stop { display: block; height: 100%; }
+.actd-map-legend__labels { display: flex; justify-content: space-between; gap: 8px; color: var(--text-3); font-size: .62rem; font-variant-numeric: tabular-nums; }
+.actd-map-laps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.actd-map-laps__label { color: var(--text-3); font-size: .62rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.actd-route-map-status { margin: 0; padding: 6px 9px; border-radius: 8px; background: var(--surface-2); color: var(--text-2); font-size: .68rem; line-height: 1.4; }
+.actd-route-map-status[data-tone="warning"] { border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); color: var(--text); }
+.actd-route-map-wrap.is-expanded {
+  position: fixed; inset: 0; z-index: 4400; display: flex; flex-direction: column; gap: 8px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface-1); overflow: auto; overscroll-behavior: contain;
+}
+.actd-route-map-wrap.is-expanded .actd-route-map-stage { flex: 1 1 auto; height: auto; min-height: 45vh; }
+.actd-route-map-wrap.is-expanded .actd-route-fallback { max-height: none; }
+
+/* Leaflet presentation stays within Studio tokens and has a legible fallback. */
+.actd-route-leaflet.leaflet-container, #runMapContainer.leaflet-container, .gps-live-map.leaflet-container {
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); font: inherit;
+}
+.route-map-no-tiles, .map-route-only {
+  background-image: linear-gradient(color-mix(in srgb, var(--text) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--text) 6%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px; background-position: center;
+}
+.route-map--dark .leaflet-tile-pane, .actd-route-leaflet.leaflet-container.route-map--dark .leaflet-tile-pane {
+  filter: brightness(.74) invert(1) hue-rotate(180deg) saturate(.72) contrast(.92);
+}
+.route-map--light .leaflet-tile-pane { filter: none; }
+.route-map-marker { background: transparent; border: 0; }
+.route-map-dot { display: block; width: 16px; height: 16px; margin: 3px; border-radius: 50%; border: 3px solid var(--surface-1); box-shadow: 0 1px 6px color-mix(in srgb, var(--text) 38%, transparent); }
+.route-map-dot--start { background: var(--success); }
+.route-map-dot--finish { background: var(--accent); }
+.route-map-label-anchor { width: 1px !important; height: 1px !important; pointer-events: none; }
+.route-map-start-label, .route-map-finish-label, .route-map-distance-label {
+  position: absolute; left: 12px; top: 18px; transform: translateX(-50%);
+  display: inline-block; padding: 2px 5px; border-radius: 5px; white-space: nowrap;
+  background: color-mix(in srgb, var(--surface-1) 88%, transparent); color: var(--text);
+  border: 1px solid var(--divider); font-size: .58rem; font-weight: 800; line-height: 1.2;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--text) 28%, transparent); pointer-events: none;
+}
+.route-map-distance-label { background: color-mix(in srgb, var(--accent) 90%, var(--text)); color: var(--action-ink); }
+.route-map-arrow-wrap { background: transparent; border: 0; pointer-events: none; }
+.route-map-arrow {
+  display: block; width: 0; height: 0; margin: 2px; border-left: 5px solid transparent;
+  border-right: 5px solid transparent; border-bottom: 10px solid var(--accent);
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--text) 70%, transparent));
+}
+.actd-route-leaflet .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--surface-1) 88%, transparent); color: var(--text-2);
+  font-size: .56rem; padding: 1px 5px; border-radius: 6px 0 0 0;
+}
+.actd-route-leaflet .leaflet-control-attribution a { color: var(--accent-text); }
+.actd-route-leaflet .leaflet-bar a {
+  width: 44px; height: 44px; line-height: 44px; color: var(--text); background: var(--surface-1);
+  border-bottom-color: var(--divider);
+}
+.actd-route-leaflet .leaflet-bar a:hover { background: var(--surface-2); }
+.actd-route-leaflet .leaflet-bar { border: 1px solid var(--divider); border-radius: 10px; overflow: hidden; }
+.actd-route-leaflet .leaflet-popup-content-wrapper, .actd-route-leaflet .leaflet-popup-tip {
+  background: var(--surface-1); color: var(--text); box-shadow: 0 6px 24px color-mix(in srgb, var(--text) 32%, transparent);
+}
+@media (max-width: 360px) {
+  .actd-route-map-stage { height: 190px; }
+  .actd-map-modes button, .actd-map-overlays button { padding: 0 9px; font-size: .69rem; }
+}
+@media (min-width: 760px) {
+  .actd-route-map-stage { height: 300px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .actd-route-leaflet .leaflet-pane, .actd-map-modes button, .actd-map-overlays button { transition: none !important; }
+}
+
+/* 0.41.1 — working volume explanation on historical activity details */
+.actd-volume-explanation { margin-top: 10px; }
+.actd-volume-explanation > summary { min-height: 44px; display: flex; align-items: center; }
+.actd-volume-explanation__body { padding-top: 4px; }

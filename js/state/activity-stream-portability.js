@@ -29,7 +29,7 @@ const SAMPLE_NUMERIC = Object.freeze({
   elapsedSec: [0, 7 * 86400], timerSec: [0, 7 * 86400],
   hr: [20, 260], lat: [-90, 90], lng: [-180, 180],
   altitudeM: [-600, 10000], speedMps: [0, 120], distanceM: [0, 1e8],
-  cadence: [0, 400], powerW: [0, 5000], temperatureC: [-80, 80],
+  cadence: [0, 400], sourceCadence: [0, 400], powerW: [0, 5000], temperatureC: [-80, 80],
   respiration: [0, 120], verticalOscillationMm: [0, 500], stanceTimePercent: [0, 100],
   stanceTimeMs: [0, 2000], stepLengthMm: [0, 3000], verticalRatio: [0, 50],
   stanceTimeBalance: [0, 100], leftRightBalance: [0, 100], gradePercent: [-100, 100],
@@ -43,6 +43,7 @@ const LAP_NUMERIC = Object.freeze({
   durationSec: [0, 7 * 86400], elapsedSec: [0, 7 * 86400], movingSec: [0, 7 * 86400],
   distanceM: [0, 1e8], calories: [0, 100000], avgHR: [20, 260], maxHR: [20, 260], minHR: [20, 260],
   avgSpeedMps: [0, 200], maxSpeedMps: [0, 200], avgCadence: [0, 400], maxCadence: [0, 400],
+  avgCadenceRaw: [0, 400], maxCadenceRaw: [0, 400],
   avgPowerW: [0, 5000], maxPowerW: [0, 5000], totalAscentM: [-1e5, 1e6], totalDescentM: [-1e5, 1e6],
   avgAltitudeM: [-1000, 1e5], minAltitudeM: [-1000, 1e5], maxAltitudeM: [-1000, 1e5],
   avgTemperatureC: [-100, 100], repetitionNum: [0, 1e6], totalReps: [0, 1e6],
@@ -225,6 +226,7 @@ export function sanitizeActivityStreamRecord(raw, issues = []) {
     const clean = sanitizeNumericObject(session, {
       startTs: [0, 1e16], endTs: [0, 1e16], durationSec: [0, 7 * 86400], elapsedSec: [0, 7 * 86400],
       distanceM: [0, 1e8], avgHR: [20, 260], maxHR: [20, 260], calories: [0, 1e6],
+      avgCadence: [0, 400], maxCadence: [0, 400], avgCadenceRaw: [0, 400], maxCadenceRaw: [0, 400],
     }, issues, id);
     for (const key of ['sport', 'subSport']) {
       if (session[key] != null) { const v = safeEnum(session[key]); if (v != null) clean[key] = v; }

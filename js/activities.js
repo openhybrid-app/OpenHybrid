@@ -18,6 +18,7 @@ import { openSavedWorkoutEditor, closeSavedWorkoutEditor, saveSavedWorkoutEditor
 import { deleteMapFromDB, getActivityStream, deleteActivityStream } from './db.js';
 import { markArchivedWeekDirty, markRecordingsDirty } from './state/split-storage.js';
 import { renderRunMap } from './workout-map.js';
+import { mountRouteMaps, destroyRouteMaps } from './map/route-map.js';
 import { confirmModal, datePromptModal } from './ui/confirm-modal.js';
 import { dayOccupancy, isValidBackdatedDate, localToday } from './workout/backdated-session.js';
 import { getProgramById, selectedDay, showToast } from './state.js';
@@ -878,6 +879,7 @@ function recordingDetailShellHTML(state, recording, detail) {
 function paintRecordingDetail(state, recording) {
   const content = document.getElementById('activitiesContent');
   if (!content || !_selected) return;
+  destroyRouteMaps();
   const key = `${_selected.id}:${recording.id}`;
   if (!_selectedDetail || _selectedDetail.key !== key) {
     const detail = { key, recordingId: recording.id, status: 'loading', stream: null, model: null };
@@ -903,6 +905,24 @@ function paintRecordingDetail(state, recording) {
   content.innerHTML = recordingDetailShellHTML(state, recording, _selectedDetail);
   if (_selectedDetail.status !== 'loading' && _selectedDetail.model) {
     initInteractiveCharts(content);
+    mountRouteMaps(content, {
+      getState: _getState,
+      saveState: _saveState,
+      model: _selectedDetail.model.routeMap,
+      rerender: () => {
+        const current = _getState?.();
+        const cached = _selectedDetail;
+        const selected = _selected;
+        if (!current || !cached || !cached.stream || !selected) { _selectedDetail = null; paintDetail(); return; }
+        const latestRecording = resolveSelectedRecording(current, selected);
+        if (!latestRecording) { _selectedDetail = null; paintDetail(); return; }
+        // Preferences changed on the current detail: rebuild the model from the
+        // already-loaded local stream instead of refetching it.
+        const model = buildActivityDetailModel(current, selected, latestRecording, cached.stream);
+        _selectedDetail = { key: cached.key, recordingId: latestRecording.id, status: 'ready', stream: cached.stream, model };
+        paintRecordingDetail(current, latestRecording);
+      },
+    });
   }
 }
 
@@ -988,6 +1008,7 @@ function paintDetail() {
       thresholdSec: state.thresholdPaceSeconds,
       activationId: state.weeks?.[_selected.week]?.activationId || state.activeActivationId,
       sessionId: _selected.sessionId,
+      state,
     });
   }
 }

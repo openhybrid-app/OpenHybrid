@@ -161,6 +161,7 @@ export function interactiveChartHTML(config) {
   const initialPoint = points[initialIndex] || { label: '', valueText: '' };
   const initialCoord = geometry.points[initialIndex] || { x: width / 2, y: height / 2 };
 
+  const clampX = (value) => Math.max(geometry.plotLeft, Math.min(geometry.plotRight, value));
   const yTicks = geometry.yTicks.map((tick) => `
     <line x1="${geometry.plotLeft}" y1="${tick.y.toFixed(1)}" x2="${geometry.plotRight}" y2="${tick.y.toFixed(1)}" class="ichart__grid"></line>
     <text x="${geometry.plotLeft - 7}" y="${(tick.y + 3.5).toFixed(1)}" text-anchor="end" class="ichart__y">${esc(config.yFormat(tick.value))}</text>`).join('');
@@ -191,9 +192,9 @@ export function interactiveChartHTML(config) {
     : '';
   const eventMarkers = Array.isArray(config.markers)
     ? config.markers.filter((marker) => marker && (Number.isFinite(Number(marker.xValue)) || marker.index != null)).map((marker) => {
-      const x = marker.index != null && geometry.points[marker.index]
+      const x = clampX(marker.index != null && geometry.points[marker.index]
         ? geometry.points[marker.index].x
-        : geometry.xFor(Number(marker.xValue));
+        : geometry.xFor(Number(marker.xValue)));
       if (!Number.isFinite(x)) return '';
       return `<line x1="${x.toFixed(1)}" y1="${geometry.plotTop}" x2="${x.toFixed(1)}" y2="${geometry.plotBottom}" class="ichart__event-marker ichart__event-marker--${esc(marker.kind || 'lap')}" aria-hidden="true">${marker.label ? `<title>${esc(marker.label)}</title>` : ''}</line>`;
     }).join('')
@@ -228,8 +229,13 @@ export function interactiveChartHTML(config) {
     return `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="${config.dotRadius || 3.2}" class="ichart__dot ${config.dotClass || ''}${recordedSet.has(index) ? ' is-recorded' : ''}" data-index="${index}"${config.pointAttr ? ` ${config.pointAttr}` : ''}></circle>${marker}`;
   }).join('');
 
-  const cursorMarkup = `<line class="ichart__cursor" x1="${initialCoord.x.toFixed(1)}" y1="${geometry.plotTop}" x2="${initialCoord.x.toFixed(1)}" y2="${geometry.plotBottom}" aria-hidden="true"></line>
-    <circle class="ichart__active ${config.activeDotClass || ''}" cx="${initialCoord.x.toFixed(1)}" cy="${initialCoord.y.toFixed(1)}" r="5.4" aria-hidden="true"></circle>`;
+  const clampPoint = (point) => ({
+    x: clampX(point.x),
+    y: Math.max(geometry.plotTop, Math.min(geometry.plotBottom, point.y)),
+  });
+  const cursorCoord = clampPoint(initialCoord);
+  const cursorMarkup = `<line class="ichart__cursor" x1="${cursorCoord.x.toFixed(1)}" y1="${geometry.plotTop}" x2="${cursorCoord.x.toFixed(1)}" y2="${geometry.plotBottom}" aria-hidden="true"></line>
+    <circle class="ichart__active ${config.activeDotClass || ''}" cx="${cursorCoord.x.toFixed(1)}" cy="${cursorCoord.y.toFixed(1)}" r="5.4" aria-hidden="true"></circle>`;
 
   const dataColumns = Array.isArray(config.dataColumns) ? config.dataColumns : [];
   const dataRows = Array.isArray(config.dataRows) ? config.dataRows : [];
@@ -295,16 +301,21 @@ export function interactiveChartHTML(config) {
             <stop offset="0%" class="ichart__stop-top"></stop>
             <stop offset="100%" class="ichart__stop-bottom"></stop>
           </linearGradient>
+          <clipPath id="${esc(id)}Clip" clipPathUnits="userSpaceOnUse">
+            <rect x="${geometry.plotLeft}" y="${geometry.plotTop}" width="${geometry.innerWidth}" height="${geometry.innerHeight}"></rect>
+          </clipPath>
         </defs>
         ${yTicks}
-        ${bandMarkup}
-        ${previousMarkup}
-        ${referenceMarkup}
-        ${areaMarkup}
-        ${lineMarkup}
-        ${eventMarkers}
-        ${dotsMarkup}
-        ${cursorMarkup}
+        <g clip-path="url(#${esc(id)}Clip)">
+          ${bandMarkup}
+          ${previousMarkup}
+          ${referenceMarkup}
+          ${areaMarkup}
+          ${lineMarkup}
+          ${eventMarkers}
+          ${dotsMarkup}
+          ${cursorMarkup}
+        </g>
         ${xLabels}
       </svg>
       ${wrapped ? '' : empty}
@@ -382,10 +393,14 @@ function bindChart(wrapper, cfg) {
     return bestIndex;
   };
 
+  const clampCoord = (coord) => ({
+    x: Math.max(cfg.geometry.plotLeft, Math.min(cfg.geometry.plotRight, coord.x)),
+    y: Math.max(cfg.geometry.plotTop, Math.min(cfg.geometry.plotBottom, coord.y)),
+  });
   const select = (index, { announce = true, preserveMarker = false } = {}) => {
     const next = clamp(Number(index) || 0, 0, cfg.points.length - 1);
     state.index = next;
-    const coord = cfg.geometry.points[next];
+    const coord = clampCoord(cfg.geometry.points[next]);
     plot.dataset.selectedIndex = String(next);
     if (cursor) {
       cursor.setAttribute('x1', coord.x.toFixed(1));
@@ -402,6 +417,14 @@ function bindChart(wrapper, cfg) {
     tip.innerHTML = cfg.tooltipHTML[next] || '';
     if (!preserveMarker) setActiveMarker(nearestMarkerForPoint(next));
     if (live && announce) live.textContent = cfg.liveText[next] || '';
+    try {
+      if (typeof CustomEvent === 'function') {
+        plot.dispatchEvent(new CustomEvent('ichart:select', {
+          bubbles: true,
+          detail: { index: next, x: cfg.points[next]?.x ?? null },
+        }));
+      }
+    } catch { /* event sync is progressive enhancement */ }
   };
 
   markerButtons.forEach((button) => {

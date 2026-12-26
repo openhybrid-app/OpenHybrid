@@ -19,6 +19,17 @@ import { icon } from '../ui/icons.js';
 import { buildActivityPhysiologyModel, formatPhysiologyNumber, formatComfortableDuration } from './activity-physiology.js';
 import { buildSessionMuscles } from '../home/session-muscles.js';
 import { muscleHeatmapHTML } from '../home/body-heatmap.js';
+import { volumeExplanationHTML } from '../workout/volume-explanation.js';
+import {
+  cadenceUnitForActivity, displayCadenceValue, needsLegacyCadenceNormalisation,
+} from './cadence.js';
+import {
+  ROUTE_OVERLAY_LABELS, buildActivityRouteModel, formatOverlayValue, routeOutlineSVG,
+  routeOverlayScale,
+} from '../map/route-model.js';
+import {
+  canRequestMapTiles, normalizeMapPrefs, readMapPrefs,
+} from '../map/map-preferences.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -257,8 +268,17 @@ export function buildActivityDetailModel(state, activity, recording, stream, opt
   if (recording.vo2Max != null) add('VO₂ max', formatNumber(recording.vo2Max, 1));
   if (recording.performanceCondition != null) add('Performance', `${Number(recording.performanceCondition) > 0 ? '+' : ''}${formatNumber(recording.performanceCondition, 0)}`);
   if (recording.respirationAvg != null) add('Respiration', `${formatNumber(recording.respirationAvg, 1)} /min`);
-  if (recording.avgCadence != null) add('Avg cadence', formatNumber(recording.avgCadence, 0));
-  if (recording.maxCadence != null && recording.maxCadence !== recording.avgCadence) add('Max cadence', formatNumber(recording.maxCadence, 0));
+  const cadenceUnit = cadenceUnitForActivity(type);
+  const legacyCadenceNormalise = needsLegacyCadenceNormalisation(recording, type);
+  const cadenceValue = (value) => displayCadenceValue(value, type, { legacyNormalise: legacyCadenceNormalise });
+  if (recording.avgCadence != null) {
+    const avg = cadenceValue(recording.avgCadence);
+    add('Avg cadence', `${formatNumber(avg, 0)}${cadenceUnit ? ` ${cadenceUnit}` : ''}`);
+  }
+  if (recording.maxCadence != null && recording.maxCadence !== recording.avgCadence) {
+    const max = cadenceValue(recording.maxCadence);
+    add('Max cadence', `${formatNumber(max, 0)}${cadenceUnit ? ` ${cadenceUnit}` : ''}`);
+  }
   if (recording.avgPowerW != null) add('Avg power', `${Math.round(recording.avgPowerW)} W`);
   if (recording.maxPowerW != null) add('Max power', `${Math.round(recording.maxPowerW)} W`);
   if (recording.normalizedPowerW != null) add('Normalized power', `${Math.round(recording.normalizedPowerW)} W`);
@@ -323,10 +343,12 @@ export function buildActivityDetailModel(state, activity, recording, stream, opt
     };
   }
 
-  return {
+  const detail = {
     activityId: activity.id,
     title: activity.title || recording.originalTitle || recording.title || activityTypeLabel(type),
     baseTitle: activity.baseTitle || '',
+    mapPrefs: readMapPrefs(state),
+    routeCoordinates: Array.isArray(stream?.routeCoordinates) ? stream.routeCoordinates : [],
     activityType: type,
     typeLabel: activityTypeLabel(type),
     typeShortLabel: def.shortLabel || activityTypeLabel(type),
@@ -359,6 +381,8 @@ export function buildActivityDetailModel(state, activity, recording, stream, opt
     developerFields,
     route,
     chartFields,
+    cadenceUnit,
+    legacyCadenceNormalise,
     samples: Array.isArray(stream?.samples) ? stream.samples : [],
     streamAvailable: !!stream,
     streamSummary: recording.streamSummary || null,
@@ -379,6 +403,10 @@ export function buildActivityDetailModel(state, activity, recording, stream, opt
         : '',
     _chartCache: new Map(),
   };
+  // Compute the interactive route model after the detail object exists so it
+  // consumes the same timestamped samples without a second parsing path.
+  const routeMap = buildActivityRouteModel(detail);
+  return { ...detail, routeMap };
 }
 
 function tileHTML(tile) {
@@ -463,9 +491,10 @@ function lapsHTML(model) {
   const hasDistance = model.laps.some((lap) => lap.distanceM != null && lap.distanceM > 0);
   const hasHR = model.laps.some((lap) => lap.avgHR != null);
   const hasPower = model.laps.some((lap) => lap.avgPowerW != null);
+  const hasCadence = model.laps.some((lap) => lap.avgCadence != null);
   const hasReps = model.laps.some((lap) => lap.totalReps != null);
   const hasRep = model.laps.some((lap) => lap.repetitionNum != null);
-  const columns = ['Lap', 'Time', hasDistance ? 'Distance' : '', activityClass === 'run' ? 'Pace' : 'Speed', hasHR ? 'Avg HR' : '', hasHR ? 'Max HR' : '', hasPower ? 'Power' : '', hasReps ? 'Reps' : ''];
+  const columns = ['Lap', 'Time', hasDistance ? 'Distance' : '', activityClass === 'run' ? 'Pace' : 'Speed', hasHR ? 'Avg HR' : '', hasHR ? 'Max HR' : '', hasPower ? 'Power' : '', hasCadence ? `Cadence${model.cadenceUnit ? ` (${model.cadenceUnit})` : ''}` : '', hasReps ? 'Reps' : ''];
   // Remove empty conditional columns from every row explicitly.
   const activeIndexes = columns.map((label, index) => ({ label, index })).filter((entry) => entry.label);
   const header = activeIndexes.map((entry) => `<th scope="col">${esc(entry.label)}</th>`).join('');
@@ -482,6 +511,9 @@ function lapsHTML(model) {
       hasHR ? (lap.avgHR != null ? `${Math.round(lap.avgHR)} bpm` : '—') : '',
       hasHR ? (lap.maxHR != null ? `${Math.round(lap.maxHR)} bpm` : '—') : '',
       hasPower ? (lap.avgPowerW != null ? `${Math.round(lap.avgPowerW)} W` : '—') : '',
+      hasCadence ? (lap.avgCadence != null
+        ? `${Math.round(displayCadenceValue(lap.avgCadence, model.activityType, { legacyNormalise: model.legacyCadenceNormalise === true && lap.avgCadenceRaw == null }) || 0)}`
+        : '—') : '',
       hasReps ? (lap.totalReps != null ? `${Math.round(lap.totalReps)}` : '—') : '',
     ];
     return `<tr>${activeIndexes.map((entry) => `<td>${esc(cells[entry.index])}</td>`).join('')}</tr>`;
@@ -652,6 +684,46 @@ function setBadgeLabel(row) {
   return `Working set ${row?.setNumber ?? ''}`.trim();
 }
 
+function activityVolumeExplanationHTML(model) {
+  const strength = model?.physiology?.strength;
+  if (!strength) return '';
+  const rows = (Array.isArray(strength.volumeRows) && strength.volumeRows.length
+    ? strength.volumeRows
+    : (Array.isArray(strength.exerciseBreakdown) ? strength.exerciseBreakdown : []));
+  if (!rows.length) return '';
+  const report = {
+    unit: model.weightUnit || 'kg',
+    rows: rows.map((group) => ({
+      liftName: group.exercise,
+      workingSets: Number(group.workingSets) || 0,
+      partialSets: Number(group.partialSets) || 0,
+      warmupSets: Number(group.warmupSets) || 0,
+      structuredSets: Number(group.structuredSets) || 0,
+      structuredSegments: Number(group.structuredSegments) || 0,
+      workingVolumeKg: Number(group.volume) || 0,
+      partialVolumeKg: Number(group.partialVolume) || 0,
+      warmupVolumeKg: Number(group.warmupVolume) || 0,
+      totalReps: Number(group.reps) || 0,
+    })),
+    totals: {
+      workingSets: Number(strength.workingSets) || 0,
+      partialSets: Number(strength.partialSets) || 0,
+      warmupSets: Number(strength.warmupSets) || 0,
+      structuredWorkingSets: Number(strength.structuredSets) || 0,
+      workingVolumeKg: Number(strength.volume) || 0,
+      partialVolumeKg: Number(strength.partialVolume) || 0,
+      warmupVolumeKg: Number(strength.warmupVolume) || 0,
+    },
+    totalReps: Number(strength.totalReps) || 0,
+    hasWork: (Number(strength.workingSets) || 0) > 0 || (Number(strength.partialSets) || 0) > 0,
+  };
+  if (!report.hasWork) return '';
+  return `<details class="actd-fold actd-volume-explanation" data-volume-explanation>
+    <summary>How working volume is calculated</summary>
+    <div class="actd-volume-explanation__body">${volumeExplanationHTML(report, { interactive: false })}</div>
+  </details>`;
+}
+
 function completedStrengthHTML(model) {
   const p = model.physiology;
   const strength = p?.strength;
@@ -668,7 +740,10 @@ function completedStrengthHTML(model) {
       ? `${Math.round(fromCanonicalWeight(group.volume, model.weightUnit) || 0).toLocaleString()} ${model.weightUnit}`
       : '';
     const meta = [
-      `${group.workingSets} working ${group.workingSets === 1 ? 'set' : 'sets'}`,
+      group.structuredSets > 0
+        ? `${group.workingSets} working-set ${group.workingSets === 1 ? 'equivalent' : 'equivalents'} · ${group.structuredSets} structured (${group.structuredSegments || group.structuredSets} segments)`
+        : `${group.workingSets} working ${group.workingSets === 1 ? 'set' : 'sets'}`,
+      group.partialSets ? `${group.partialSets} partial side${group.partialSets === 1 ? '' : 's'} not counted` : '',
       group.warmupSets ? `${group.warmupSets} warm-up${group.warmupSets === 1 ? '' : 's'}` : '',
       volume,
     ].filter(Boolean).join(' · ');
@@ -745,6 +820,7 @@ function completedStrengthHTML(model) {
   return `<section class="actd-section actd-completed-strength" aria-labelledby="actdCompletedTitle">
     <div class="actd-section-head"><h3 id="actdCompletedTitle">Completed exercises</h3></div>
     <div class="actd-exercise-list">${exerciseHTML}</div>
+    ${activityVolumeExplanationHTML(model)}
     ${details}
   </section>`;
 }
@@ -813,16 +889,79 @@ function linkedWorkoutHTML(model) {
   </section>`;
 }
 
-function routeHTML(model) {
-  if (!model.route) return '';
-  return `<section class="actd-section" aria-labelledby="actdRouteTitle">
-    <div class="actd-section-head"><h3 id="actdRouteTitle">Route</h3><span class="actd-section-meta">${esc(`${model.route.rawPointCount} GPS point${model.route.rawPointCount === 1 ? '' : 's'}`)}</span></div>
-    <div class="actd-route-card">
-      <svg class="actd-route" viewBox="0 0 320 150" role="img" aria-label="Recorded route outline">
-        <polyline points="${esc(model.route.points)}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
-      </svg>
+function routeLegendHTML(model, prefs) {
+  if (prefs.overlay === 'standard' || !model.overlays.includes(prefs.overlay)) return '';
+  const scale = routeOverlayScale(model, prefs.overlay);
+  if (!scale.domain) return '';
+  const minLabel = formatOverlayValue(prefs.overlay, scale.domain[0], model.unit);
+  const maxLabel = formatOverlayValue(prefs.overlay, scale.domain[1], model.unit);
+  return `<div class="actd-map-legend__head"><strong>${esc(scale.label)}</strong><span>${esc(minLabel)} → ${esc(maxLabel)}</span></div>
+    <div class="actd-map-legend__scale" role="img" aria-label="${esc(`${scale.label} colour scale from ${minLabel} to ${maxLabel}`)}">
+      ${scale.stops.map((stop) => `<span class="actd-map-legend__stop" style="background:${esc(stop.color)}" title="${esc(formatOverlayValue(prefs.overlay, stop.value, model.unit))}"></span>`).join('')}
     </div>
-    <p class="actd-note">Shown only on this device. Route shapes are excluded from shared images unless you explicitly include them, and start/finish locations are never labelled.</p>
+    <div class="actd-map-legend__labels"><span>${esc(minLabel)}</span><span>${esc(maxLabel)}</span></div>`;
+}
+
+function routeHTML(model) {
+  const map = model.routeMap;
+  if (!map?.hasRoute) return '';
+  const prefs = normalizeMapPrefs(model.mapPrefs);
+  const mode = prefs.mode;
+  const interactiveReady = canRequestMapTiles(prefs);
+  const overlayControl = prefs.overlay !== 'standard' && map.overlays.includes(prefs.overlay) ? prefs.overlay : 'standard';
+  const outline = routeOutlineSVG(map, { overlay: overlayControl });
+  const distanceText = map.distanceM > 0
+    ? formatRunDistance(map.distanceM / 1000, map.unit)
+    : '';
+  const meta = [
+    `${map.pointCount} GPS point${map.pointCount === 1 ? '' : 's'}`,
+    distanceText,
+    map.gapBreaks > 0 ? `${map.gapBreaks} break${map.gapBreaks === 1 ? '' : 's'}` : '',
+    map.skippedPointCount > 0 ? `${map.skippedPointCount} outlier${map.skippedPointCount === 1 ? '' : 's'} skipped` : '',
+  ].filter(Boolean).join(' · ');
+  const modeButton = (value, label) => `<button type="button" class="actd-map-mode${mode === value ? ' is-active' : ''}" data-action="map-mode" data-map-mode="${value}" aria-pressed="${mode === value}">${esc(label)}</button>`;
+  const overlayButtons = map.overlays.map((overlay) => `<button type="button" class="actd-map-overlay${overlay === overlayControl ? ' is-active' : ''}" data-map-overlay="${overlay}" aria-pressed="${overlay === overlayControl}">${esc(ROUTE_OVERLAY_LABELS[overlay] || overlay)}</button>`).join('');
+  const hasOverlays = map.overlays.length > 1;
+  const lapButtons = map.laps.length
+    ? `<div class="actd-map-laps" data-route-lap-controls role="group" aria-label="Highlight a lap on the map"${interactiveReady ? '' : ' hidden'}>
+        <span class="actd-map-laps__label">Laps</span>
+        ${map.laps.slice(0, 24).map((lap) => `<button type="button" class="actd-map-lap" data-route-lap="${lap.index}" aria-pressed="false" aria-label="Highlight lap ${lap.lapNumber || lap.index + 1} on the map">Lap ${lap.lapNumber || lap.index + 1}</button>`).join('')}
+      </div>`
+    : '';
+  const hiddenNotice = mode === 'hidden'
+    ? `<p class="actd-route-hidden" data-route-hidden-note>Route hidden on this device. GPS points and map stay private until you choose Route only or Interactive map.</p>`
+    : '';
+  const fallback = outline || '<p class="actd-note">Only one valid GPS point was recorded — shown as a point, with no route line invented.</p>';
+  return `<section class="actd-section actd-route-section" data-route-section data-route-mode="${esc(mode)}" aria-labelledby="actdRouteTitle">
+    <div class="actd-section-head">
+      <h3 id="actdRouteTitle">Route</h3>
+      <span class="actd-section-meta">${esc(meta)}</span>
+    </div>
+    <div class="actd-map-controls">
+      <div class="actd-map-modes" role="group" aria-label="Map display mode">
+        ${modeButton('route', 'Route only')}
+        ${modeButton('interactive', 'Interactive map')}
+        ${modeButton('hidden', 'Hidden')}
+      </div>
+      <div class="actd-map-overlays" data-route-overlay-controls role="group" aria-label="Route colouring"${hasOverlays && mode !== 'hidden' ? '' : ' hidden'}>${overlayButtons}</div>
+    </div>
+    <p class="actd-route-consent-note" data-route-consent-note${mode === 'interactive' && !prefs.tileConsent ? '' : ' hidden'}>Route only is active. Interactive map tiles load from OpenStreetMap only after you allow them once.</p>
+    <div class="actd-route-map-wrap" data-route-map-wrap aria-expanded="false">
+      <div class="actd-route-map-stage" data-route-map-stage>
+        <div class="actd-route-fallback" data-route-fallback${mode === 'hidden' ? ' hidden' : ''}>${mode === 'hidden' ? '' : fallback}</div>
+        <div class="actd-route-leaflet" data-route-leaflet hidden></div>
+      </div>
+      <div class="actd-route-map-tools" data-route-map-tools role="group" aria-label="Map controls"${mode === 'interactive' ? '' : ' hidden'}>
+        <button type="button" class="actd-map-tool" data-action="enable-map-tiles"${mode === 'interactive' && !prefs.tileConsent ? '' : ' hidden'}>Enable map tiles</button>
+        <button type="button" class="actd-map-tool" data-action="route-map-reset"${interactiveReady ? '' : ' hidden'}>Reset view</button>
+        <button type="button" class="actd-map-tool" data-action="route-map-expand" aria-expanded="false" aria-label="Expand map to full screen"${interactiveReady ? '' : ' hidden'}>Full screen</button>
+      </div>
+      <div class="actd-map-legend" data-route-legend${overlayControl !== 'standard' && mode !== 'hidden' ? '' : ' hidden'}>${overlayControl !== 'standard' && mode !== 'hidden' ? routeLegendHTML(map, { ...prefs, overlay: overlayControl }) : ''}</div>
+      ${lapButtons}
+      <p class="actd-route-map-status" data-route-map-status role="status" aria-live="polite" hidden></p>
+    </div>
+    ${hiddenNotice}
+    <p class="actd-note">Shown only on this device. Route shapes are excluded from shared images unless you explicitly include them, and start/finish locations are never labelled. Interactive map tiles are optional and only requested after explicit consent; your GPS track and workout data are never sent to the tile provider.</p>
   </section>`;
 }
 
@@ -907,13 +1046,28 @@ function fieldAccessor(field, model, unit) {
       yFormat: (v) => `${Math.round(v)}`,
       reference: model.recording?.avgPowerW != null ? { value: Number(model.recording.avgPowerW), label: `avg ${Math.round(model.recording.avgPowerW)} W` } : null,
     };
-    case 'cadence': return {
-      label: 'Cadence', unit: '', allowNegative: false,
-      get: (s) => (s.cadence != null && Number.isFinite(Number(s.cadence)) ? Number(s.cadence) : null),
-      format: (v) => `${Math.round(v)}`,
-      yFormat: (v) => `${Math.round(v)}`,
-      reference: model.recording?.avgCadence != null ? { value: Number(model.recording.avgCadence), label: `avg ${Math.round(model.recording.avgCadence)}` } : null,
-    };
+    case 'cadence': {
+      const unit = model.cadenceUnit || cadenceUnitForActivity(model.activityType);
+      const cadenceRef = model.recording?.avgCadence != null
+        ? displayCadenceValue(model.recording.avgCadence, model.activityType, {
+          legacyNormalise: model.legacyCadenceNormalise === true,
+        })
+        : null;
+      return {
+        label: 'Cadence', unit, allowNegative: false,
+        get: (s) => {
+          if (s.cadence == null || !Number.isFinite(Number(s.cadence))) return null;
+          // Newly imported raw values are already normalised (source cadence kept
+          // on the sample); legacy FIT streams without the marker are converted
+          // for display only, leaving stored source data untouched.
+          if (s.sourceCadence != null || model.legacyCadenceNormalise !== true) return Number(s.cadence);
+          return displayCadenceValue(s.cadence, model.activityType, { legacyNormalise: true });
+        },
+        format: (v) => `${Math.round(v)}${unit ? ` ${unit}` : ''}`,
+        yFormat: (v) => `${Math.round(v)}`,
+        reference: cadenceRef != null ? { value: cadenceRef, label: `avg ${Math.round(cadenceRef)}${unit ? ` ${unit}` : ''}` } : null,
+      };
+    }
     case 'temperature': return {
       label: 'Temperature', unit: '°C', allowNegative: true,
       get: (s) => (s.temperatureC != null && Number.isFinite(Number(s.temperatureC)) ? Number(s.temperatureC) : null),
@@ -1206,18 +1360,18 @@ export function renderActivityDetailHTML(model, options = {}) {
     // Authoritative OpenHybrid strength leads; sensor physiology follows, then
     // completed exercises with nearby HR, muscle exposure and recording detail.
     order = [
-      'linkedPerformance', 'physiologySummary', 'chart', 'completedExercises',
+      'linkedPerformance', 'route', 'physiologySummary', 'chart', 'completedExercises',
       'muscleExposure', 'zones', 'te', 'laps', 'physiologyExtra', 'additional',
-      'sessions', 'form', 'route', 'steps', 'warnings', 'recording', 'developer',
+      'sessions', 'form', 'steps', 'warnings', 'recording', 'developer',
     ];
   } else if (model.activityClass === 'strength') {
-    order = ['sets', 'chart', 'linkedPerformance', 'warnings', 'zones', 'te', 'laps', 'linked', 'sessions', 'form', 'additional', 'route', 'steps', 'developer', 'recording'];
+    order = ['route', 'sets', 'chart', 'linkedPerformance', 'warnings', 'zones', 'te', 'laps', 'linked', 'sessions', 'form', 'additional', 'steps', 'developer', 'recording'];
   } else if (conditioningLayout) {
-    order = ['chart', 'linkedPerformance', 'warnings', 'zones', 'te', 'laps', 'additional', 'linked', 'sessions', 'form', 'route', 'steps', 'developer', 'recording'];
+    order = ['route', 'chart', 'linkedPerformance', 'warnings', 'zones', 'te', 'laps', 'additional', 'linked', 'sessions', 'form', 'steps', 'developer', 'recording'];
   } else if (model.activityClass === 'run') {
-    order = ['chart', 'linkedPerformance', 'warnings', 'zones', 'te', 'laps', 'form', 'linked', 'sessions', 'additional', 'route', 'steps', 'developer', 'recording'];
+    order = ['route', 'chart', 'linkedPerformance', 'warnings', 'zones', 'te', 'laps', 'form', 'linked', 'sessions', 'additional', 'steps', 'developer', 'recording'];
   } else {
-    order = ['chart', 'linkedPerformance', 'warnings', 'zones', 'te', 'laps', 'sessions', 'form', 'linked', 'additional', 'route', 'steps', 'developer', 'recording'];
+    order = ['route', 'chart', 'linkedPerformance', 'warnings', 'zones', 'te', 'laps', 'sessions', 'form', 'linked', 'additional', 'steps', 'developer', 'recording'];
   }
   const body = order.map((key) => sections[key] || '').join('');
   if (linkedStrength) return body;

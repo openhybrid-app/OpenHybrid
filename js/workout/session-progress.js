@@ -69,6 +69,35 @@ export function aggregateSetProgress(lifts, names = null) {
   };
 }
 
+/**
+ * True when the just-completed row was the session's final remaining working
+ * set and the athlete has not turned final-set rest suppression off.
+ *
+ * Warm-ups and drop rows keep their existing rest rules and never trigger this
+ * suppression. Structured parents count once through `isValidWorkingSet`.
+ *
+ * @param {{
+ *   dayLifts?: Record<string, any[]>|null,
+ *   liftName?: string|null,
+ *   setIndex?: number|null,
+ *   set?: any,
+ *   suppressFinalSetRest?: boolean,
+ * }} [input]
+ * @returns {boolean}
+ */
+export function isFinalSessionWorkingSet(input = {}) {
+  if (input.suppressFinalSetRest === false) return false;
+  const dayLifts = input.dayLifts && typeof input.dayLifts === 'object' ? input.dayLifts : {};
+  const sets = input.liftName ? dayLifts[input.liftName] : null;
+  const ticked = input.set && typeof input.set === 'object'
+    ? input.set
+    : (Array.isArray(sets) && Number.isInteger(input.setIndex) ? sets[/** @type {number} */ (input.setIndex)] : null);
+  if (!ticked || isWarmupSet(ticked) || ticked.type === 'D') return false;
+  if (!isValidWorkingSet(ticked)) return false;
+  const progress = aggregateSetProgress(dayLifts);
+  return progress.workingTotal > 0 && progress.workingRemaining === 0;
+}
+
 /** Short human label for completed warm-ups, or '' when none are completed. */
 export function warmupProgressLabel(warmupsDone) {
   const count = Math.max(0, Math.floor(Number(warmupsDone) || 0));

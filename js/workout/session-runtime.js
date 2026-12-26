@@ -508,6 +508,9 @@ function performedSegmentFromRow(segment, index, existing, options) {
     rir: numberOrNull(segment.rir),
     rpe: numberOrNull(segment.rpe),
     failure: segment.failure === true ? true : undefined,
+    ...(isRecord(segment.loadModel) ? { loadModel: clone(segment.loadModel) } : {}),
+    ...(isRecord(segment.loadConvention) ? { loadConvention: clone(segment.loadConvention) } : {}),
+    ...(segment.basis ? { basis: String(segment.basis) } : {}),
   };
 }
 
@@ -657,6 +660,9 @@ export function syncCanonicalSession(state, options = {}) {
         equipmentProfileId: row.equipmentProfileId ?? existing?.equipmentProfileId ?? null,
         ...(row.calc ? { calc: clone(row.calc) } : {}),
         ...(row.calcVersion != null ? { calcVersion: row.calcVersion } : {}),
+        ...(row.loadModel && isRecord(row.loadModel) ? { loadModel: clone(row.loadModel) } : {}),
+        ...(row.loadConvention && isRecord(row.loadConvention) ? { loadConvention: clone(row.loadConvention) } : {}),
+        ...(row.basis ? { basis: row.basis } : {}),
         ...(row.sides && typeof row.sides === 'object' ? { sides: clone(row.sides) } : {}),
         prescribed: snapshotSet ? {
           load: clone(snapshotSet.requested?.load ?? null),

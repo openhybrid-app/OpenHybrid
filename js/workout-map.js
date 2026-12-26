@@ -5,6 +5,7 @@
 // ==========================================
 import { getMapFromDB } from './db.js';
 import { ensureLeaflet } from './ui/leaflet-loader.js';
+import { canRequestMapTiles, readMapPrefs, tileProviderFor } from './map/map-preferences.js';
 
 // One Leaflet instance per container id (the cockpit map and the recap map are
 // distinct surfaces and must not clobber each other).
@@ -51,39 +52,57 @@ export function renderRunMap(wk, selectedDay, hasDistance, options = {}) {
   const runMapContainer = document.getElementById(containerId);
   if (!runMapContainer) return;
 
-  if (hasDistance) {
-    getMapFromDB(wk, selectedDay, {
-      activationId: options.activationId,
-      sessionId: options.sessionId,
-    }).then(async coords => {
-      if (coords && coords.length > 0) {
-        runMapContainer.style.display = 'block';
-        try { await ensureLeaflet(); } catch { runMapContainer.style.display = 'none'; return; }
-        setTimeout(() => {
-          if (_mapInstances[containerId]) { _mapInstances[containerId].remove(); _mapInstances[containerId] = null; }
-          runMapContainer.innerHTML = '';
-          const map = L.map(containerId);
-          _mapInstances[containerId] = map;
-          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
-
-          const { splits, thresholdSec } = options;
-          const hasPaceData = splits && splits.length > 0 && splits[0].coordsStartIdx !== undefined;
-
-          if (hasPaceData) {
-            drawPaceSegments(map, coords, splits, thresholdSec);
-          } else {
-            L.polyline(coords, { color: '#f43f5e', weight: 4, opacity: 0.9 }).addTo(map);
-          }
-
-          const bounds = L.latLngBounds(coords);
-          map.fitBounds(bounds, { padding: [10, 10] });
-          map.invalidateSize();
-        }, 100);
-      } else {
-        runMapContainer.style.display = 'none';
-      }
-    });
-  } else {
+  const prefs = readMapPrefs(options.state);
+  if (prefs.mode === 'hidden' || !hasDistance) {
     runMapContainer.style.display = 'none';
+    runMapContainer.hidden = true;
+    return;
   }
+
+  getMapFromDB(wk, selectedDay, {
+    activationId: options.activationId,
+    sessionId: options.sessionId,
+  }).then(async coords => {
+    if (coords && coords.length > 0) {
+      runMapContainer.hidden = false;
+      runMapContainer.style.display = 'block';
+      runMapContainer.classList.toggle('route-map-no-tiles', !canRequestMapTiles(prefs));
+      try { await ensureLeaflet(); } catch { runMapContainer.style.display = 'none'; return; }
+      setTimeout(() => {
+        if (_mapInstances[containerId]) { _mapInstances[containerId].remove(); _mapInstances[containerId] = null; }
+        runMapContainer.innerHTML = '';
+        const map = L.map(containerId, {
+          zoomControl: true, dragging: true, touchZoom: true, scrollWheelZoom: true,
+          doubleClickZoom: true, attributionControl: canRequestMapTiles(prefs), fadeAnimation: false,
+        });
+        _mapInstances[containerId] = map;
+        if (canRequestMapTiles(prefs)) {
+          const provider = tileProviderFor(prefs);
+          L.tileLayer(provider.url, {
+            attribution: provider.attribution,
+            maxZoom: provider.maxZoom || 19,
+            ...(provider.subdomains ? { subdomains: provider.subdomains } : {}),
+            preload: false, updateWhenIdle: true, keepBuffer: 0,
+          }).addTo(map);
+        }
+
+        const { splits, thresholdSec } = options;
+        const hasPaceData = splits && splits.length > 0 && splits[0].coordsStartIdx !== undefined;
+
+        if (hasPaceData) {
+          drawPaceSegments(map, coords, splits, thresholdSec);
+        } else {
+          L.polyline(coords, { color: 'var(--overlay-scrim)', weight: 8, opacity: 0.72, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+          L.polyline(coords, { color: '#f43f5e', weight: 4, opacity: 0.95, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+        }
+
+        const bounds = L.latLngBounds(coords);
+        map.fitBounds(bounds, { padding: [10, 10], maxZoom: 17 });
+        map.invalidateSize();
+      }, 100);
+    } else {
+      runMapContainer.style.display = 'none';
+      runMapContainer.hidden = true;
+    }
+  });
 }

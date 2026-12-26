@@ -56,6 +56,8 @@ function runStats(stats) {
     descent: stats?.descent != null ? Math.round(stats.descent) : '',
     cals: stats?.calories != null ? Math.round(stats.calories) : '',
     avgCadence: stats?.avgCadence != null ? Math.round(stats.avgCadence) : '',
+    cadenceUnit: stats?.cadenceUnit || '',
+    cadenceNormalization: stats?.cadenceNormalization || null,
     trainingEffect: stats?.trainingEffect != null ? stats.trainingEffect : '',
     anaerobicTE: stats?.anaerobicTE != null ? stats.anaerobicTE : '',
     hrZones: stats?.hrZones || null,

@@ -1034,6 +1034,7 @@ html.settings-route body::after { display: none; }
 }
 
 .cockpit-header {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -14573,3 +14574,212 @@ html[data-workout-mode="compact"] #view-workout .append-set-row { margin-top: 4p
 .recap-lift__name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 360px) { .finish-review__totals { gap: 6px; } .finish-review__totals > div { padding: 8px 9px; } }
 @media (prefers-reduced-motion: reduce) { .finish-review, .finish-review * { transition: none !important; animation: none !important; } }
+
+/* 0.41.1 — recorded convention visibility in the saved-workout editor and
+   separate warm-up progress on exercise cards. */
+.edit-saved-current-convention {
+  flex: 1 1 100%; margin: 0 0 2px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px;
+  color: var(--text-muted); font-size: .65rem; font-weight: 650; line-height: 1.35;
+}
+.edit-saved-current-convention span { text-transform: uppercase; letter-spacing: .05em; font-size: .6rem; font-weight: 800; }
+.edit-saved-current-convention strong { color: var(--text-primary); font-weight: 760; overflow-wrap: anywhere; }
+.cockpit-ex-head-line { display: flex; align-items: center; min-width: 0; margin: 0 0 3px; }
+.cockpit-ex-head-line .cockpit-ex-position { margin: 0; }
+.cockpit-ex-head-meta {
+  position: absolute; right: 12px; bottom: 4px; z-index: 1;
+  display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 24px);
+  pointer-events: none;
+}
+.cockpit-ex-warmup-count {
+  display: inline-flex; align-items: center; min-height: 16px; padding: 0 5px; border-radius: 999px;
+  border: 1px solid var(--border-subtle); color: var(--text-muted); font-size: .58rem; font-weight: 750;
+  line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* Reserve the meta strip inside the bottom padding so the volume/progress
+   indicators never wrap the name or move the first set when work is logged;
+   the reserve scales with text zoom so 200% copy cannot overlap. */
+.cockpit-header-clickzone { padding-bottom: max(16px, .95rem); }
+
+/* 0.41.1 — multi-select exercise picker staging tray */
+.el-search-wrap { display: grid; gap: 7px; }
+.el-multi-toggle {
+  justify-self: start; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--border-medium); background: transparent; color: var(--text-secondary);
+  font: inherit; font-size: .74rem; font-weight: 760; cursor: pointer;
+}
+.el-multi-toggle[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--action-ink); }
+.el-multi-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.el-multi-toggle[hidden] { display: none !important; }
+.el-pick-mark {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 24px; height: 24px; border-radius: 999px; border: 1px solid var(--border-medium);
+  color: var(--text-secondary); font-size: .7rem; font-weight: 850;
+}
+.el-pick-mark.is-selected { background: var(--accent); border-color: transparent; color: var(--action-ink); }
+.el-chip.is-selected { border-color: var(--accent); }
+.el-selection-tray {
+  margin: 4px 16px 6px; padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--divider));
+  border-radius: 12px; background: var(--surface-2); display: grid; gap: 7px; flex-shrink: 0;
+  max-height: 34dvh; overflow-y: auto; min-width: 0;
+}
+.el-selection-tray[hidden] { display: none !important; }
+.el-selection-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--text-secondary); font-size: .72rem; }
+.el-selection-head strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.el-selection-clear { min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--accent-text); font: inherit; font-size: .7rem; font-weight: 760; cursor: pointer; }
+.el-selection-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.el-selection-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 6px; min-width: 0; }
+.el-selection-order { color: var(--text-3); font-size: .65rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.el-selection-name { min-width: 0; overflow-wrap: anywhere; color: var(--text); font-size: .73rem; font-weight: 750; }
+.el-selection-actions { display: inline-flex; gap: 4px; }
+.el-selection-actions button {
+  width: 44px; min-height: 44px; border-radius: 9px; border: 1px solid var(--divider);
+  background: transparent; color: var(--text-secondary); font: inherit; font-size: .75rem; font-weight: 800; cursor: pointer;
+}
+.el-selection-actions button:disabled { opacity: .4; cursor: default; }
+.el-selection-add {
+  min-height: 44px; border-radius: 10px; border: 1px solid transparent; background: var(--action-fill);
+  color: var(--action-ink); font: inherit; font-size: .76rem; font-weight: 800; cursor: pointer;
+}
+.el-selection-add[disabled] { opacity: .45; cursor: default; }
+.el-selection-add:focus-visible, .el-selection-clear:focus-visible, .el-selection-actions button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+
+/* 0.41.1 — clickable volume breakdown stat + sheet */
+.cockpit-active-head__stats > span,
+.cockpit-active-head__stats > button.cockpit-active-head__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+}
+.cockpit-active-head__stat {
+  min-height: 44px;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cockpit-active-head__stat:hover { background: var(--overlay-sm); }
+.cockpit-active-head__stat:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.cockpit-active-head__volume b { text-decoration: underline dotted color-mix(in srgb, var(--text-muted) 55%, transparent); text-underline-offset: 3px; }
+.vol-breakdown { display: grid; gap: 16px; }
+.vol-breakdown__hero { display: grid; gap: 3px; padding-bottom: 14px; border-bottom: 1px solid var(--divider); }
+.vol-breakdown__label { color: var(--text-muted); font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.vol-breakdown__total { color: var(--text-primary); font-size: 1.65rem; font-weight: 850; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.vol-breakdown__meta { color: var(--text-secondary); font-size: .76rem; font-weight: 650; }
+.vol-breakdown__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.vol-breakdown-row__btn {
+  width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 12px; border: 1px solid var(--divider); border-radius: 11px; background: var(--surface-2);
+  color: var(--text-primary); font: inherit; text-align: left; cursor: pointer;
+}
+.vol-breakdown-row__btn:hover { border-color: var(--border-strong); }
+.vol-breakdown-row__btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.vol-breakdown-row__copy { min-width: 0; display: grid; gap: 2px; }
+.vol-breakdown-row__copy strong { font-size: .82rem; font-weight: 780; overflow-wrap: anywhere; }
+.vol-breakdown-row__copy small, .vol-breakdown-row__extra { color: var(--text-secondary); font-size: .68rem; font-weight: 620; line-height: 1.35; overflow-wrap: anywhere; }
+.vol-breakdown-row__extra { color: var(--text-muted); }
+.vol-breakdown-row__value { flex: 0 0 auto; color: var(--text-primary); font-size: .82rem; font-weight: 820; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vol-breakdown__notes { display: grid; gap: 4px; padding: 10px 12px; border: 1px dashed var(--border-medium); border-radius: 10px; color: var(--text-secondary); font-size: .72rem; line-height: 1.4; }
+.vol-breakdown__notes p { margin: 0; }
+.vol-breakdown__caption { margin: 0; color: var(--text-muted); font-size: .68rem; line-height: 1.45; }
+.vol-breakdown-empty { padding: 8px 0 12px; }
+.vol-breakdown-empty__title { margin: 0 0 4px; color: var(--text-primary); font-size: .9rem; font-weight: 800; }
+.vol-breakdown-empty__copy { margin: 0; color: var(--text-secondary); font-size: .78rem; line-height: 1.5; }
+
+
+/* 0.41.1 — exercise card volume / previous / progress summary */
+.cockpit-ex-volume {
+  color: var(--text-secondary);
+  font-size: .58rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.cockpit-ex-volume[hidden] { display: none !important; }
+.cockpit-ex-progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: block;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--surface-3);
+}
+.cockpit-ex-progress-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width .16s ease;
+}
+
+
+/* 0.41.1 — purpose-built empty strength workout card */
+.empty-workout-card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px 18px;
+  text-align: center;
+}
+.empty-workout-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border-medium);
+  border-radius: 12px;
+  color: var(--accent-text);
+  background: var(--surface-2);
+}
+.empty-workout-card__copy { display: grid; gap: 4px; max-width: 34ch; }
+.empty-workout-card__copy strong { color: var(--text-primary); font-size: .95rem; font-weight: 800; line-height: 1.25; }
+.empty-workout-card__copy p { margin: 0; color: var(--text-secondary); font-size: .76rem; line-height: 1.45; }
+.empty-workout-card__actions { display: grid; gap: 8px; width: 100%; max-width: 280px; }
+.empty-workout-card__primary { min-height: 44px; margin: 0; }
+.empty-workout-card__secondary {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border-medium);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: .76rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.empty-workout-card__secondary:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.empty-workout-card__secondary:focus-visible, .empty-workout-card__primary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* 0.41.1 — static volume explanation rows in finish review / History */
+.vol-breakdown-row__btn--static { cursor: default; }
+.vol-breakdown-row__btn--static:hover { border-color: var(--divider); }
+.recap-volume-explanation {
+  margin: 12px 0;
+  border-top: 1px solid var(--divider);
+  padding-top: 4px;
+}
+.recap-volume-explanation > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: .76rem;
+  font-weight: 750;
+  list-style-position: inside;
+}
+.recap-volume-explanation > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 8px; }
+.recap-volume-explanation__body { padding: 4px 0 6px; }

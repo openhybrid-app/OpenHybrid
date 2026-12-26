@@ -27,6 +27,7 @@ import { cardsFor, hasCustomHomeOrder, homePreviewDensity, normalizeUi } from '.
 import { formatHeightInput } from './numeric.js';
 import { currentExperiencePreset, experiencePresetLabel } from '../experience-presets.js';
 import { defaultStudio3Prefs, normalizeStudio3Prefs, accentDefinition } from '../theme/tokens.studio3.js';
+import { DEFAULT_MAP_PREFS, normalizeMapPrefs } from '../map/map-preferences.js';
 
 /**
  * @typedef {'text'|'number'|'select'|'toggle'|'time'|'object'|'system'} SettingType
@@ -126,6 +127,7 @@ export const SETTINGS_REGISTRY = freeze([
   } },
   { key: 'restOverrides', label: 'Remembered rests', type: 'object', group: 'training', section: 'training', page: 'training.workout', default: {}, keywords: ['rest', 'exercise', 'override'], summary: (s) => `${Object.keys(s?.settings?.restOverrides || {}).length} ${plural(Object.keys(s?.settings?.restOverrides || {}).length, 'lift')}` },
   { key: 'restTimerEnabled', anchor: 'rest-timer', label: 'Rest timer', type: 'toggle', group: 'training', section: 'training', page: 'training.workout', default: true, keywords: ['rest', 'timer'], summary: (s) => on(s, 'restTimerEnabled') ? 'On' : 'Off' },
+  { key: 'suppressFinalSetRest', label: 'Skip rest after final set', type: 'toggle', group: 'training', section: 'training', page: 'training.workout', default: true, keywords: ['rest', 'timer', 'final set', 'last set', 'auto rest'], enabledWhen: (s) => ({ ok: on(s, 'restTimerEnabled'), reason: 'Turn the rest timer on first.' }), footer: 'On stops the timer starting after the session’s last remaining working set. Warm-up and drop rows keep their existing rules.', summary: (s) => on(s, 'suppressFinalSetRest') ? 'On' : 'Off' },
   { key: 'restAlertSound', label: 'Rest alert sound', type: 'toggle', group: 'appearance', section: 'training', page: 'training.timers', default: true, keywords: ['sound', 'rest', 'alert'], enabledWhen: (s) => ({ ok: on(s, 'restTimerEnabled'), reason: 'Turn the rest timer on first.' }), summary: (s) => on(s, 'restAlertSound') ? 'On' : 'Off' },
   { key: 'restAlertVolume', label: 'Rest alert volume', type: 'number', group: 'appearance', section: 'training', page: 'training.timers', default: 0.4, min: 0, max: 1, step: 0.05, keywords: ['sound', 'volume', 'rest'], enabledWhen: (s) => ({ ok: on(s, 'restTimerEnabled') && on(s, 'restAlertSound'), reason: 'Turn the rest timer and sound on first.' }), summary: (s) => `${Math.round((s?.settings?.restAlertVolume == null ? 0.4 : Number(s.settings.restAlertVolume)) * 100)}%` },
   { key: 'exercisePrefs', label: 'Exercise preferences', type: 'object', group: 'training', section: 'training', page: 'training.workout', default: {}, keywords: ['notes', 'rest', 'shape', 'load', 'exercise'], summary: (s) => `${Object.keys(s?.settings?.exercisePrefs || {}).length} ${plural(Object.keys(s?.settings?.exercisePrefs || {}).length, 'lift')}` },
@@ -202,6 +204,12 @@ export const SETTINGS_REGISTRY = freeze([
   { key: 'healthSourcePriority', label: 'Preferred health source', type: 'select', group: 'health', section: 'connections', page: 'connections.diagnostics', default: 'garmin', choices: ['garmin', 'health-connect'], keywords: ['source', 'priority', 'garmin', 'health connect', 'conflict'], summary: (s) => s?.settings?.healthSourcePriority === 'health-connect' ? 'Health Connect first' : 'Garmin Connect first' },
   { key: 'healthConnect.syncFields', path: 'healthConnect.syncFields', storage: 'root', label: 'Health Connect data types', type: 'object', group: 'health', section: 'connections', page: 'connections.health-connect', default: { steps: true, restingHR: true, hrv: true, sleep: true }, keywords: ['health connect', 'steps', 'hrv', 'sleep'], visibleWhen: (s) => moduleOn(s, 'health'), summary: (s) => `${Object.values(s?.healthConnect?.syncFields || {}).filter(Boolean).length} types` },
 
+  { key: 'map', label: 'Map display', type: 'object', group: 'data', section: 'data', page: 'data.backup', anchor: 'map', default: { ...DEFAULT_MAP_PREFS }, keywords: ['map', 'maps', 'route', 'gps', 'tiles', 'openstreetmap', 'offline', 'privacy', 'consent', 'interactive'], summary: (s) => {
+    const prefs = normalizeMapPrefs(s?.settings?.map);
+    if (prefs.mode === 'hidden') return 'Hidden';
+    if (prefs.mode === 'interactive') return prefs.tileConsent ? 'Interactive map tiles on' : 'Interactive (tiles off)';
+    return 'Route only (offline)';
+  } },
   { key: 'studio3', label: 'Appearance & Personalisation', type: 'object', group: 'appearance', section: 'once', page: 'appearance', default: defaultStudio3Prefs(), anchor: 'studio3', keywords: ['appearance', 'theme', 'dark', 'light', 'amoled', 'accent', 'colour', 'color', 'custom', 'home layout', 'seasonal', 'christmas', 'halloween', 'icon'], summary: (s) => { const p = normalizeStudio3Prefs(s?.settings?.studio3 || defaultStudio3Prefs()); return `${accentDefinition(p.appearance.accent === 'custom' ? 'teal' : p.appearance.accent).name} · ${p.appearance.mode === 'black' ? 'AMOLED' : titleCase(p.appearance.mode)}${p.season.mode === 'off' ? '' : ' · ' + titleCase(p.season.mode === 'auto' ? 'Automatic season' : p.season.theme)}`; } },
 
   // ── Retired / legacy stores (registered so nothing hides) ────────────────

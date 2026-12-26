@@ -145,6 +145,10 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   { script: 'scripts/v7-home-train-browser-check.mjs', seconds: 85.0 },
   { script: 'scripts/session-outline-browser-check.mjs', seconds: 26.7 },
   { script: 'scripts/ux-active-workout-browser-check.mjs', seconds: 134.1 },
+  // 0.41.1: ordinary vs canonical structured golden volume accounting and
+  // explanations, picker multi-select, previous fill, numbering, rest settings
+  // and historical activity volume explanation.
+  { script: 'scripts/logger-release-browser-check.mjs', seconds: 55 },
   // Combined WLC-10 bodyweight/assisted/band-classification matrix + WLC-05
   // six-cell effort row/picker flow; measured locally after both slices.
   { script: 'scripts/set-row-browser-check.mjs', seconds: 180.0 },
@@ -223,6 +227,10 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   { script: 'scripts/workout-history-browser-check.mjs', seconds: 36.1 },
   { script: 'scripts/history-browser-check.mjs', seconds: 45.4 },
   { script: 'scripts/activity-history-browser-check.mjs', seconds: 60 },
+  // 0.41.1: consent-gated route map lifecycle (no request before consent,
+  // local mocked OSM tiles, overlays/legend, fullscreen/Escape, laps, chart
+  // sync, revocation, hidden mode, blocked-provider fallback).
+  { script: 'scripts/map-route-browser-check.mjs', seconds: 60 },
 
   // Share Studio: recap entry, six templates in the real 1080×1920/1080 canvas,
   // PNG + multi-page ZIP downloads, presets across reopen, Escape/Back focus

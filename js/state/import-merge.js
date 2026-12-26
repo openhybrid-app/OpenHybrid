@@ -42,6 +42,7 @@ import { resolveExercise, sanitizeExerciseName } from '../exercises/catalog.js';
 import { isCanonicalSex, normalizeSex } from '../profile/sex.js';
 import { defaultGarminState, sanitizeGarminState } from '../health/garmin-model.js';
 import { normalizeTrainingMaxes } from '../progression/training-max-store.js';
+import { mergeMapPrefs } from '../map/map-preferences.js';
 
 const DAY_KEYS = Object.freeze(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
 
@@ -618,6 +619,17 @@ function mergeSettings(current, imported, counts, dropped) {
   const out = isRecord(current) ? { ...current } : {};
   for (const [key, value] of Object.entries(isRecord(imported) ? imported : {})) {
     if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+    const existing = out[key];
+    if (key === 'map') {
+      // Portable map presentation prefs merge field-by-field; explicit tile
+      // consent is device-local and always keeps the current device's value.
+      const merged = mergeMapPrefs(existing, value);
+      if (!(key in out)) counts.added += 1;
+      else if (JSON.stringify(existing) !== JSON.stringify(merged)) counts.updated += 1;
+      else counts.skipped += 1;
+      out[key] = merged;
+      continue;
+    }
     if (key === 'sex') {
       // A completed local choice always wins; a valid imported choice fills
       // an unresolved local profile; legacy/invalid values can never enter.
@@ -636,7 +648,6 @@ function mergeSettings(current, imported, counts, dropped) {
       }
       continue;
     }
-    const existing = out[key];
     if (key === 'shareStudio') {
       const omitted = [];
       const merged = mergeShareStudioPrefs(existing, value, omitted);

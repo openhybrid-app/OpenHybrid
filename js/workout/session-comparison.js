@@ -10,7 +10,7 @@
 // Only completed working sets count. A run is not compared here (pace/HR have
 // their own surfaces), and a session with no strength work returns null.
 // =============================================================================
-import { isValidWorkingSet, setVolume } from '../set-utils.js';
+import { isValidWorkingSet, setCompletedReps, setVolume } from '../set-utils.js';
 import { estimatedE1rmForSet } from '../strength/e1rm.js';
 
 /**

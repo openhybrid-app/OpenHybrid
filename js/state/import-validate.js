@@ -40,6 +40,7 @@ import { normalizeActivityType } from '../activities/classification.js';
 import { normalizeTrainingMaxes } from '../progression/training-max-store.js';
 import { normalizeProgramPrescriptionPlan, validateProgramPrescriptionPlan } from '../prescription/model.js';
 import { validateSnapshot } from '../prescription/snapshot.js';
+import { normalizeImportedMapPrefs } from '../map/map-preferences.js';
 import { sanitizeGarminState } from '../health/garmin-model.js';
 import { sanitizeManualActivities, normalizeManualActivity } from '../activities/manual-activities.js';
 import { sanitizeProgramWeekOverrides } from '../programs/week-overrides.js';
@@ -218,6 +219,17 @@ export function sanitizeImportedStateDetailed(state) {
     if (Object.hasOwn(s, 'studio3')) {
       if (!isRecord(s.studio3)) dropped.push({ kind: 'preference', id: 'studio3', reason: 'invalid Studio 3 appearance preferences repaired' });
       s.studio3 = normalizeStudio3Prefs(isRecord(s.studio3) ? s.studio3 : {});
+    }
+    if (Object.hasOwn(s, 'map')) {
+      const rawMap = isRecord(s.map) ? s.map : {};
+      const hadTileConsent = rawMap.tileConsent === true;
+      const normalized = normalizeImportedMapPrefs(s.map);
+      if (hadTileConsent) {
+        dropped.push({ kind: 'preference', id: 'map.tileConsent', reason: 'map tile consent is device-local and was not imported' });
+      } else if (JSON.stringify(normalized) !== JSON.stringify(s.map)) {
+        dropped.push({ kind: 'preference', id: 'map', reason: 'invalid map preferences repaired' });
+      }
+      s.map = normalized;
     }
     // WLC-05 workout logging settings are additive with registry defaults;
     // legacy backups may omit them. Invalid imported values are dropped

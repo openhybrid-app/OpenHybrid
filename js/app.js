@@ -130,7 +130,7 @@ import { initStudio3 } from './studio3/runtime.js';
 import {
   initSettings, openSettings, closeSettings, backToSettings, backSettingsRoute, hasSettingsDeepLink, initializeSettingsDeepLink,
   saveName, saveBodyWeight, setWeightUnit,
-  setProgressionIncrement, setPreviousValuesScope, setDistanceUnit, setTheme, setPalette, setReducedMotion, stepCurrentWeek, setAutoAdvanceWeek, applySyncedSettings,
+  setProgressionIncrement, setPreviousValuesScope, setDistanceUnit, setTheme, setPalette, setReducedMotion, setMapMode, setMapTileConsent, stepCurrentWeek, setAutoAdvanceWeek, applySyncedSettings,
   exportData, exportCompactData, exportEncryptedData, exportTrainingContext, openTrainingContextOptions, triggerImport, handleImportFile, restoreImportBackup, confirmResetAllData,
   downloadImportBackup, openRemoteBackupSetup, remoteBackupNow, openRemoteBackupsManager, retryRemoteUpload,
   disconnectRemoteBackupAction, openBackupContents, openStorageDiagnostics,
@@ -2851,6 +2851,8 @@ document.addEventListener('click', (e) => {
   else if (action === 'set-theme')    setTheme(target.getAttribute('data-theme-val'));
   else if (action === 'set-reduced-motion') setReducedMotion(target.getAttribute('data-motion'));
   else if (action === 'set-palette')  setPalette(target.getAttribute('data-palette'));
+  else if (action === 'set-map-mode') setMapMode(target.getAttribute('data-map-mode') || 'route');
+  else if (action === 'set-map-consent') setMapTileConsent(target.getAttribute('data-allow') === 'true');
   else if (action === 'rest-preset') applyRestPreset(target.getAttribute('data-preset'));
   else if (action === 'reset-rest-overrides') resetRestOverrides();
   else if (action === 'set-progression') setProgressionIncrement(parseFloat(target.getAttribute('data-kg')));
@@ -3393,6 +3395,7 @@ document.addEventListener('gps:route-saved', (e) => {
       thresholdSec: appState.thresholdPaceSeconds,
       activationId: appState.activeActivationId,
       sessionId,
+      state: appState,
     });
   } catch (_) {}
 });

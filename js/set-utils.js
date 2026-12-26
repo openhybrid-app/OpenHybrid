@@ -55,6 +55,21 @@ export function setVolume(s) {
 }
 
 /**
+ * Performed repetitions under the set's frozen convention (paired per-side
+ * reps count both sides; independent sides add each completed side; structured
+ * parents sum completed segments once). Legacy rows keep their stored total.
+ * @param {any} s
+ * @returns {number}
+ */
+export function setCompletedReps(s) {
+  if (!s || typeof s !== 'object') return 0;
+  if (isStructuredSetRow(s)) return structuredSetMetrics(s).totalReps;
+  if (hasSetCalculation(s)) return Number(calculateSet(s).totalReps) || 0;
+  if (isWarmupSet(s) && !isCompletedSet(s)) return 0;
+  return parseInt(s.r, 10) || 0;
+}
+
+/**
  * Sum completed-set tonnage across a day's lifts object
  * (`{ liftName: [sets] }`). Warm-ups are excluded unless `includeWarmups`.
  * @param {Record<string, any[]>} dayLifts

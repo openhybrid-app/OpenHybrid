@@ -117,7 +117,7 @@ function moreWaysHTML(model) {
     || today?.secondary?.action === 'open-program-workout-picker';
   const routineRows = routines.map((routine) => {
     const summary = routine.summary || {};
-    const meta = [`${summary.exercises || 0} exercise${summary.exercises === 1 ? '' : 's'}`, `${summary.workingSets || 0} sets`];
+    const meta = [`${summary.exercises || 0} exercise${summary.exercises === 1 ? '' : 's'}`, `${summary.workingSets || 0} ${summary.workingSets === 1 ? 'set' : 'sets'}`];
     if (summary.minutes != null) meta.push(`~${summary.minutes} min`);
     return `<div class="tl-routine-quick">
       <span class="tl-routine-quick__copy"><strong>${esc(routine.name)}</strong><small>${esc(meta.join(' · '))}</small></span>

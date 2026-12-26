@@ -15,7 +15,7 @@ const runData = {
     max_heart_rate: 172,
     total_ascent: 42,
     total_calories: 380,
-    avg_running_cadence: 170,
+    avg_running_cadence: 84,
     total_training_effect: 3.4,
   }],
   laps: [
@@ -51,6 +51,8 @@ test('a dated run FIT becomes a run candidate with its own date and identity', (
   assert.equal(candidate?.run.avgHR, 151);
   assert.equal(candidate?.run.maxHR, 172);
   assert.equal(candidate?.run.splits.length, 3);
+  assert.equal(candidate?.run.avgCadence, 168, 'raw FIT stride cadence converts once');
+  assert.equal(candidate?.run.cadenceNormalization.sourceUnit, 'strides/min');
   assert.equal(candidate?.coordinates.length, 2);
 });
 

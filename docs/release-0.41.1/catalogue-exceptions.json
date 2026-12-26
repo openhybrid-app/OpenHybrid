@@ -1,0 +1,4526 @@
+{
+  "summary": {
+    "catalogue": {
+      "total": 5718,
+      "core": 163,
+      "imported": 5555,
+      "reviewedInstructions": 185,
+      "reviewedComplete": 185
+    },
+    "classifications": {
+      "confirmed-bodyweight": 2369,
+      "confirmed-external-combined": 2193,
+      "confirmed-external-per-hand": 521,
+      "unresolved": 278,
+      "timed": 143,
+      "confirmed-weighted-bodyweight": 106,
+      "confirmed-assisted-bodyweight": 89,
+      "distance": 19
+    },
+    "load": {
+      "confirmedExternal": 2758,
+      "unresolvedExternal": 278,
+      "bodyweight": 2487,
+      "weightedBodyweight": 106,
+      "assisted": 89,
+      "timed": 151,
+      "distance": 25,
+      "bandedDefault": 403,
+      "recordsZeroVolumeExternal": 0,
+      "confirmedExternalZeroVolume": 0,
+      "unresolvedExternalZeroVolume": 0,
+      "legitimateWeightedRepZeroVolume": 0
+    },
+    "technique": {
+      "complete": 300,
+      "partial": 0,
+      "unavailable": 5418,
+      "reviewedInstructions": 185,
+      "reviewedComplete": 185
+    },
+    "exceptions": {
+      "bodyweight": 2487,
+      "weightedBodyweight": 106,
+      "assisted": 89,
+      "timed": 151,
+      "distance": 25,
+      "bandedDefault": 403,
+      "unilateral": 885,
+      "alternating": 197,
+      "optionalAddedResistance": 0
+    },
+    "unresolved": {
+      "count": 278,
+      "category": {
+        "conditioning": 153,
+        "legs": 44,
+        "push": 33,
+        "core": 31,
+        "pull": 17
+      },
+      "equipment": {
+        "other": 245,
+        "erg": 10,
+        "sandbag": 10,
+        "dumbbells": 7,
+        "kettlebells": 6
+      },
+      "shape": {
+        "reps": 267,
+        "distance": 6,
+        "time": 5
+      },
+      "zeroVolumeRisk": 0
+    }
+  },
+  "unresolved": [
+    {
+      "id": "og_0255",
+      "name": "Wall Ball Circles",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_0503",
+      "name": "Jack Knife on Ball",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_0625",
+      "name": "Medicine Ball Sit Up — Wall",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_0882",
+      "name": "Dumbbell One Leg Squat",
+      "category": "legs",
+      "equipment": [
+        "dumbbells"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 2,
+      "conservativeWeightEntry": "per-implement",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10097",
+      "name": "Weighted Plate Side Up Squat",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10108",
+      "name": "Medicine Ball Overhead Toss",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10109",
+      "name": "Medicine Ball Backward Overhead Toss",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10114",
+      "name": "Weighted Plate Lu Raise",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10118",
+      "name": "Medicine Ball Overhead Slam Circle",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10189",
+      "name": "Weighted Plate Deadlift Rear Lunge with Overhead Press",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "hinge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10197",
+      "name": "Medicine Ball Horizontal Smash",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10385",
+      "name": "Weighted Sandbag Shouldering",
+      "category": "legs",
+      "equipment": [
+        "sandbag"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10386",
+      "name": "Weighted Sandbag Carry — Shoulders",
+      "category": "pull",
+      "equipment": [
+        "sandbag"
+      ],
+      "movement": "carry",
+      "shape": "distance",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10387",
+      "name": "Weighted Sandbag Carry — Bear Hug",
+      "category": "core",
+      "equipment": [
+        "sandbag"
+      ],
+      "movement": "carry",
+      "shape": "distance",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10388",
+      "name": "Weighted Sandbag Military Press",
+      "category": "push",
+      "equipment": [
+        "sandbag"
+      ],
+      "movement": "vertical_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10389",
+      "name": "Weighted Sandbag Row",
+      "category": "pull",
+      "equipment": [
+        "sandbag"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10410",
+      "name": "Steel Mace Squat — Weighted",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10411",
+      "name": "Steel Mace Halo — Weighted",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10427",
+      "name": "Sandbag Over the Shoulder Toss — Weighted",
+      "category": "legs",
+      "equipment": [
+        "sandbag"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10439",
+      "name": "Two Ropes Climb",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10550",
+      "name": "Lying Floor Svend Press",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10552",
+      "name": "Medicine Ball Split Stance Torso Twist",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10554",
+      "name": "Plank Alternating Hit the Ball",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "time",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10558",
+      "name": "Medicine Ball Sit Up Slam",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10595",
+      "name": "Medicine Ball Pullover Catch",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10598",
+      "name": "Medicine Ball Lying Floor Close Press Catch",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10710",
+      "name": "Weight Plate Lying Crunch",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10730",
+      "name": "Weighted Sandbag Romanian Deadlift",
+      "category": "legs",
+      "equipment": [
+        "sandbag"
+      ],
+      "movement": "hinge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10731",
+      "name": "L Sit Rope Climb",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10758",
+      "name": "Medicine Ball Skater Hop",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10861",
+      "name": "Weighted Ball Reverse Hyperextension on Ghd",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "elbow_extension",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10871",
+      "name": "Weighted Plate Crunch — Hands Overhead",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10875",
+      "name": "Weighted Plate 45 Degrees Side Bend",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_10877",
+      "name": "Weighted Plate Crunch — Hands Overhead V. 2",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_11317",
+      "name": "Weighted Plate Hyperextension V. 2",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "elbow_extension",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_11572",
+      "name": "Lying Thoracic Extensions on Foam Roller",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "elbow_extension",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_11657",
+      "name": "Weighted Plate Overhead Reverse Lunge",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "lunge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_11715",
+      "name": "Bodyweight Rope Inverted Row",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1225",
+      "name": "Standing Plate Presses",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1234",
+      "name": "Plate Hyperextension",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "elbow_extension",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1247",
+      "name": "Russian Twist — with Medicine Ball",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1550",
+      "name": "Dumbbell Bench One Leg Squat",
+      "category": "legs",
+      "equipment": [
+        "dumbbells"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 2,
+      "conservativeWeightEntry": "per-implement",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1692",
+      "name": "Sagittal Plane Lunge with Overhead Medicine Ball Press",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "lunge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1693",
+      "name": "Medicine Ball Single Leg Deadlift",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "hinge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1697",
+      "name": "Medicine Ball Reverse Wood Chop Squat",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1699",
+      "name": "Medicine Ball Rotational Throw",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1704",
+      "name": "Medicine Ball Single Leg Wood Chop",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2140",
+      "name": "Walk Wave Machine",
+      "category": "conditioning",
+      "equipment": [
+        "erg"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2192",
+      "name": "Elliptical Machine Walk",
+      "category": "conditioning",
+      "equipment": [
+        "erg"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2193",
+      "name": "Bicycle Recline Walk",
+      "category": "conditioning",
+      "equipment": [
+        "erg"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2197",
+      "name": "Run on Treadmill",
+      "category": "conditioning",
+      "equipment": [
+        "erg"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2200",
+      "name": "Roll Hip Thrust",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "hinge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2269",
+      "name": "Ab Roller Crunch",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2279",
+      "name": "Stationary Bike Run V. 4",
+      "category": "conditioning",
+      "equipment": [
+        "erg"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2564",
+      "name": "Jack Plank on Medicine Ball",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2658",
+      "name": "Elliptical Machine Skiing",
+      "category": "conditioning",
+      "equipment": [
+        "erg"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2707",
+      "name": "Strongman Log Lift",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2708",
+      "name": "Strongman Mas Wrestling",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2709",
+      "name": "Strongman Arm Over Arm",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2710",
+      "name": "Strongman Truck Pull",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2711",
+      "name": "Strongman Duck Walk",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2712",
+      "name": "Strongman Sandbag Walk",
+      "category": "conditioning",
+      "equipment": [
+        "sandbag"
+      ],
+      "movement": "core",
+      "shape": "distance",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2713",
+      "name": "Strongman Iron Block Press",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2714",
+      "name": "Strongman Iceland Cross",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2715",
+      "name": "Strongman Timber Carry",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "carry",
+      "shape": "distance",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2716",
+      "name": "Strongman Circle of Conan",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2717",
+      "name": "Strongman Crucifix Hold",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "time",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2718",
+      "name": "Strongman Front Hold",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "time",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2719",
+      "name": "Strongman Viking Press",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2720",
+      "name": "Strongman Squats with Platform",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2721",
+      "name": "Strongman Loading",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2722",
+      "name": "Strongman Hood Stones",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2723",
+      "name": "Strongman Wheelbarrow",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2724",
+      "name": "Strongman Atlas Stones",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2725",
+      "name": "Strongman Power Stairs",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2726",
+      "name": "Strongman Hercules Hold",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "time",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2727",
+      "name": "Strongman Shield Carry",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "carry",
+      "shape": "distance",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2728",
+      "name": "Strongman Front Chest Squat",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2730",
+      "name": "Strongman Tire Flip",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2828",
+      "name": "Battling Ropes Side Raise",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2925",
+      "name": "Dumbbell Single Leg Step Up",
+      "category": "legs",
+      "equipment": [
+        "dumbbells"
+      ],
+      "movement": "lunge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 2,
+      "conservativeWeightEntry": "per-implement",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2929",
+      "name": "Kneeling Battling Ropes",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2933",
+      "name": "Rear Lunge with Battling Ropes",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "lunge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2947",
+      "name": "Roll Anterior Calf Foam Rolling",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2948",
+      "name": "Roll Pec Foam Rolling",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2949",
+      "name": "Roll Lat Foam Rolling",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2991",
+      "name": "Rollball Seated Single Leg Shoulder Flexor Depressor Retractor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2994",
+      "name": "Self Anterior Calf Foam Rolling",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3369",
+      "name": "Battling Ropes Alternate Arms Squat",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3370",
+      "name": "Battling Ropes Alternate Arms Jump Squat",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3371",
+      "name": "Battling Ropes Side to Side Arms",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3372",
+      "name": "Battling Ropes Alternate Arms Side Lunge",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "lunge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3373",
+      "name": "Battling Ropes Inside Circle",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3374",
+      "name": "Battling Ropes Outside Circle",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3375",
+      "name": "Battling Ropes Fly",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3376",
+      "name": "Battling Ropes Jumping Jack",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3377",
+      "name": "Battling Ropes Russian Twist",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3378",
+      "name": "Battling Ropes Split Jump",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3379",
+      "name": "Battling Ropes High Waves",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3380",
+      "name": "Battling Ropes Low Waves",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3384",
+      "name": "Battling Ropes Power Slam",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3422",
+      "name": "Medicine Ball Crunch",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3439",
+      "name": "Medicine Ball Backward Throw",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3442",
+      "name": "Medicine Ball Standing Overhead Throw",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3566",
+      "name": "Roll Upper Back",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3568",
+      "name": "Roll Ball Piriformis Release",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3569",
+      "name": "Roll Ball Pectoral Release",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3570",
+      "name": "Roll Ball Upper Trapezius Release",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3675",
+      "name": "Side to Side Jump Rope",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3676",
+      "name": "Skip Jump Rope",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3677",
+      "name": "High Knee Jump Rope",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3678",
+      "name": "High Jump Rope",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3767",
+      "name": "Dumbbell Single Leg Squat V. 2",
+      "category": "legs",
+      "equipment": [
+        "dumbbells"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 2,
+      "conservativeWeightEntry": "per-implement",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3860",
+      "name": "Weighted Plate Bent Over Row",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3876",
+      "name": "Weighted Squat Jump with Plate",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3877",
+      "name": "Medicine Ball Squat Jump",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3885",
+      "name": "Double Under Jump Rope",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_3893",
+      "name": "Assault Bike Run",
+      "category": "conditioning",
+      "equipment": [
+        "erg"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4052",
+      "name": "Battling Ropes Half Kneeling",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4093",
+      "name": "Wheel Rollout with Wall Support",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4099",
+      "name": "Medicine Ball Half Kneeling Chest Push",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4112",
+      "name": "Battling Ropes Seated",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4121",
+      "name": "Single Arm Push Up on Medicine Ball",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4124",
+      "name": "Dead Bug with Medicine Ball",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4131",
+      "name": "Battling Ropes Alternating Waves with Kneeling Get Up",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4220",
+      "name": "Tiger Tail Forearm",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4221",
+      "name": "Tiger Tail Hamstring",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4222",
+      "name": "Tiger Tail Neck",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4223",
+      "name": "Tiger Tail Peroneal",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4243",
+      "name": "Medicine Ball Overhead Throw",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4244",
+      "name": "Kettlebell Overhead Carry",
+      "category": "push",
+      "equipment": [
+        "kettlebells"
+      ],
+      "movement": "carry",
+      "shape": "distance",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4253",
+      "name": "Medicine Ball Crunch V. 2",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4259",
+      "name": "Walking on Elliptical Machine V. 7",
+      "category": "conditioning",
+      "equipment": [
+        "erg"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4375",
+      "name": "Medicine Ball Around Head Rotation",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4383",
+      "name": "Medicine Ball Step Behind Rotational Throw",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4462",
+      "name": "Roll Ball Foot",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4463",
+      "name": "Roll Ball Peroneus",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4464",
+      "name": "Roll Ball Tibialis Anterior",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4465",
+      "name": "Roll Ball Calf",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4466",
+      "name": "Roll Ball Popliteal",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4467",
+      "name": "Roll Ball Tibialis Posterior",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4468",
+      "name": "Roll Ball Rectus Femoris",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4469",
+      "name": "Roll Ball Lateral Vastus",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4470",
+      "name": "Roll Ball Adductors",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4471",
+      "name": "Roll Ball Tensor Fasciae Latae",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4472",
+      "name": "Roll Ball Gluteus Medius",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4473",
+      "name": "Roll Ball Piriformis",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4474",
+      "name": "Roll Ball Piriformis V. 2",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4475",
+      "name": "Roll Ball Iliospsoas",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4476",
+      "name": "Roll Ball Psoas Abdominal Region",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4477",
+      "name": "Roll Ball Iliacus Abdominal Region",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4478",
+      "name": "Roll Ball External Oblique",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4479",
+      "name": "Roll Ball Rectus Abdominis",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4480",
+      "name": "Roll Ball Erector Spinae",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4481",
+      "name": "Roll Ball Lumbar Diagonal",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4482",
+      "name": "Roll Ball Diaphragm",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4483",
+      "name": "Roll Ball Pectoralis Major Sternal",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4484",
+      "name": "Roll Ball Pectoralis Major Clavicular",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4485",
+      "name": "Roll Ball Infraspinatus",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4486",
+      "name": "Roll Ball Infraspinatus V. 2",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4487",
+      "name": "Roll Ball Scapula Levator",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4488",
+      "name": "Roll Ball Scapula Levator V. 2",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4489",
+      "name": "Roll Ball Rhomboid",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4490",
+      "name": "Roll Ball Trapezius Upper",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4491",
+      "name": "Roll Ball Trapezius Lower",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4492",
+      "name": "Roll Ball Trapezius Lower V. 2",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4493",
+      "name": "Roll Ball Latissimus Dorsi",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4494",
+      "name": "Roll Ball Forearm Flexors",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4495",
+      "name": "Roll Ball Forearm Supinator",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4496",
+      "name": "Roll Ball Forearm Extensors",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4497",
+      "name": "Roll Ball Forearm Pronator",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4498",
+      "name": "Roll Ball Bicep Brachii",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4598",
+      "name": "Roll Tensor Fasciae Latae",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4599",
+      "name": "Roll Iliopsoas",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4600",
+      "name": "Roll Ball Lower Back",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4611",
+      "name": "Roll Ball Deltoid Posterior",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4821",
+      "name": "Dumbbell Single Leg Step Up on Bench",
+      "category": "legs",
+      "equipment": [
+        "dumbbells"
+      ],
+      "movement": "lunge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 2,
+      "conservativeWeightEntry": "per-implement",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4829",
+      "name": "Jump Skip Rope",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4847",
+      "name": "Weighted Plate Standing High Front Raise",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "shoulder_isolation",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_4911",
+      "name": "Inverted Wide to Narrow Row",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5027",
+      "name": "Foam Roll Serratus Wall Slide",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5031",
+      "name": "Medicine Ball Lying Leg Raise",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5038",
+      "name": "Double Jump Rope",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5144",
+      "name": "Medicine Ball Chest Pass Against Wall",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5161",
+      "name": "Medicine Ball Throw Squat with Wall",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5238",
+      "name": "Medicine Ball Lunge with Biceps Curl",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "lunge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5332",
+      "name": "Svend Bench Press",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5335",
+      "name": "Kettlebell Swing Clean Grip Front Squat Overhead Press",
+      "category": "legs",
+      "equipment": [
+        "kettlebells"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5371",
+      "name": "Roll Neck Rotation Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5372",
+      "name": "Roll Neck Decompress Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5373",
+      "name": "Roll Forearms Standing Against Wall",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5374",
+      "name": "Roll Biceps Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5375",
+      "name": "Roll Triceps Side Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "elbow_extension",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5376",
+      "name": "Roll Chest Opener Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5377",
+      "name": "Roll Chest Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5378",
+      "name": "Roll Front Shoulder and Chest Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5379",
+      "name": "Roll Posterior Shoulder Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5380",
+      "name": "Roll Shoulder Back Rotation Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5381",
+      "name": "Roll Rhomboids",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5382",
+      "name": "Roll Middle Back Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5383",
+      "name": "Roll Lower Back — Side Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5384",
+      "name": "Roll Thoracic Spine Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5385",
+      "name": "Roll Shoulder Blade Reach Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5386",
+      "name": "Roll Around the World Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5387",
+      "name": "Roll Erector Spinae Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5388",
+      "name": "Roll Kneeling Upper Back Rotation",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5389",
+      "name": "Roll Pigeon Stretch",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5390",
+      "name": "Roll Glutes Sitting on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5391",
+      "name": "Roll Glute Twist Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5392",
+      "name": "Roll Hamstrings and Glute Sitting on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5393",
+      "name": "Roll Quadriceps — Vastus Lateralis Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5394",
+      "name": "Roll Tibialis Anterior",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5395",
+      "name": "Roll Tibialis Anterior — Single Leg Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5396",
+      "name": "Roll Peroneal Side Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5397",
+      "name": "Roll Peroneal — Single Leg Side Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5398",
+      "name": "Roll Foot",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5498",
+      "name": "Weighted Plate Overhead March",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_5880",
+      "name": "Kettlebell Calf Raise and Front Squat",
+      "category": "legs",
+      "equipment": [
+        "kettlebells"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_6485",
+      "name": "Weighted Plate Standing Lateral Raise",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "shoulder_isolation",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_6549",
+      "name": "Weighted Plate Standing Around the World",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_6559",
+      "name": "Weighted Plate Tibialis Anterior Curl",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "elbow_flexion",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_6698",
+      "name": "Weight Plate Standing Biceps Curl",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "elbow_flexion",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_6766",
+      "name": "Roll Ball Posterior Tibialis — Single Leg Side Lying on Floor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_6767",
+      "name": "Roll Ball Side Lying Scalene Muscles Activation",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_6768",
+      "name": "Roll Ball Side Lying Scalene Muscles Activation — Side Pov",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_6769",
+      "name": "Roll Ball Lying Semispinalis Capitis Muscle Activation",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_6812",
+      "name": "Roll Ball Seated Pectineus Activation",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_7055",
+      "name": "Weight Plate Standing Hands Torsion",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_7563",
+      "name": "Kettlebell Swing Clean Grip Front Squat",
+      "category": "legs",
+      "equipment": [
+        "kettlebells"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_7588",
+      "name": "Weighted Front Raise Hold",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "shoulder_isolation",
+      "shape": "time",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_7751",
+      "name": "Kettlebell Swing Clean Grip Front Squat V. 2",
+      "category": "legs",
+      "equipment": [
+        "kettlebells"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_7882",
+      "name": "Plate Push",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_8701",
+      "name": "Weighted Bag Walking Lunge",
+      "category": "legs",
+      "equipment": [
+        "sandbag"
+      ],
+      "movement": "lunge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_8703",
+      "name": "Battling Rope Pull",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_9185",
+      "name": "Standing Alternating Shoulder Flexion with Rope",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_9610",
+      "name": "Weighted Plate Overhead Forward Lunge",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "lunge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_9940",
+      "name": "Weighted Sandbag Forward Lunge",
+      "category": "legs",
+      "equipment": [
+        "sandbag"
+      ],
+      "movement": "lunge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_0128",
+      "name": "Battling Ropes",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_0411",
+      "name": "Dumbbell Single Leg Squat",
+      "category": "legs",
+      "equipment": [
+        "dumbbells"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 2,
+      "conservativeWeightEntry": "per-implement",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_0533",
+      "name": "Kettlebell Front Squat",
+      "category": "legs",
+      "equipment": [
+        "kettlebells"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_0609",
+      "name": "London Bridge",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_0640",
+      "name": "One Arm Slam — with Medicine Ball",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_0663",
+      "name": "Push-up Medicine Ball",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_0680",
+      "name": "Rope Climb",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_0796",
+      "name": "Standing Wheel Rollerout",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_0857",
+      "name": "Wheel Rollerout",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1302",
+      "name": "Medicine Ball Chest Pass",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1303",
+      "name": "Medicine Ball Chest Push From 3 Point Stance",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1304",
+      "name": "Medicine Ball Chest Push Multiple Response",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1305",
+      "name": "Medicine Ball Chest Push Single Response",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1312",
+      "name": "Medicine Ball Chest Push with Run Release",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1353",
+      "name": "Medicine Ball Catch and Overhead Throw",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1354",
+      "name": "Medicine Ball Overhead Slam",
+      "category": "pull",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1378",
+      "name": "Calf Stretch with Rope",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1388",
+      "name": "Peroneals Stretch",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1389",
+      "name": "Posterior Tibialis Stretch",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1496",
+      "name": "Sledge Hammer",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1564",
+      "name": "Intermediate Hip Flexor and Quad Stretch",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1582",
+      "name": "Reclining Big Toe Pose with Rope",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1599",
+      "name": "Standing Hamstring and Calf Stretch with Strap",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1684",
+      "name": "Dumbbell Step Up Single Leg Balance with Bicep Curl",
+      "category": "pull",
+      "equipment": [
+        "dumbbells"
+      ],
+      "movement": "lunge",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 2,
+      "conservativeWeightEntry": "per-implement",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1701",
+      "name": "Medicine Ball Close Grip Push Up",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_push",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_1750",
+      "name": "Medicine Ball Supine Chest Throw",
+      "category": "push",
+      "equipment": [
+        "other"
+      ],
+      "movement": "horizontal_pull",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2138",
+      "name": "Stationary Bike Run V. 3",
+      "category": "conditioning",
+      "equipment": [
+        "erg"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2139",
+      "name": "Hands Bike",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2141",
+      "name": "Walk Elliptical Cross Trainer",
+      "category": "conditioning",
+      "equipment": [
+        "erg"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2142",
+      "name": "Ski Ergometer",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2202",
+      "name": "Roller Hip Stretch",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2203",
+      "name": "Roller Seated Shoulder Flexor Depresor Retractor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2204",
+      "name": "Roller Body Saw",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2205",
+      "name": "Roller Hip Lat Stretch",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2206",
+      "name": "Roller Reverse Crunch",
+      "category": "core",
+      "equipment": [
+        "other"
+      ],
+      "movement": "core",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2207",
+      "name": "Roller Side Lat Stretch",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2208",
+      "name": "Roller Back Stretch",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2209",
+      "name": "Roller Seated Single Leg Shoulder Flexor Depresor Retractor",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "mobility",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2311",
+      "name": "Walking on Stepmill",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2459",
+      "name": "Tire Flip",
+      "category": "legs",
+      "equipment": [
+        "other"
+      ],
+      "movement": "squat",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    },
+    {
+      "id": "og_2612",
+      "name": "Jump Rope",
+      "category": "conditioning",
+      "equipment": [
+        "other"
+      ],
+      "movement": "conditioning",
+      "shape": "reps",
+      "loadClass": "external-load",
+      "loadMode": "weighted",
+      "conservativeImplements": 1,
+      "conservativeWeightEntry": "combined",
+      "modelSource": "catalogue-rule",
+      "zeroVolumeRisk": false
+    }
+  ]
+}

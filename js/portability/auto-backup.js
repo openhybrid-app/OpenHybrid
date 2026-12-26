@@ -14,6 +14,7 @@ import { writeBackupArchive } from './backup-archive.js';
 import { todayKey } from '../dates.js';
 import { APP_VERSION } from '../constants.js';
 import { wrapExport } from '../state/route-portability.js';
+import { stripDeviceLocalMapConsentForExport } from '../map/map-preferences.js';
 import { weekStartOf } from '../analytics/weekly-aggregate.js';
 import { isRecoveryGatePending } from '../state/recovery-gate.js';
 import {
@@ -268,7 +269,7 @@ export async function runAutomaticBackup(reason = 'manual', options = {}) {
       // represents one coherent snapshot even if a workout/Garmin save lands
       // while GPS routes or sensor streams are being read.
       let snapshot = null;
-      try { snapshot = JSON.parse(JSON.stringify(state)); } catch { snapshot = null; }
+      try { snapshot = stripDeviceLocalMapConsentForExport(JSON.parse(JSON.stringify(state))); } catch { snapshot = null; }
       const backupKind = normalizeBackupKind(options.backupKind || 'comprehensive');
       const comprehensive = backupKind === 'comprehensive';
       const nowIso = new Date().toISOString();

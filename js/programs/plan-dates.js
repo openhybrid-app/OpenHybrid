@@ -28,6 +28,28 @@ export function activationStartDate(state, activation = activeActivation(state))
 }
 
 /**
+ * Calendar date before which the active plan was not yet running. Legacy
+ * adopted activations have no reliable real start (their migration startedAt
+ * is not historical evidence), so only explicit startDate or a real activation
+ * startedAt limits due/missed sessions. An explicit startDate (including an
+ * intentionally backdated programme) always wins.
+ */
+export function activationPlanStartDate(state, activation = activeActivation(state)) {
+  if (!activation || typeof activation !== 'object') return null;
+  const explicit = localDayKey(activation.startDate);
+  if (explicit) return explicit;
+  if (activation.legacy === true) return null;
+  return localDayKey(activation.startedAt) || null;
+}
+
+/** True when a calendar date falls before the active plan began. */
+export function isBeforeActivationPlanStart(state, dateISO, activation = activeActivation(state)) {
+  const start = activationPlanStartDate(state, activation);
+  const date = localDayKey(dateISO);
+  return !!(start && date && date < start);
+}
+
+/**
  * Monday date for one program week (1-based). Uses the activation's startDate
  * and startWeek when available, then state.weekStartedAt + currentWeek, and
  * finally the current calendar week so a brand-new plan still renders.

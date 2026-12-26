@@ -59,7 +59,8 @@ import { addWarmupRamp, rampSetsFor } from './workout/warmup-ramp.js';
 import { buildSessionReview } from './workout/session-review.js';
 import { buildFinishReviewHTML } from './workout/finish-review.js';
 import { accountStrengthDay, accountStrengthSets } from './workout/volume-accounting.js';
-import { aggregateSetProgress, setProgressCounts, warmupProgressLabel } from './workout/session-progress.js';
+import { openVolumeBreakdownSheet } from './workout/volume-breakdown.js';
+import { aggregateSetProgress, isFinalSessionWorkingSet, setProgressCounts, warmupProgressLabel } from './workout/session-progress.js';
 import {
   colorForGroupId, detachMember, groupRestDuration, membersInOrder,
   normaliseGroupId, resolveJoin, roundState, shouldRestAfterSet,
@@ -88,7 +89,7 @@ import {
 import {
   bandRoleForModel, defaultLoadModeForModel, stampCompletedSet,
 } from './exercises/load-model.js';
-import { compareWithPrevious, ghostForRow, validateSetEntry, primarySetEntryMessage } from './workout/set-entry.js';
+import { compareWithPrevious, ghostForRow, setRowNumberLabels, validateSetEntry, primarySetEntryMessage } from './workout/set-entry.js';
 import { previousValueFill } from './workout/previous-values.js';
 import { deleteDayWorkoutData, hasDayWorkoutDraft, snapshotDayWorkoutData, restoreDayWorkoutData } from './workout/delete-day.js';
 import { explicitSessionStatus, finishSession, markSessionInProgress, SESSION_STATUS } from './workout/session-status.js';
@@ -157,6 +158,11 @@ import {
   openAddExerciseModal,
   closeAddExerciseModal,
   confirmAddExercise,
+  confirmAddSelectedExercises,
+  clearPickerSelection,
+  movePickerSelection,
+  removePickerSelection,
+  togglePickerMultiSelect,
   toggleExerciseFavourite,
 } from './workout/exercise-picker.js';
 
@@ -173,6 +179,11 @@ export {
   openAddExerciseModal,
   closeAddExerciseModal,
   confirmAddExercise,
+  confirmAddSelectedExercises,
+  clearPickerSelection,
+  movePickerSelection,
+  removePickerSelection,
+  togglePickerMultiSelect,
 };
 import { replaceManagedModal } from './ui/modal-stack.js';
 
@@ -845,8 +856,19 @@ function _buildExerciseCardEl(liftName, loggedLiftsData, weekData, wk, selectedD
   const progress = {
     done: cardProgressCounts.workingDone,
     total: cardProgressCounts.workingTotal,
+    warmupsDone: cardProgressCounts.warmupsDone,
+    warmupTotal: cardProgressCounts.warmupTotal,
   };
 
+  const cardAccountForMeta = accountStrengthSets(setsArr || []);
+  const formatCardVolume = (loadKg) => {
+    if (!(loadKg > 0)) return '';
+    const shown = fromCanonicalWeight(loadKg, wUnit);
+    const rounded = Math.round((Number(shown) || 0) * 10) / 10;
+    return `${rounded.toLocaleString('en-AU', { maximumFractionDigits: 1 })} ${wUnit}`;
+  };
+  const cardVolumeTotalKg = cardAccountForMeta.workingVolumeKg + cardAccountForMeta.partialVolumeKg;
+  const cardVolumeSummary = cardVolumeTotalKg > 0 ? `${formatCardVolume(cardVolumeTotalKg)} volume` : '';
   const setupHasNoComparableHistory = !!exerciseSetup.setup && !priorPerformance;
   let historicalLineText = setupHasNoComparableHistory
     ? ''
@@ -923,6 +945,7 @@ function _buildExerciseCardEl(liftName, loggedLiftsData, weekData, wk, selectedD
   const loadColumnLabel = hasAssistColumn
     ? (hasWeightedColumn || hasBandedColumn ? 'Load' : 'Assist')
     : hasBandedColumn && !hasWeightedColumn ? 'Band' : 'Weight';
+  const rowLabels = setRowNumberLabels(setsArr);
   let priorWorkingIndex = 0;
   let jtWorkingIndex = 0;
   let mrsOrdinal = 0;
@@ -1021,7 +1044,7 @@ function _buildExerciseCardEl(liftName, loggedLiftsData, weekData, wk, selectedD
       _currentBodyweight(appState), target.reps, repGoalFromTarget(target.reps), previousSet, roleTag,
       effectiveSetMode(displaySet, displayLiftName, appState),
       suggestedGhost,
-      { keepWeightCell: showWeightColumn, state: appState, mode: effortMode, rateWarmupEffort },
+      { keepWeightCell: showWeightColumn, state: appState, mode: effortMode, rateWarmupEffort, rowLabels },
     );
   }).join('');
 
@@ -1054,7 +1077,7 @@ function _buildExerciseCardEl(liftName, loggedLiftsData, weekData, wk, selectedD
     }
     const showSetRowsHint = !isCollapsed && setsArr.length > 0
       && appState.settings?.ui?.workout?.setRowHintDismissed !== true;
-    exCard.innerHTML = buildExerciseCard({ displaySafeName, safeLiftName, isCompleted, diagnostic, blueprintLabel, targetLabel, targetWhy, historicalLineText, historyPanelHTML, setsMarkup, groupId, ssColor, ssMemberCount, ssOrdinal, positionLabel, weightUnit: wUnit, weightColumnLabel, loadColumnLabel, focus, hasTechnique, progress, showSetRowsHint, showWeightColumn, effortMode, setupLabel: exerciseSetup.setup ? `Setup · ${exerciseSetup.setup.name}` : '', conventionSummary: conventionCardSummary(displayLiftName, cardModel, wUnit) });
+    exCard.innerHTML = buildExerciseCard({ displaySafeName, safeLiftName, isCompleted, diagnostic, blueprintLabel, targetLabel, targetWhy, historicalLineText, historyPanelHTML, setsMarkup, groupId, ssColor, ssMemberCount, ssOrdinal, positionLabel, weightUnit: wUnit, weightColumnLabel, loadColumnLabel, focus, hasTechnique, progress, showSetRowsHint, showWeightColumn, effortMode, setupLabel: exerciseSetup.setup ? `Setup · ${exerciseSetup.setup.name}` : '', conventionSummary: conventionCardSummary(displayLiftName, cardModel, wUnit), volumeSummary: cardVolumeSummary });
     if (unifiedRecommendation?.recommendation) {
       try {
         const whyBtn = document.createElement('button');
@@ -1138,7 +1161,7 @@ function renderSessionOutline(loggedLiftsData, orderedNames, activeLift) {
       ${outline.entries.map((entry) => `<li>
         <button type="button" class="session-outline__row is-${escapeHtml(entry.status)}"
           data-action="jump-to-exercise" data-liftname="${escapeHtml(entry.name)}"
-          aria-label="${escapeHtml(entry.name)}: ${entry.done} of ${entry.total} sets done">
+          aria-label="${escapeHtml(entry.name)}: ${entry.done} of ${entry.total} set${entry.total === 1 ? '' : 's'} done">
           <span class="session-outline__mark" aria-hidden="true">${entry.status === 'done' ? '✓' : ''}</span>
           <span class="session-outline__name">${escapeHtml(entry.name)}</span>
           <span class="session-outline__dots" aria-hidden="true">${dots(entry)}</span>
@@ -1155,6 +1178,35 @@ function renderSessionOutline(loggedLiftsData, orderedNames, activeLift) {
 function renderCockpitExerciseRail(loggedLiftsData, orderedNames, activeLift) {
   const el = document.getElementById('cockpitExerciseRail');
   if (!el) return;
+  const existing = Array.from(el.querySelectorAll('.cockpit-exercise-rail__item'));
+  const sameOrder = existing.length === orderedNames.length
+    && existing.every((item, index) => item.getAttribute('data-liftname') === orderedNames[index]);
+  if (sameOrder) {
+    // Keep the buttons in place across in-place refreshes (typing blur, ticks):
+    // replacing a focused/hovered rail button mid-click swallowed the click.
+    existing.forEach((item, index) => {
+      const name = orderedNames[index];
+      const counts = setProgressCounts(loggedLiftsData?.[name] || []);
+      const done = counts.workingDone;
+      const total = counts.workingTotal;
+      const isDone = total > 0 && done === total;
+      const isActive = name === activeLift;
+      const warm = counts.warmupsDone > 0 ? `, ${warmupProgressLabel(counts.warmupsDone)}` : '';
+      item.classList.toggle('is-active', isActive);
+      item.classList.toggle('is-done', isDone);
+      item.setAttribute('aria-current', isActive ? 'step' : 'false');
+      item.setAttribute('aria-label', `${name}: ${done} of ${total} working sets done${warm}`);
+      const num = item.querySelector('.cockpit-exercise-rail__num');
+      if (num && num.textContent !== String(index + 1)) num.textContent = String(index + 1);
+      const label = item.querySelector('.cockpit-exercise-rail__name');
+      const short = shortExerciseName(name);
+      if (label && label.textContent !== short) label.textContent = short;
+      const count = item.querySelector('.cockpit-exercise-rail__count');
+      const countText = `${done}/${total}`;
+      if (count && count.textContent !== countText) count.textContent = countText;
+    });
+    return;
+  }
   el.innerHTML = orderedNames.map((name, index) => {
     const counts = setProgressCounts(loggedLiftsData?.[name] || []);
     const done = counts.workingDone;
@@ -1237,7 +1289,7 @@ function applyWorkoutPausedUi() {
   const progressEl = document.getElementById('workoutPausedProgress');
   if (progressEl) {
     progressEl.textContent = counts.workingTotal > 0
-      ? `${counts.workingDone}/${counts.workingTotal} sets`
+      ? `${counts.workingDone}/${counts.workingTotal} ${counts.workingTotal === 1 ? 'set' : 'sets'}`
       : 'No sets logged yet';
   }
   const statusEl = document.getElementById('workoutPausedStatus');
@@ -1358,6 +1410,7 @@ function refreshCockpitActiveStats() {
     item.setAttribute('aria-current', isActive ? 'step' : 'false');
     item.setAttribute('aria-label', `${name}: ${done} of ${total} working sets done${itemCounts.warmupsDone > 0 ? `, ${warmupProgressLabel(itemCounts.warmupsDone)}` : ''}`);
   });
+  try { refreshCardProgress(); } catch (_) { /* card progress is presentation-only */ }
 }
 
 /** Bring the expanded exercise card into view after Start. */
@@ -1528,7 +1581,7 @@ export function renderWorkout() {
           gStats.gymSets.forEach(s => {
               html += `<div style="display:flex; justify-content:space-between; margin-bottom: 2px;">
                           <span>Set ${s.set}</span>
-                          <span>${s.reps} reps</span>
+                          <span>${s.reps} ${plural(s.reps, 'rep')}</span>
                           <span>${escapeHtml(displayWeight(_getState?.() || {}, s.weight))} ${escapeHtml(weightUnitLabel(_getState?.() || {}))}</span>
                           <span style="color:var(--accent-blue);">${escapeHtml(String(s.category || ''))}</span>
                        </div>`;
@@ -2051,6 +2104,18 @@ function _startRestAfterTickedSet(appState, weekKey, day, liftName, setIndex, se
   const weekData = appState?.weeks?.[weekKey];
   if (!weekData) return;
   if (!shouldRestAfterSet(weekData, day, liftName, { setIndex, set })) return;
+  if (isFinalSessionWorkingSet({
+    dayLifts: weekData.lifts?.[day] || {},
+    liftName,
+    setIndex,
+    set,
+    suppressFinalSetRest: appState.settings?.suppressFinalSetRest !== false,
+  })) {
+    // Configurable suppression of the unnecessary rest after the session's
+    // final remaining working set. The athlete can turn this off in Settings.
+    dismissRestTimer();
+    return;
+  }
 
   const groupDuration = groupRestDuration(weekData, day, liftName, {
     setIndex,
@@ -2404,7 +2469,7 @@ export function applySuggestedLoad(liftName) {
     status.hidden = false;
     const filledWith = hasWeight
       ? `${weight}${_getState?.()?.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg'}`
-      : `${reps} reps`;
+      : `${reps} ${plural(reps, 'rep')}`;
     status.textContent = filled > 0
       ? `Filled ${filled} ${plural(filled, 'set')} at ${filledWith}. Adjust anything before ticking.`
       : eligible > 0
@@ -2422,6 +2487,106 @@ export function applySuggestedLoad(liftName) {
 // Bring the latest exact exercise performance into the current draft without
 // claiming the work is complete. Existing typed values, load modes, set types
 // and completion flags are never overwritten.
+/**
+ * Tapping the PREVIOUS cell of an untouched, uncompleted regular row copies
+ * that exact prior set through the one `previousValueFill` owner. Rows that are
+ * already edited, completed, special or incompatible return false so the tap
+ * still opens the set sheet as before.
+ * @param {Element} prevEl
+ * @param {string} liftName
+ * @param {number} sIdx
+ */
+function tryApplyPreviousTap(prevEl, liftName, sIdx) {
+  const appState = _getState?.();
+  if (!appState || !prevEl || !liftName || !Number.isFinite(sIdx)) return false;
+  const row = prevEl.closest('.cockpit-set-row');
+  if (!row) return false;
+  const selectedDay = activeWorkoutDay(appState, _getSelectedDay());
+  const wk = activeWorkoutWeekKey(appState);
+  const weekData = appState.weeks?.[wk];
+  const sets = weekData?.lifts?.[selectedDay]?.[liftName];
+  const set = Array.isArray(sets) ? sets[sIdx] : null;
+  if (!set || isCompletedSet(set)) return false;
+  const weightInput = /** @type {HTMLInputElement|null} */ (row.querySelector('.input-weight-node'));
+  const valueInput = /** @type {HTMLInputElement|null} */ (row.querySelector('.input-set-value-node'));
+  const hasTyped = !!String(weightInput?.value || '').trim()
+    || !!String(valueInput?.value || '').trim()
+    || Array.from(row.querySelectorAll('input-side-weight-node, input-side-value-node'))
+      .some((input) => !!String(/** @type {HTMLInputElement} */ (input).value || '').trim());
+  if (hasTyped) return false;
+  const prior = {
+    w: prevEl.getAttribute('data-prev-fill-kg') || '',
+    r: prevEl.getAttribute('data-prev-fill-r') || '',
+    sec: prevEl.getAttribute('data-prev-fill-mode') === SET_MODE.TIME ? prevEl.getAttribute('data-prev-fill-value') || '' : '',
+    dist: prevEl.getAttribute('data-prev-fill-mode') === SET_MODE.DISTANCE ? prevEl.getAttribute('data-prev-fill-value') || '' : '',
+    assistKg: prevEl.getAttribute('data-prev-fill-assist') || '',
+    band: prevEl.getAttribute('data-prev-fill-band') || '',
+    bw: prevEl.getAttribute('data-prev-fill-bw') === '1',
+    loadMode: prevEl.getAttribute('data-prev-fill-load-mode') || '',
+    basis: prevEl.getAttribute('data-prev-fill-basis') || '',
+    type: prevEl.getAttribute('data-prev-fill-type') || '',
+    mode: prevEl.getAttribute('data-prev-fill-mode') || '',
+  };
+  const fill = previousValueFill(set, prior, {
+    mode: row.getAttribute('data-set-mode') || SET_MODE.REPS,
+    loadMode: row.getAttribute('data-load-mode') || resolvedLoadMode(set, liftName, appState),
+    basis: row.getAttribute('data-load-basis') || undefined,
+    exerciseName: liftName,
+    state: appState,
+  });
+  if (!fill.changed) {
+    if (fill.reason === 'malformed' || fill.reason === 'ambiguous-shape') {
+      showToast('Previous set was not used — the last record is ambiguous or invalid.', true);
+      return true;
+    }
+    if (fill.reason === 'mode') {
+      showToast('Previous set was not used — the set shape changed.', true);
+      return true;
+    }
+    return false;
+  }
+  if (fill.changes.w != null) {
+    set.w = fill.changes.w;
+    if (weightInput) weightInput.value = displayWeight(appState, fill.changes.w);
+  }
+  if (fill.changes.band != null) {
+    set.band = fill.changes.band;
+    row.dataset.band = fill.changes.band;
+  }
+  if (fill.changes.assistKg != null) {
+    set.assistKg = fill.changes.assistKg;
+    row.dataset.assistDefault = fill.changes.assistKg;
+    const assistLabel = row.querySelector('.set-entry--readonly .set-load-readonly');
+    if (assistLabel) assistLabel.textContent = `Assist ${displayWeight(appState, fill.changes.assistKg)}${weightUnitLabel(appState)}`;
+  } else if (fill.changes.band != null && row.getAttribute('data-load-mode') === 'assisted') {
+    const assistLabel = row.querySelector('.set-entry--readonly .set-load-readonly');
+    if (assistLabel && !set.assistKg) assistLabel.textContent = `Assist · ${fill.changes.band}`;
+  }
+  if (fill.changes.r != null) {
+    set.r = fill.changes.r;
+    if (valueInput) valueInput.value = fill.changes.r;
+  }
+  if (fill.changes.sec != null) {
+    set.sec = fill.changes.sec;
+    if (valueInput) valueInput.value = formatDuration(fill.changes.sec);
+  }
+  if (fill.changes.dist != null) {
+    set.dist = fill.changes.dist;
+    if (valueInput) valueInput.value = formatDistance(fill.changes.dist);
+  }
+  markSessionInProgress(weekData, selectedDay);
+  try { refreshCockpitActiveStats(); } catch (_) { /* summary refresh is best effort */ }
+  syncRestNextSetContext();
+  try {
+    const saved = _saveState(true);
+    if (saved && typeof saved.then === 'function') {
+      void saved.catch((error) => console.warn('Previous tap save failed:', error));
+    }
+  } catch (error) { console.warn('Previous tap save failed:', error); }
+  showToast(`Set ${sIdx + 1} filled from last time`);
+  return true;
+}
+
 export async function usePreviousValues(liftName) {
   const appState = _getState();
   const selectedDay = activeWorkoutDay(appState, _getSelectedDay());
@@ -3042,7 +3207,13 @@ export function applyWorkoutInputsToState() {
 export function commitWorkoutUIState() {
   _cancelDraftAutosave();
   applyWorkoutInputsToState();
-  return _saveState(true);
+  const result = _saveState(true);
+  // Segment/side/field commits can change completed-set volume, achieved
+  // summaries and card counts without a structural re-render. Recompute the
+  // same dependent summaries the tick path uses so nothing stays stale.
+  try { evaluateAccordionAutoFlowTransitions(); } catch (error) { console.warn(error); }
+  try { refreshCockpitActiveStats(); } catch (error) { console.warn(error); }
+  return result;
 }
 
 export function updateExercisePRs() {
@@ -3411,6 +3582,9 @@ async function _toggleGymCheckLoggingState(checkboxNode, options = {}) {
   }
   if (pendingRest && checkboxNode.checked) {
     try {
+      // The rest dock names the NEXT set, so advance the highlighted row and
+      // its already-rendered values before the timer becomes visible.
+      refreshNextSetState();
       const freshState = _getState();
       const committed = freshState.weeks?.[pendingRest.weekKey]?.lifts?.[pendingRest.day]?.[pendingRest.liftName]?.[pendingRest.setIndex] || {};
       const setType = committed.type || '';
@@ -3457,10 +3631,10 @@ function setRowMessage(row, message) {
 function _achievedLabel(n, weights, reps, unit) {
   const sameW = weights.every(x => x === weights[0]);
   const sameR = reps.every(x => x === reps[0]);
-  if (!weights.some(x => x > 0)) return sameR ? `✓ ${n} × ${reps[0]} reps` : `✓ ${n} sets`;
+  if (!weights.some(x => x > 0)) return sameR ? `✓ ${n} × ${reps[0]} ${plural(reps[0], 'rep')}` : `✓ ${n} ${plural(n, 'set')}`;
   return (sameW && sameR && weights[0] > 0)
     ? `✓ ${n} × ${reps[0]} @ ${weights[0]}${unit}`
-    : `✓ ${n} sets · top ${Math.max(...weights)}${unit}`;
+    : `✓ ${n} ${plural(n, 'set')} · top ${Math.max(...weights)}${unit}`;
 }
 function _shapeSummary(shape, values) {
   const best = Math.max(0, ...values);
@@ -3631,10 +3805,40 @@ export function refreshContextualRowActions() {
 export function refreshCardProgress() {
   document.querySelectorAll('.cockpit-exercise').forEach((card) => {
     const rows = Array.from(card.querySelectorAll('.cockpit-set-row'));
-    const total = rows.length;
-    const done = rows.filter((row) => row.querySelector('.gym-check')?.checked).length;
+    const working = rows.filter((row) => !row.classList.contains('type-warmup'));
+    const warmups = rows.filter((row) => row.classList.contains('type-warmup'));
+    const total = working.length;
+    const done = working.filter((row) => row.querySelector('.gym-check')?.checked).length;
     const count = card.querySelector('.cockpit-ex-progress-count');
     if (count) count.textContent = `${done}/${total}`;
+    const warmDone = warmups.filter((row) => row.querySelector('.gym-check')?.checked).length;
+    const warmEl = card.querySelector('[data-warmup-progress]');
+    if (warmEl) {
+      warmEl.textContent = `W ${warmDone}/${warmups.length}`;
+      warmEl.setAttribute('aria-label', warmupProgressLabel(warmDone) || `${warmDone} of ${warmups.length} warm-ups completed`);
+    }
+    const fill = card.querySelector('[data-ex-progress-fill]');
+    if (fill) fill.style.width = `${total > 0 ? Math.round((done / total) * 100) : 0}%`;
+    const volumeEl = card.querySelector('[data-ex-volume]');
+    const appState = _getState?.();
+    const liftName = card.getAttribute('data-liftname') || '';
+    if (volumeEl && appState && liftName) {
+      const selectedDay = activeWorkoutDay(appState, _getSelectedDay());
+      const week = appState.weeks?.[activeWorkoutWeekKey(appState)];
+      const sets = week?.lifts?.[selectedDay]?.[liftName] || [];
+      const account = accountStrengthSets(sets);
+      const totalKg = account.workingVolumeKg + account.partialVolumeKg;
+      if (totalKg > 0) {
+        const unit = appState.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg';
+        const shown = fromCanonicalWeight(totalKg, unit);
+        const rounded = Math.round((Number(shown) || 0) * 10) / 10;
+        volumeEl.textContent = `${rounded.toLocaleString('en-AU', { maximumFractionDigits: 1 })} ${unit} volume`;
+        volumeEl.hidden = false;
+      } else {
+        volumeEl.textContent = '';
+        volumeEl.hidden = true;
+      }
+    }
   });
 }
 
@@ -3763,6 +3967,7 @@ export function evaluateAccordionAutoFlowTransitions() {
     expandedCard.classList.add('completed');
     if (statusNode) statusNode.textContent = 'DONE';
     // Swap the target line for the achieved summary the instant it's done.
+    // Only the target copy changes; inline volume/previous metadata survives.
     if (targetNode) targetNode.textContent = _achievedSummaryFromCard(expandedCard, unit);
     // Keep the card expanded after the final set so the per-set RPE pad (which
     // only appears on completed sets) stays reachable — previously the card
@@ -4024,7 +4229,7 @@ function renderSessionHighlights(appState, weekKey, day, liftNames) {
     if (h.kind === 'carry') return `Carry PR · ${formatDistance(h.value)}m · +${round(h.delta)}m`;
     if (h.kind === 'reps') {
       const load = Number(h.load) > 0 ? `${round(fromCanonicalWeight(h.load, unit) || 0)} ${unit} × ` : '';
-      return `Rep PR · ${load}${round(h.value)} reps · +${round(h.delta)}`;
+      return `Rep PR · ${load}${round(h.value)} ${plural(Number(h.value), 'rep')} · +${round(h.delta)}`;
     }
     return `${round(fromCanonicalWeight(h.e1rm, unit) || 0)} ${unit} est. 1RM · +${round(fromCanonicalWeight(h.delta, unit) || 0)}`;
   };
@@ -4625,7 +4830,7 @@ document.addEventListener('click', (e) => {
     const allowed = new Set([
       'toggle-workout-pause', 'open-finish-modal', 'back-to-train-landing',
       'open-workout-settings', 'close-workout-settings',
-      'switch-tab', 'open-quick-start', 'open-exercise-detail', 'open-analytics',
+      'switch-tab', 'open-quick-start', 'open-exercise-detail', 'open-analytics', 'open-volume-breakdown',
     ]);
     if (!allowed.has(action || '')) return;
   }
@@ -4689,7 +4894,10 @@ document.addEventListener('click', (e) => {
     syncRestRatingControl();
     return;
   }
-  if (action === 'open-set-sheet') { closeSwipeRows(); markSetRowsHintSeen(); openSetSheet(liftName, sIdx); return; }
+  if (action === 'open-set-sheet') {
+    if (target.classList.contains('set-prev-col') && tryApplyPreviousTap(target, liftName, sIdx)) return;
+    closeSwipeRows(); markSetRowsHintSeen(); openSetSheet(liftName, sIdx); return;
+  }
   if (action === 'dismiss-set-rows-hint') { markSetRowsHintSeen(); return; }
   // The calculator is its own stacked dialog: its controls live outside any
   // `.cockpit-exercise`, so they carry no lift context and read it from module
@@ -4702,6 +4910,19 @@ document.addEventListener('click', (e) => {
   if (action === 'log-all-target') logAllAtTarget(liftName);
   else if (action === 'use-previous-values') usePreviousValues(liftName);
   else if (action === 'apply-suggested-load') applySuggestedLoad(liftName);
+  else if (action === 'open-volume-breakdown') {
+    const appState = _getState?.();
+    if (appState) {
+      const activeWeek = activeWorkoutWeekKey(appState);
+      const activeDay = activeWorkoutDay(appState, _getSelectedDay?.());
+      openVolumeBreakdownSheet({
+        state: appState,
+        weekKey: activeWeek,
+        day: activeDay,
+        onJump: (name) => { try { jumpToExercise(name); } catch (_) {} },
+      });
+    }
+  }
   else if (action === 'open-target-why') {
     const appState = _getState?.();
     const activeProgram = getProgramById(appState?.activeProgramId);
@@ -4760,6 +4981,11 @@ document.addEventListener('click', (e) => {
   else if (action === 'open-add-exercise') openAddExerciseModal();
   else if (action === 'close-add-exercise') closeAddExerciseModal();
   else if (action === 'el-pick') pickExerciseFromLibrary(target.getAttribute('data-exname'));
+  else if (action === 'toggle-multi-select') togglePickerMultiSelect();
+  else if (action === 'el-remove-selected') removePickerSelection(target.getAttribute('data-el-uid'));
+  else if (action === 'el-move-selected') movePickerSelection(target.getAttribute('data-el-uid'), target.getAttribute('data-dir'));
+  else if (action === 'el-clear-selection') clearPickerSelection();
+  else if (action === 'confirm-add-selected') void confirmAddSelectedExercises();
   else if (action === 'el-info') openExerciseDetail(target.getAttribute('data-exname'));
   else if (action === 'el-favourite') toggleExerciseFavourite(target.getAttribute('data-exname'));
   else if (action === 'el-show-more') showMoreExercises();

@@ -36,6 +36,7 @@ import { ensureEquipmentProfiles, projectActiveEquipmentProfile } from './equipm
 import { ensureRoutines } from './routines/store.js';
 import { defaultShareStudioPrefs, normalizeShareStudioPrefs } from './share/studio-prefs.js';
 import { defaultGarminState, sanitizeGarminState } from './health/garmin-model.js';
+import { normalizeMapPrefs } from './map/map-preferences.js';
 import { ensureTrainingMaxStore } from './progression/training-max-store.js';
 import { planCustomExercise } from './exercises/custom.js';
 import { rebindRestSourceRow } from './timers.js';
@@ -1897,7 +1898,7 @@ export async function pullEngineDataFromStorage() {
     wellnessLog: [],
     fastingSession: { active: false, startTime: null, goal: 16, history: [] },
     programLibrary: { bookmarks: [], completions: [], recentlyViewed: [], personalRatings: {}, activeFilters: {} },
-settings: { name: '', sex: null, studio3: defaultStudio3Prefs(), weightUnit: 'kg', distanceUnit: 'km', measurementUnit: 'cm', progressionIncrement: 2.5, progressionStrategy: 'double', progressionGoal: 'strength', recoveryAwareProgression: true, defaultBodyWeight: null, heightCm: null, birthDate: null, trainingStartDate: null, autoAdvanceWeek: true, theme: 'dark', reducedMotion: 'system', textSize: 'default', haptics: true, onboardingComplete: false, fitnessGoal: 'hybrid', weightGoal: 'maintain', fitnessLevel: 'intermediate', equipmentTier: 'gym', weekStartDay: 'mon', weeklyFrequency: 'some', sessionMinutes: 45, fastingDefault: 16, reminderTime: { hour: 7, minute: 30 }, notificationsEnabled: false, notifWeeklySummary: false, notifStreak: false, streakAlertTime: { hour: 20, minute: 0 }, notifMissedWorkout: false, notifFastingStage: true, activeWorkoutNotification: true, activeWorkoutSound: true, activeWorkoutLockScreen: 'summary', musclePriorities: {}, equipment: { barbell: true, rack: true, dumbbells: true, bench: true, cables: true, pullupBar: true, bands: false, kettlebells: false, ezBar: false, treadmill: false, machine: false, smith: false, suspension: false, abWheel: false, sled: false, sandbag: false, erg: false }, bandWeights: { L: 10, M: 20, H: 30 }, equipmentProfiles: [], activeEquipmentProfileId: null, restPeriods: { ...DEFAULT_REST_TIERS }, restTimerEnabled: true, restAlertSound: true, restAlertVolume: 0.4, restOverrides: {}, exercisePrefs: {}, favouriteExercises: {}, previousValuesScope: 'all', effortTrackingMode: 'rir', rateWarmupEffort: false, showPlateHints: false, autoWarmupRamp: false, keepAwake: true, livePR: true, hybridTraining: true, modules: {}, ui: {}, targetWeight: null, rateGoal: null, palette: 'midnight', avatarDataUrl: null, shareStudio: defaultShareStudioPrefs(), schedulePreferences: { scheduleType: 'fixed', preferredDays: [], unavailableDays: [], recoveryDays: [], rotatingOffset: 0, fixedCommitments: [] }, substitutions: { preferred: {}, excluded: {}, history: {} } },
+settings: { name: '', sex: null, studio3: defaultStudio3Prefs(), weightUnit: 'kg', distanceUnit: 'km', measurementUnit: 'cm', progressionIncrement: 2.5, progressionStrategy: 'double', progressionGoal: 'strength', recoveryAwareProgression: true, defaultBodyWeight: null, heightCm: null, birthDate: null, trainingStartDate: null, autoAdvanceWeek: true, theme: 'dark', reducedMotion: 'system', textSize: 'default', haptics: true, onboardingComplete: false, fitnessGoal: 'hybrid', weightGoal: 'maintain', fitnessLevel: 'intermediate', equipmentTier: 'gym', weekStartDay: 'mon', weeklyFrequency: 'some', sessionMinutes: 45, fastingDefault: 16, reminderTime: { hour: 7, minute: 30 }, notificationsEnabled: false, notifWeeklySummary: false, notifStreak: false, streakAlertTime: { hour: 20, minute: 0 }, notifMissedWorkout: false, notifFastingStage: true, activeWorkoutNotification: true, activeWorkoutSound: true, activeWorkoutLockScreen: 'summary', musclePriorities: {}, equipment: { barbell: true, rack: true, dumbbells: true, bench: true, cables: true, pullupBar: true, bands: false, kettlebells: false, ezBar: false, treadmill: false, machine: false, smith: false, suspension: false, abWheel: false, sled: false, sandbag: false, erg: false }, bandWeights: { L: 10, M: 20, H: 30 }, equipmentProfiles: [], activeEquipmentProfileId: null, restPeriods: { ...DEFAULT_REST_TIERS }, restTimerEnabled: true, suppressFinalSetRest: true, restAlertSound: true, restAlertVolume: 0.4, restOverrides: {}, exercisePrefs: {}, favouriteExercises: {}, previousValuesScope: 'all', effortTrackingMode: 'rir', rateWarmupEffort: false, showPlateHints: false, autoWarmupRamp: false, keepAwake: true, livePR: true, hybridTraining: true, modules: {}, ui: {}, targetWeight: null, rateGoal: null, palette: 'midnight', avatarDataUrl: null, shareStudio: defaultShareStudioPrefs(), map: { mode: 'route', tileConsent: false, overlay: 'standard', tileTemplate: '' }, schedulePreferences: { scheduleType: 'fixed', preferredDays: [], unavailableDays: [], recoveryDays: [], rotatingOffset: 0, fixedCommitments: [] }, substitutions: { preferred: {}, excluded: {}, history: {} } },
     profileSections: { order: null, hidden: [] },
     dashboardTiles: { order: null, hidden: null },   // hidden:null = focused default set (R4)
     hybridScore: { history: [], xp: 0, lastRecordedDate: null },
@@ -1997,6 +1998,7 @@ settings: { name: '', sex: null, studio3: defaultStudio3Prefs(), weightUnit: 'kg
   if (appState.settings.restAlertSound === undefined) appState.settings.restAlertSound = true;
   if (appState.settings.restAlertVolume === undefined) appState.settings.restAlertVolume = 0.4;
   if (appState.settings.restTimerEnabled === undefined) appState.settings.restTimerEnabled = true;
+  if (appState.settings.suppressFinalSetRest === undefined) appState.settings.suppressFinalSetRest = true;
   if (appState.settings.weightGoal === undefined) appState.settings.weightGoal = 'maintain';
   if (!appState.settings.restOverrides) appState.settings.restOverrides = {};
   if (!appState.settings.exercisePrefs || typeof appState.settings.exercisePrefs !== 'object') appState.settings.exercisePrefs = {};
@@ -2012,6 +2014,9 @@ settings: { name: '', sex: null, studio3: defaultStudio3Prefs(), weightUnit: 'kg
     appState.settings.favouriteExercises = {};
   }
   if (appState.settings.previousValuesScope !== 'program') appState.settings.previousValuesScope = 'all';
+  // Device-local map preferences stay bounded on every boot; a locally stored
+  // boolean consent remains intact, malformed/legacy values fail closed.
+  appState.settings.map = normalizeMapPrefs(appState.settings.map);
 
   // Run versioned schema migrations before any save-capable sub-module starts.
   // A failed step leaves localStorage byte-for-byte untouched, blocks the rest

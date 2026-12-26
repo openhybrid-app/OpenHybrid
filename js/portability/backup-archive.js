@@ -23,6 +23,7 @@ import {
 import {
   sanitizeActivityStreamRecord, STREAM_LIMITS,
 } from '../state/activity-stream-portability.js';
+import { stripDeviceLocalMapConsentForExport } from '../map/map-preferences.js';
 import {
   buildBackupCoverage, buildBackupPreview, normalizeBackupCoverage, normalizeBackupPreview,
   normalizeBackupKind, snapshotStats,
@@ -312,7 +313,10 @@ export async function writeBackupArchive(state, sink, deps = {}) {
   if (!isRecord(state)) {
     throw new ArchiveError('invalid-state', 'Training state is not available for backup.');
   }
-  await addSection('state', state, 1, 'state');
+  // Device-local map tile consent is never exported in a backup; a restore
+  // preserves only the destination device's own local consent.
+  const exportState = stripDeviceLocalMapConsentForExport(state);
+  await addSection('state', exportState, 1, 'state');
 
   // ---- routes -------------------------------------------------------------
   // Compact backups deliberately omit the large GPS coordinate maps. The
@@ -423,13 +427,13 @@ export async function writeBackupArchive(state, sink, deps = {}) {
     ? deps.now
     : new Date().toISOString();
   const coverage = buildBackupCoverage({
-    state, backupKind, routeCount: totalRouteCount, streamCount: totalStreamCount,
+    state: exportState, backupKind, routeCount: totalRouteCount, streamCount: totalStreamCount,
   });
-  const preview = buildBackupPreview(state, {
+  const preview = buildBackupPreview(exportState, {
     backupKind,
     routeCount: totalRouteCount,
     streamCount: totalStreamCount,
-    recordingCount: snapshotStats(state).recordings,
+    recordingCount: snapshotStats(exportState).recordings,
     createdAt,
     appVersion: typeof deps.appVersion === 'string' ? deps.appVersion : null,
   });
@@ -439,7 +443,7 @@ export async function writeBackupArchive(state, sink, deps = {}) {
     backupKind,
     createdAt,
     appVersion: typeof deps.appVersion === 'string' ? deps.appVersion : null,
-    schemaVersion: Number.isInteger(state.schemaVersion) ? state.schemaVersion : null,
+    schemaVersion: Number.isInteger(exportState.schemaVersion) ? exportState.schemaVersion : null,
     coverage,
     preview,
     counts: {
