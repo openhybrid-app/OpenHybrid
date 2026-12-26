@@ -116,13 +116,13 @@ rather than a standalone 0.40.1 release:
 
 ### Android 0.41.0 / versionCode 1662 candidate (unreleased, private)
 
-- Rebuilt after the R1–R3 recovery correction from production tree commit
-  `d770ffd0fb4ee6c01547bb423fdadfc085f40cb6` with the existing project signing
+- Rebuilt after the R1–R3/S3 recovery corrections from production tree commit
+  `3e76e5e92d10a63cd5e4334b8407ca08fd9167ed` with the existing project signing
   identity (not committed/uploaded) and `garminPersonal=true` for both
-  **signed release APK** (`4,707,718` bytes; SHA-256
-  `c9146eef78820e6bd9d8ea6233073c42959f4ce789291ab9141d087d0f016513`) and
-  **signed AAB** (`5,705,363` bytes; SHA-256
-  `a50aaa66baca699cdc019cf438a95b4e7b0222ffebbac3db455cd111e42fb9c7`),
+  **signed release APK** (`4,708,830` bytes; SHA-256
+  `e54614ad60f7442b553bb45f1d8f3d76188f4d2de370afd53ec1ab8030800e36`) and
+  **signed AAB** (`5,706,452` bytes; SHA-256
+  `0e9875015124cfa62cbac9b74dba7ef135b8849177f50c0fd704af6045346d1e`),
   retained privately outside the repository. Subsequent release-evidence
   commits do not change the packaged production tree. No standalone 0.40.1
   artifacts are produced; private 1661 APK/AAB remain preserved unchanged.
@@ -143,3 +143,16 @@ rather than a standalone 0.40.1 release:
 Commands and exact results are recorded in the final delivery/handoff; the
 exact-head draft PR checks remain the merge gate. Production remains 0.40.0
 (`versionCode` 1660, schema v23).
+
+### PR #39 CI performance follow-up (no threshold change)
+- The isolated M3 branch has **zero production `js/`/CSS/HTML diff** versus the
+  foundation; PR #39 only adds isolated M3 docs/tests and M1 docs-design helper
+  changes.
+- Repeated 10×10-round local measurements of `tests/perf_home.test.js`'
+  2-year synthetic fixture: M3 branch median **8.67 ms/call** (mean 8.91),
+  foundation median **9.17 ms/call** (mean 9.23), production 0.40.0 baseline
+  median **9.01 ms/call** (mean 9.17) — no M3 or foundation regression.
+- The one remote CI failure at 62.42 ms/call (threshold 60 ms) is runner
+  load/variability, not a reproducible code regression; no threshold,
+  assertion, skip or unbounded retry was changed. The fresh final pushed head
+  reruns the exact unchanged suite.

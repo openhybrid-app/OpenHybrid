@@ -115,6 +115,13 @@ therefore finalizes the authoritative backup/rollback outcome (returning
 `inMemoryStale: true`) instead of aborting/repairing from stale memory; mixed
 partial-state repair requires the in-memory snapshot to match the authoritative
 content generation, otherwise it fails closed with `stale-in-memory-state`.
+Independently reproduced before this correction against `46123a72`: after lease
+expiry a stale tab returned `{ ok: true, action: 'aborted', operation: 'apply' }`
+and removed the journal while authoritative persisted state was corrected. After
+the correction the same stale tab returns `committed-apply` (or
+`committed-rollback`), promotes/clears the authoritative backup, removes the
+journal, leaves stale memory untouched and subsequent reconciliation returns
+`action: 'none'`; real two-tab Chromium apply/rollback regressions cover it.
 Outcomes:
 
 | Observed state | Journal | Result |
