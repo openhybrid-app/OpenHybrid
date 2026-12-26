@@ -4,7 +4,7 @@ Status: **0.41.1 review candidate on branch `opencode/release-0.41.1`, based on
 public `main` (`6feb8c88`). Not merged, tagged, deployed or published.**
 Schema remains **v24**; Android signing identity is unchanged; production
 remains **0.41.0 / 1662** until owner approval. Candidate version is **0.41.1**
-with Android `versionCode` **1663**; build id **b21d6b5db6dc8** (precache/cache
+with Android `versionCode` **1663**; build id **bcb33aee8df0b** (precache/cache
 revision regenerated).
 
 ## Delivered scope
@@ -134,7 +134,9 @@ revision regenerated).
   controls were hidden in route-only mode; map rerenders refetched the local
   stream; logged structured segments rendered blank/re-saved empty; duplicate
   map preference write; Settings-to-default mismatch; contradictory final-set
-  rest context.
+  rest context; card progress/volume meta crowding the exercise name and
+  pushing the first set past the 390px UX budget on Linux fonts (now rendered
+  as a non-layout header strip plus inline meta).
 
 ### G — Catalogue revalidation & Android automation
 - **5,718-exercise catalogue**: all 5,718 entries (163 core + 5,555 imported)
@@ -146,11 +148,11 @@ revision regenerated).
   register [`catalogue-exceptions.json`](catalogue-exceptions.json).
 - **Android candidate (private, not published):**
   - `~/OpenHybrid-Private-Migration/candidate-0.41.1-1663/OpenHybrid-0.41.1.apk`
-    — 4,944,577 bytes; SHA-256
-    `479d83d10f89e170d2f5049918a891ae68421e391c7a2aebc1023906dd76c962`.
+    — 4,944,841 bytes; SHA-256
+    `f01e8dbc92f47e572c679f3c0964e0f072cde568055ee8e15ce2ded394ec5b50`.
   - `~/OpenHybrid-Private-Migration/candidate-0.41.1-1663/openhybrid-0.41.1-build1663.aab`
-    — 5,946,063 bytes; SHA-256
-    `c03603a54aec7950555ebbda8760c9a799d754c12acaf06d3dfa4946aa92715a`.
+    — 5,946,315 bytes; SHA-256
+    `addb3669721d395b45ddc9fb223b70a4feac9eeb3350de37f1a32fb8389e7a09`.
   - Package `app.openhybrid.android`, versionName `0.41.1`, versionCode `1663`,
     targetSdk 36, non-debuggable, compiled Garmin bridge; certificate SHA-256
     `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
@@ -172,14 +174,14 @@ revision regenerated).
 
 ## Verification record
 
-- `npm run verify` — **PASS (exit 0)** — privacy check, typecheck, version `0.41.1`/1663, build-id `b21d6b5db6dc8`, precache, workflow gates, theme guard, Studio evidence check, **4,799/4,799 Node tests** and smoke (final candidate run, exit 0).
+- `npm run verify` — **PASS (exit 0)** — privacy check, typecheck, version `0.41.1`/1663, build-id `bcb33aee8df0b`, precache, workflow gates, theme guard, Studio evidence check, **4,799/4,799 Node tests** and smoke (final candidate run, exit 0).
   The safe-area fixture now pins the sticky band's containing block height so the
   inset assertions do not depend on rest-day empty-card copy height.
 - Full `npm run browser:verify -- --concurrency=4` — **98 required checks** (including new permanent `scripts/map-route-browser-check.mjs` and `scripts/logger-release-browser-check.mjs`). Both new checks pass standalone; the complete 98-check inventory is verified on the exact-head GitHub CI PR run and the final local run; see the draft PR checks and final review response for exact durations/retries.
 - Extra audits — `npm run contrast:audit` PASS (1,515 text runs measured at 390px across light, midnight, slate, forest and ember; P0/P1/P2 = 0/0/0); `npm run perf:baseline` PASS (first paint 112 ms online / 136 ms offline; bounded DOM; offline render; 30/30 legacy offline hydrations; cache upgrade); `npm run tap:map` PASS (65/65 origins reached, 443 taps probed, 128 declared, 0 defects).
 - Exact-head CI — exact-head GitHub Actions results (Required verification aggregate: privacy, web static, three browser shards with 98 checks, Android verification; plus CodeQL/Semgrep security scanning and Dependency review) are recorded on the draft PR for the final commit; no merge or publication is performed.
 - `npm run typecheck`, version check (`0.41.1`/`1663`), build-id
-  (`b21d6b5db6dc8`), precache, workflow gates, theme guard and privacy check —
+  (`bcb33aee8df0b`), precache, workflow gates, theme guard and privacy check —
   run through `npm run verify`.
 
 ## Not done / manual gates (not simulated)

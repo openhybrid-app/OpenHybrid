@@ -1,7 +1,7 @@
 {
   "side": "after",
   "root": "0.41.1 candidate tree",
-  "generatedAt": "2026-12-26T12:48:44.837Z",
+  "generatedAt": "2026-12-26T14:15:24.824Z",
   "views": [
     {
       "id": "01-empty-workout",
@@ -192,42 +192,42 @@
       "height": 844,
       "theme": "dark",
       "kind": "mobile",
-      "label": "Mobile 390 \u00b7 Studio dark"
+      "label": "Mobile 390 · Studio dark"
     },
     "390-light": {
       "width": 390,
       "height": 844,
       "theme": "light",
       "kind": "mobile",
-      "label": "Mobile 390 \u00b7 Light"
+      "label": "Mobile 390 · Light"
     },
     "320-dark": {
       "width": 320,
       "height": 720,
       "theme": "dark",
       "kind": "narrow",
-      "label": "Narrow 320 \u00b7 Studio dark"
+      "label": "Narrow 320 · Studio dark"
     },
     "820-dark": {
       "width": 820,
       "height": 1180,
       "theme": "dark",
       "kind": "tablet",
-      "label": "Tablet 820 \u00b7 Studio dark"
+      "label": "Tablet 820 · Studio dark"
     },
     "1280-dark": {
       "width": 1280,
       "height": 900,
       "theme": "dark",
       "kind": "desktop",
-      "label": "Desktop 1280 \u00b7 Studio dark"
+      "label": "Desktop 1280 · Studio dark"
     },
     "1280-light": {
       "width": 1280,
       "height": 900,
       "theme": "light",
       "kind": "desktop",
-      "label": "Desktop 1280 \u00b7 Light"
+      "label": "Desktop 1280 · Light"
     }
   },
   "captures": [
@@ -237,7 +237,7 @@
       "label": "Empty strength workout",
       "description": "Purpose-built empty strength day with direct Add exercise and Start empty workout actions.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -246,7 +246,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
+      "bodyStart": "← Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
       "errors": []
     },
     {
@@ -255,7 +255,7 @@
       "label": "Empty strength workout",
       "description": "Purpose-built empty strength day with direct Add exercise and Start empty workout actions.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -264,7 +264,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
+      "bodyStart": "← Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
       "errors": []
     },
     {
@@ -273,7 +273,7 @@
       "label": "Empty strength workout",
       "description": "Purpose-built empty strength day with direct Add exercise and Start empty workout actions.",
       "configId": "320-dark",
-      "configLabel": "Narrow 320 \u00b7 Studio dark",
+      "configLabel": "Narrow 320 · Studio dark",
       "kind": "narrow",
       "theme": "dark",
       "width": 320,
@@ -282,7 +282,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
+      "bodyStart": "← Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
       "errors": []
     },
     {
@@ -291,7 +291,7 @@
       "label": "Empty strength workout",
       "description": "Purpose-built empty strength day with direct Add exercise and Start empty workout actions.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -300,7 +300,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
+      "bodyStart": "← Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
       "errors": []
     },
     {
@@ -309,7 +309,7 @@
       "label": "Empty strength workout",
       "description": "Purpose-built empty strength day with direct Add exercise and Start empty workout actions.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -318,7 +318,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
+      "bodyStart": "← Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
       "errors": []
     },
     {
@@ -327,7 +327,7 @@
       "label": "Empty strength workout",
       "description": "Purpose-built empty strength day with direct Add exercise and Start empty workout actions.",
       "configId": "1280-light",
-      "configLabel": "Desktop 1280 \u00b7 Light",
+      "configLabel": "Desktop 1280 · Light",
       "kind": "desktop",
       "theme": "light",
       "width": 1280,
@@ -336,7 +336,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
+      "bodyStart": "← Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
       "errors": []
     },
     {
@@ -345,7 +345,7 @@
       "label": "Multi-select exercise picker",
       "description": "Staging tray with count, ordered selection, reorder/remove/clear and one-save add.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -354,7 +354,7 @@
       "note": "multi-select staging tray visible",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
+      "bodyStart": "← Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -364,7 +364,7 @@
       "label": "Multi-select exercise picker",
       "description": "Staging tray with count, ordered selection, reorder/remove/clear and one-save add.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -373,7 +373,7 @@
       "note": "multi-select staging tray visible",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
+      "bodyStart": "← Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -383,7 +383,7 @@
       "label": "Multi-select exercise picker",
       "description": "Staging tray with count, ordered selection, reorder/remove/clear and one-save add.",
       "configId": "320-dark",
-      "configLabel": "Narrow 320 \u00b7 Studio dark",
+      "configLabel": "Narrow 320 · Studio dark",
       "kind": "narrow",
       "theme": "dark",
       "width": 320,
@@ -392,7 +392,7 @@
       "note": "multi-select staging tray visible",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
+      "bodyStart": "← Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -402,7 +402,7 @@
       "label": "Multi-select exercise picker",
       "description": "Staging tray with count, ordered selection, reorder/remove/clear and one-save add.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -411,7 +411,7 @@
       "note": "multi-select staging tray visible",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
+      "bodyStart": "← Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -421,7 +421,7 @@
       "label": "Multi-select exercise picker",
       "description": "Staging tray with count, ordered selection, reorder/remove/clear and one-save add.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -430,7 +430,7 @@
       "note": "multi-select staging tray visible",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
+      "bodyStart": "← Back to Train TRAIN Empty Workout One-off strength workout ONE-OFF Gym Fit to time Quick start This session stays separate from your program schedule. Exercises Type weight & rep",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -440,7 +440,7 @@
       "label": "Active exercise card and set grid",
       "description": "Single focused exercise, load decision, set grid and previous-performance cells.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -449,7 +449,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 0/4 ",
+      "bodyStart": "← 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 0/4 ",
       "errors": []
     },
     {
@@ -458,7 +458,7 @@
       "label": "Active exercise card and set grid",
       "description": "Single focused exercise, load decision, set grid and previous-performance cells.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -467,7 +467,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 0/4 ",
+      "bodyStart": "← 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 0/4 ",
       "errors": []
     },
     {
@@ -476,7 +476,7 @@
       "label": "Active exercise card and set grid",
       "description": "Single focused exercise, load decision, set grid and previous-performance cells.",
       "configId": "320-dark",
-      "configLabel": "Narrow 320 \u00b7 Studio dark",
+      "configLabel": "Narrow 320 · Studio dark",
       "kind": "narrow",
       "theme": "dark",
       "width": 320,
@@ -485,7 +485,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 0 kg 0/10 00:00 Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 0/4 LOG Suggested next set 82",
+      "bodyStart": "← 0 kg 0/10 00:00 Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 0/4 LOG Suggested next set 82",
       "errors": []
     },
     {
@@ -494,7 +494,7 @@
       "label": "Active exercise card and set grid",
       "description": "Single focused exercise, load decision, set grid and previous-performance cells.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -503,7 +503,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 0/4 ",
+      "bodyStart": "← 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 0/4 ",
       "errors": []
     },
     {
@@ -512,7 +512,7 @@
       "label": "Active exercise card and set grid",
       "description": "Single focused exercise, load decision, set grid and previous-performance cells.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -521,7 +521,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 0/4 ",
+      "bodyStart": "← 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 0/4 ",
       "errors": []
     },
     {
@@ -530,7 +530,7 @@
       "label": "Active exercise card and set grid",
       "description": "Single focused exercise, load decision, set grid and previous-performance cells.",
       "configId": "1280-light",
-      "configLabel": "Desktop 1280 \u00b7 Light",
+      "configLabel": "Desktop 1280 · Light",
       "kind": "desktop",
       "theme": "light",
       "width": 1280,
@@ -539,7 +539,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 0/4 ",
+      "bodyStart": "← 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 0/4 ",
       "errors": []
     },
     {
@@ -548,7 +548,7 @@
       "label": "Completed exercise cards",
       "description": "Completed structured workout in the active cockpit with volume and progress summaries.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -557,7 +557,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 E",
+      "bodyStart": "← 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ E",
       "errors": []
     },
     {
@@ -566,7 +566,7 @@
       "label": "Completed exercise cards",
       "description": "Completed structured workout in the active cockpit with volume and progress summaries.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -575,7 +575,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 E",
+      "bodyStart": "← 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ E",
       "errors": []
     },
     {
@@ -584,7 +584,7 @@
       "label": "Completed exercise cards",
       "description": "Completed structured workout in the active cockpit with volume and progress summaries.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -593,7 +593,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 E",
+      "bodyStart": "← 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ E",
       "errors": []
     },
     {
@@ -602,7 +602,7 @@
       "label": "Completed exercise cards",
       "description": "Completed structured workout in the active cockpit with volume and progress summaries.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -611,7 +611,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 E",
+      "bodyStart": "← 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ E",
       "errors": []
     },
     {
@@ -620,7 +620,7 @@
       "label": "Exercise navigator",
       "description": "Named exercise rail navigation with active/done progress states.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -629,7 +629,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 0/4 ",
+      "bodyStart": "← 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 0/4 ",
       "errors": []
     },
     {
@@ -638,7 +638,7 @@
       "label": "Exercise navigator",
       "description": "Named exercise rail navigation with active/done progress states.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -647,7 +647,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 0/4 ",
+      "bodyStart": "← 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 0/4 ",
       "errors": []
     },
     {
@@ -656,7 +656,7 @@
       "label": "Exercise navigator",
       "description": "Named exercise rail navigation with active/done progress states.",
       "configId": "320-dark",
-      "configLabel": "Narrow 320 \u00b7 Studio dark",
+      "configLabel": "Narrow 320 · Studio dark",
       "kind": "narrow",
       "theme": "dark",
       "width": 320,
@@ -665,7 +665,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 0 kg 0/10 00:00 Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 0/4 LOG \u2630 Exercise 2 of 3 Bar",
+      "bodyStart": "← 0 kg 0/10 00:00 Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 0/4 LOG ☰ Exercise 2 of 3 Bar",
       "errors": []
     },
     {
@@ -674,7 +674,7 @@
       "label": "Exercise navigator",
       "description": "Named exercise rail navigation with active/done progress states.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -683,7 +683,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 0/4 ",
+      "bodyStart": "← 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 0/4 ",
       "errors": []
     },
     {
@@ -692,7 +692,7 @@
       "label": "Exercise navigator",
       "description": "Named exercise rail navigation with active/done progress states.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -701,7 +701,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 0/4 ",
+      "bodyStart": "← 0 kg Volume 0/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 0/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 0/4 ",
       "errors": []
     },
     {
@@ -710,7 +710,7 @@
       "label": "Warm-up and working-set numbering",
       "description": "Independent W1/W2, S1/S2 numbering with plain D drop row.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -719,7 +719,8 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "Drop set seeded at 65 kg \u2014 18.8% lighter (rounded from 64 kg, the 20% target). You can edit it. \u2190 400 kg Volume 1/11 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Pr"
+      "bodyStart": "Drop set seeded at 65 kg — 18.8% lighter (rounded from 64 kg, the 20% target). You can edit it. ← 400 kg Volume 1/11 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Pr",
+      "errors": []
     },
     {
       "side": "after",
@@ -727,7 +728,7 @@
       "label": "Warm-up and working-set numbering",
       "description": "Independent W1/W2, S1/S2 numbering with plain D drop row.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -736,7 +737,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "Drop set seeded at 65 kg \u2014 18.8% lighter (rounded from 64 kg, the 20% target). You can edit it. \u2190 400 kg Volume 1/11 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Pr",
+      "bodyStart": "Drop set seeded at 65 kg — 18.8% lighter (rounded from 64 kg, the 20% target). You can edit it. ← 400 kg Volume 1/11 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Pr",
       "errors": []
     },
     {
@@ -745,7 +746,7 @@
       "label": "Warm-up and working-set numbering",
       "description": "Independent W1/W2, S1/S2 numbering with plain D drop row.",
       "configId": "320-dark",
-      "configLabel": "Narrow 320 \u00b7 Studio dark",
+      "configLabel": "Narrow 320 · Studio dark",
       "kind": "narrow",
       "theme": "dark",
       "width": 320,
@@ -754,7 +755,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "Drop set seeded at 65 kg \u2014 18.8% lighter (rounded from 64 kg, the 20% target). You can edit it. \u2190 400 kg 1/11 00:00 Fit Finish Upper Strength 1 BB Bench Press 1/5 2 BB Row 0/3 3 Ov",
+      "bodyStart": "Drop set seeded at 65 kg — 18.8% lighter (rounded from 64 kg, the 20% target). You can edit it. ← 400 kg 1/11 00:00 Fit Finish Upper Strength 1 BB Bench Press 1/5 2 BB Row 0/3 3 Ov",
       "errors": []
     },
     {
@@ -763,7 +764,7 @@
       "label": "Rest timer",
       "description": "Rest dock with countdown, next-set context, accessible progress and controls.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -772,7 +773,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 413 kg Volume 1/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 1/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 1/",
+      "bodyStart": "← 413 kg Volume 1/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 1/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 1/",
       "errors": []
     },
     {
@@ -781,7 +782,7 @@
       "label": "Rest timer",
       "description": "Rest dock with countdown, next-set context, accessible progress and controls.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -790,7 +791,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 413 kg Volume 1/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 1/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 1/",
+      "bodyStart": "← 413 kg Volume 1/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 1/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 1/",
       "errors": []
     },
     {
@@ -799,7 +800,7 @@
       "label": "Rest timer",
       "description": "Rest dock with countdown, next-set context, accessible progress and controls.",
       "configId": "320-dark",
-      "configLabel": "Narrow 320 \u00b7 Studio dark",
+      "configLabel": "Narrow 320 · Studio dark",
       "kind": "narrow",
       "theme": "dark",
       "width": 320,
@@ -808,7 +809,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 413 kg 1/10 00:00 Fit Finish Upper Strength 1 BB Bench Press 1/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 1/4 412.5 kg volume LOG Sug",
+      "bodyStart": "← 413 kg 1/10 00:00 Fit Finish Upper Strength 1 BB Bench Press 1/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 1/4 LOG 412.5 kg volume Sug",
       "errors": []
     },
     {
@@ -817,7 +818,7 @@
       "label": "Rest timer",
       "description": "Rest dock with countdown, next-set context, accessible progress and controls.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -826,7 +827,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 413 kg Volume 1/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 1/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 1/",
+      "bodyStart": "← 413 kg Volume 1/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 1/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 1/",
       "errors": []
     },
     {
@@ -835,7 +836,7 @@
       "label": "Rest timer",
       "description": "Rest dock with countdown, next-set context, accessible progress and controls.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -844,7 +845,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 413 kg Volume 1/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 1/4 2 BB Row 0/3 3 Overhead Press 0/3 \u2630 Exercise 1 of 3 Barbell Bench Press Target: 4 \u00d7 5 1/",
+      "bodyStart": "← 413 kg Volume 1/10 Working sets 00:00 Time Fit Finish Upper Strength 1 BB Bench Press 1/4 2 BB Row 0/3 3 Overhead Press 0/3 ☰ Exercise 1 of 3 Barbell Bench Press Target: 4 × 5 1/",
       "errors": []
     },
     {
@@ -853,7 +854,7 @@
       "label": "Volume explanation sheet",
       "description": "Interactive per-exercise working-volume breakdown with structured/partial/warm-up transparency.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -862,7 +863,7 @@
       "note": "volume breakdown sheet visible",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 E",
+      "bodyStart": "← 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ E",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -872,7 +873,7 @@
       "label": "Volume explanation sheet",
       "description": "Interactive per-exercise working-volume breakdown with structured/partial/warm-up transparency.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -881,7 +882,7 @@
       "note": "volume breakdown sheet visible",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 E",
+      "bodyStart": "← 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ E",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -891,7 +892,7 @@
       "label": "Volume explanation sheet",
       "description": "Interactive per-exercise working-volume breakdown with structured/partial/warm-up transparency.",
       "configId": "320-dark",
-      "configLabel": "Narrow 320 \u00b7 Studio dark",
+      "configLabel": "Narrow 320 · Studio dark",
       "kind": "narrow",
       "theme": "dark",
       "width": 320,
@@ -900,7 +901,7 @@
       "note": "volume breakdown sheet visible",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg 5/5 00:00 Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 Exercise 1 of 4 Barbell Be",
+      "bodyStart": "← 2,503 kg 5/5 00:00 Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ Exercise 1 of 4 Barbell Be",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -910,7 +911,7 @@
       "label": "Volume explanation sheet",
       "description": "Interactive per-exercise working-volume breakdown with structured/partial/warm-up transparency.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -919,7 +920,7 @@
       "note": "volume breakdown sheet visible",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 E",
+      "bodyStart": "← 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ E",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -929,7 +930,7 @@
       "label": "Volume explanation sheet",
       "description": "Interactive per-exercise working-volume breakdown with structured/partial/warm-up transparency.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -938,7 +939,7 @@
       "note": "volume breakdown sheet visible",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 E",
+      "bodyStart": "← 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ E",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -948,7 +949,7 @@
       "label": "Finish review",
       "description": "Pre-finish review with working-volume explanation expanded.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -957,7 +958,7 @@
       "note": "volume explanation expanded",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 E",
+      "bodyStart": "← 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ E",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -967,7 +968,7 @@
       "label": "Finish review",
       "description": "Pre-finish review with working-volume explanation expanded.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -976,7 +977,7 @@
       "note": "volume explanation expanded",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 E",
+      "bodyStart": "← 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ E",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -986,7 +987,7 @@
       "label": "Finish review",
       "description": "Pre-finish review with working-volume explanation expanded.",
       "configId": "320-dark",
-      "configLabel": "Narrow 320 \u00b7 Studio dark",
+      "configLabel": "Narrow 320 · Studio dark",
       "kind": "narrow",
       "theme": "dark",
       "width": 320,
@@ -995,7 +996,7 @@
       "note": "volume explanation expanded",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg 5/5 00:00 Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 Exercise 1 of 4 Barbell Be",
+      "bodyStart": "← 2,503 kg 5/5 00:00 Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ Exercise 1 of 4 Barbell Be",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -1005,7 +1006,7 @@
       "label": "Finish review",
       "description": "Pre-finish review with working-volume explanation expanded.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -1014,7 +1015,7 @@
       "note": "volume explanation expanded",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 E",
+      "bodyStart": "← 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ E",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -1024,7 +1025,7 @@
       "label": "Finish review",
       "description": "Pre-finish review with working-volume explanation expanded.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -1033,7 +1034,7 @@
       "note": "volume explanation expanded",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 E",
+      "bodyStart": "← 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ E",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -1043,7 +1044,7 @@
       "label": "Finish review",
       "description": "Pre-finish review with working-volume explanation expanded.",
       "configId": "1280-light",
-      "configLabel": "Desktop 1280 \u00b7 Light",
+      "configLabel": "Desktop 1280 · Light",
       "kind": "desktop",
       "theme": "light",
       "width": 1280,
@@ -1052,7 +1053,7 @@
       "note": "volume explanation expanded",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "\u2190 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 \u2630 E",
+      "bodyStart": "← 2,503 kg Volume 5/5 Working sets 00:00 Time Fit Finish Upper Strength 1 warm-up completed 1 BB Bench Press 2/2 2 DB Bench Press 1/1 3 DB One Arm Lunge 1/1 4 BB Back Squat 1/1 ☰ E",
       "errors": [],
       "afterFeatureAvailable": true
     },
@@ -1062,7 +1063,7 @@
       "label": "Historical workout editor",
       "description": "Saved-workout correction editor with recorded convention labels and preview.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -1071,7 +1072,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today\u2019s planned workout U",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today’s planned workout U",
       "errors": [],
       "editorOpen": true
     },
@@ -1081,7 +1082,7 @@
       "label": "Historical workout editor",
       "description": "Saved-workout correction editor with recorded convention labels and preview.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -1090,7 +1091,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today\u2019s planned workout U",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today’s planned workout U",
       "errors": [],
       "editorOpen": true
     },
@@ -1100,7 +1101,7 @@
       "label": "Historical workout editor",
       "description": "Saved-workout correction editor with recorded convention labels and preview.",
       "configId": "320-dark",
-      "configLabel": "Narrow 320 \u00b7 Studio dark",
+      "configLabel": "Narrow 320 · Studio dark",
       "kind": "narrow",
       "theme": "dark",
       "width": 320,
@@ -1109,7 +1110,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today\u2019s planned workout U",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today’s planned workout U",
       "errors": [],
       "editorOpen": true
     },
@@ -1119,7 +1120,7 @@
       "label": "Historical workout editor",
       "description": "Saved-workout correction editor with recorded convention labels and preview.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -1128,7 +1129,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today\u2019s planned workout U",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today’s planned workout U",
       "editorOpen": true
     },
     {
@@ -1137,7 +1138,7 @@
       "label": "Historical workout editor",
       "description": "Saved-workout correction editor with recorded convention labels and preview.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -1146,7 +1147,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today\u2019s planned workout Upper Strengt",
+      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today’s planned workout Upper Strengt",
       "errors": [],
       "editorOpen": true
     },
@@ -1156,7 +1157,7 @@
       "label": "Historical workout editor",
       "description": "Saved-workout correction editor with recorded convention labels and preview.",
       "configId": "1280-light",
-      "configLabel": "Desktop 1280 \u00b7 Light",
+      "configLabel": "Desktop 1280 · Light",
       "kind": "desktop",
       "theme": "light",
       "width": 1280,
@@ -1165,7 +1166,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today\u2019s planned workout Upper Strengt",
+      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today’s planned workout Upper Strengt",
       "errors": [],
       "editorOpen": true
     },
@@ -1175,7 +1176,7 @@
       "label": "Interactive geographical map",
       "description": "Real OpenStreetMap tiles rendered after explicit one-time consent with attribution.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -1184,7 +1185,7 @@
       "note": "real OSM tiles loaded: 4",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 4,
       "afterFeatureAvailable": true
@@ -1195,7 +1196,7 @@
       "label": "Interactive geographical map",
       "description": "Real OpenStreetMap tiles rendered after explicit one-time consent with attribution.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -1204,7 +1205,7 @@
       "note": "real OSM tiles loaded: 4",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 4,
       "afterFeatureAvailable": true
@@ -1215,7 +1216,7 @@
       "label": "Interactive geographical map",
       "description": "Real OpenStreetMap tiles rendered after explicit one-time consent with attribution.",
       "configId": "320-dark",
-      "configLabel": "Narrow 320 \u00b7 Studio dark",
+      "configLabel": "Narrow 320 · Studio dark",
       "kind": "narrow",
       "theme": "dark",
       "width": 320,
@@ -1224,7 +1225,7 @@
       "note": "real OSM tiles loaded: 4",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 4,
       "afterFeatureAvailable": true
@@ -1235,7 +1236,7 @@
       "label": "Interactive geographical map",
       "description": "Real OpenStreetMap tiles rendered after explicit one-time consent with attribution.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -1244,7 +1245,7 @@
       "note": "real OSM tiles loaded: 8",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 8,
       "afterFeatureAvailable": true
@@ -1255,7 +1256,7 @@
       "label": "Interactive geographical map",
       "description": "Real OpenStreetMap tiles rendered after explicit one-time consent with attribution.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -1264,7 +1265,7 @@
       "note": "real OSM tiles loaded: 6",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choose a plan to",
+      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choose a plan to",
       "errors": [],
       "realTileCount": 6,
       "afterFeatureAvailable": true
@@ -1275,7 +1276,7 @@
       "label": "Interactive geographical map",
       "description": "Real OpenStreetMap tiles rendered after explicit one-time consent with attribution.",
       "configId": "1280-light",
-      "configLabel": "Desktop 1280 \u00b7 Light",
+      "configLabel": "Desktop 1280 · Light",
       "kind": "desktop",
       "theme": "light",
       "width": 1280,
@@ -1284,7 +1285,7 @@
       "note": "real OSM tiles loaded: 6",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choose a plan to",
+      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choose a plan to",
       "errors": [],
       "realTileCount": 6,
       "afterFeatureAvailable": true
@@ -1295,7 +1296,7 @@
       "label": "Full-screen map",
       "description": "Expanded full-screen route map with controls and attribution.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -1304,7 +1305,7 @@
       "note": "real OSM tiles loaded: 4",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 4,
       "afterFeatureAvailable": true
@@ -1315,7 +1316,7 @@
       "label": "Full-screen map",
       "description": "Expanded full-screen route map with controls and attribution.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -1324,7 +1325,7 @@
       "note": "real OSM tiles loaded: 4",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 4,
       "afterFeatureAvailable": true
@@ -1335,7 +1336,7 @@
       "label": "Full-screen map",
       "description": "Expanded full-screen route map with controls and attribution.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -1344,7 +1345,7 @@
       "note": "real OSM tiles loaded: 8",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 8,
       "afterFeatureAvailable": true
@@ -1355,7 +1356,7 @@
       "label": "Full-screen map",
       "description": "Expanded full-screen route map with controls and attribution.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -1364,7 +1365,7 @@
       "note": "real OSM tiles loaded: 6",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choose a plan to",
+      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choose a plan to",
       "errors": [],
       "realTileCount": 6,
       "afterFeatureAvailable": true
@@ -1375,7 +1376,7 @@
       "label": "Map overlays and split/lap highlighting",
       "description": "Heart-rate route overlay legend and highlighted lap on the interactive map.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -1384,7 +1385,7 @@
       "note": "real OSM tiles loaded: 4",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 4,
       "afterFeatureAvailable": true
@@ -1395,7 +1396,7 @@
       "label": "Map overlays and split/lap highlighting",
       "description": "Heart-rate route overlay legend and highlighted lap on the interactive map.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -1404,7 +1405,7 @@
       "note": "real OSM tiles loaded: 4",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 4,
       "afterFeatureAvailable": true
@@ -1415,7 +1416,7 @@
       "label": "Map overlays and split/lap highlighting",
       "description": "Heart-rate route overlay legend and highlighted lap on the interactive map.",
       "configId": "320-dark",
-      "configLabel": "Narrow 320 \u00b7 Studio dark",
+      "configLabel": "Narrow 320 · Studio dark",
       "kind": "narrow",
       "theme": "dark",
       "width": 320,
@@ -1424,7 +1425,7 @@
       "note": "real OSM tiles loaded: 4",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 4,
       "afterFeatureAvailable": true
@@ -1435,7 +1436,7 @@
       "label": "Map overlays and split/lap highlighting",
       "description": "Heart-rate route overlay legend and highlighted lap on the interactive map.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -1444,7 +1445,7 @@
       "note": "real OSM tiles loaded: 8",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 8,
       "afterFeatureAvailable": true
@@ -1455,7 +1456,7 @@
       "label": "Map overlays and split/lap highlighting",
       "description": "Heart-rate route overlay legend and highlighted lap on the interactive map.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -1464,7 +1465,7 @@
       "note": "real OSM tiles loaded: 6",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choose a plan to",
+      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choose a plan to",
       "errors": [],
       "realTileCount": 6,
       "afterFeatureAvailable": true
@@ -1475,7 +1476,7 @@
       "label": "Corrected cadence chart with zero samples",
       "description": "Running cadence chart with genuine zeros inside plot bounds and missing-sample breaks.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -1484,7 +1485,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": []
     },
     {
@@ -1493,7 +1494,7 @@
       "label": "Corrected cadence chart with zero samples",
       "description": "Running cadence chart with genuine zeros inside plot bounds and missing-sample breaks.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -1502,7 +1503,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": []
     },
     {
@@ -1511,7 +1512,7 @@
       "label": "Corrected cadence chart with zero samples",
       "description": "Running cadence chart with genuine zeros inside plot bounds and missing-sample breaks.",
       "configId": "320-dark",
-      "configLabel": "Narrow 320 \u00b7 Studio dark",
+      "configLabel": "Narrow 320 · Studio dark",
       "kind": "narrow",
       "theme": "dark",
       "width": 320,
@@ -1520,7 +1521,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": []
     },
     {
@@ -1529,7 +1530,7 @@
       "label": "Corrected cadence chart with zero samples",
       "description": "Running cadence chart with genuine zeros inside plot bounds and missing-sample breaks.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -1538,7 +1539,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": []
     },
     {
@@ -1547,7 +1548,7 @@
       "label": "Corrected cadence chart with zero samples",
       "description": "Running cadence chart with genuine zeros inside plot bounds and missing-sample breaks.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -1556,7 +1557,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choose a plan to",
+      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choose a plan to",
       "errors": []
     },
     {
@@ -1565,7 +1566,7 @@
       "label": "Corrected cadence chart with zero samples",
       "description": "Running cadence chart with genuine zeros inside plot bounds and missing-sample breaks.",
       "configId": "1280-light",
-      "configLabel": "Desktop 1280 \u00b7 Light",
+      "configLabel": "Desktop 1280 · Light",
       "kind": "desktop",
       "theme": "light",
       "width": 1280,
@@ -1574,7 +1575,7 @@
       "note": "",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choose a plan to",
+      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choose a plan to",
       "errors": []
     },
     {
@@ -1583,7 +1584,7 @@
       "label": "Chart inspection and map synchronisation",
       "description": "Selecting a chart timestamp marks the matching route position on the map.",
       "configId": "390-dark",
-      "configLabel": "Mobile 390 \u00b7 Studio dark",
+      "configLabel": "Mobile 390 · Studio dark",
       "kind": "mobile",
       "theme": "dark",
       "width": 390,
@@ -1592,7 +1593,7 @@
       "note": "real OSM tiles loaded: 4",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 4,
       "afterFeatureAvailable": true
@@ -1603,7 +1604,7 @@
       "label": "Chart inspection and map synchronisation",
       "description": "Selecting a chart timestamp marks the matching route position on the map.",
       "configId": "390-light",
-      "configLabel": "Mobile 390 \u00b7 Light",
+      "configLabel": "Mobile 390 · Light",
       "kind": "mobile",
       "theme": "light",
       "width": 390,
@@ -1612,7 +1613,7 @@
       "note": "real OSM tiles loaded: 4",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 4,
       "afterFeatureAvailable": true
@@ -1623,7 +1624,7 @@
       "label": "Chart inspection and map synchronisation",
       "description": "Selecting a chart timestamp marks the matching route position on the map.",
       "configId": "820-dark",
-      "configLabel": "Tablet 820 \u00b7 Studio dark",
+      "configLabel": "Tablet 820 · Studio dark",
       "kind": "tablet",
       "theme": "dark",
       "width": 820,
@@ -1632,7 +1633,7 @@
       "note": "real OSM tiles loaded: 8",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choo",
+      "bodyStart": "open Hybrid Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choo",
       "errors": [],
       "realTileCount": 8,
       "afterFeatureAvailable": true
@@ -1643,7 +1644,7 @@
       "label": "Chart inspection and map synchronisation",
       "description": "Selecting a chart timestamp marks the matching route position on the map.",
       "configId": "1280-dark",
-      "configLabel": "Desktop 1280 \u00b7 Studio dark",
+      "configLabel": "Desktop 1280 · Studio dark",
       "kind": "desktop",
       "theme": "dark",
       "width": 1280,
@@ -1652,7 +1653,7 @@
       "note": "real OSM tiles loaded: 6",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choose a plan to",
+      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choose a plan to",
       "errors": [],
       "realTileCount": 6,
       "afterFeatureAvailable": true
@@ -1663,7 +1664,7 @@
       "label": "Chart inspection and map synchronisation",
       "description": "Selecting a chart timestamp marks the matching route position on the map.",
       "configId": "1280-light",
-      "configLabel": "Desktop 1280 \u00b7 Light",
+      "configLabel": "Desktop 1280 · Light",
       "kind": "desktop",
       "theme": "light",
       "width": 1280,
@@ -1672,7 +1673,7 @@
       "note": "real OSM tiles loaded: 6",
       "overflowX": 0,
       "title": "openHybrid",
-      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today\u2019s check-in to see your readiness. Check in Today No active plan Choose a plan to",
+      "bodyStart": "Good morning, Synthetic Monday 30 November Synthetic Daily readiness No check-in yet Complete today’s check-in to see your readiness. Check in Today No active plan Choose a plan to",
       "errors": [],
       "realTileCount": 6,
       "afterFeatureAvailable": true

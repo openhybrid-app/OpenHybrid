@@ -1034,6 +1034,7 @@ html.settings-route body::after { display: none; }
 }
 
 .cockpit-header {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -14582,11 +14583,22 @@ html[data-workout-mode="compact"] #view-workout .append-set-row { margin-top: 4p
 }
 .edit-saved-current-convention span { text-transform: uppercase; letter-spacing: .05em; font-size: .6rem; font-weight: 800; }
 .edit-saved-current-convention strong { color: var(--text-primary); font-weight: 760; overflow-wrap: anywhere; }
-.cockpit-ex-warmup-count {
-  display: inline-flex; align-items: center; min-height: 20px; padding: 0 6px; border-radius: 999px;
-  border: 1px solid var(--border-subtle); color: var(--text-muted); font-size: .62rem; font-weight: 750;
-  font-variant-numeric: tabular-nums; white-space: nowrap;
+.cockpit-ex-head-line { display: flex; align-items: center; min-width: 0; margin: 0 0 3px; }
+.cockpit-ex-head-line .cockpit-ex-position { margin: 0; }
+.cockpit-ex-head-meta {
+  position: absolute; right: 12px; bottom: 4px; z-index: 1;
+  display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 24px);
+  pointer-events: none;
 }
+.cockpit-ex-warmup-count {
+  display: inline-flex; align-items: center; min-height: 16px; padding: 0 5px; border-radius: 999px;
+  border: 1px solid var(--border-subtle); color: var(--text-muted); font-size: .58rem; font-weight: 750;
+  line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* Reserve the meta strip inside the bottom padding so the volume/progress
+   indicators never wrap the name or move the first set when work is logged;
+   the reserve scales with text zoom so 200% copy cannot overlap. */
+.cockpit-header-clickzone { padding-bottom: max(16px, .95rem); }
 
 /* 0.41.1 — multi-select exercise picker staging tray */
 .el-search-wrap { display: grid; gap: 7px; }
@@ -14693,11 +14705,14 @@ html[data-workout-mode="compact"] #view-workout .append-set-row { margin-top: 4p
 }
 .cockpit-ex-volume[hidden] { display: none !important; }
 .cockpit-ex-progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: block;
-  width: 44px;
-  height: 3px;
+  height: 2px;
   overflow: hidden;
-  border-radius: 999px;
+  pointer-events: none;
   background: var(--surface-3);
 }
 .cockpit-ex-progress-bar > span {

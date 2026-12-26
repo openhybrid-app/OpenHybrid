@@ -489,7 +489,9 @@ export function buildExerciseCard({ displaySafeName, safeLiftName, isCompleted, 
     <div class="drag-handle-grip">☰</div>
     <div class="cockpit-header-clickzone" data-action="toggle-accordion">
       <div class="header-text-block">
-        ${positionLabel ? `<span class="cockpit-ex-position">${escapeHtml(positionLabel)}</span>` : ''}
+        <div class="cockpit-ex-head-line">
+          ${positionLabel ? `<span class="cockpit-ex-position">${escapeHtml(positionLabel)}</span>` : ''}
+        </div>
         <div class="title-badge-row" style="display:flex; align-items:center;">
           <span class="cockpit-ex-name">${displaySafeName}</span>
           ${stalledBadge}
@@ -501,12 +503,14 @@ export function buildExerciseCard({ displaySafeName, safeLiftName, isCompleted, 
       </div>
       <div class="cockpit-ex-head-status">
         ${totalSets ? `<span class="cockpit-ex-progress-count" aria-hidden="true">${doneSets}/${totalSets}</span>` : ''}
-        ${totalSets ? `<span class="cockpit-ex-progress-bar" aria-hidden="true"><span data-ex-progress-fill style="width:${progressPct}%"></span></span>` : ''}
-        <span class="cockpit-ex-volume" data-ex-volume${volumeSummary ? '' : ' hidden'}>${escapeHtml(volumeSummary)}</span>
-        ${Number(progress?.warmupTotal) > 0 ? `<span class="cockpit-ex-warmup-count" data-warmup-progress aria-label="${escapeHtml(warmupProgressLabel(Number(progress.warmupsDone) || 0) || `${Number(progress.warmupsDone) || 0} of ${Number(progress.warmupTotal)} warm-up${Number(progress.warmupTotal) === 1 ? '' : 's'} completed`)}">W ${Math.max(0, Number(progress.warmupsDone) || 0)}/${Number(progress.warmupTotal)}</span>` : ''}
         <div class="cockpit-ex-status">${isCompleted ? 'DONE' : 'LOG'}</div>
       </div>
     </div>
+    ${totalSets ? `<span class="cockpit-ex-progress-bar" aria-hidden="true"><span data-ex-progress-fill style="width:${progressPct}%"></span></span>` : ''}
+    <span class="cockpit-ex-head-meta">
+      <span class="cockpit-ex-volume" data-ex-volume${volumeSummary ? '' : ' hidden'}>${escapeHtml(volumeSummary)}</span>
+      ${Number(progress?.warmupTotal) > 0 ? `<span class="cockpit-ex-warmup-count" data-warmup-progress aria-label="${escapeHtml(warmupProgressLabel(Number(progress.warmupsDone) || 0) || `${Number(progress.warmupsDone) || 0} of ${Number(progress.warmupTotal)} warm-up${Number(progress.warmupTotal) === 1 ? '' : 's'} completed`)}">W ${Math.max(0, Number(progress.warmupsDone) || 0)}/${Number(progress.warmupTotal)}</span>` : ''}
+    </span>
     <button class="${ssBtnClass}" ${ssBtnStyle} data-action="show-ss-panel" data-liftname="${safeLiftName}" aria-label="${ssBtnAria}" title="${ssBtnAria}">${ssBtnLabel}</button>
     <button type="button" class="btn-ex-config tactile-scale" data-action="open-exercise-options" data-liftname="${safeLiftName}" aria-label="Settings for ${displaySafeName}" title="Exercise settings">${icon('gear', { size: 17 })}</button>
   </div>
