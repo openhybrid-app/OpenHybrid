@@ -482,6 +482,8 @@ export function runFieldsFromRecording(recording, stream = null) {
     descent: recording.totalDescentM != null ? Math.round(recording.totalDescentM) : '',
     cals: recording.calories != null ? Math.round(recording.calories) : '',
     avgCadence: recording.avgCadence != null ? Math.round(recording.avgCadence) : '',
+    cadenceUnit: recording.cadenceUnit || '',
+    cadenceNormalization: recording.cadenceNormalization ? { ...recording.cadenceNormalization } : null,
     trainingEffect: recording.aerobicTrainingEffect != null ? recording.aerobicTrainingEffect : '',
     anaerobicTE: recording.anaerobicTrainingEffect != null ? recording.anaerobicTrainingEffect : '',
     hrZones: recording.hrZones || null,

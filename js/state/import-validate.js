@@ -40,7 +40,7 @@ import { normalizeActivityType } from '../activities/classification.js';
 import { normalizeTrainingMaxes } from '../progression/training-max-store.js';
 import { normalizeProgramPrescriptionPlan, validateProgramPrescriptionPlan } from '../prescription/model.js';
 import { validateSnapshot } from '../prescription/snapshot.js';
-import { normalizeMapPrefs } from '../map/map-preferences.js';
+import { normalizeImportedMapPrefs } from '../map/map-preferences.js';
 import { sanitizeGarminState } from '../health/garmin-model.js';
 import { sanitizeManualActivities, normalizeManualActivity } from '../activities/manual-activities.js';
 import { sanitizeProgramWeekOverrides } from '../programs/week-overrides.js';
@@ -221,8 +221,12 @@ export function sanitizeImportedStateDetailed(state) {
       s.studio3 = normalizeStudio3Prefs(isRecord(s.studio3) ? s.studio3 : {});
     }
     if (Object.hasOwn(s, 'map')) {
-      const normalized = normalizeMapPrefs(s.map);
-      if (JSON.stringify(normalized) !== JSON.stringify(s.map)) {
+      const rawMap = isRecord(s.map) ? s.map : {};
+      const hadTileConsent = rawMap.tileConsent === true;
+      const normalized = normalizeImportedMapPrefs(s.map);
+      if (hadTileConsent) {
+        dropped.push({ kind: 'preference', id: 'map.tileConsent', reason: 'map tile consent is device-local and was not imported' });
+      } else if (JSON.stringify(normalized) !== JSON.stringify(s.map)) {
         dropped.push({ kind: 'preference', id: 'map', reason: 'invalid map preferences repaired' });
       }
       s.map = normalized;

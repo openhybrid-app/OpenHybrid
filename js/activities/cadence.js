@@ -2,19 +2,22 @@
 // =============================================================================
 // CADENCE SEMANTICS (js/activities/cadence.js)
 //
-// Garmin/FIT records running cadence as cycles per minute (one stride cycle =
-// two foot strikes), while Garmin Connect and training UIs present steps per
-// minute. Cycling cadence is already revolutions per minute, walking cadence
-// is already steps per minute, and some exporters already write running
-// cadence as steps per minute. Normalisation is therefore source- and
-// activity-aware, never a blanket ×2: only running values in the stride-rate
-// range are doubled, and the original value is retained alongside it.
+// Garmin/FIT records running cadence as stride cycles per minute (one stride
+// cycle = two foot strikes), while Garmin Connect and training UIs present
+// steps per minute. Cycling cadence is revolutions per minute, walking cadence
+// is steps per minute, and some exporters already write running cadence as
+// steps per minute.
+//
+// The source unit is therefore resolved ONCE for a whole recording from the
+// original field/metadata/context, never by testing each sample against a
+// numeric ceiling. Unknown or ambiguous semantics stay unconverted. Raw source
+// values are retained alongside any converted values so reload, restore and
+// re-import cannot normalise twice.
 // =============================================================================
-export const CADENCE_STRIDE_MAX = 130;
-
-const RUNNING_TYPES = new Set(['running', 'trail_running', 'treadmill_running']);
+const RUNNING_TYPES = new Set(['running', 'trail_running', 'treadmill_running', 'indoor_running']);
 const CYCLING_TYPES = new Set(['cycling', 'indoor_cycling', 'mountain_biking']);
 const WALKING_TYPES = new Set(['walking', 'hiking']);
+const LEGACY_RAW_FIT_SOURCES = new Set(['fit', 'fit-import', 'fit-history', 'garmin']);
 
 /** @param {unknown} activityType */
 export function cadenceKindForActivity(activityType) {
@@ -36,118 +39,188 @@ export function cadenceUnitForActivity(activityType) {
   return '';
 }
 
-/**
- * Normalise one stored cadence reading for display/analysis when it came from
- * a raw FIT/running stride-rate field. Values already at/above the stride
- * ceiling are assumed already normalised and are never doubled.
- * @param {unknown} value
- * @param {unknown} activityType
- * @returns {{ value:number|null, normalised:boolean, sourceValue:number|null, unit:string }}
- */
-export function normaliseCadenceValue(value, activityType) {
-  const n = Number(value);
-  if (value == null || value === '' || !Number.isFinite(n)) {
-    return { value: null, normalised: false, sourceValue: null, unit: cadenceUnitForActivity(activityType) };
-  }
-  const kind = cadenceKindForActivity(activityType);
-  const unit = cadenceUnitForActivity(activityType);
-  if (kind === 'running' && n > 0 && n <= CADENCE_STRIDE_MAX) {
-    return {
-      value: Math.round(n * 2 * 10) / 10,
-      normalised: true,
-      sourceValue: n,
-      unit,
-    };
-  }
-  return { value: n, normalised: false, sourceValue: n, unit };
+function finiteCadence(value) {
+  if (value == null || value === '' || typeof value === 'boolean') return null;
+  if (typeof value === 'string' && !value.trim()) return null;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) return null;
+  return number;
+}
+
+function roundCadence(value, digits = 3) {
+  const factor = 10 ** digits;
+  return Math.round(value * factor) / factor;
+}
+
+/** Canonical unit token from a source unit/field description. */
+export function normalizeCadenceUnit(value) {
+  const text = String(value ?? '').trim().toLowerCase().replace(/[_\s]+/g, '-');
+  if (!text) return 'unknown';
+  if (/stride|cycle/.test(text)) return 'strides/min';
+  if (/step|\bspm\b/.test(text)) return 'steps/min';
+  if (/\brpm\b|revol/.test(text)) return 'rpm';
+  return 'unknown';
 }
 
 /**
- * True when a legacy saved recording/stream predates cadence normalisation
- * (no explicit marker) and still has raw stride-range running values.
+ * Resolve the recording-level conversion plan from explicit source semantics.
+ * Only running stride-rate evidence converts; steps/min and unknown stay as-is.
+ * @param {unknown} activityType
+ * @param {unknown} [sourceSemantics]
+ */
+export function cadenceSemanticsFor(activityType, sourceSemantics) {
+  const kind = cadenceKindForActivity(activityType);
+  const displayUnit = cadenceUnitForActivity(activityType);
+  const rawUnit = typeof sourceSemantics === 'string'
+    ? sourceSemantics
+    : (sourceSemantics && typeof sourceSemantics === 'object'
+      ? (/** @type {any} */ (sourceSemantics).sourceUnit ?? /** @type {any} */ (sourceSemantics).unit)
+      : null);
+  const sourceUnit = normalizeCadenceUnit(rawUnit);
+  if (kind === 'running') {
+    if (sourceUnit === 'strides/min') {
+      return { kind, displayUnit, sourceUnit: 'strides/min', factor: 2, converted: true };
+    }
+    if (sourceUnit === 'steps/min') {
+      return { kind, displayUnit, sourceUnit: 'steps/min', factor: 1, converted: false };
+    }
+    return { kind, displayUnit, sourceUnit: 'unknown', factor: 1, converted: false };
+  }
+  if (kind === 'cycling') return { kind, displayUnit, sourceUnit: 'rpm', factor: 1, converted: false };
+  if (kind === 'walking') return { kind, displayUnit, sourceUnit: 'steps/min', factor: 1, converted: false };
+  if (kind === 'rowing') return { kind, displayUnit, sourceUnit: 'steps/min', factor: 1, converted: false };
+  return { kind, displayUnit, sourceUnit: 'unknown', factor: 1, converted: false };
+}
+
+/**
+ * Normalise one stored cadence reading only when explicit source semantics
+ * establish stride-rate units. Without semantics the value is preserved.
+ * @param {unknown} value
+ * @param {unknown} activityType
+ * @param {unknown} [sourceSemantics]
+ * @returns {{ value:number|null, normalised:boolean, sourceValue:number|null, unit:string }}
+ */
+export function normaliseCadenceValue(value, activityType, sourceSemantics) {
+  const semantics = cadenceSemanticsFor(activityType, sourceSemantics);
+  const raw = finiteCadence(value);
+  if (raw == null) {
+    return { value: null, normalised: false, sourceValue: null, unit: semantics.displayUnit };
+  }
+  return {
+    value: semantics.factor === 2 ? roundCadence(raw * 2, 1) : raw,
+    normalised: semantics.factor === 2,
+    sourceValue: raw,
+    unit: semantics.displayUnit,
+  };
+}
+
+/**
+ * True when a legacy saved recording/stream predates explicit cadence
+ * normalisation markers and came from a raw FIT/Garmin source whose running
+ * cadence field is known to be stride-rate. New imports carry
+ * `cadenceNormalization.sourceUnit` (or `applied`), so they never match here.
  * @param {any} recording
  * @param {unknown} activityType
  */
 export function needsLegacyCadenceNormalisation(recording, activityType) {
   if (cadenceKindForActivity(activityType) !== 'running') return false;
-  if (recording?.cadenceNormalization?.applied === true) return false;
+  const marker = recording?.cadenceNormalization;
+  if (marker && typeof marker === 'object') return false;
+  if (normalizeCadenceUnit(recording?.cadenceUnit) === 'steps/min') return false;
   const source = String(recording?.source || '').toLowerCase();
-  // FIT/Garmin summaries are the known stride-rate sources; other/user data
-  // remains untouched unless it came through the FIT ingest path.
-  return !source || source === 'fit' || source === 'fit-import' || source === 'garmin' || source === 'fit-history';
+  return LEGACY_RAW_FIT_SOURCES.has(source);
 }
 
 /**
- * Read a cadence value for display, normalising legacy raw FIT stride values
- * when the recording has no explicit normalisation marker.
+ * Read a cadence value for display. Legacy raw FIT/Garmin recordings convert
+ * uniformly from the established legacy stride-rate source; everything else is
+ * taken at face value.
  * @param {unknown} value
  * @param {unknown} activityType
  * @param {{ legacyNormalise?: boolean }} [options]
  */
 export function displayCadenceValue(value, activityType, options = {}) {
-  if (!options.legacyNormalise) {
-    const n = Number(value);
-    return value == null || value === '' || !Number.isFinite(n) ? null : n;
-  }
-  return normaliseCadenceValue(value, activityType).value;
+  const raw = finiteCadence(value);
+  if (raw == null) return null;
+  if (!options.legacyNormalise) return raw;
+  const semantics = cadenceSemanticsFor(activityType, { sourceUnit: 'strides/min' });
+  return semantics.factor === 2 ? roundCadence(raw * 2, 1) : raw;
 }
 
 /**
  * Normalise one stored day/week run session's cadence for display/analysis.
- * Only running sessions from FIT/Garmin imports can hold raw stride rates;
- * walking stays steps/min, cycling RPM is never touched and explicit
- * normalisation markers/already-high values pass through unchanged.
+ * Explicit normalisation markers and explicit steps/min evidence pass through
+ * untouched; only legacy raw FIT/Garmin running projections without a marker
+ * convert from their original stride-rate field.
  * @param {any} run
  * @returns {number|null}
  */
 export function storedRunCadence(run) {
   if (!run || typeof run !== 'object') return null;
-  const raw = Number(run.avgCadence ?? run.cadence);
   if (run.avgCadence == null && run.cadence == null) return null;
-  if (!Number.isFinite(raw) || raw <= 0) return null;
+  const raw = finiteCadence(run.avgCadence ?? run.cadence);
+  if (raw == null) return null;
   if (run.type === 'walk') return raw;
-  if (run.cadenceNormalization?.applied === true) return raw;
+  const marker = run.cadenceNormalization;
+  if (marker && typeof marker === 'object') return raw;
+  if (normalizeCadenceUnit(run.cadenceUnit) === 'steps/min') return raw;
   const source = String(run.source || '').toLowerCase();
-  const imported = !source || source === 'fit' || source === 'fit-import'
-    || source === 'fit-history' || source === 'garmin' || source === 'garmin-json';
-  if (!imported) return raw;
-  return normaliseCadenceValue(raw, 'running').value;
+  if (!LEGACY_RAW_FIT_SOURCES.has(source)) return raw;
+  return normaliseCadenceValue(raw, 'running', { sourceUnit: 'strides/min' }).value;
 }
 
-/** Normalise one FIT recording's samples, sessions, laps and aggregate cadence in place. */
-export function normaliseFitCadenceEvidence({ activityType, samples, sessions, laps, aggregate }) {
-  const kind = cadenceKindForActivity(activityType);
-  const unit = cadenceUnitForActivity(activityType);
-  let applied = false;
-  if (kind !== 'running') {
-    return { applied: false, unit, kind, sourceUnit: unit, displayUnit: unit };
+/**
+ * Normalise one recording's samples, sessions, laps and aggregate cadence in
+ * place from a single recording-level source semantics decision.
+ *
+ * `sourceSemantics` must describe the original source field/unit (for example
+ * `{ sourceUnit: 'strides/min', origin: 'fit-profile-running-cadence' }`).
+ * With no semantics, values are preserved (conservative default). Repeated
+ * calls are idempotent because raw values are retained on `sourceCadence` /
+ * `*Raw` and reused when present.
+ */
+export function normaliseFitCadenceEvidence({
+  activityType = null, samples = [], sessions = [], laps = [], aggregate = null,
+  sourceSemantics = null, sourceUnit = null,
+} = {}) {
+  const semantics = cadenceSemanticsFor(activityType, sourceSemantics || (sourceUnit ? { sourceUnit } : null));
+  const { kind, displayUnit } = semantics;
+  if (kind !== 'running' || semantics.factor !== 2) {
+    return {
+      applied: false,
+      kind,
+      sourceUnit: semantics.sourceUnit,
+      displayUnit,
+      factor: 1,
+    };
   }
   for (const sample of Array.isArray(samples) ? samples : []) {
-    if (!sample || sample.cadence == null) continue;
-    const n = Number(sample.cadence);
-    if (!(n > 0 && n <= CADENCE_STRIDE_MAX)) continue;
-    if (sample.sourceCadence == null) sample.sourceCadence = n;
-    sample.cadence = Math.round(n * 2 * 10) / 10;
-    applied = true;
+    if (!sample || typeof sample !== 'object') continue;
+    const priorRaw = sample.sourceCadence != null ? finiteCadence(sample.sourceCadence) : null;
+    const raw = priorRaw != null ? priorRaw : finiteCadence(sample.cadence);
+    if (raw == null) continue;
+    sample.sourceCadence = roundCadence(raw, 3);
+    sample.cadence = roundCadence(raw * 2, 1);
   }
   const normaliseSummary = (entry) => {
     if (!entry || typeof entry !== 'object') return;
     for (const key of ['avgCadence', 'maxCadence']) {
-      const n = Number(entry[key]);
-      if (!(n > 0 && n <= CADENCE_STRIDE_MAX)) continue;
-      if (entry[`${key}Raw`] == null) entry[`${key}Raw`] = n;
-      entry[key] = Math.round(n * 2 * 10) / 10;
-      applied = true;
+      const rawKey = `${key}Raw`;
+      const priorRaw = entry[rawKey] != null ? finiteCadence(entry[rawKey]) : null;
+      const raw = priorRaw != null ? priorRaw : finiteCadence(entry[key]);
+      if (raw == null) continue;
+      entry[rawKey] = roundCadence(raw, 3);
+      entry[key] = roundCadence(raw * 2, 1);
     }
   };
   for (const session of Array.isArray(sessions) ? sessions : []) normaliseSummary(session);
   for (const lap of Array.isArray(laps) ? laps : []) normaliseSummary(lap);
   normaliseSummary(aggregate);
   return {
-    applied,
+    applied: true,
     kind,
-    sourceUnit: applied ? 'strides/min' : unit,
-    displayUnit: unit,
-    factor: applied ? 2 : 1,
+    sourceUnit: 'strides/min',
+    displayUnit,
+    factor: 2,
   };
 }

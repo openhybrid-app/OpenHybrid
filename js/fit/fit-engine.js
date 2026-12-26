@@ -19,7 +19,7 @@ import {
 } from '../activities/classification.js';
 import { validateActivityTitle } from '../activities/titles.js';
 import {
-  normaliseFitCadenceEvidence, cadenceUnitForActivity,
+  normaliseFitCadenceEvidence, cadenceUnitForActivity, cadenceKindForActivity,
 } from '../activities/cadence.js';
 
 export const FIT_LIMITS = Object.freeze({
@@ -190,6 +190,49 @@ function fmtNum(value) {
 }
 function clampNumber(value, min, max) { return Math.max(min, Math.min(max, value)); }
 
+/**
+ * FIT running cadence fields are stride cycles/min (record `cadence`/`cadence256`
+ * with fractional cycles, and running session/lap `avg_cadence` /
+ * `avg_running_cadence` subfields in strides/min). Combine a fractional FIT
+ * field with its integer part once, at source, before normalisation.
+ */
+function fitRecordCadence(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const cadence256 = finiteNumber(pickValue(raw, ['cadence256']));
+  if (cadence256 != null && cadence256 >= 0 && cadence256 <= 400) {
+    return Math.round(cadence256 * 1000) / 1000;
+  }
+  const whole = finiteNumber(pickValue(raw, ['cadence']));
+  if (whole == null || whole < 0 || whole > 400) return null;
+  const fractional = finiteNumber(pickValue(raw, ['fractional_cadence']));
+  if (fractional != null && fractional >= 0 && fractional < 1) {
+    return Math.round((whole + fractional) * 1000) / 1000;
+  }
+  return Math.round(whole * 1000) / 1000;
+}
+
+/**
+ * Classify the original FIT cadence field semantics for the whole recording.
+ * Standard FIT profile: running record/session/lap cadence is stride cycles/min
+ * (strides/min); cycling is rpm; walking is steps/min. If no standard cadence
+ * fields are present the unit stays unknown and nothing is converted.
+ */
+function fitCadenceSourceSemantics(activityType, recordedType, rawRecords, rawSessions, rawLaps) {
+  const recordedKind = cadenceKindForActivity(recordedType);
+  const recordedHasCadenceSemantics = recordedKind === 'running' || recordedKind === 'cycling' || recordedKind === 'walking';
+  const kind = recordedHasCadenceSemantics ? recordedKind : cadenceKindForActivity(activityType);
+  if (kind === 'cycling') return { sourceUnit: 'rpm', origin: 'fit-profile-cycling' };
+  if (kind === 'walking') return { sourceUnit: 'steps/min', origin: 'fit-profile-walking' };
+  if (kind !== 'running') return { sourceUnit: 'unknown', origin: 'fit-non-running' };
+  const has = (obj, keys) => obj && typeof obj === 'object' && keys.some((key) => obj[key] != null && finiteNumber(obj[key]) != null);
+  const fields = rawRecords.some((raw) => has(raw, ['cadence', 'fractional_cadence', 'cadence256']))
+    || rawSessions.some((raw) => has(raw, ['avg_cadence', 'max_cadence', 'avg_running_cadence', 'max_running_cadence']))
+    || rawLaps.some((raw) => has(raw, ['avg_cadence', 'max_cadence', 'avg_running_cadence', 'max_running_cadence']));
+  return fields
+    ? { sourceUnit: 'strides/min', origin: 'fit-profile-running-cadence' }
+    : { sourceUnit: 'unknown', origin: 'fit-no-cadence-fields' };
+}
+
 /** Convert parsed record sample values into canonical SI units. All meters/mps. */
 function normalizeSample(raw, pauseIntervals, originStartMs) {
   if (!raw || typeof raw !== 'object') return null;
@@ -218,8 +261,8 @@ function normalizeSample(raw, pauseIntervals, originStartMs) {
   if (speed != null) sample.speedMps = Math.round(speed * 1000) / 1000;
   const distance = positiveOrZero(pickValue(raw, ['distance']));
   if (distance != null) sample.distanceM = Math.round(distance * 100) / 100;
-  const cadence = inRange(pickValue(raw, ['cadence', 'fractional_cadence']), 0, 400);
-  if (cadence != null) sample.cadence = Math.round(cadence * 10) / 10;
+  const cadence = fitRecordCadence(raw);
+  if (cadence != null) sample.cadence = cadence;
   const power = inRange(pickValue(raw, ['power']), 0, 5000);
   if (power != null) sample.powerW = Math.round(power);
   const temp = inRange(pickValue(raw, ['temperature']), -80, 80);
@@ -456,8 +499,8 @@ function normalizeLaps(parsed, startTs) {
       minHR: inRange(lap.min_heart_rate, 20, 260),
       avgSpeedMps: finiteNumber(lap.avg_speed),
       maxSpeedMps: finiteNumber(lap.max_speed),
-      avgCadence: finiteNumber(lap.avg_cadence),
-      maxCadence: finiteNumber(lap.max_cadence),
+      avgCadence: finiteNumber(lap.avg_running_cadence ?? lap.avg_cadence),
+      maxCadence: finiteNumber(lap.max_running_cadence ?? lap.max_cadence),
       avgPowerW: finiteNumber(lap.avg_power),
       maxPowerW: finiteNumber(lap.max_power),
       totalAscentM: finiteNumber(lap.total_ascent),
@@ -549,8 +592,8 @@ function normalizeSession(session, parsed, startTs, samples) {
     avgHR, maxHR, minHR,
     avgSpeedMps: finiteNumber(session?.avg_speed),
     maxSpeedMps: finiteNumber(session?.max_speed),
-    avgCadence: finiteNumber(session?.avg_cadence),
-    maxCadence: finiteNumber(session?.max_cadence),
+    avgCadence: finiteNumber(session?.avg_running_cadence ?? session?.avg_cadence),
+    maxCadence: finiteNumber(session?.max_running_cadence ?? session?.max_cadence),
     avgPowerW: finiteNumber(session?.avg_power),
     maxPowerW: finiteNumber(session?.max_power),
     normalizedPowerW: finiteNumber(session?.normalized_power),
@@ -906,15 +949,18 @@ export function buildFitRecording(parsed, meta = {}) {
       typeSource = 'user';
     }
   }
-  // Normalise cadence using the resolved activity semantics (never blanket ×2):
-  // running stride-rate samples become steps/min; cycling RPM/walking/already
-  // normalised values stay untouched. Raw values are retained on each sample.
+  // Normalise cadence once from the original FIT field semantics. Running
+  // standard FIT fields are stride cycles/min for the whole recording; cycling
+  // RPM and walking steps/min stay untouched. Raw values remain on each sample
+  // and summary (`sourceCadence`, `avgCadenceRaw`, `maxCadenceRaw`).
+  const sourceSemantics = fitCadenceSourceSemantics(effectiveType, detectedActivityType, rawRecords, rawSessions, rawLaps);
   const cadenceNormalization = normaliseFitCadenceEvidence({
     activityType: effectiveType,
     samples,
     sessions,
     laps: parsedLaps,
     aggregate,
+    sourceSemantics,
   });
   const titleBase = titleFromFit(parsed, primaryRaw, effectiveType);
   let originalTitle = titleBase.title;

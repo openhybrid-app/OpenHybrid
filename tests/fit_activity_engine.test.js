@@ -149,7 +149,9 @@ test('06 running FIT carries GPS, pace, ascent/descent, altitude range, power, c
   assert.equal(r.avgCadence, 168, '84 strides/min becomes 168 steps/min');
   assert.equal(r.cadenceUnit, 'spm');
   assert.equal(r.cadenceNormalization.applied, true);
-  assert.equal(result.stream.samples.find((sample) => sample.sourceCadence != null)?.sourceCadence, 84, 'raw source cadence retained');
+  assert.equal(r.cadenceNormalization.sourceUnit, 'strides/min');
+  assert.ok(result.stream.samples.every((sample) => sample.cadence === 168 && sample.sourceCadence === 84), 'stride-rate recording converts once and retains raw source');
+  assert.ok(result.stream.laps.every((lap) => lap.avgCadence === 168 && lap.avgCadenceRaw === 84), 'lap cadence and raw values stay consistent');
   assert.equal(r.avgPowerW, 245);
   assert.equal(r.maxPowerW, 310);
   assert.equal(r.totalAscentM, 24);

@@ -428,7 +428,7 @@ async function openContext({ state, theme = 'dark', allowTiles = false, nativeRo
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     const local = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
-    const tiles = allowTiles && /(^|\.)tile\.openstreetmap\.org$/i.test(url.hostname);
+    const tiles = allowTiles && url.hostname.toLowerCase() === 'tile.openstreetmap.org';
     if (tiles) {
       try {
         const response = await fetch(url.toString(), { headers: { 'user-agent': 'openHybrid-readme-capture/1.0' } });

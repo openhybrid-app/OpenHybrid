@@ -446,7 +446,7 @@ async function mountInteractive(section, model, prefs, options) {
     const tileLayer = L.tileLayer(provider.url, {
       attribution: provider.attribution,
       maxZoom: provider.maxZoom || 19,
-      subdomains: provider.subdomains || 'abc',
+      ...(provider.subdomains ? { subdomains: provider.subdomains } : {}),
       preload: false,
       updateWhenIdle: true,
       updateWhenZooming: false,

@@ -411,25 +411,31 @@ test('B5 activation start guard excludes pre-activation dates but respects expli
 });
 
 test('E2 cadence normalisation is source/semantics aware and preserves raw values', () => {
-  assert.deepEqual(normaliseCadenceValue(85, 'running'), { value: 170, normalised: true, sourceValue: 85, unit: 'spm' });
-  assert.deepEqual(normaliseCadenceValue(170, 'running'), { value: 170, normalised: false, sourceValue: 170, unit: 'spm' });
+  // No semantics: conservative pass-through (never a numeric threshold guess).
+  assert.deepEqual(normaliseCadenceValue(85, 'running'), { value: 85, normalised: false, sourceValue: 85, unit: 'spm' });
+  assert.deepEqual(normaliseCadenceValue(85, 'running', { sourceUnit: 'strides/min' }), { value: 170, normalised: true, sourceValue: 85, unit: 'spm' });
+  assert.deepEqual(normaliseCadenceValue(110, 'running', { sourceUnit: 'steps/min' }), { value: 110, normalised: false, sourceValue: 110, unit: 'spm' });
+  assert.deepEqual(normaliseCadenceValue(170, 'running', { sourceUnit: 'strides/min' }), { value: 340, normalised: true, sourceValue: 170, unit: 'spm' });
   assert.deepEqual(normaliseCadenceValue(112, 'walking'), { value: 112, normalised: false, sourceValue: 112, unit: 'spm' });
   assert.deepEqual(normaliseCadenceValue(90, 'cycling'), { value: 90, normalised: false, sourceValue: 90, unit: 'rpm' });
   assert.equal(normaliseCadenceValue(null, 'running').value, null);
+  // Legacy raw FIT projections (no marker) convert uniformly; new/declared runs never double.
   assert.equal(storedRunCadence({ type: 'run', source: 'fit', avgCadence: 84 }), 168);
-  assert.equal(storedRunCadence({ type: 'run', source: 'fit', avgCadence: 170 }), 170);
+  assert.equal(storedRunCadence({ type: 'run', source: 'fit', avgCadence: 110, cadenceNormalization: { applied: false, sourceUnit: 'steps/min', factor: 1 } }), 110);
+  assert.equal(storedRunCadence({ type: 'run', source: 'fit', avgCadence: 168, cadenceNormalization: { applied: true, sourceUnit: 'strides/min', factor: 2 } }), 168);
+  assert.equal(storedRunCadence({ type: 'run', source: 'fit', avgCadence: 170 }), 340);
   assert.equal(storedRunCadence({ type: 'walk', source: 'fit', avgCadence: 112 }), 112);
   assert.equal(storedRunCadence({ type: 'run', source: 'manual', avgCadence: 84 }), 84);
   const samples = [{ cadence: 84 }, { cadence: 160 }];
   const sessions = [{ avgCadence: 84, maxCadence: 92 }];
   const laps = [{ avgCadence: 84 }];
   const aggregate = { avgCadence: 84, maxCadence: 92 };
-  const result = normaliseFitCadenceEvidence({ activityType: 'running', samples, sessions, laps, aggregate });
+  const result = normaliseFitCadenceEvidence({ activityType: 'running', samples, sessions, laps, aggregate, sourceSemantics: { sourceUnit: 'strides/min' } });
   assert.equal(result.applied, true);
   assert.equal(result.factor, 2);
   assert.equal(samples[0].cadence, 168);
   assert.equal(samples[0].sourceCadence, 84);
-  assert.equal(samples[1].cadence, 160, 'already-normalised sample is never doubled');
+  assert.equal(samples[1].cadence, 320, 'raw stride-rate semantics convert the whole recording uniformly');
   assert.equal(sessions[0].avgCadence, 168);
   assert.equal(laps[0].avgCadence, 168);
   assert.equal(aggregate.avgCadence, 168);

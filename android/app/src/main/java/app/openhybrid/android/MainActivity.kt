@@ -310,6 +310,13 @@ class MainActivity : AppCompatActivity() {
 
         webView.apply {
             settings.javaScriptEnabled = true
+            // OSM tile policy requires a valid identifying User-Agent when the
+            // WebView origin (appassets.androidplatform.net) is not a public
+            // referrer; append the app identity once to Chromium's default UA.
+            val baseUserAgent = settings.userAgentString ?: ""
+            if (!baseUserAgent.contains("OpenHybrid/")) {
+                settings.userAgentString = "$baseUserAgent OpenHybrid/${BuildConfig.VERSION_NAME} (Android)"
+            }
             settings.domStorageEnabled = true
             settings.setGeolocationEnabled(true)
             // allowFileAccess flags are no longer needed: assets are served over

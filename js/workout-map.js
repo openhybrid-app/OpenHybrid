@@ -81,7 +81,7 @@ export function renderRunMap(wk, selectedDay, hasDistance, options = {}) {
           L.tileLayer(provider.url, {
             attribution: provider.attribution,
             maxZoom: provider.maxZoom || 19,
-            subdomains: provider.subdomains || 'abc',
+            ...(provider.subdomains ? { subdomains: provider.subdomains } : {}),
             preload: false, updateWhenIdle: true, keepBuffer: 0,
           }).addTo(map);
         }

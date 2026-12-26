@@ -187,7 +187,7 @@ async function openContext({ state, stream = null, recordingId = null, width, he
     const local = url.protocol === 'http:' || url.protocol === 'https:'
       ? (url.hostname === '127.0.0.1' || url.hostname === 'localhost')
       : true;
-    if (local || (allowTiles && url.protocol === 'https:' && /(^|\.)tile\.openstreetmap\.org$/i.test(url.hostname))) {
+    if (local || (allowTiles && url.protocol === 'https:' && url.hostname.toLowerCase() === 'tile.openstreetmap.org')) {
       await route.continue(); return;
     }
     await route.abort('blockedbyclient');

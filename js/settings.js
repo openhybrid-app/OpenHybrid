@@ -47,7 +47,9 @@ import {
 } from './timers.js';
 import { todayKey, startOfProgramWeek } from './dates.js';
 import { formatCount } from './util.js';
-import { normalizeMapPrefs, readMapPrefs, writeMapPrefs } from './map/map-preferences.js';
+import {
+  normalizeMapPrefs, readMapPrefs, restoreMapPrefsForDevice, stripDeviceLocalMapConsentForExport, writeMapPrefs,
+} from './map/map-preferences.js';
 import { releaseWorkoutWakeLock } from './workout/keep-awake.js';
 import { parseWorkoutCsv, previewWorkoutCsvImport, applyWorkoutCsvImport, CSV_IMPORT_LIMITS, decodeCsvBytes } from './portability/import-workout-csv.js';
 import { moduleEnabled, setModuleEnabled, applyModuleVisibility, hybridTrainingEnabled, setHybridTraining } from './modules.js';
@@ -2623,7 +2625,7 @@ async function _performBackupExport({ kind = 'comprehensive', encrypted = false,
   if (!appState) return;
   const backupKind = normalizeBackupKind(kind);
   let snapshot = null;
-  try { snapshot = JSON.parse(JSON.stringify(appState)); } catch { snapshot = null; }
+  try { snapshot = stripDeviceLocalMapConsentForExport(JSON.parse(JSON.stringify(appState))); } catch { snapshot = null; }
   if (!snapshot) { showToast('Training data could not be prepared for export.', true); return; }
   if (encrypted && !encryptionAvailable()) {
     showToast('Encrypted backups are unavailable because this browser or WebView has no WebCrypto support.', true);
@@ -3860,7 +3862,7 @@ async function _snapshotCurrentState(currentState) {
     // still a complete copy of every logged set, which is the point. Keep it in
     // the legacy state-only shape: a v4 envelope with an empty route list would
     // falsely claim verified GPS coverage.
-    try { return JSON.stringify(currentState); }
+    try { return JSON.stringify(stripDeviceLocalMapConsentForExport(currentState)); }
     catch { return null; }
   }
 }
@@ -4066,6 +4068,10 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
   if (!nextState.settings || typeof nextState.settings !== 'object' || Array.isArray(nextState.settings)) {
     nextState.settings = {};
   }
+  // Explicit map tile consent is device-local. Restore/import preserves this
+  // device's existing consent state (including a prior revocation) and never
+  // adopts permission from the imported file.
+  nextState.settings.map = restoreMapPrefsForDevice(nextState.settings.map, current?.settings?.map);
   // JSON never carries photo bytes. A Replace keeps the local, addressable
   // metadata verbatim and never adopts the file's metadata-only references.
   if (mode === 'replace') {
@@ -4394,11 +4400,11 @@ export async function downloadImportBackup() {
     const parsed = JSON.parse(raw);
     if (isSplitSnapshot(parsed)) {
       const full = await materializeStoredStateRaw(raw);
-      content = JSON.stringify(full, null, 2);
+      content = JSON.stringify(stripDeviceLocalMapConsentForExport(full), null, 2);
     } else if (hasSplitStorageMarkers(parsed)) {
       throw new Error('The previous split snapshot is invalid.');
     } else {
-      content = JSON.stringify(parsed, null, 2);
+      content = JSON.stringify(stripDeviceLocalMapConsentForExport(parsed), null, 2);
     }
   } catch { /* keep the stored bytes exactly as they are */ }
   const result = await saveTextExport({

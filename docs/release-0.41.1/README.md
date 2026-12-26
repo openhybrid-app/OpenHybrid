@@ -4,7 +4,7 @@ Status: **0.41.1 review candidate on branch `opencode/release-0.41.1`, based on
 public `main` (`6feb8c88`). Not merged, tagged, deployed or published.**
 Schema remains **v24**; Android signing identity is unchanged; production
 remains **0.41.0 / 1662** until owner approval. Candidate version is **0.41.1**
-with Android `versionCode` **1663**; build id **bcb33aee8df0b** (precache/cache
+with Android `versionCode` **1663**; build id **bfc85cd3787b0** (precache/cache
 revision regenerated).
 
 ## Delivered scope
@@ -99,8 +99,13 @@ revision regenerated).
   only map tiles are requested and the GPS track/sets/notes never leave the
   device.
 - `js/map/map-preferences.js` owns modes/overlay/consent/self-hosted template
-  sanitisation; CSP narrowed to `https://*.tile.openstreetmap.org` (unused Carto
-  CDN host removed).
+  sanitisation; CSP narrowed to the exact standard
+  `https://tile.openstreetmap.org` endpoint (unused Carto CDN and legacy
+  subdomain wildcard removed). The default provider uses
+  `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with app-identifying Android
+  User-Agent and standard browser referrer; tile consent is device-local and
+  never exported/imported across devices (see
+  `independent-review-corrections.md`).
 - `js/map/route-model.js` builds segments with pause/missing-fix/outlier breaks,
   cumulative distance, markers and pace/HR/elevation/speed overlay scales and
   legends; offline SVG supports overlay colouring.
@@ -120,10 +125,15 @@ revision regenerated).
 - **E1** Chart geometry includes genuine zeros in non-zero domains, preserves
   missing values as breaks, clips plot geometry and clamps cursor/dots inside
   plot bounds.
-- **E2** Source/semantics-aware cadence normalisation: running stride-rate
-  values in ~`≤130` present as steps/min (84→168), raw source retained,
-  already-normalised values never doubled, cycling RPM and walking cadence
-  untouched; legacy stored FIT runs normalise on display/analytics.
+- **E2** Recording-level source/semantics-aware cadence normalisation: standard
+  FIT/raw stride-rate evidence converts once (84→168, including fractional
+  cadence), steps/min running data (including low cadence, walking intervals
+  and recovery) is never threshold-doubled, raw source values remain on samples
+  and summaries, repeated processing/restore/re-import is idempotent, cycling
+  RPM and walking cadence are untouched, unknown/ambiguous semantics stay
+  conservative, and legacy raw FIT projections convert uniformly for
+  display/chart/laps/analytics. Independent reproduction `[110,130,131,149]`
+  with aggregate `130/149` remains unchanged after correction.
 - **E3** Chart fields/geometry audited through Node and browser checks plus
   gallery captures at mobile/tablet/desktop dark/light/narrow.
 
@@ -148,18 +158,19 @@ revision regenerated).
   register [`catalogue-exceptions.json`](catalogue-exceptions.json).
 - **Android candidate (private, not published):**
   - `~/OpenHybrid-Private-Migration/candidate-0.41.1-1663/OpenHybrid-0.41.1.apk`
-    — 4,944,841 bytes; SHA-256
-    `f01e8dbc92f47e572c679f3c0964e0f072cde568055ee8e15ce2ded394ec5b50`.
+    — 4,948,913 bytes; SHA-256
+    `6e138f2482c23da71577237c7fc6398a18c59b0f0b6ae3a2f9dd7a4b3e0a1811`.
   - `~/OpenHybrid-Private-Migration/candidate-0.41.1-1663/openhybrid-0.41.1-build1663.aab`
-    — 5,946,315 bytes; SHA-256
-    `addb3669721d395b45ddc9fb223b70a4feac9eeb3350de37f1a32fb8389e7a09`.
+    — 5,950,465 bytes; SHA-256
+    `c5ab6d0ea6256a854c92bc89a000fbe166103afa016dc05d522e19fb82bca5b5`.
   - Package `app.openhybrid.android`, versionName `0.41.1`, versionCode `1663`,
     targetSdk 36, non-debuggable, compiled Garmin bridge; certificate SHA-256
     `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
   - Gradle unit/lint/debug/androidTest build and signed Garmin release
     APK/AAB build PASS; emulator instrumentation 29/29 PASS; signed in-place
     upgrade from public 0.41.0/1662 PASS preserving synthetic history/programs/
-    preferences; WebView CDP logger + real OSM map check PASS. Private evidence
+    preferences; WebView CDP logger + real OSM map check PASS (exact `tile.openstreetmap.org`
+    requests, `OpenHybrid/0.41.1 (Android)` User-Agent, attribution and zero overflow). Private evidence
     in `~/OpenHybrid-Private-Migration/candidate-0.41.1-1663/evidence/`.
 
 ### H — Visual acceptance gallery
@@ -172,16 +183,37 @@ revision regenerated).
     data. Baseline feature gaps are marked honestly and show the closest prior
     surface rather than faking new UI.
 
+## Independent review corrections (R1–R4)
+- Full correction record and before/after evidence:
+  [`independent-review-corrections.md`](independent-review-corrections.md).
+- **R1:** removed per-sample threshold doubling; recording-level source
+  semantics now drive stride→step conversion with idempotent raw markers and
+  explicit regressions for `[110,130,131,149]` (before: avg 260/max 149; after:
+  avg 130/max 149), mixed walking/running, fractional/zero/missing/invalid
+  values, legacy imports and Garmin JSON field semantics (`tests/cadence_semantics_r1.test.js`).
+- **R2:** exact standard OSM endpoint
+  `https://tile.openstreetmap.org/{z}/{x}/{y}.png`; no `{s}`/subdomain
+  fallback; exact-host CSP in `index.html`/`_headers`; Android WebView
+  User-Agent identifies `OpenHybrid/<version> (Android)`; real tiles verified in
+  desktop gallery captures and Android WebView.
+- **R3:** map tile consent is device-local: stripped from every export/backup,
+  import sanitizer clears consent, merge/restore preserve only local consent or
+  revocation, fresh devices never inherit consent, malformed/unavailable
+  storage fails closed; portable mode/overlay/template prefs survive where safe
+  (`tests/map_policy_and_consent_r2_r3.test.js`, map browser check).
+- **R4:** final verification, pushed SHA, CI and private Android artifact
+  identities are recorded below and on PR #41.
+
 ## Verification record
 
-- `npm run verify` — **PASS (exit 0)** — privacy check, typecheck, version `0.41.1`/1663, build-id `bcb33aee8df0b`, precache, workflow gates, theme guard, Studio evidence check, **4,799/4,799 Node tests** and smoke (final candidate run, exit 0).
+- `npm run verify` — **PASS (exit 0)** — privacy check, typecheck, version `0.41.1`/1663, build-id `bfc85cd3787b0`, precache, workflow gates, theme guard, Studio evidence check, **4,811/4,811 Node tests** and smoke (final candidate run, exit 0).
   The safe-area fixture now pins the sticky band's containing block height so the
   inset assertions do not depend on rest-day empty-card copy height.
-- Full `npm run browser:verify -- --concurrency=4` — **98 required checks** (including new permanent `scripts/map-route-browser-check.mjs` and `scripts/logger-release-browser-check.mjs`). Both new checks pass standalone; the complete 98-check inventory is verified on the exact-head GitHub CI PR run and the final local run; see the draft PR checks and final review response for exact durations/retries.
+- Full `npm run browser:verify -- --concurrency=3` — **98 required checks** (including new permanent `scripts/map-route-browser-check.mjs` and `scripts/logger-release-browser-check.mjs`). Both new checks pass standalone; the complete 98-check inventory is verified on the exact-head GitHub CI PR run and the final local run; see the draft PR checks and final review response for exact durations/retries.
 - Extra audits — `npm run contrast:audit` PASS (1,515 text runs measured at 390px across light, midnight, slate, forest and ember; P0/P1/P2 = 0/0/0); `npm run perf:baseline` PASS (first paint 112 ms online / 136 ms offline; bounded DOM; offline render; 30/30 legacy offline hydrations; cache upgrade); `npm run tap:map` PASS (65/65 origins reached, 443 taps probed, 128 declared, 0 defects).
 - Exact-head CI — exact-head GitHub Actions results (Required verification aggregate: privacy, web static, three browser shards with 98 checks, Android verification; plus CodeQL/Semgrep security scanning and Dependency review) are recorded on the draft PR for the final commit; no merge or publication is performed.
 - `npm run typecheck`, version check (`0.41.1`/`1663`), build-id
-  (`bcb33aee8df0b`), precache, workflow gates, theme guard and privacy check —
+  (`bfc85cd3787b0`), precache, workflow gates, theme guard and privacy check —
   run through `npm run verify`.
 
 ## Not done / manual gates (not simulated)

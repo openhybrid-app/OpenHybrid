@@ -115,7 +115,7 @@ try {
     });
     // Fulfil explicitly-allowed OSM tile requests locally so the check does not
     // depend on third-party CI network availability.
-    await context.route('https://*.tile.openstreetmap.org/**', async (route) => {
+    await context.route('https://tile.openstreetmap.org/**', async (route) => {
       await route.fulfill({ status: 200, contentType: 'image/png', body: TILE_PNG });
     });
     await context.addInitScript(([key, value]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, value); }, [STORAGE_KEY, JSON.stringify(state)]);
@@ -127,7 +127,7 @@ try {
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('request', (request) => {
       const url = request.url();
-      if (/tile\.openstreetmap\.org/i.test(url)) {
+      if (/^https:\/\/tile\.openstreetmap\.org\//i.test(url)) {
         external.push(url);
         tileRequests.push(url);
       } else if (/^https?:/i.test(url) && !/^https?:\/\/(?:127\.0\.0\.1|localhost)/i.test(url)) {
@@ -203,7 +203,7 @@ try {
     });
     ok(live.mode === 'interactive' && live.tilesAllowed, 'consent persists interactive mode and tile consent');
     ok(live.leafletLoaded && live.tiles > 0, `interactive Leaflet loaded locally and rendered tiles (${live.tiles})`);
-    ok(tileRequests.length > 0 && tileRequests.every((url) => /tile\.openstreetmap\.org/.test(url)), 'only OSM tile URLs were requested externally');
+    ok(tileRequests.length > 0 && tileRequests.every((url) => { try { const parsed = new URL(url); return parsed.protocol === 'https:' && parsed.hostname === 'tile.openstreetmap.org' && !/^[a-z]\./.test(parsed.hostname); } catch { return false; } }), 'only exact standard OSM tile URLs (no legacy subdomains) were requested externally');
     ok(live.fallbackHidden, 'successful tiles replace the fallback outline');
     ok(live.attributionText.includes('OpenStreetMap') && live.attributionLink.includes('openstreetmap.org/copyright'), 'OpenStreetMap attribution and copyright link are visible');
     ok(live.dark, 'dark theme applies the dark tile presentation class');
@@ -309,6 +309,52 @@ try {
     });
     ok(hidden.mode === 'hidden' && /Route hidden/i.test(hidden.notice) && hidden.fallbackHidden && hidden.overlaysHidden, 'hidden mode removes route map and controls');
     ok(tileRequests.length === 0, 'hidden mode makes no tile request');
+    await context.close();
+  }
+
+  // Restored/imported interactive preference without local consent: portable
+  // presentation prefs survive, but no tile request occurs until this device's
+  // explicit local consent is granted.
+  {
+    const state = await fixtureState('dark', { mode: 'interactive', tileConsent: false, overlay: 'pace', tileTemplate: '' });
+    const context = await createBrowserContext(browser, {
+      viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: 'Australia/Sydney', colorScheme: 'dark',
+    });
+    const tileRequests = [];
+    await context.route('https://tile.openstreetmap.org/**', async (route) => {
+      tileRequests.push(route.request().url());
+      await route.fulfill({ status: 200, contentType: 'image/png', body: TILE_PNG });
+    });
+    await context.addInitScript(([key, value]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, value); }, [STORAGE_KEY, JSON.stringify(state)]);
+    await context.addInitScript(pinClock, CLOCK);
+    const page = await context.newPage();
+    await seedAndOpenActivity(page, state);
+    const pending = await page.evaluate(() => {
+      const section = document.querySelector('[data-route-section]');
+      return {
+        mode: section?.getAttribute('data-route-mode'),
+        overlay: section?.querySelector('[data-map-overlay].is-active')?.getAttribute('data-map-overlay') || '',
+        consentNoteVisible: !section?.querySelector('[data-route-consent-note]')?.hidden,
+        enableVisible: !section?.querySelector('[data-action="enable-map-tiles"]')?.hidden,
+        leafletHidden: !!section?.querySelector('[data-route-leaflet]')?.hidden,
+        leafletScript: !!document.querySelector('script[data-leaflet]'),
+        svg: !!section?.querySelector('[data-route-fallback] svg'),
+      };
+    });
+    ok(tileRequests.length === 0 && !pending.leafletScript, `imported interactive preference makes zero tile requests and loads no Leaflet before local consent (saw ${tileRequests.length})`);
+    ok(pending.mode === 'interactive' && pending.overlay === 'pace', 'portable interactive/overlay preferences are preserved without granting consent');
+    ok(pending.consentNoteVisible && pending.enableVisible && pending.leafletHidden && pending.svg, 'imported interactive preference stays on the offline route outline until consent');
+    await page.locator('[data-action="enable-map-tiles"]').click();
+    await page.waitForSelector('.cmodal-overlay');
+    await page.locator('.cmodal-overlay [data-cm="ok"]').click();
+    await page.waitForFunction(() => document.querySelector('[data-route-section]')?.dataset.mapReady === 'true', null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelectorAll('[data-route-leaflet] img.leaflet-tile-loaded').length > 0, null, { timeout: 10000 });
+    ok(tileRequests.length > 0 && tileRequests.every((url) => {
+      try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'https:' && parsed.hostname === 'tile.openstreetmap.org';
+      } catch { return false; }
+    }), 'explicit local consent requests only the exact standard OSM tile endpoint');
     await context.close();
   }
 

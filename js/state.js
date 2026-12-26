@@ -36,6 +36,7 @@ import { ensureEquipmentProfiles, projectActiveEquipmentProfile } from './equipm
 import { ensureRoutines } from './routines/store.js';
 import { defaultShareStudioPrefs, normalizeShareStudioPrefs } from './share/studio-prefs.js';
 import { defaultGarminState, sanitizeGarminState } from './health/garmin-model.js';
+import { normalizeMapPrefs } from './map/map-preferences.js';
 import { ensureTrainingMaxStore } from './progression/training-max-store.js';
 import { planCustomExercise } from './exercises/custom.js';
 import { rebindRestSourceRow } from './timers.js';
@@ -2013,6 +2014,9 @@ settings: { name: '', sex: null, studio3: defaultStudio3Prefs(), weightUnit: 'kg
     appState.settings.favouriteExercises = {};
   }
   if (appState.settings.previousValuesScope !== 'program') appState.settings.previousValuesScope = 'all';
+  // Device-local map preferences stay bounded on every boot; a locally stored
+  // boolean consent remains intact, malformed/legacy values fail closed.
+  appState.settings.map = normalizeMapPrefs(appState.settings.map);
 
   // Run versioned schema migrations before any save-capable sub-module starts.
   // A failed step leaves localStorage byte-for-byte untouched, blocks the rest

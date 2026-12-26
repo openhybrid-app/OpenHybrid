@@ -19,6 +19,7 @@ import {
   iterateActivityStreamBatches,
 } from '../db.js';
 import { APP_VERSION } from '../constants.js';
+import { stripDeviceLocalMapConsentForExport } from '../map/map-preferences.js';
 import { todayKey, localDayKey } from '../dates.js';
 import { weekStartOf } from '../analytics/weekly-aggregate.js';
 import { isRecoveryGatePending } from '../state/recovery-gate.js';
@@ -517,7 +518,7 @@ export async function releaseDownloadedBackup(token, providedRuntime = {}) {
 }
 
 function cloneBackupState(state) {
-  try { return JSON.parse(JSON.stringify(state)); }
+  try { return stripDeviceLocalMapConsentForExport(JSON.parse(JSON.stringify(state))); }
   catch { return null; }
 }
 
