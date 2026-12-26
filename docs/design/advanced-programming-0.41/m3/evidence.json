@@ -1,0 +1,276 @@
+{
+  "generatedBy": "docs/design/advanced-programming-0.41/tools/m3-evidence.mjs",
+  "syntheticOnly": true,
+  "stage": "M3 unified progression recommendation engine integration, adapters, shadow parity, differences register and multi-week simulations (dormant; schema v24 persistence disabled; no M4 activation)",
+  "stackBase": "consolidated 0.41.0 foundation branch opencode/consolidated-0.41.0 (draft PR #38); M3 is a separate stacked draft branch",
+  "modules": [
+    {
+      "path": "docs/design/advanced-programming-0.41/m3/src/recommendation.js",
+      "lines": 187,
+      "bytes": 9257
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m3/src/plan-adapter.js",
+      "lines": 202,
+      "bytes": 9549
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m3/src/state-adapter.js",
+      "lines": 215,
+      "bytes": 10567
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m3/src/shadow.js",
+      "lines": 184,
+      "bytes": 7625
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m3/src/differences.js",
+      "lines": 100,
+      "bytes": 7339
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m3/src/simulation.js",
+      "lines": 209,
+      "bytes": 10107
+    },
+    {
+      "path": "docs/design/advanced-programming-0.41/m3/src/simulation-utils.js",
+      "lines": 6,
+      "bytes": 241
+    }
+  ],
+  "tests": {
+    "m3": {
+      "files": [
+        "tests/m3_progression_recommendation.test.js",
+        "tests/m3_progression_simulations.test.js",
+        "tests/m3_progression_parity_performance.test.js"
+      ],
+      "total": 19,
+      "pass": 19,
+      "fail": 0,
+      "names": [
+        "M3 compatibility adapters reach golden parity with production strict, suggestion and adaptive APIs",
+        "M3 read-only state adapter projects canonical and legacy v23 rows without mutation",
+        "M3 intentional differences register is complete and shadow difference reports stay explicit",
+        "M3 multi-year evaluation is deterministic, bounded, immutable and handles malformed/historical rows",
+        "M3 recommendation envelope wraps the accepted evaluator deterministically with validation and structured explanation",
+        "M3 policy resolution preserves whole-policy precedence and source labels",
+        "M3 all 15 policy methods produce deterministic canonical actions and targets",
+        "M3 stage D guards: incomplete, deload, return stages, stall, recovery and hard effort with precedence",
+        "M3 equipment feasibility, owned ladders, plate rounding, total-load ratio and caps",
+        "M3 overrides preserve complete original recommendation, validate scope/compatibility and reject invalid overrides",
+        "M3 malformed inputs fail closed deterministically, never mutate input and never fabricate targets",
+        "M3 plan adapter resolves canonical M2 plans, training maxes, deload rules and frozen snapshots",
+        "multi-week successful double progression advances load then rebuilds reps, deterministically",
+        "multi-week missed repetitions trigger repeated-stall volume or weight reduction with guard precedence",
+        "multi-week deload and deload-resume rules preserve targets and prevent double reduction",
+        "multi-week recovery, time-away ease-back/restart, alternating gyms, substitutions and setup changes",
+        "multi-week training-max updates, repeated exercise blocks, mixed loads, AMRAP/failure and bodyweight modes",
+        "top sets with dependent percentage back-offs recalculate targets from the next/held top target",
+        "multi-year weekly simulation remains deterministic, valid and bounded"
+      ]
+    },
+    "m1m2m3": {
+      "files": 16,
+      "total": 124,
+      "pass": 124,
+      "fail": 0
+    }
+  },
+  "scenarioCoverage": {
+    "S01": "S01 hard effort and partial session guards",
+    "S02": "S02 squat 120x5,3,3 target 3x5 returns increase-reps 120x4",
+    "S03": "S03 dumbbell cap at 30 holds and retains requested step",
+    "S04": "S04 dumbbell 25->27.5 allowed absolute, 20->22.5 blocked by legacy guard",
+    "S05": "S05 machine stack owned rung 50->55",
+    "S06": "S06 different machines are baseline, not compared across environment",
+    "S07": "S07 bodyweight pull-ups increase reps with zero tonnage/no fake load",
+    "S08": "S08 weighted pull-ups total-load ratio allows 10->12.5 added kg; legacy blocks",
+    "S09": "S09 assisted pull-ups reduce assistance; band order and hard hold",
+    "S10": "S10 8-12 double progression exact rep-step behavior",
+    "S11": "S11 top set + percentage back-offs with TM, rounding and TM cycle preview",
+    "S12": "S12 failed AMRAP holds target and grants no TM update; success steps once",
+    "S13": "S13 repeated stalls: unrated reduces volume, hard reduces weight, progress is not stall",
+    "S14": "S14 return staging thresholds 14/15/42 and ease-back hold",
+    "S15": "S15 reduced training marker excluded; last clean date drives ease-back without medical inference",
+    "S16": "S16 deload held; completion resumes progression or configured same-load hold",
+    "S17": "S17 missed workouts do not advance or fabricate; 21-day gap eases back",
+    "S18": "S18/S20 new exercise or activation is baseline; edited target mismatch new baseline",
+    "S19": "S19 adapted session excluded, never used for increase; older clean evidence applies",
+    "S20": "S18/S20 new exercise or activation is baseline; edited target mismatch new baseline",
+    "S21": "S21 alternating gyms use environment-scoped evidence independently",
+    "S22": "S22 recovery hold converts increase to maintain, override remains explicit",
+    "S23": "S23 recipe configurations: triple, hypertrophy, percentage block, time/distance, Greyskull reset"
+  },
+  "differences": [
+    {
+      "id": "D-01",
+      "area": "Evidence comparability — environment and setup",
+      "baseline": "0.40.0 adaptive progression could compare machine loads across different gyms/equipment profiles and setup changes.",
+      "m3": "Environment/setup identity is part of evidence compatibility; a mismatched row is excluded and the destination is a baseline or needs-input. Same-profile history remains comparable.",
+      "evidence": [
+        "tests/m1_scenarios.test.js",
+        "tests/m3_progression_parity_performance.test.js"
+      ]
+    },
+    {
+      "id": "D-02",
+      "area": "Technique/support rows and mixed-load evidence",
+      "baseline": "Drop/technique rows or mixed-load history could make completed anchors uncomparable or contaminate anchor evidence.",
+      "m3": "Warm-ups and structured support/technique rows are excluded from progression anchors by default; mixed-load/convention anchor rows fail closed with explicit anchor-evidence warnings instead of guessing.",
+      "evidence": [
+        "tests/m1_rounding_effort_accounting.test.js",
+        "tests/m1_extended_edge_audit.test.js",
+        "tests/m3_progression_simulations.test.js"
+      ]
+    },
+    {
+      "id": "D-03",
+      "area": "Unified effort normalizer",
+      "baseline": "Barbell and adaptive effort readers disagreed on malformed/out-of-range imported RIR/RPE values.",
+      "m3": "One half-step validator treats malformed, out-of-range, conflicting and RIR-above-failure values as neutral (never 0 RIR); valid RIR/RPE aliases normalize to canonical RIR range.",
+      "evidence": [
+        "tests/m1_rounding_effort_accounting.test.js",
+        "tests/m3_progression_recommendation.test.js"
+      ]
+    },
+    {
+      "id": "D-04",
+      "area": "Return staging and adapted/reduced sessions",
+      "baseline": "Time-adapted/return-reduced history was not explicitly marked as non-progression evidence; return thresholds and recovery interplay were incidental.",
+      "m3": "Fixed transparent 15/41-day thresholds (>=42 restart needs starting load), adapted/reduced sessions excluded from progression evidence, and guard precedence is deload > return > stall > recovery > hard effort > base.",
+      "evidence": [
+        "tests/m1_scenarios.test.js",
+        "tests/m3_progression_simulations.test.js"
+      ]
+    },
+    {
+      "id": "D-05",
+      "area": "Guarded step policy and rounding explanation",
+      "baseline": "Adaptive step guard used a legacy 10% reference/20% ceiling on added load and could block owned 2.5 kg ladder steps; rounding explanations were incomplete.",
+      "m3": "Explicit policy-owned step guard modes: legacy-ratio compatibility, absolute owned rung/step, total-load-ratio using known bodyweight; time/distance/reps-only steps bypass load guards; requested/applied/rule records are always emitted.",
+      "evidence": [
+        "tests/m1_scenarios.test.js",
+        "tests/m3_progression_parity_performance.test.js"
+      ]
+    },
+    {
+      "id": "D-06",
+      "area": "Training-max resolution and percentage loads",
+      "baseline": "J&T labels exposed percentage targets without wired dated training-max records or explicit fail-closed missing-TM state.",
+      "m3": "Dated immutable training-max records resolve with exact exercise/setup/environment/program scope and effective date; missing/stale/mismatched TM produces needs-training-max, never 0 kg or an e1RM guess.",
+      "evidence": [
+        "tests/m1_scenarios.test.js",
+        "tests/m3_progression_simulations.test.js"
+      ]
+    },
+    {
+      "id": "D-07",
+      "area": "Unified action vocabulary",
+      "baseline": "Separate TI1/adaptive/legacy paths returned inconsistent names (load-up/rep-up/hold etc.) and duplicate diagnostics.",
+      "m3": "One deterministic NextSessionRecommendation envelope uses canonical actions/status/rule/policy/evidence/explanation; compatibility adapters map to the legacy shape only at the boundary.",
+      "evidence": [
+        "tests/m3_progression_recommendation.test.js",
+        "tests/m3_progression_parity_performance.test.js"
+      ]
+    },
+    {
+      "id": "D-08",
+      "area": "Structured override preservation and identity",
+      "baseline": "No single per-session override object preserving the complete original automatic recommendation, warnings and equipment verification.",
+      "m3": "Session-scoped override validates exact occurrence/block/set/field compatibility, preserves complete original recommendation and warnings, reports honest equipmentVerified, and never changes history/policy/TM.",
+      "evidence": [
+        "tests/m1_scenarios.test.js",
+        "tests/m3_progression_recommendation.test.js"
+      ]
+    },
+    {
+      "id": "D-09",
+      "area": "Repeated exercise blocks and canonical identities",
+      "baseline": "Program data keyed lifts by exercise name could not represent repeated exercise blocks independently.",
+      "m3": "Blocks/sets keep distinct canonical blockId/setId identities; repeated blocks are evaluated separately with no positional identity merge.",
+      "evidence": [
+        "tests/m3_progression_simulations.test.js",
+        "tests/m3_progression_parity_performance.test.js"
+      ]
+    },
+    {
+      "id": "D-10",
+      "area": "Legacy rows and schema compatibility",
+      "baseline": "Legacy straight-set rows had no canonical block/set snapshots.",
+      "m3": "Legacy rows remain read-only and unchanged; M1 legacy adapter/golden parity handles uncomplicated straight-set evidence; schema v24 persistence remains disabled and no data migration is performed in M3.",
+      "evidence": [
+        "tests/m1_legacy_adapter_and_resolution.test.js",
+        "tests/m3_progression_parity_performance.test.js"
+      ]
+    },
+    {
+      "id": "D-11",
+      "area": "Progression actions for stalled non-weighted modes",
+      "baseline": "Old adaptive path mixed stall/recovery handling and could occasionally hold/reduce inconsistently.",
+      "m3": "Repeated stall is three comparable misses over 14–56 days with no >1% e1RM improvement: hard/recovery chooses one equipment step down if feasible; otherwise reduces one working set, never auto-deloads, changing TM or removing history.",
+      "evidence": [
+        "tests/m3_progression_simulations.test.js"
+      ]
+    },
+    {
+      "id": "D-12",
+      "area": "Loading-convention volume/e1RM contract",
+      "baseline": "Metadata-only entries could zero weighted work; ambiguous dumbbells could be blindly doubled; partial independent sides lacked separate reported work.",
+      "m3": "Uses the consolidated 0.41 production/M1 loading contract: explicit implement/weight/rep/side dimensions, no blind doubling or zeroing, partial sides separate, added-load/bodyweight/assisted/banded/time/distance never fabricate external tonnage.",
+      "evidence": [
+        "tests/release_041_load_classification.test.js",
+        "tests/release_041_accounting_parity.test.js",
+        "tests/m3_progression_parity_performance.test.js"
+      ]
+    }
+  ],
+  "probes": {
+    "recommendationValid": true,
+    "recommendationAction": "increase-weight",
+    "recommendationRule": "double/load-increase",
+    "canonicalSerializationDeterministic": true,
+    "strictParityIdentical": true,
+    "strictAction": "load-up",
+    "strictWeightKg": 107.5,
+    "suggestParityIdentical": true,
+    "adaptiveParityIdentical": true,
+    "adaptiveWeightKg": 44,
+    "stateAdapterReadOnly": true,
+    "stateAdapterAction": "increase-weight",
+    "stateAdapterTopLoadKg": 107.5,
+    "schemaVersion": 23,
+    "schemaV24PersistenceEnabled": false,
+    "m3OutsidePrecache": true,
+    "intentionalDifferenceCount": 12
+  },
+  "performance": {
+    "multiYearFixture": {
+      "sessions": 468,
+      "sets": 1404,
+      "firstEvaluationMs": 3.26,
+      "secondEvaluationMs": 2.57,
+      "deterministicResult": true
+    },
+    "twoYearWeeklySimulation": {
+      "steps": 104,
+      "elapsedMs": 62.02,
+      "completedOccurrences": 105,
+      "actions": {
+        "increase-weight": 21,
+        "increase-reps": 83
+      }
+    }
+  },
+  "localVerification": {
+    "m3TestCommand": "node --test tests/m3_progression_recommendation.test.js tests/m3_progression_simulations.test.js tests/m3_progression_parity_performance.test.js",
+    "combinedTestCommand": "node --test tests/m1_evidence_policy_precedence.test.js tests/m1_extended_edge_audit.test.js tests/m1_final_review_remediation.test.js tests/m1_identity.test.js tests/m1_independent_review_remediation.test.js tests/m1_legacy_adapter_and_resolution.test.js tests/m1_prescription_model.test.js tests/m1_rounding_effort_accounting.test.js tests/m1_scenarios.test.js tests/m1_training_max_migration_perf.test.js tests/m2_authoring_corrections.test.js tests/m2_authoring_model.test.js tests/m2_expansion_json_accounting.test.js tests/m3_progression_recommendation.test.js tests/m3_progression_simulations.test.js tests/m3_progression_parity_performance.test.js",
+    "isolatedTypecheckCommand": "npx tsc -p docs/design/advanced-programming-0.41/m3/tsconfig.json",
+    "isolatedTypecheckResult": "PASS (exit 0)",
+    "fullVerifyCommand": "npm run verify",
+    "fullVerifyResult": "PASS (exit 0) — 4,760 Node tests (4,741 consolidated foundation + 19 M3), privacy/typecheck/version 0.41.0-1662/build-id/precache/workflow/theme guards and smoke.",
+    "note": "M3 stays outside the shipped js/ allowlist and production precache; schema remains v23, schema v24 persistence is disabled, and no production UI or M4 route consumes it."
+  }
+}

@@ -641,6 +641,13 @@ export function matchPerformedAnchors(row, anchors, destinationSets, shape = 're
           // contaminate this block's anchors.
           continue;
         }
+        if (compatibilityContext?.deload === true && entry.blockId != null
+          && destinationBlockIds.has(entry.blockId)) {
+          // Planned deload volume reduction legitimately has fewer destination
+          // sets than the prior full-volume session in the same block. Ignore
+          // only those same-block extra ids while the deload guard is active.
+          continue;
+        }
         extras.push(entry.setId);
         continue;
       }

@@ -169,6 +169,15 @@ export function classifyOccurrence(row, destination, options = {}) {
   if (destination.exerciseId && row.exerciseId !== destination.exerciseId) identityReasons.push('exercise-mismatch');
   if (destination.daySlot && row.daySlot && destination.daySlot !== row.daySlot) identityReasons.push('slot-mismatch');
   if (destination.daySlot && row.daySlot && !WEEKDAYS.has(row.daySlot)) identityReasons.push('invalid-slot');
+  const destinationBlocks = Array.isArray(destination.destinationBlockIds)
+    ? destination.destinationBlockIds.filter((id) => typeof id === 'string' && id) : [];
+  if (destinationBlocks.length && Array.isArray(row.sets) && row.sets.length
+    && row.sets.every((set) => isRecord(set) && typeof set.blockId === 'string' && set.blockId)) {
+    const rowBlocks = [...new Set(row.sets.map((set) => set.blockId))];
+    if (rowBlocks.every((id) => !destinationBlocks.includes(id))) {
+      identityReasons.push('block-mismatch');
+    }
+  }
 
   // Environment/setup exact buckets with explicit legacy opt-in only.
   const dEnv = destination.equipmentProfileId ?? null;
