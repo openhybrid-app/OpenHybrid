@@ -167,12 +167,14 @@ test('singular and plural read correctly at every boundary', () => {
 });
 
 
-test('rail labels drop equipment words but keep the movement identity', () => {
-  assert.equal(shortExerciseName('Barbell Bench Press'), 'Bench Press');
-  assert.equal(shortExerciseName('Barbell Row'), 'Row');
-  assert.equal(shortExerciseName('Incline Dumbbell Press'), 'Incline Press');
-  assert.equal(shortExerciseName('Cable Triceps Pushdown'), 'Triceps Pushdown');
-  assert.equal(shortExerciseName('Standing Barbell OHP'), 'OHP');
+test('rail labels abbreviate equipment so similar names never collapse', () => {
+  assert.equal(shortExerciseName('Barbell Bench Press'), 'BB Bench Press');
+  assert.equal(shortExerciseName('Dumbbell Bench Press'), 'DB Bench Press');
+  assert.equal(shortExerciseName('Incline Dumbbell Press'), 'Incline DB Press');
+  assert.equal(shortExerciseName('Barbell Row'), 'BB Row');
+  assert.equal(shortExerciseName('Cable Triceps Pushdown'), 'Cable Triceps Pushdown');
+  assert.equal(shortExerciseName('Standing Barbell OHP'), 'Standing BB OHP');
   assert.equal(shortExerciseName('Back Squat'), 'Back Squat');
+  assert.equal(shortExerciseName('Dumbbell Bench Press · Block 2'), 'DB Bench Press · B2');
   assert.equal(shortExerciseName('  '), '');
 });

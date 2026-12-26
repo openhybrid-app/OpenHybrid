@@ -631,7 +631,12 @@ function _updateRestTimerDisplay(remaining, total) {
 
   const m = Math.floor(remaining / 60);
   const s = (remaining % 60).toString().padStart(2, '0');
-  if (clockDisplay) clockDisplay.textContent = m + ':' + s;
+  if (clockDisplay) {
+    clockDisplay.textContent = m + ':' + s;
+    const totalM = Math.floor(Math.max(0, Number(total) || 0) / 60);
+    const totalS = String(Math.max(0, Math.round(Number(total) || 0)) % 60).padStart(2, '0');
+    clockDisplay.setAttribute('aria-label', `Rest ${m}:${s} remaining of ${totalM}:${totalS}`);
+  }
 
   // Home shows the same rest while the athlete is on another tab. One clock:
   // the cockpit's interval drives it rather than a second timer.
@@ -641,6 +646,14 @@ function _updateRestTimerDisplay(remaining, total) {
   if (progressFill) {
     const pct = total > 0 ? (remaining / total) * 100 : 100;
     progressFill.style.width = pct + '%';
+    const track = progressFill.parentElement;
+    if (track) {
+      track.setAttribute('role', 'progressbar');
+      track.setAttribute('aria-label', 'Rest remaining');
+      track.setAttribute('aria-valuemin', '0');
+      track.setAttribute('aria-valuemax', String(Math.max(0, Math.round(Number(total) || 0))));
+      track.setAttribute('aria-valuenow', String(Math.max(0, Math.round(remaining))));
+    }
   }
 
   if (timerBar) {

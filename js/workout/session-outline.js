@@ -108,20 +108,41 @@ export function outlineSummaryLine(outline) {
   return `${outline.setsRemaining} set${outline.setsRemaining === 1 ? '' : 's'} left · ${outline.exercisesDone} of ${outline.exercisesTotal} exercises done${warm ? ` · ${warm}` : ''}`;
 }
 
-const EQUIPMENT_WORDS = /^(barbell|dumbbell|dumbbells|cable|machine|band|banded|bodyweight|weighted|ez-bar|kettlebell|standing|seated|lying)$/i;
+const EQUIPMENT_ABBREVIATIONS = /** @type {ReadonlyArray<readonly [RegExp, string]>} */ (Object.freeze([
+  [/\bbarbell\b/gi, 'BB'],
+  [/\bdumbbells?\b/gi, 'DB'],
+  [/\bkettlebells?\b/gi, 'KB'],
+  [/\be?z[\s-]?bar\b/gi, 'EZ Bar'],
+  [/\bssb\b/gi, 'SSB'],
+  [/\bbodyweight\b/gi, 'BW'],
+  [/\bmedicine ball\b/gi, 'Med Ball'],
+  [/\bexercise ball\b/gi, 'Ball'],
+  [/\bstability ball\b/gi, 'Ball'],
+  [/\bsuspension\b/gi, 'Susp'],
+]));
 
 /**
- * A short, recognisable rail label. Equipment prefixes are dropped first, so
- * "Barbell Bench Press" and "Barbell Row" do not both read "Barbell …". The
- * full stored name stays the accessible name on the rail button; this is only
- * the visible word.
+ * A short, recognisable rail label. Equipment is abbreviated rather than
+ * stripped so Barbell Bench Press (BB Bench Press) and Dumbbell Bench Press
+ * (DB Bench Press) cannot collapse into the same index entry. Repeated block
+ * suffixes are preserved so duplicate exercise blocks remain distinct, while
+ * the full stored name stays the accessible name and tooltip.
  * @param {string} name
  * @returns {string}
  */
 export function shortExerciseName(name) {
-  const cleaned = String(name || '').replace(/\s+/g, ' ').trim();
+  let cleaned = String(name || '').replace(/\s+/g, ' ').trim();
   if (!cleaned) return '';
-  const words = cleaned.split(' ');
-  const meaningful = words.filter((word) => !EQUIPMENT_WORDS.test(word));
-  return (meaningful.length ? meaningful : words).slice(0, 3).join(' ');
+  let blockSuffix = '';
+  const block = cleaned.match(/^(.*?)\s*·\s*Block\s*(\d+)$/i);
+  if (block) {
+    cleaned = block[1].trim();
+    blockSuffix = ` · B${block[2]}`;
+  }
+  for (const [pattern, replacement] of EQUIPMENT_ABBREVIATIONS) {
+    cleaned = cleaned.replace(pattern, replacement);
+  }
+  const words = cleaned.split(' ').filter(Boolean);
+  const core = words.slice(0, 4).join(' ');
+  return `${core}${blockSuffix}`.trim();
 }

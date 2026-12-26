@@ -7,8 +7,8 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 ## Current delivery view
 
 The current production release is **0.41.0** (Advanced Programming & Progression
-public beta), schema v24, with local-first training data, 96 real-Chromium
-product checks, 538 declared navigation intents and a staged production
+public beta), schema v24, with local-first training data, 98 real-Chromium
+product checks, 550 declared navigation intents and a staged production
 allowlist. No stable 1.0 acceptance is claimed.
 
 **Delivered 0.41.0 (Advanced Programming & Progression):** completes the
@@ -23,7 +23,7 @@ recommendations with transparent Why sheet and session-scoped overrides;
 explicit reduced-training context markers; truthful one-set-equivalent /
 segment-once accounting, primary-segment PR/e1RM, progression history and
 additive CSV columns; additive schema v24 migration, validation, merge,
-split-storage, backup/restore and plan-JSON portability; 96 real-Chromium
+split-storage, backup/restore and plan-JSON portability; 98 real-Chromium
 checks and signed Android 0.41.0/1662 release. Physical Pixel 8 Pro and live
 Garmin/Health Connect acceptance remain post-release manual gates. Evidence:
 `docs/release-notes/0.41.0.md`, `docs/release-0.41.0/`, `tests/advanced_programming_data.test.js`,

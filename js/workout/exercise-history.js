@@ -226,6 +226,7 @@ export function latestExercisePerformance(state, exerciseName, options = {}) {
  *   scope?:'all'|'activation'|'program',
  *   setupId?:string|null,
  *   equipmentProfileId?:string|null,
+ *   exclude?: {weekKey?:string|number, day?:string}|false,
  * }} [options]
  */
 export function exerciseLoggerHistory(state, exerciseName, options = {}) {
@@ -245,14 +246,20 @@ export function exerciseLoggerHistory(state, exerciseName, options = {}) {
   });
   const latest = performances[0] || null;
   const aggregate = exerciseStatForName(state?.exerciseStats, exerciseName);
-  // `allTimeMax` is derived from the stored sets, so it already tracks edits and
-  // deletions. `legacyMax` is rescued pre-catalogue history with no backing sets;
-  // it still counts as a best to beat, otherwise an athlete's genuine old record
-  // would be re-awarded as a "new PR" the first time they trained the lift again.
-  const globalBestEstimated1RM = isE1rmExercise(exerciseName)
-    ? Math.max(Number(aggregate?.allTimeMax) || 0, Number(aggregate?.legacyMax) || 0)
-    : 0;
+  const legacyMax = Number(aggregate?.legacyMax) || 0;
   const datedBestEstimated1RM = Math.max(0, ...performances.map((row) => row.e1rm));
+  // When a caller excludes the current session (the logger passes week/day and
+  // date), `exerciseStats.allTimeMax` may already include the set being logged.
+  // Never present that current-session value back as a previous best: dated
+  // prior performances plus the rescued unbacked legacy floor are the only
+  // prior-record evidence in that context. Global callers without exclusions
+  // keep the aggregate-derived maximum.
+  const hasSessionExclusion = options.weekKey != null && options.exclude !== false;
+  const globalBestEstimated1RM = isE1rmExercise(exerciseName)
+    ? (hasSessionExclusion
+      ? Math.max(datedBestEstimated1RM, legacyMax)
+      : Math.max(Number(aggregate?.allTimeMax) || 0, legacyMax))
+    : 0;
   return {
     latest,
     datedBestEstimated1RM,

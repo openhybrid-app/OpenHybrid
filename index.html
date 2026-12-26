@@ -57,7 +57,7 @@
     script-src 'self';
     style-src 'self' 'unsafe-inline';
     font-src 'self';
-    img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com;
+    img-src 'self' data: blob: https://*.tile.openstreetmap.org;
     connect-src 'self';
     worker-src 'self' blob:;
     manifest-src 'self';
@@ -635,7 +635,7 @@
         <button class="subview-back-btn" data-action="back-to-train-landing" aria-label="Back to Train"><span class="subview-back-arrow" aria-hidden="true">←</span><span class="subview-back-label">Back to Train</span></button>
         <div class="cockpit-active-head" id="cockpitActiveHead" hidden>
           <div class="cockpit-active-head__stats">
-            <span><b id="cockpitActiveVolume">0 kg</b><small>Volume</small></span>
+            <button type="button" class="cockpit-active-head__stat cockpit-active-head__volume" data-action="open-volume-breakdown" aria-haspopup="dialog" aria-label="Working volume breakdown"><b id="cockpitActiveVolume">0 kg</b><small>Volume</small></button>
             <span><b id="cockpitActiveSets">0/0</b><small>Working sets</small></span>
             <span class="cockpit-active-head__clock" id="workoutDurationBar" role="timer" aria-label="Session time">
               <b id="workoutDurationClock">00:00</b><small>Time</small>
@@ -1844,6 +1844,7 @@
       </div>
       <div class="el-search-wrap">
         <input type="search" id="elSearchInput" class="el-search" aria-label="Search exercises" placeholder="Search exercises&#x2026;" autocomplete="off">
+        <button type="button" class="el-multi-toggle" id="elMultiToggle" data-action="toggle-multi-select" aria-pressed="false">Select multiple</button>
       </div>
       <div class="el-filter-row">
         <label><span class="sr-only">Filter by muscle</span><select id="elMuscleFilter">
@@ -1885,6 +1886,14 @@
         </select></label>
       </div>
       <p id="elResultSummary" class="el-result-summary" role="status" aria-live="polite"></p>
+      <div class="el-selection-tray" id="elSelectionTray" data-el-selection-tray hidden>
+        <div class="el-selection-head">
+          <span><strong data-el-selection-count>0</strong> selected</span>
+          <button type="button" class="el-selection-clear" data-action="el-clear-selection">Clear</button>
+        </div>
+        <ol class="el-selection-list" data-el-selection-list aria-label="Selected exercises in add order"></ol>
+        <button type="button" class="el-selection-add" id="elAddSelectedBtn" data-action="confirm-add-selected" disabled>Add exercises</button>
+      </div>
       <div class="el-list" id="elList"></div>
       <button type="button" class="el-browse-all" data-action="open-exercise-library">
         <span class="el-browse-all__title">Browse the whole library</span>
@@ -2205,7 +2214,7 @@
       <button type="button" data-action="set-sheet-rest" data-rest="120">2:00</button>
       <button type="button" data-action="set-sheet-rest" data-rest="180">3:00</button>
     </div>
-    <p class="set-sheet-hint" id="setSheetRestScope">Remembered for this exercise. A plan rest or a legacy per-set rest takes priority.</p>
+    <p class="set-sheet-hint" id="setSheetRestScope">Remembered for working sets of this exercise. Warm-ups use the separate warm-up rest tier; a plan or per-set rest takes priority.</p>
 
     <p class="set-sheet-lbl">Effort</p>
     <div class="set-sheet-effort-row">

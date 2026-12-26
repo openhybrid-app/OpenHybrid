@@ -10,12 +10,13 @@
 // =============================================================================
 import {
   formatDistance, formatDuration, isCompletedSet, isWarmupSet, isValidWorkingSet,
-  setModeOf, setVolume,
+  setCompletedReps, setModeOf, setVolume,
 } from '../set-utils.js';
 import { parseStrengthDurationSeconds } from '../strength/duration.js';
 import { fromCanonicalWeight } from '../metrics/weight-unit.js';
 import { getRecording } from './recordings.js';
 import { runSessionsForDay } from '../state/run-sessions.js';
+import { accountStrengthSet } from '../workout/volume-accounting.js';
 
 const MIN_VALID_HR = 20;
 const MAX_VALID_HR = 250;
@@ -159,11 +160,18 @@ export function collectStrengthPerformance(state, weekKey, day) {
   /** @type {any[]} */
   const exerciseBreakdown = [];
   /** @type {any[]} */
+  const volumeRows = [];
+  /** @type {any[]} */
   const setMarkers = [];
   let workingSets = 0;
   let warmupSets = 0;
+  let partialSets = 0;
   let totalReps = 0;
   let volume = 0;
+  let partialVolume = 0;
+  let warmupVolume = 0;
+  let structuredSets = 0;
+  let structuredSegments = 0;
   let rirSum = 0;
   let rirCount = 0;
   let markerSeq = 0;
@@ -178,6 +186,11 @@ export function collectStrengthPerformance(state, weekKey, day) {
     if (!Array.isArray(sets)) continue;
     let exerciseWorking = 0;
     let exerciseWarmups = 0;
+    let exercisePartial = 0;
+    let exerciseWarmupVolume = 0;
+    let exercisePartialVolume = 0;
+    let exerciseStructured = 0;
+    let exerciseStructuredSegments = 0;
     let exerciseVolume = 0;
     let exerciseReps = 0;
     let exerciseRirSum = 0;
@@ -186,11 +199,15 @@ export function collectStrengthPerformance(state, weekKey, day) {
     /** @type {any[]} */
     const exerciseSets = [];
     for (const set of sets) {
-      if (!set || !isCompletedSet(set)) continue;
-      const warmup = isWarmupSet(set);
-      if (warmup) {
+      if (!set || typeof set !== 'object') continue;
+      const account = accountStrengthSet(set);
+      if (account.warmup) {
+        if (!isCompletedSet(set)) continue;
         warmupSets += 1;
         exerciseWarmups += 1;
+        const warmupSetVolume = Number(account.warmupVolumeKg) || 0;
+        warmupVolume += warmupSetVolume;
+        exerciseWarmupVolume += warmupSetVolume;
         const rir = finite(set.rir) ?? (finite(set.rpe) != null ? 10 - Number(set.rpe) : null);
         const ts = finite(set.completedAt);
         exerciseSets.push({
@@ -199,7 +216,7 @@ export function collectStrengthPerformance(state, weekKey, day) {
           label: 'Warm-up',
           loadText: formatSetLoad(set, unit, unit),
           rir,
-          reps: parseInt(set.r, 10) || 0,
+          reps: setCompletedReps(set),
           ...setRecordedDurationPlaceholder(set, unit, unit),
           timestamp: ts != null && ts > 0 ? ts : null,
           completedAt: ts != null && ts > 0 ? ts : null,
@@ -208,14 +225,28 @@ export function collectStrengthPerformance(state, weekKey, day) {
         });
         continue;
       }
-      if (!isValidWorkingSet(set)) continue;
+      if (account.partial) {
+        partialSets += 1;
+        exercisePartial += 1;
+        const partialSetVolume = Number(account.partialVolumeKg) || 0;
+        partialVolume += partialSetVolume;
+        exercisePartialVolume += partialSetVolume;
+        continue;
+      }
+      if (!account.working) continue;
       setNumber += 1;
       exerciseWorking += 1;
       workingSets += 1;
-      const reps = parseInt(set.r, 10) || 0;
+      if (account.structured === true) {
+        exerciseStructured += 1;
+        structuredSets += 1;
+        exerciseStructuredSegments += Number(account.segmentCount) || 0;
+        structuredSegments += Number(account.segmentCount) || 0;
+      }
+      const reps = setCompletedReps(set);
       totalReps += reps;
       exerciseReps += reps;
-      const setVol = setVolume(set);
+      const setVol = Number(account.workingVolumeKg) || 0;
       exerciseVolume += setVol;
       volume += setVol;
       const rir = finite(set.rir) ?? (finite(set.rpe) != null ? 10 - Number(set.rpe) : null);
@@ -258,8 +289,8 @@ export function collectStrengthPerformance(state, weekKey, day) {
         });
       }
     }
-    if (exerciseWorking > 0) {
-      exercises.push(exercise);
+    if (exerciseWorking > 0 || exercisePartial > 0) {
+      if (exerciseWorking > 0) exercises.push(exercise);
       // Attach the exercise aggregate to the markers for quick breakdowns.
       for (const marker of setMarkers) {
         if (marker.exercise === exercise) {
@@ -268,15 +299,22 @@ export function collectStrengthPerformance(state, weekKey, day) {
           marker.exerciseAvgRir = exerciseRirCount ? exerciseRirSum / exerciseRirCount : null;
         }
       }
-      exerciseBreakdown.push({
+      const group = {
         exercise,
         workingSets: exerciseWorking,
         warmupSets: exerciseWarmups,
+        partialSets: exercisePartial,
+        partialVolume: Math.round(exercisePartialVolume),
+        warmupVolume: Math.round(exerciseWarmupVolume),
+        structuredSets: exerciseStructured,
+        structuredSegments: exerciseStructuredSegments,
         reps: exerciseReps,
         volume: Math.round(exerciseVolume),
         avgRir: exerciseRirCount ? Math.round((exerciseRirSum / exerciseRirCount) * 10) / 10 : null,
         sets: exerciseSets,
-      });
+      };
+      volumeRows.push(group);
+      if (exerciseWorking > 0) exerciseBreakdown.push(group);
     }
   }
   setMarkers.sort((a, b) => a.timestamp - b.timestamp || a.setNumber - b.setNumber);
@@ -293,10 +331,16 @@ export function collectStrengthPerformance(state, weekKey, day) {
   return {
     exercises,
     exerciseBreakdown,
+    volumeRows,
     workingSets,
     warmupSets,
+    partialSets,
     totalReps,
     volume: Math.round(volume),
+    partialVolume: Math.round(partialVolume),
+    warmupVolume: Math.round(warmupVolume),
+    structuredSets,
+    structuredSegments,
     avgRir: rirCount ? Math.round((rirSum / rirCount) * 10) / 10 : null,
     startTs,
     finishedAt,

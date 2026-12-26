@@ -21,7 +21,7 @@
 // Pure, DOM-free, side-effect-free. Shares the set predicates from set-utils so
 // it can never diverge from the detail views.
 // =============================================================================
-import { isValidWorkingSet, setVolume } from '../set-utils.js';
+import { isValidWorkingSet, setCompletedReps, setVolume } from '../set-utils.js';
 import { canonicalRecordView } from '../workout/canonical-set-view.js';
 import { addDaysISO, calendarWeekStart, localDayKey } from '../dates.js';
 import { runDaySummary, runSessionsForDay } from '../state/run-sessions.js';
@@ -130,7 +130,7 @@ export function strengthDayStats(dayLifts) {
     for (const s of sets) {
       if (!isValidWorkingSet(s)) continue;
       workingSets++;
-      reps += parseInt(canonicalRecordView(s)?.r, 10) || 0;
+      reps += setCompletedReps(s);
       volumeKg += setVolume(s);
     }
   }

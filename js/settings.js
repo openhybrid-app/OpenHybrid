@@ -47,6 +47,7 @@ import {
 } from './timers.js';
 import { todayKey, startOfProgramWeek } from './dates.js';
 import { formatCount } from './util.js';
+import { normalizeMapPrefs, readMapPrefs, writeMapPrefs } from './map/map-preferences.js';
 import { releaseWorkoutWakeLock } from './workout/keep-awake.js';
 import { parseWorkoutCsv, previewWorkoutCsvImport, applyWorkoutCsvImport, CSV_IMPORT_LIMITS, decodeCsvBytes } from './portability/import-workout-csv.js';
 import { moduleEnabled, setModuleEnabled, applyModuleVisibility, hybridTrainingEnabled, setHybridTraining } from './modules.js';
@@ -1663,6 +1664,8 @@ function _syncSettingsUI() {
   _setRestPresetActive(restPresetFor(rp));
   const rEnabled = document.getElementById('settingsRestEnabled');
   if (rEnabled) rEnabled.checked = s.restTimerEnabled !== false;
+  const suppressFinalToggle = document.querySelector('input[data-setting-key="suppressFinalSetRest"]');
+  if (suppressFinalToggle instanceof HTMLInputElement) suppressFinalToggle.checked = s.suppressFinalSetRest !== false;
   const rSound = document.getElementById('settingsRestAlertSound');
   if (rSound) rSound.checked = s.restAlertSound !== false;
   const rVolume = document.getElementById('settingsRestAlertVolume');
@@ -2082,6 +2085,31 @@ export function setDistanceUnit(unit) {
   _setToggleActive('[data-action="set-dist-unit"]', `[data-unit="${unit}"]`);
   showToast(`Distance unit: ${unit}`);
   document.dispatchEvent(new Event('app:storage-loaded')); // refresh tiles
+}
+
+export function setMapMode(mode) {
+  const appState = _ensureSettings();
+  const next = normalizeMapPrefs({ ...readMapPrefs(appState), mode });
+  if (!['interactive', 'route', 'hidden'].includes(next.mode)) return;
+  writeMapPrefs(appState, { mode: next.mode });
+  saveStateToLocalStorage(true);
+  try { _refreshSettingsSurface(); } catch (_) { /* best effort */ }
+  try { document.dispatchEvent(new CustomEvent('map:preferences-changed', { detail: { prefs: next } })); } catch (_) { /* optional */ }
+  showToast(next.mode === 'hidden' ? 'Maps hidden' : next.mode === 'interactive'
+    ? (next.tileConsent ? 'Interactive map tiles on' : 'Interactive map — allow map tiles when ready')
+    : 'Route only — maps stay offline');
+}
+
+export function setMapTileConsent(allow) {
+  const appState = _ensureSettings();
+  const allowed = allow === true;
+  const next = writeMapPrefs(appState, { tileConsent: allowed, ...(allowed ? {} : {}) });
+  saveStateToLocalStorage(true);
+  try { _refreshSettingsSurface(); } catch (_) { /* best effort */ }
+  try { document.dispatchEvent(new CustomEvent('map:preferences-changed', { detail: { prefs: next } })); } catch (_) { /* optional */ }
+  showToast(allowed
+    ? 'Interactive map tiles allowed — only map tiles are requested, never your route or workout'
+    : 'Map tiles turned off — maps stay on this device');
 }
 
 export function stepCurrentWeek(delta) {

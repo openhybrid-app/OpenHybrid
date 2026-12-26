@@ -222,7 +222,7 @@ export function evaluateSessionCompletion(state, program, week, day) {
       label: 'Strength Workout',
       planned: /** @type {any} */ ({ gym: true, run: false, sets: working.total, completedSets: working.complete, prescribedSets: working.total, originalSets: working.total, adaptedSets: adaptedAdjustment ? working.total : null, adapted: adaptedAdjustment, components: 1 }),
       actual: { sets: working.complete, materializedSets: working.total, extraSets: 0, warmups: progressCounts.warmupsDone, run: false, components: Number(complete) },
-      progressLabel: `${working.total ? `${working.complete} of ${working.total} sets logged` : 'Add an exercise to begin'}${adaptedAdjustment ? ' · adapted session' : ''}`,
+      progressLabel: `${working.total ? `${working.complete} of ${working.total} set${working.total === 1 ? '' : 's'} logged` : 'Add an exercise to begin'}${adaptedAdjustment ? ' · adapted session' : ''}`,
     };
   }
   const blueprint = normalizedBlueprint(dayBlueprintForWeek(program, weekKey, day) || null);

@@ -146,7 +146,10 @@ test('06 running FIT carries GPS, pace, ascent/descent, altitude range, power, c
   assert.equal(r.maxHR, 162);
   assert.equal(r.aerobicTrainingEffect, 3.4);
   assert.equal(r.anaerobicTrainingEffect, 0.8);
-  assert.equal(r.avgCadence, 84);
+  assert.equal(r.avgCadence, 168, '84 strides/min becomes 168 steps/min');
+  assert.equal(r.cadenceUnit, 'spm');
+  assert.equal(r.cadenceNormalization.applied, true);
+  assert.equal(result.stream.samples.find((sample) => sample.sourceCadence != null)?.sourceCadence, 84, 'raw source cadence retained');
   assert.equal(r.avgPowerW, 245);
   assert.equal(r.maxPowerW, 310);
   assert.equal(r.totalAscentM, 24);

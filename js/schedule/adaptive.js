@@ -33,7 +33,7 @@ import {
 } from './week.js';
 import { classifyPlannedSession } from '../workout/planned-session.js';
 import { evaluateSessionCompletion } from '../workout/completion-policy.js';
-import { programWeekStartISO } from '../programs/plan-dates.js';
+import { programWeekStartISO, activationPlanStartDate, isBeforeActivationPlanStart } from '../programs/plan-dates.js';
 import { dayBlueprintForWeek } from '../programs/week-overrides.js';
 
 export const SCHEDULE_TYPES = Object.freeze(['fixed', 'flexible', 'rotating', 'hybrid']);
@@ -297,6 +297,7 @@ export function buildAdaptiveWeekPlan({ state, program, weekNumber = null, today
     const fixed = kind.hasRun || !!commitment;
     const date = dateOfSlot(state, program, week, day, prefs);
     const skipped = weekStart ? skippedFor(state, weekStart, day) : false;
+    const beforeActivation = !!date && isBeforeActivationPlanStart(state, date);
     let completion = null;
     try {
       completion = evaluateSessionCompletion(state, program, weekKey, day);
@@ -307,7 +308,7 @@ export function buildAdaptiveWeekPlan({ state, program, weekNumber = null, today
     const stateLabel = skipped ? 'skipped'
       : finished ? 'finished'
         : logged ? 'in_progress'
-          : (date && date < todayISO ? 'missed' : 'planned');
+          : (date && date < todayISO && !beforeActivation ? 'missed' : 'planned');
     const reasons = [];
     if (kind.hasRun) reasons.push('Fixed run / endurance activity');
     if (commitment) reasons.push(`Fixed commitment: ${commitment.label}`);
@@ -326,6 +327,7 @@ export function buildAdaptiveWeekPlan({ state, program, weekNumber = null, today
         : '',
       kind,
       skipped,
+      beforeActivation,
       logged,
       finished,
       completion,
@@ -389,6 +391,7 @@ export function findMissedSessions({ state, program, today = null, lookbackDays 
     const weekPlan = buildAdaptiveWeekPlan({ state, program, weekNumber: week, today: todayISO, prefs });
     for (const slot of weekPlan.slots) {
       if (!slot.date || slot.skipped || slot.finished) continue;
+      if (slot.beforeActivation || isBeforeActivationPlanStart(state, slot.date)) continue;
       if (slot.logged) {
         if (slot.date < todayISO && !slot.completion?.finished) {
           unfinished.push({ ...slot, carried: true, daysOverdue: Math.max(1, daysBetween(slot.date, todayISO) || 1) });

@@ -233,16 +233,42 @@ export function previousSetLabel(previousSet, unit = 'kg') {
 }
 
 /**
- * The row's set label: `S1` for working, `W1`/`D1`/`F1` for the special types.
- * One source for the template and the live update so they cannot drift.
+ * One source for row labels: warm-ups and working sets are numbered
+ * independently (W1/W2, S1/S2/S3) so a warm-up inserted above a working set
+ * never shifts the working-set count. Drop/AMRAP rows keep their historic
+ * single-letter marker (D/F) and are not numbered.
+ * @param {any[]} sets
+ * @returns {string[]}
+ */
+export function setRowNumberLabels(sets) {
+  let warmups = 0;
+  let working = 0;
+  return (Array.isArray(sets) ? sets : []).map((set) => {
+    const type = set?.type;
+    if (type === 'W') return `W${++warmups}`;
+    if (type === 'D') return 'D';
+    if (type === 'F') return 'F';
+    return `S${++working}`;
+  });
+}
+
+/**
+ * The row's set label: `S1` working, `W1` warm-up, `D` drop, `F` AMRAP.
+ * When the full row list is supplied the working/warm-up number is
+ * independent per category; without context, the absolute index keeps the
+ * historical fallback bounded.
  * @param {string} type
  * @param {number} setIndex
+ * @param {string[]|null} [labels]
  */
-export function setRowNumberLabel(type, setIndex) {
-  if (type === 'W') return 'W';
+export function setRowNumberLabel(type, setIndex, labels = null) {
+  if (Array.isArray(labels) && typeof labels[setIndex] === 'string' && labels[setIndex]) {
+    return labels[setIndex];
+  }
   if (type === 'D') return 'D';
   if (type === 'F') return 'F';
-  return `S${setIndex + 1}`;
+  const key = type === 'W' ? 'W' : 'S';
+  return `${key}${Math.max(0, Number(setIndex) || 0) + 1}`;
 }
 
 /**

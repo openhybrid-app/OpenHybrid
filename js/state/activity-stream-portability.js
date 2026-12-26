@@ -29,7 +29,7 @@ const SAMPLE_NUMERIC = Object.freeze({
   elapsedSec: [0, 7 * 86400], timerSec: [0, 7 * 86400],
   hr: [20, 260], lat: [-90, 90], lng: [-180, 180],
   altitudeM: [-600, 10000], speedMps: [0, 120], distanceM: [0, 1e8],
-  cadence: [0, 400], powerW: [0, 5000], temperatureC: [-80, 80],
+  cadence: [0, 400], sourceCadence: [0, 400], powerW: [0, 5000], temperatureC: [-80, 80],
   respiration: [0, 120], verticalOscillationMm: [0, 500], stanceTimePercent: [0, 100],
   stanceTimeMs: [0, 2000], stepLengthMm: [0, 3000], verticalRatio: [0, 50],
   stanceTimeBalance: [0, 100], leftRightBalance: [0, 100], gradePercent: [-100, 100],

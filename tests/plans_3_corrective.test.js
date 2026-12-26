@@ -54,7 +54,7 @@ function stateWith(extra = {}) {
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION, currentWeek: '1', activeProgramId: 'p3',
     activeActivationId: 'act-a', weekStartedAt: MONDAY,
-    activations: [{ id: 'act-a', programId: 'p3', startWeek: 1, startDate: TODAY, startedAt: `${TODAY}T08:00:00Z`, status: 'active' }],
+    activations: [{ id: 'act-a', programId: 'p3', startWeek: 1, startDate: MONDAY, startedAt: `${MONDAY}T08:00:00Z`, status: 'active' }],
     weeks: {}, settings: { sex: 'male', weightUnit: 'kg', distanceUnit: 'km', progressionStrategy: 'double', exercisePrefs: {} },
     activityTitles: {}, activityRecordings: {}, activityTypeOverrides: {},
     manualActivities: [], plannedActivityLinks: {}, weekSchedule: {}, weekScheduleMeta: {}, weekScheduleExtras: {}, planRevisions: {},

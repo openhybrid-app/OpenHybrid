@@ -476,7 +476,10 @@ test('reimport update preserves a much poorer file without erasing samples, rout
   const saved = getRecording(state, recId);
   assert.equal(saved.routePointCount, 361);
   assert.equal(saved.avgPowerW, 245);
-  assert.equal(saved.avgCadence, 84);
+  assert.equal(saved.avgCadence, 168, '84 strides/min is presented as 168 steps/min');
+  assert.equal(saved.cadenceUnit, 'spm');
+  assert.equal(saved.cadenceNormalization.applied, true);
+  assert.equal(stream.samples.find((sample) => sample.sourceCadence != null)?.sourceCadence, 84, 'raw stride cadence is kept on the stream');
   assert.equal(saved.totalAscentM, 24);
   assert.equal(saved.avgTemperatureC, 18);
   assert.equal(saved.avgVerticalOscillationMm, 82);
@@ -524,7 +527,8 @@ test('reimport update enriches a poorer saved recording from a richer file (poor
   assert.equal(stream.routeCoordinates.length, 361);
   const saved = getRecording(state, recId);
   assert.equal(saved.avgPowerW, 245);
-  assert.equal(saved.avgCadence, 84);
+  assert.equal(saved.avgCadence, 168, '84 strides/min is presented as 168 steps/min');
+  assert.equal(saved.cadenceUnit, 'spm');
   assert.equal(saved.avgVerticalOscillationMm, 82);
   assert.equal(saved.lapCount, 3);
   assert.equal(saved.notes, 'Notes survive enrichment');

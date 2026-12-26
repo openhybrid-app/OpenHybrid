@@ -15,6 +15,7 @@ import { formatDistance, formatDuration, isCompletedSet, isWarmupSet, setConvent
 import { effortCellModel, normalizeEffortMode } from './workout/effort.js';
 import { isIndependentSet } from './workout/independent-sides.js';
 import { conventionLabelsForModel } from './workout/convention-summary.js';
+import { warmupProgressLabel } from './workout/session-progress.js';
 // Leaf import: the row template needs the label only. Importing the records
 // model here pulled the exercise catalogue and history scan into every render.
 import { prKindLabel } from './strength/pr-labels.js';
@@ -49,7 +50,17 @@ function segmentTargetSummary(segment, parentShape) {
 }
 
 export function buildEmptyWorkoutCard() {
-  return '<div class="card-dark text-xs-muted empty-state-card">No lifting scheduled today.</div>';
+  return `<div class="card-dark empty-state-card empty-workout-card" data-empty-workout>
+    <div class="empty-workout-card__icon" aria-hidden="true">${icon('dumbbell', { size: 22 })}</div>
+    <div class="empty-workout-card__copy">
+      <strong>No strength exercises planned</strong>
+      <p>Rest day or a custom session? Add an exercise to log sets — rest timers, previous values and working volume work the same.</p>
+    </div>
+    <div class="empty-workout-card__actions">
+      <button type="button" class="btn-action-block empty-workout-card__primary" data-action="open-add-exercise">+ Add exercise</button>
+      <button type="button" class="empty-workout-card__secondary" data-action="start-empty-workout">Start empty workout</button>
+    </div>
+  </div>`;
 }
 
 // `bodyweight` is null when the athlete has never logged one. It used to
@@ -195,12 +206,19 @@ export function buildSetRow(sData, sIdx, safeLiftName, historicalSetData = null,
       const targetLoadDisplay = targetLoadKg != null && Number.isFinite(targetLoadKg) && targetLoadKg > 0
         ? displayWeightString(targetLoadKg, unit) : (canonicalWeightDisplay ? displayWeightString(sData.targetLoadKg, unit) : ghostWeight);
       const restBefore = segment.restBeforeSec != null ? Number(segment.restBeforeSec) : null;
-      const loggedWeight = logged.loadKg != null && logged.loadKg !== '' ? displayWeightString(logged.loadKg, unit) : '';
+      // Stored live segments use w/r/sec/dist; canonical performed snapshots
+      // use loadKg/reps/durationSec/distanceM. Read both so reopening a logged
+      // structured row shows and preserves the athlete's actual segment values.
+      const loggedLoad = logged.loadKg ?? logged.w;
+      const loggedReps = logged.reps ?? logged.r;
+      const loggedDuration = logged.durationSec ?? logged.sec;
+      const loggedDistance = logged.distanceM ?? logged.dist;
+      const loggedWeight = loggedLoad != null && loggedLoad !== '' ? displayWeightString(loggedLoad, unit) : '';
       const loggedValue = mode === 'time'
-        ? (logged.durationSec != null && logged.durationSec !== '' ? formatDuration(logged.durationSec) : '')
+        ? (loggedDuration != null && loggedDuration !== '' ? formatDuration(loggedDuration) : '')
         : mode === 'distance'
-          ? (logged.distanceM != null && logged.distanceM !== '' ? String(logged.distanceM) : '')
-          : (logged.reps != null && logged.reps !== '' ? String(logged.reps) : '');
+          ? (loggedDistance != null && loggedDistance !== '' ? String(loggedDistance) : '')
+          : (loggedReps != null && loggedReps !== '' ? String(loggedReps) : '');
       return `<div class="set-segment-row" data-segment-row="${segIdx}" data-segment-kind="${escapeHtml(segment.kind || 'drop')}">
         <span class="set-segment-label">${escapeHtml(label)} ${segIdx + 1}<small>${escapeHtml(target)}${restBefore != null && restBefore > 0 ? ` · ${restBefore}s rest` : ''}</small></span>
         ${showsWeightField
@@ -257,8 +275,22 @@ export function buildSetRow(sData, sIdx, safeLiftName, historicalSetData = null,
   const compareHtml = compare
     ? `<span class="set-cmp set-cmp--${compare.tone}" aria-label="${compare.label}" title="${compare.label}">${compare.glyph}</span>`
     : '';
+  const fillAttrs = previousSetData
+    ? [
+      `data-prev-fill-kg="${escapeHtml(previousSetData.w == null ? '' : String(previousSetData.w))}"`,
+      `data-prev-fill-r="${escapeHtml(previousSetData.r == null ? '' : String(previousSetData.r))}"`,
+      `data-prev-fill-value="${escapeHtml(priorMode === 'time' ? String(previousSetData.sec ?? '') : priorMode === 'distance' ? String(previousSetData.dist ?? '') : '')}"`,
+      `data-prev-fill-assist="${escapeHtml(previousSetData.assistKg == null ? '' : String(previousSetData.assistKg))}"`,
+      `data-prev-fill-band="${escapeHtml(previousSetData.band == null ? '' : String(previousSetData.band))}"`,
+      `data-prev-fill-bw="${previousSetData.bw ? '1' : ''}"`,
+      `data-prev-fill-load-mode="${escapeHtml(String(priorLoadMode || ''))}"`,
+      `data-prev-fill-basis="${escapeHtml(String(previousSetData.basis || ''))}"`,
+      `data-prev-fill-type="${escapeHtml(String(previousSetData.type || previousSetData.class || ''))}"`,
+      `data-prev-fill-mode="${escapeHtml(String(priorMode || ''))}"`,
+    ].join(' ')
+    : '';
   const prevCol = prev
-    ? `<button type="button" class="set-prev-col" data-action="open-set-sheet" data-liftname="${safeLiftName}" data-sidx="${sIdx}" aria-label="${escapeHtml(prev.label)}" title="${escapeHtml(prev.label)}" data-prev-w="${Number.isFinite(priorWeight) ? priorWeight : ''}" data-prev-r="${Number.isFinite(parseInt(previousSetData?.r, 10)) ? parseInt(previousSetData?.r, 10) : ''}" data-prev-mode="${priorMode || ''}" data-prev-value="${priorValue || ''}">${escapeHtml(prev.text)}${compareHtml}</button>`
+    ? `<button type="button" class="set-prev-col" data-action="open-set-sheet" data-liftname="${safeLiftName}" data-sidx="${sIdx}" aria-label="${escapeHtml(`${prev.label}. Tap to use this previous set`)}" title="${escapeHtml(prev.label)}" data-prev-w="${Number.isFinite(priorWeight) ? priorWeight : ''}" data-prev-r="${Number.isFinite(parseInt(previousSetData?.r, 10)) ? parseInt(previousSetData?.r, 10) : ''}" data-prev-mode="${priorMode || ''}" data-prev-value="${priorValue || ''}" ${fillAttrs}>${escapeHtml(prev.text)}${compareHtml}</button>`
     : `<span class="set-prev-col is-empty" aria-label="No previous set">—</span>`;
   const noteHtml = sData.note
     ? `<div class="set-note">${escapeHtml(String(sData.note))}</div>`
@@ -345,7 +377,7 @@ export function buildSetRow(sData, sIdx, safeLiftName, historicalSetData = null,
          data-liftname="${safeLiftName}" data-sidx="${sIdx}"
          aria-haspopup="dialog"
          aria-label="Set ${sIdx + 1} options: ${escapeHtml(rowRestLabel.toLowerCase())}"
-         title="Set type, load, rest, note"><span>${setRowNumberLabel(type, sIdx)}</span><span class="set-num-chevron" aria-hidden="true">${icon('chevron-right', { size: 12 })}</span></button>
+         title="Set type, load, rest, note"><span>${setRowNumberLabel(type, sIdx, options.rowLabels || null)}</span><span class="set-num-chevron" aria-hidden="true">${icon('chevron-right', { size: 12 })}</span></button>
     ${prevCol}
     ${independent ? `${independentMarkup}
     <div class="gym-check-container gym-check-container--swipe-only">
@@ -410,7 +442,7 @@ function exerciseFocusHTML({ focus, safeLiftName }) {
   </div>`;
 }
 
-export function buildExerciseCard({ displaySafeName, safeLiftName, isCompleted, diagnostic, blueprintLabel, targetLabel = '', targetWhy = '', historicalLineText, historyPanelHTML = '', setsMarkup, groupId = null, ssColor = null, ssMemberCount = 0, ssOrdinal = null, positionLabel = '', weightUnit = 'kg', weightColumnLabel = 'Reps', loadColumnLabel = 'Weight', focus, hasTechnique = false, progress = null, showSetRowsHint = false, showWeightColumn = true, effortMode = 'off', setupLabel = '', conventionSummary = '' }) {
+export function buildExerciseCard({ displaySafeName, safeLiftName, isCompleted, diagnostic, blueprintLabel, targetLabel = '', targetWhy = '', historicalLineText, historyPanelHTML = '', setsMarkup, groupId = null, ssColor = null, ssMemberCount = 0, ssOrdinal = null, positionLabel = '', weightUnit = 'kg', weightColumnLabel = 'Reps', loadColumnLabel = 'Weight', focus, hasTechnique = false, progress = null, showSetRowsHint = false, showWeightColumn = true, effortMode = 'off', setupLabel = '', conventionSummary = '', volumeSummary = '' }) {
   const foldedIntoFocus = diagnostic?.reasonInFocus === true;
   const stalledBadge = diagnostic.isStalled && !foldedIntoFocus ? `<span class="badge-stall-indicator">PROGRESS CHECK</span>` : '';
   const targetStyle  = diagnostic.isStalled && !foldedIntoFocus ? 'color: var(--color-amber); font-weight: 800;' : '';
@@ -451,6 +483,7 @@ export function buildExerciseCard({ displaySafeName, safeLiftName, isCompleted, 
     : '';
   const totalSets = Math.max(0, Number(progress?.total) || 0);
   const doneSets = Math.min(totalSets, Math.max(0, Number(progress?.done) || 0));
+  const progressPct = totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0;
 
   return `<div class="cockpit-header">
     <div class="drag-handle-grip">☰</div>
@@ -468,6 +501,9 @@ export function buildExerciseCard({ displaySafeName, safeLiftName, isCompleted, 
       </div>
       <div class="cockpit-ex-head-status">
         ${totalSets ? `<span class="cockpit-ex-progress-count" aria-hidden="true">${doneSets}/${totalSets}</span>` : ''}
+        ${totalSets ? `<span class="cockpit-ex-progress-bar" aria-hidden="true"><span data-ex-progress-fill style="width:${progressPct}%"></span></span>` : ''}
+        <span class="cockpit-ex-volume" data-ex-volume${volumeSummary ? '' : ' hidden'}>${escapeHtml(volumeSummary)}</span>
+        ${Number(progress?.warmupTotal) > 0 ? `<span class="cockpit-ex-warmup-count" data-warmup-progress aria-label="${escapeHtml(warmupProgressLabel(Number(progress.warmupsDone) || 0) || `${Number(progress.warmupsDone) || 0} of ${Number(progress.warmupTotal)} warm-up${Number(progress.warmupTotal) === 1 ? '' : 's'} completed`)}">W ${Math.max(0, Number(progress.warmupsDone) || 0)}/${Number(progress.warmupTotal)}</span>` : ''}
         <div class="cockpit-ex-status">${isCompleted ? 'DONE' : 'LOG'}</div>
       </div>
     </div>
@@ -512,7 +548,7 @@ export function buildExerciseCard({ displaySafeName, safeLiftName, isCompleted, 
       <button class="btn-pad-append btn-append-primary tactile-scale" data-action="append-set" data-liftname="${safeLiftName}">+ Add set</button>
       <div class="append-set-secondary">
         <button class="btn-pad-link tactile-scale btn-append-warmup" data-action="append-warmup-set" data-liftname="${safeLiftName}">+ Warm-up</button>
-        <button class="btn-pad-link tactile-scale btn-append-drop" data-action="append-drop-set" data-liftname="${safeLiftName}" aria-label="Add a drop set, 20 percent lighter than the last set">+ Drop</button>
+        <button class="btn-pad-link tactile-scale btn-append-drop" data-action="append-drop-set" data-liftname="${safeLiftName}" aria-label="Add a drop set based on the last working set">+ Drop</button>
         <button class="btn-pad-link tactile-scale btn-append-swap" data-action="swap-exercise" data-liftname="${safeLiftName}" aria-label="Substitute or add an alternative exercise">
           <span class="swap-action-label swap-action-label--swap">⇄ Swap</span>
           <span class="swap-action-label swap-action-label--alt">+ Alternative</span>

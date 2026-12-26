@@ -84,11 +84,11 @@ export function buildHomeTodayDetails({ state, program, card, now = new Date() }
   const facts = [];
   if (showStrengthFacts) {
     facts.push({ key: 'exercises', value: String(exerciseCount), label: exerciseCount === 1 ? 'exercise' : 'exercises' });
-    if (workingSets > 0) facts.push({ key: 'sets', value: String(workingSets), label: 'working sets' });
+    if (workingSets > 0) facts.push({ key: 'sets', value: String(workingSets), label: workingSets === 1 ? 'working set' : 'working sets' });
     if (estimate?.minutes) facts.push({ key: 'duration', value: `~${estimate.minutes}`, label: 'min est.' });
   } else if (card?.state === 'completed' && card.summary) {
-    if (card.summary.sets > 0) facts.push({ key: 'sets', value: String(card.summary.sets), label: 'working sets' });
-    if (card.summary.exercises > 0) facts.push({ key: 'exercises', value: String(card.summary.exercises), label: 'exercises' });
+    if (card.summary.sets > 0) facts.push({ key: 'sets', value: String(card.summary.sets), label: card.summary.sets === 1 ? 'working set' : 'working sets' });
+    if (card.summary.exercises > 0) facts.push({ key: 'exercises', value: String(card.summary.exercises), label: card.summary.exercises === 1 ? 'exercise' : 'exercises' });
     const sessionTime = card.summary.durationLabel || card.summary.duration || '';
     if (sessionTime) facts.push({ key: 'duration', value: sessionTime, label: 'session time' });
   } else if (card?.state === 'in_progress' || card?.state === 'unresolved') {
@@ -127,7 +127,7 @@ export function buildHomeWeekOverview({ state, program = null, today, selectedDa
     const planned = !!cell.planned;
     const movedAway = !!program && !!weekStart && isMovedAway(state, cell.day, weekStart) && !cell.moved;
     const movedDate = movedAway ? moves[cell.day] || null : null;
-    const customTitle = dayCustomActivityTitle(state, String(state?.currentWeek || '1'), cell.day);
+    const customTitle = dayCustomActivityTitle(state, String(/** @type {any} */ (cell).weekKey || state?.currentWeek || '1'), cell.day);
     const blueprint = scheduled ? program?.days?.[scheduled.day] : (program?.days?.[cell.day] || null);
     const plannedTitle = customTitle || String(blueprint?.title || '').trim() || 'Workout';
     const plannedKind = blueprint ? classifyPlannedSession(blueprint) : null;
@@ -335,7 +335,7 @@ export function buildHomeMuscleMap(state, { today } = {}) {
         || '';
       const sortDate = date || (weekKey === String(state?.currentWeek) ? todayISO : '0000-00-00');
       if (!best || sortDate > best.sortDate) {
-        const title = dayCustomActivityTitle(state, String(state?.currentWeek || '1'), day)
+        const title = dayCustomActivityTitle(state, weekKey, day)
           || week.sessionTitle || 'Strength session';
         best = { sortDate, date, day, weekKey, title, muscles };
       }

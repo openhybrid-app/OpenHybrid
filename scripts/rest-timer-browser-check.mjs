@@ -50,9 +50,9 @@ const port = /** @type {import('node:net').AddressInfo} */ (server.address()).po
 const BASE = `http://127.0.0.1:${port}`;
 const TZ = 'Australia/Sydney';
 
-const fixture = (theme) => ({
+const fixture = (theme, settingsOverride = {}) => ({
   schemaVersion: 5, currentWeek: '1', activeProgramId: 'hybrid_engine', activeActivationId: 'current',
-  settings: { sex: 'male', name: 'Rest', theme, weightUnit: 'kg', distanceUnit: 'km', weekStartDay: 'mon', onboardingComplete: true },
+  settings: { sex: 'male', name: 'Rest', theme, weightUnit: 'kg', distanceUnit: 'km', weekStartDay: 'mon', onboardingComplete: true, ...settingsOverride },
   weeks: {},
 });
 
@@ -697,38 +697,58 @@ try {
     await context.close();
   }
 
-  // ---- the last set has no stale next target -----------------------------
+  // ---- final-set rest suppression and its explicit preference off ----------
   {
-    const tag = 'final-set/390px/light';
-    const context = await createBrowserContext(browser, { viewport: { width: 390, height: 900 }, timezoneId: TZ, colorScheme: 'light' });
-    await context.addInitScript(([k, v]) => localStorage.setItem(k, v), ['hybrid_engine_v2_state', JSON.stringify(fixture('light'))]);
-    const page = await context.newPage();
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(BASE, { waitUntil: 'networkidle' });
-    await enterCockpit(page);
-    // Fill and tick every remaining row through the real completion path. The
-    // final tick must not point the dock back at an already-completed set.
-    await page.evaluate(() => {
-      document.querySelectorAll('.cockpit-set-row').forEach((row) => {
-        if (row.querySelector('.gym-check')?.checked) return;
-        const weight = row.querySelector('.input-weight-node');
-        const reps = row.querySelector('.input-reps-node');
-        if (weight) { weight.value = '60'; weight.dispatchEvent(new Event('input', { bubbles: true })); }
-        if (reps) { reps.value = '8'; reps.dispatchEvent(new Event('input', { bubbles: true })); }
-        row.querySelector('.gym-check')?.click();
+    const tickEveryRemainingRow = async (page) => {
+      await page.evaluate(() => {
+        document.querySelectorAll('.cockpit-set-row').forEach((row) => {
+          if (row.querySelector('.gym-check')?.checked) return;
+          const weight = row.querySelector('.input-weight-node');
+          const reps = row.querySelector('.input-reps-node');
+          if (weight) { weight.value = '60'; weight.dispatchEvent(new Event('input', { bubbles: true })); }
+          if (reps) { reps.value = '8'; reps.dispatchEvent(new Event('input', { bubbles: true })); }
+          row.querySelector('.gym-check')?.click();
+        });
       });
-    });
-    await page.waitForTimeout(800);
-    const finalTimer = await readTimer(page);
-    console.log('final-set:', JSON.stringify({ active: finalTimer.active, done: finalTimer.done, next: finalTimer.next }));
-    if (!finalTimer.active) fail(`${tag}: the last set did not start a rest`);
-    if (finalTimer.next !== 'Final set — finish when ready') {
-      fail(`${tag}: the last set shows a stale next target (${finalTimer.next})`);
+      await page.waitForTimeout(800);
+      return readTimer(page);
+    };
+    {
+      const tag = 'final-set-suppressed/390px/light';
+      const context = await createBrowserContext(browser, { viewport: { width: 390, height: 900 }, timezoneId: TZ, colorScheme: 'light' });
+      await context.addInitScript(([k, v]) => localStorage.setItem(k, v), ['hybrid_engine_v2_state', JSON.stringify(fixture('light'))]);
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto(BASE, { waitUntil: 'networkidle' });
+      await enterCockpit(page);
+      const finalTimer = await tickEveryRemainingRow(page);
+      console.log(`${tag}:`, JSON.stringify({ active: finalTimer.active, done: finalTimer.done, next: finalTimer.next }));
+      if (finalTimer.active) fail(`${tag}: the last remaining set still started an unnecessary rest`);
+      if (finalTimer.docOverflow !== 0) fail(`${tag}: page overflow ${finalTimer.docOverflow}px`);
+      if (errors.length) fail(`${tag}: browser errors: ${errors.join(' | ')}`);
+      await context.close();
     }
-    if (finalTimer.docOverflow !== 0) fail(`${tag}: the final rest bar overflows the page by ${finalTimer.docOverflow}px`);
-    if (errors.length) fail(`${tag}: browser errors: ${errors.join(' | ')}`);
-    await context.close();
+    {
+      // Explicit opt-out keeps the previous final-set context and timer.
+      const tag = 'final-set-opt-out/390px/light';
+      const context = await createBrowserContext(browser, { viewport: { width: 390, height: 900 }, timezoneId: TZ, colorScheme: 'light' });
+      await context.addInitScript(([k, v]) => localStorage.setItem(k, v), ['hybrid_engine_v2_state', JSON.stringify(fixture('light', { suppressFinalSetRest: false }))]);
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto(BASE, { waitUntil: 'networkidle' });
+      await enterCockpit(page);
+      const finalTimer = await tickEveryRemainingRow(page);
+      console.log(`${tag}:`, JSON.stringify({ active: finalTimer.active, done: finalTimer.done, next: finalTimer.next }));
+      if (!finalTimer.active) fail(`${tag}: opting out of suppression did not start the final rest`);
+      if (finalTimer.next !== 'Final set — finish when ready') {
+        fail(`${tag}: the final rest shows a stale next target (${finalTimer.next})`);
+      }
+      if (finalTimer.docOverflow !== 0) fail(`${tag}: the final rest bar overflows the page by ${finalTimer.docOverflow}px`);
+      if (errors.length) fail(`${tag}: browser errors: ${errors.join(' | ')}`);
+      await context.close();
+    }
   }
 
   // ---- a rest belongs to its workout, not to the next day ----------------

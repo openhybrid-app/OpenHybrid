@@ -4,7 +4,10 @@ OpenHybrid remains in pre-1.0 development; the current public release is
 **0.41.0** (schema v24; migration baseline 0.33.0; production web at
 `openhybrid.app` and the signed Android public beta both run 0.41.0, Advanced
 Programming & Progression). `v1.0.0` is reserved for the first complete, stable
-public GitHub release. Advanced Programming & Progression 0.41.0 is merged to
+public GitHub release. The next candidate, **0.41.1** (`androidVersionCode`
+**1663**, schema v24), is prepared on a draft branch for independent review;
+until owner approval, merge, tag and deployment it is not a published release
+and production remains 0.41.0/1662. Advanced Programming & Progression 0.41.0 is merged to
 `main` at `024c8f0c449df41306a8402a0bd633b73227c622` and released as annotated tag `v0.41.0`; the preserved
 Studio 3.0 release was merged through PR #32 (`50ac3672`, tree parity with
 approved candidate `d90c1074`) and released as annotated tag `v0.40.0`; the

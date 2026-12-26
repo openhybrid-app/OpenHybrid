@@ -8,7 +8,7 @@
 // session summaries. Never writes state and never invents sessions.
 // =============================================================================
 import { addDaysISO, localDayKey, startOfProgramWeek } from '../dates.js';
-import { activeActivation, programWeekDates, programWeekStartISO, activationStartDate } from './plan-dates.js';
+import { activeActivation, programWeekDates, programWeekStartISO, activationStartDate, activationPlanStartDate } from './plan-dates.js';
 import {
   scheduleEntryForDay, scheduledDayForDate, scheduleExtrasForDate, movableDay,
   hasPlan, scheduleExtrasForWeek,
@@ -110,6 +110,7 @@ function classifySessionStatus({ entry, completion, date, today }) {
 export function buildPlanCalendarWeek({ state, program, weekNumber, today }) {
   if (!state || !program) return null;
   const activation = activeActivation(state);
+  const planStartDate = activationPlanStartDate(state, activation);
   const totalWeeks = Math.max(1, parseInt(String(program.totalWeeks || program.durationWeeks || 1), 10) || 1);
   const currentWeek = Math.max(1, parseInt(String(state.currentWeek || 1), 10) || 1);
   const week = Math.min(totalWeeks, Math.max(1, Math.round(Number(weekNumber) || currentWeek)));
@@ -133,6 +134,9 @@ export function buildPlanCalendarWeek({ state, program, weekNumber, today }) {
 
   // 1. This program week's own day slots (using this week's layout overrides).
   for (const { day, date } of dates) {
+    // Planned days before the activation's real start date are not due and
+    // must never appear as missed on a newly activated profile.
+    if (planStartDate && date && date < planStartDate) continue;
     const blueprint = dayBlueprintForWeek(program, week, day);
     if (classifyPlannedSession(blueprint).isRest) continue;
     const entry = scheduleEntryForDay(state, program, weekStart, day);
@@ -193,6 +197,7 @@ export function buildPlanCalendarWeek({ state, program, weekNumber, today }) {
       if (classifyPlannedSession(dayBlueprintForWeek(program, sourceWeekNumber, day)).isRest) continue;
       const entry = scheduleEntryForDay(state, program, sourceWeekStart, day);
       if (entry.scheduledDate !== movedDate) continue;
+      if (planStartDate && movedDate < planStartDate) continue;
       const cell = byDate.get(movedDate);
       if (!cell) continue;
       const completion = entry.status === 'skipped' ? null
@@ -274,7 +279,7 @@ export function buildPlanCalendarWeek({ state, program, weekNumber, today }) {
         completion: {
           anyLogged: completion.anyLogged, requiredLogged: completion.anyLogged || completion.finished,
           finished: completion.finished, progressLabel: completion.finished ? 'Completed'
-            : completion.anyLogged ? `${completion.completedSets} of ${completion.plannedSets} sets logged`
+            : completion.anyLogged ? `${completion.completedSets} of ${completion.plannedSets} ${completion.plannedSets === 1 ? 'set' : 'sets'} logged`
               : (copyHasStrength(extra) ? 'Copied session · not started' : 'Copied activity'),
           plannedSets: completion.plannedSets, actualSets: completion.completedSets,
         },

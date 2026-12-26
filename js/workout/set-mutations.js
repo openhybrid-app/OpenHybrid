@@ -24,6 +24,7 @@ import { stampCompletedSet } from '../exercises/load-model.js';
 import { showUndo } from '../ui/undo-bar.js';
 import { applySetRemoval, restoreSetRemoval } from './set-plan.js';
 import { preferredSetMode } from './set-shape.js';
+import { dropSetSeed } from './drop-set.js';
 import { isCompletedSet, SET_MODE, setModeOf } from '../set-utils.js';
 import {
   applyBandAssistance, applyBandLoad, applyBandResistance, applyLoadMode, bandRole,
@@ -66,24 +67,9 @@ export function appendCustomSetRow(btnNode, liftName) {
 }
 
 // A drop set is the same lift at a lighter load, performed immediately after
-// the set it follows. The shortcut only SEEDS the row: 20% off the last
-// working set, rounded to a loadable step, with the shape and reps copied so
-// the athlete can tick it and adjust. Nothing is inferred at completion time.
-const DROP_SET_FACTOR = 0.8;
-const DROP_SET_STEP = { kg: 2.5, lb: 5 };
-
-function _dropSetLoad(weightKg, unit) {
-  // The 80% discount is a DISPLAY-unit decision: a lb athlete drops in 5 lb
-  // steps, not 5 kg. Convert in, round, convert back to canonical kilograms.
-  const step = DROP_SET_STEP[unit] || DROP_SET_STEP.kg;
-  const display = fromCanonicalWeight(weightKg, unit) || 0;
-  const target = display * DROP_SET_FACTOR;
-  const rounded = Math.round(target / step) * step;
-  // With no lighter rung available (a 2.5 kg dumbbell), keep the source load
-  // rather than inventing a weight the equipment does not have.
-  const next = rounded > 0 && rounded < display ? rounded : display;
-  return toCanonicalWeight(next, unit) || 0;
-}
+// the set it follows. The shortcut only SEEDS the row using the active kit's
+// feasible rounding; the actual rounded reduction is communicated (never
+// mislabelled as exactly the requested percentage) and every value is editable.
 
 // A prescribed card often has blank rows after the one just ticked. Seeding
 // from "the last row" would therefore produce an empty drop; the source is the
@@ -117,16 +103,18 @@ export function appendDropSetRow(btnNode, liftName) {
     if (_hasDropSource(sets[i])) { source = sets[i]; break; }
   }
   const next = { w: '', r: '', c: false, type: 'D' };
+  let seedMessage = '';
 
   if (source) {
     const mode = setModeOf(source);
     if (mode !== SET_MODE.REPS) next.mode = mode;
 
-    const unit = appState.settings?.weightUnit === 'lbs' ? 'lb' : 'kg';
-    const sourceLoadMode = resolvedLoadMode(source, liftName);
+    const sourceLoadMode = resolvedLoadMode(source, liftName, appState);
     const weight = parseFloat(source.w);
     if (sourceLoadMode === 'weighted' && Number.isFinite(weight) && weight > 0) {
-      next.w = String(_dropSetLoad(weight, unit));
+      const seed = dropSetSeed(weight, liftName, appState);
+      seedMessage = seed.message;
+      next.w = String(seed.ok ? seed.appliedKg : weight);
     } else if (source.w != null && source.w !== '') {
       // Bodyweight/assisted/banded: the load is not a free weight to discount.
       next.w = source.w;
@@ -153,6 +141,9 @@ export function appendDropSetRow(btnNode, liftName) {
   sets.push(next);
   _saveState(true);
   rerenderWorkout();
+  if (seedMessage) {
+    try { showToast(seedMessage); } catch (_) { /* toast is best-effort */ }
+  }
 }
 
 export function appendWarmupSetRow(btnNode, liftName) {
@@ -353,6 +344,7 @@ export function setSetType(liftName, setIndex, type) {
     if (next) row.querySelector('.pr-badge')?.remove();
   }
   _saveState(true);
+  rerenderWorkout();
 }
 
 export function cycleSetType(liftName, setIndex) {
@@ -485,6 +477,7 @@ export function setSetLoadMode(liftName, setIndex, mode) {
   _replaceSet(sets, setIndex, next);
   _syncLoadModeRow(liftName, setIndex, next);
   _saveState(true);
+  rerenderWorkout();
   return true;
 }
 
@@ -520,6 +513,7 @@ export function setSetBand(liftName, setIndex, band) {
   _replaceSet(sets, setIndex, next);
   _syncLoadModeRow(liftName, setIndex, next);
   _saveState(true);
+  rerenderWorkout();
   return true;
 }
 
@@ -547,6 +541,7 @@ export function setSetAssistance(liftName, setIndex, rawValue) {
   if (next) set.assistKg = next;
   else delete set.assistKg;
   _saveState(true);
+  rerenderWorkout();
   return true;
 }
 
@@ -621,6 +616,7 @@ export async function cycleSetLoad(liftName, setIndex) {
   }
   _syncLoadModeRow(liftName, setIndex, nextSet);
   _saveState(true);
+  rerenderWorkout();
 }
 
 /**
@@ -693,6 +689,7 @@ export function setLoadBasis(liftName, setIndex, basis) {
   if (current === next) return;
   set.basis = next;
   _saveState(true);
+  rerenderWorkout();
   const row = document.querySelector(
     `.cockpit-exercise[data-liftname="${CSS.escape(liftName)}"] .cockpit-set-row[data-set-index="${setIndex}"]`,
   );

@@ -14,9 +14,11 @@
 import { icon } from '../ui/icons.js';
 import { markArchivedWeekDirty } from '../state/split-storage.js';
 import {
-  SET_MODE, formatDistance, formatDuration, isCompletedSet, isWarmupSet,
-  parseDuration, setModeOf,
+  SET_MODE, formatDistance, formatDuration, isCompletedSet, isWarmupSet, parseDuration,
+  setConventionLabels, setModeOf,
 } from '../set-utils.js';
+import { conventionLabelsForModel, conventionModelView } from './convention-summary.js';
+import { loadModelForExercise, resolvedLoadMode } from './load-mode.js';
 import { displayWeight, shouldCommitEnteredWeight, storedWeightFromInput } from './units.js';
 import { runSessionsForDay, upsertRunSession } from '../state/run-sessions.js';
 import { browseExercises, canonicalExerciseId } from '../exercises/catalog.js';
@@ -389,6 +391,57 @@ function visibleSet(set) {
     || (Number(set?.dist) || 0) > 0;
 }
 
+function savedLoadMode(set, lift, state) {
+  if (set?.calc?.loadMode) return set.calc.loadMode;
+  if (['weighted', 'bodyweight', 'assisted', 'banded', 'addedLoad'].includes(set?.loadMode)) return set.loadMode;
+  try { return resolvedLoadMode(set, lift, state); } catch { return 'weighted'; }
+}
+
+/**
+ * Visible field labels for one saved set using its frozen calculation snapshot
+ * (falling back to the exercise/set convention for legacy rows). Never changes
+ * the stored convention or the prescription.
+ */
+export function savedSetConventionLabels(set, lift, unit = 'kg', state = null) {
+  const calc = set?.calc && typeof set.calc === 'object' && set.calc.loadClass ? set.calc : null;
+  let baseModel = null;
+  try { baseModel = loadModelForExercise(lift, state); } catch { baseModel = null; }
+  const view = conventionModelView({
+    ...(baseModel || {}),
+    ...(set?.loadModel && typeof set.loadModel === 'object' ? set.loadModel : {}),
+    ...(calc || {}),
+  });
+  const labels = conventionLabelsForModel(view, unit);
+  // Legacy stored basis flags remain explicit when no snapshot exists.
+  if (!calc && !set?.loadModel) {
+    if (set?.basis === 'each') labels.weight = `${unit} each`;
+    if (set?.basis === 'each') labels.weightSuffix = ' each';
+  }
+  const loadMode = savedLoadMode(set, lift, state);
+  const loadClass = calc?.loadClass || view.loadClass || 'external-load';
+  let weight = `Weight (${labels.weight})`;
+  if (loadMode === 'assisted') weight = `Assist (${unit})`;
+  else if (loadMode === 'banded') weight = `Band load (${unit})`;
+  else if (loadMode === 'bodyweight') weight = `Bodyweight (${unit})`;
+  else if (loadClass === 'weighted-bodyweight') weight = `Added load (${unit})`;
+  else if (loadClass !== 'external-load') weight = `Load (${unit})`;
+  let reps = labels.reps || 'Reps';
+  if (setModeOf(set) === SET_MODE.REPS) {
+    reps = view.repEntry === 'per-side'
+      ? `Reps/${view.sideUnit || 'side'}`
+      : view.repEntry === 'total' && view.laterality !== 'bilateral' ? 'Total reps'
+        : 'Reps';
+  }
+  return {
+    weight,
+    reps,
+    weightField: loadMode === 'assisted' ? 'assistKg' : 'w',
+    weightSuffix: labels.weightSuffix || '',
+    repsSuffix: labels.repsSuffix || '',
+    loadMode,
+  };
+}
+
 function strengthBody(draft, unit) {
   const state = _ctx?.state || null;
   const groups = (draft?.liftOrder || []).map((lift) => {
@@ -396,9 +449,12 @@ function strengthBody(draft, unit) {
     const setupState = state ? readExerciseSetupState(state, lift) : { setups: [] };
     const conventionChoice = draft?.conventions?.[lift] || 'keep';
     const setupChoice = draft?.setups?.[lift] || 'keep';
+    const sampleSet = visible.find(({ set }) => isCompletedSet(set))?.set || visible[0]?.set || {};
+    const recordedLabels = savedSetConventionLabels(sampleSet, lift, unit, state);
     return `<section class="edit-saved-group" data-edit-group="${esc(lift)}">
       <h4><span>${esc(lift)}</span><button type="button" class="edit-saved-remove" data-edit-remove-lift="${esc(lift)}" aria-label="Remove ${esc(lift)}">Remove</button></h4>
       <div class="edit-saved-exercise-meta">
+        <p class="edit-saved-current-convention" data-current-convention><span>Recorded convention</span><strong>${esc(`${recordedLabels.weight} · ${recordedLabels.reps}`)}</strong></p>
         <label class="edit-saved-correction"><span>Convention correction</span><select data-edit-convention="${esc(lift)}" aria-label="Loading convention correction for ${esc(lift)}">
           <option value="keep"${conventionChoice === 'keep' ? ' selected' : ''}>Keep recorded convention</option>
           <option value="each"${conventionChoice === 'each' ? ' selected' : ''}>Correct: weight is per hand/implement (×2 pair)</option>
@@ -413,13 +469,16 @@ function strengthBody(draft, unit) {
       </div>
       ${visible.map(({ set, index }) => {
         const mode = setModeOf(set);
+        const labels = savedSetConventionLabels(set, lift, unit, state);
         const valueField = mode === SET_MODE.TIME ? 'sec' : mode === SET_MODE.DISTANCE ? 'dist' : 'r';
-        const valueLabel = mode === SET_MODE.TIME ? 'Time (M:SS)' : mode === SET_MODE.DISTANCE ? 'Distance (m)' : 'Reps';
+        const valueLabel = mode === SET_MODE.TIME ? 'Time (M:SS)' : mode === SET_MODE.DISTANCE ? 'Distance (m)' : labels.reps;
         const rirValue = set.rir != null ? set.rir : (set.rpe != null ? 10 - Number(set.rpe) : '');
         const value = mode === SET_MODE.TIME ? (set.sec ? formatDuration(set.sec) : '')
           : mode === SET_MODE.DISTANCE ? (set.dist ?? '') : (set.r ?? '');
         const independent = !!(set?.sides && typeof set.sides === 'object' && (set.sides.left || set.sides.right));
-        const shownWeight = displayWeight(_ctx?.state, set.w);
+        const shownWeight = labels.weightField === 'assistKg'
+          ? displayWeight(_ctx?.state, set.assistKg)
+          : displayWeight(_ctx?.state, set.w);
         const sideMarkup = independent ? `<div class="edit-saved-sides">
           ${['left', 'right'].map((key) => {
             const side = set.sides?.[key] || {};
@@ -427,10 +486,14 @@ function strengthBody(draft, unit) {
               ? (side.sec ? formatDuration(side.sec) : '')
               : mode === SET_MODE.DISTANCE ? (side.dist ?? '') : (side.r ?? '');
             const sideWeight = displayWeight(_ctx?.state, side.w);
+            const sideTag = key === 'left' ? 'L' : 'R';
+            const sideWeightLabel = /\(/.test(labels.weight)
+              ? labels.weight.replace(/^([^(]+?)(\s*\()/, (_m, name, paren) => `${name} ${sideTag}${paren}`)
+              : `${labels.weight} ${sideTag}`;
             return `<div class="edit-saved-side-row" data-edit-side-row="${key}">
-              <span>${key === 'left' ? 'L' : 'R'}</span>
-              <label><span>Weight (${esc(unit)})</span><input type="number" inputmode="decimal" step="0.5" min="0" data-edit-lift="${esc(lift)}" data-edit-index="${index}" data-edit-side="${key}" data-edit-field="w" data-display-value="${esc(sideWeight)}" value="${esc(sideWeight)}"></label>
-              <label><span>${valueLabel}</span><input type="${mode === SET_MODE.TIME ? 'text' : 'number'}" ${mode === SET_MODE.TIME ? 'inputmode="text" autocapitalize="off" spellcheck="false"' : 'inputmode="decimal" step="0.01" min="0"'} data-edit-lift="${esc(lift)}" data-edit-index="${index}" data-edit-side="${key}" data-edit-field="${valueField}" value="${esc(sideValue)}"></label>
+              <span>${sideTag}</span>
+              <label><span>${esc(sideWeightLabel)}</span><input type="number" inputmode="decimal" step="0.5" min="0" data-edit-lift="${esc(lift)}" data-edit-index="${index}" data-edit-side="${key}" data-edit-field="w" data-display-value="${esc(sideWeight)}" value="${esc(sideWeight)}"></label>
+              <label><span>${esc(valueLabel)}</span><input type="${mode === SET_MODE.TIME ? 'text' : 'number'}" ${mode === SET_MODE.TIME ? 'inputmode="text" autocapitalize="off" spellcheck="false"' : 'inputmode="decimal" step="0.01" min="0"'} data-edit-lift="${esc(lift)}" data-edit-index="${index}" data-edit-side="${key}" data-edit-field="${valueField}" value="${esc(sideValue)}"></label>
               <label class="edit-saved-side-done"><span>Done</span><input type="checkbox" data-edit-lift="${esc(lift)}" data-edit-index="${index}" data-edit-side="${key}" data-edit-side-check ${side.c === true || side.c === 'true' || side.c === 1 ? 'checked' : ''}></label>
             </div>`;
           }).join('')}
@@ -443,8 +506,8 @@ function strengthBody(draft, unit) {
             <option value="D"${set.type === 'D' ? ' selected' : ''}>Drop</option>
             <option value="F"${set.type === 'F' ? ' selected' : ''}>AMRAP</option>
           </select></label>
-          ${independent ? sideMarkup : `<label class="edit-saved-weight"><span>Weight (${esc(unit)})</span><input type="number" inputmode="decimal" step="0.5" min="0" data-edit-lift="${esc(lift)}" data-edit-index="${index}" data-edit-field="w" data-display-value="${esc(shownWeight)}" value="${esc(shownWeight)}"></label>
-          <label class="edit-saved-value"><span>${valueLabel}</span><input type="${mode === SET_MODE.TIME ? 'text' : 'number'}" ${mode === SET_MODE.TIME ? 'inputmode="text" autocapitalize="off" spellcheck="false"' : 'inputmode="decimal" step="0.01" min="0"'} data-edit-lift="${esc(lift)}" data-edit-index="${index}" data-edit-field="${valueField}" value="${esc(value)}"></label>`}
+          ${independent ? sideMarkup : `<label class="edit-saved-weight"><span>${esc(labels.weight)}</span><input type="number" inputmode="decimal" step="0.5" min="0" data-edit-lift="${esc(lift)}" data-edit-index="${index}" data-edit-field="${labels.weightField}" data-display-value="${esc(shownWeight)}" value="${esc(shownWeight)}"></label>
+          <label class="edit-saved-value"><span>${esc(valueLabel)}</span><input type="${mode === SET_MODE.TIME ? 'text' : 'number'}" ${mode === SET_MODE.TIME ? 'inputmode="text" autocapitalize="off" spellcheck="false"' : 'inputmode="decimal" step="0.01" min="0"'} data-edit-lift="${esc(lift)}" data-edit-index="${index}" data-edit-field="${valueField}" value="${esc(value)}"></label>`}
           <label class="edit-saved-rir"><span>RIR</span><input type="number" inputmode="decimal" min="0" max="4" step="0.5" placeholder="—" data-edit-lift="${esc(lift)}" data-edit-index="${index}" data-edit-field="rir" value="${esc(String(rirValue ?? ''))}"></label>
           <button type="button" class="edit-saved-remove-set" data-edit-remove-set data-edit-lift="${esc(lift)}" data-edit-index="${index}" aria-label="Remove set ${index + 1} of ${esc(lift)}">${icon('close', { size: 16 })}</button>
         </div>`;
@@ -529,7 +592,14 @@ function captureDraftInputs() {
       }
       return;
     }
-    if (field === 'sec') {
+    if (field === 'assistKg') {
+      const raw = String(input.value ?? '').trim();
+      if (raw === '') delete target.assistKg;
+      else {
+        const stored = storedWeightFromInput(_ctx?.state, input.value);
+        if (Number.isFinite(Number(stored)) && Number(stored) >= 0) target.assistKg = stored;
+      }
+    } else if (field === 'sec') {
       target.sec = parseDuration(input.value) ?? '';
     } else if (field === 'dist') {
       target.dist = input.value;

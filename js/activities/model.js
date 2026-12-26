@@ -6,7 +6,7 @@
 // from `state.activityTitles`; underlying program/import/type owners stay
 // untouched.
 // =============================================================================
-import { isValidWorkingSet, setVolume } from '../set-utils.js';
+import { isValidWorkingSet, setCompletedReps, setVolume } from '../set-utils.js';
 import { runSessionsForDay } from '../state/run-sessions.js';
 import { formatSessionDuration, parseStrengthDurationSeconds } from '../strength/duration.js';
 import { fromCanonicalWeight } from '../metrics/weight-unit.js';
@@ -76,7 +76,7 @@ function strengthSummary(week, day) {
     exercises.push(name);
     workingSets += done.length;
     for (const set of done) {
-      totalReps += parseInt(set.r, 10) || 0;
+      totalReps += setCompletedReps(set);
       volume += setVolume(set);
     }
   }

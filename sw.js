@@ -16,7 +16,7 @@
 // (a node --test), so a newly-added, offline-reachable module can never again
 // be silently omitted from the cache.
 // ==========================================
-const CACHE_NAME = 'openhybrid-v122-merge-hcb9e0524641e';
+const CACHE_NAME = 'openhybrid-v122-merge-h18c691eae467';
 
 // GENERATED — do not hand-edit. Run: node scripts/gen-precache.mjs
 const REQUIRED_ASSETS = [
@@ -49,6 +49,7 @@ const REQUIRED_ASSETS = [
   "./js/activities/activity-detail.js",
   "./js/activities/activity-physiology.js",
   "./js/activities/activity-share.js",
+  "./js/activities/cadence.js",
   "./js/activities/calendar.js",
   "./js/activities/classification.js",
   "./js/activities/garmin-ingest.js",
@@ -287,6 +288,9 @@ const REQUIRED_ASSETS = [
   "./js/home/week-panel.js",
   "./js/home/week-strip.js",
   "./js/home/week-view.js",
+  "./js/map/map-preferences.js",
+  "./js/map/route-map.js",
+  "./js/map/route-model.js",
   "./js/measurements-sheet.js",
   "./js/metrics/bodyweight.js",
   "./js/metrics/hybrid-load.js",
@@ -528,6 +532,7 @@ const REQUIRED_ASSETS = [
   "./js/workout/context.js",
   "./js/workout/convention-summary.js",
   "./js/workout/delete-day.js",
+  "./js/workout/drop-set.js",
   "./js/workout/edit-saved.js",
   "./js/workout/effort-cell.js",
   "./js/workout/effort-picker.js",
@@ -597,6 +602,8 @@ const REQUIRED_ASSETS = [
   "./js/workout/time-adaptation.js",
   "./js/workout/units.js",
   "./js/workout/volume-accounting.js",
+  "./js/workout/volume-breakdown.js",
+  "./js/workout/volume-explanation.js",
   "./js/workout/volume-recovery-transaction.js",
   "./js/workout/volume-recovery-ui.js",
   "./js/workout/volume-recovery.js",

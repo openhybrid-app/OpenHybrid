@@ -136,7 +136,7 @@ Do not create parallel progress, audit, or checklist trackers.
 | `npm run precache:gen` | Regenerate `sw.js` after shipped changes; review generated output. |
 | `npm run version:check` | Verify `package.json` version/versionCode and mirrors stay synced. |
 | `npm run verify` | Required before commit: typecheck, version/build-id/precache/workflow/theme guards, Node tests and smoke. |
-| `npm run browser:verify` | 96 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs`; bounded timeout/retry. |
+| `npm run browser:verify` | 98 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs`; bounded timeout/retry. |
 | `npm run preflight` | `verify` plus the full browser suite; required for high-risk changes (storage/schema, PWA/SW, Android/release/signing, shared UI/navigation/theme, CI). |
 | `npm run contrast:audit`, `npm run perf:baseline`, `npm run tap:map` | Extra audits for visual/performance/navigation changes. |
 
@@ -150,7 +150,7 @@ uncertainty runs the full suite. Branch protection and security settings are
 documented in `docs/DEPLOYMENT.md`.
 
 Current ratcheted facts (change the owning inventory/registry and docs together):
-navigation has one declared intent registry (there are 538 today); exercises are
+navigation has one declared intent registry (there are 550 today); exercises are
 163 reviewed core + 5,555 imported = 5,718 entries with 185 reviewed instruction
 sets (163 core + 5,555 = 5,718; 22 imported entries promoted in place).
 

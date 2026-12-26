@@ -88,17 +88,19 @@ function smoothPath(points) {
  */
 export function computeChartGeometry(input) {
   const allowNegative = input.allowNegative === true;
+  // Preserve genuinely missing readings as breaks instead of silently plotting
+  // them as zero. Genuine numeric zeros remain real points on the baseline.
   const sanitizeValue = (value) => {
+    if (value == null || value === '' || typeof value === 'boolean') return null;
     const number = Number(value);
-    if (!Number.isFinite(number)) return allowNegative ? null : 0;
+    if (!Number.isFinite(number)) return null;
     if (allowNegative) return number;
     return number > 0 ? number : 0;
   };
   const rawValues = (Array.isArray(input.values) ? input.values : []).map(sanitizeValue);
   const values = rawValues.map((value) => (value == null ? 0 : value));
-  const previousValues = (Array.isArray(input.previousValues) ? input.previousValues : [])
-    .map(sanitizeValue)
-    .map((value) => (value == null ? 0 : value));
+  const previousRawValues = (Array.isArray(input.previousValues) ? input.previousValues : []).map(sanitizeValue);
+  const previousValues = previousRawValues.map((value) => (value == null ? 0 : value));
   const width = Number(input.width) || 360;
   const height = Number(input.height) || 210;
   const padding = {
@@ -117,26 +119,32 @@ export function computeChartGeometry(input) {
   const extraValues = (Array.isArray(input.extraValues) ? input.extraValues : [])
     .map((value) => Number(value))
     .filter((value) => Number.isFinite(value));
-  const finiteValues = [...seriesFinite, ...extraValues];
-  const allValues = [...finiteValues, ...previousValues];
-  const maxObserved = allValues.length ? Math.max(...allValues) : 0;
+  const finiteValues = [...seriesFinite, ...extraValues, ...previousRawValues.filter((value) => value != null)];
+  const maxObserved = finiteValues.length ? Math.max(...finiteValues) : 0;
   const minFinite = finiteValues.length ? Math.min(...finiteValues) : 0;
-  const positive = finiteValues.filter((value) => value > 0);
-  const minObserved = positive.length ? Math.min(...positive) : 0;
+  // Include genuine zero readings in the non-zero-baseline domain so a zero
+  // cadence/speed sample plots inside the frame instead of below the chart.
+  const minObserved = finiteValues.length ? Math.min(...finiteValues) : 0;
   const zeroBaseline = input.zeroBaseline !== false && !allowNegative;
   const tickCount = Math.max(2, Math.min(5, Number(input.yTickCount) || 3));
 
   let minValue = 0;
   let maxValue = 1;
   if (zeroBaseline) {
-    minValue = 0;
-    maxValue = niceCeil(maxObserved || 1);
-  } else if (maxObserved > 0 || allowNegative && finiteValues.length > 0) {
+    minValue = allowNegative ? Math.min(0, minFinite) : 0;
+    maxValue = niceCeil(Math.max(maxObserved || 1, 1));
+  } else if (maxObserved > 0 || (allowNegative && finiteValues.length > 0) || finiteValues.includes(0)) {
     const spread = maxObserved - minObserved;
     const pad = spread > 0 ? spread * 0.18 : Math.max(1, Math.abs(maxObserved) * 0.06);
     minValue = allowNegative ? minFinite - pad : Math.max(0, minObserved - pad);
     maxValue = maxObserved + pad;
     if (maxValue <= minValue) maxValue = minValue + 1;
+  }
+  // A single finite point (or a point exactly at a boundary) still gets a
+  // usable vertical span rather than dividing by zero or dangling outside.
+  if (!(Number.isFinite(minValue)) || !(Number.isFinite(maxValue)) || !(maxValue > minValue)) {
+    minValue = 0;
+    maxValue = Math.max(1, maxObserved + 1);
   }
   const rawDomain = input.yDomain;
   const domain = Array.isArray(rawDomain)
@@ -162,79 +170,86 @@ export function computeChartGeometry(input) {
     if (values.length <= 1) return plotLeft + innerWidth / 2;
     return plotLeft + (index / (values.length - 1)) * innerWidth;
   };
-  const toY = (value) => plotTop + (1 - (value - minValue) / (maxValue - minValue || 1)) * innerHeight;
+  const clampY = (value) => Math.max(plotTop, Math.min(plotBottom, Math.max(0, value)));
+  const toY = (value) => clampY(plotTop + (1 - (value - minValue) / (maxValue - minValue || 1)) * innerHeight);
 
-  const points = values.map((value, index) => ({
-    x: toX(index),
-    y: toY(value),
-    value,
-    index,
-    ...(rawValues[index] == null ? { missing: true } : {}),
-  }));
-  const previousPoints = previousValues.length
-    ? previousValues.map((value, index) => ({
-      x: plotLeft + (previousValues.length <= 1 ? innerWidth / 2 : (index / (previousValues.length - 1)) * innerWidth),
-      y: toY(value),
+  const points = values.map((value, index) => {
+    const missing = rawValues[index] == null;
+    return {
+      x: toX(index),
+      y: missing ? plotBottom : toY(value),
       value,
       index,
-    }))
+      ...(missing ? { missing: true } : {}),
+    };
+  });
+  const previousPoints = previousValues.length
+    ? previousValues
+      .map((value, index) => ({
+        x: plotLeft + (previousValues.length <= 1 ? innerWidth / 2 : (index / (previousValues.length - 1)) * innerWidth),
+        y: previousRawValues[index] == null ? plotBottom : toY(value),
+        value,
+        index,
+        ...(previousRawValues[index] == null ? { missing: true } : {}),
+      }))
+      .filter((point) => !point.missing)
     : [];
 
   const gapBefore = Array.isArray(input.gapBefore) ? input.gapBefore : null;
   const linear = input.linear === true;
+  const breakBefore = (index, broken) =>
+    points[index]?.missing === true || (broken && gapBefore?.[index] === true);
   const buildPath = (pts, broken = false) => {
     if (!pts.length) return '';
     let path = '';
-    let segmentStart = 0;
-    const flush = (from, to) => {
-      const slice = pts.slice(from, to);
-      if (!slice.length) return;
+    let segment = [];
+    const flush = () => {
+      if (!segment.length) return;
       if (linear) {
-        path += `${path ? ' ' : ''}M ${slice[0].x.toFixed(1)},${slice[0].y.toFixed(1)}`;
-        for (let i = 1; i < slice.length; i += 1) path += ` L ${slice[i].x.toFixed(1)},${slice[i].y.toFixed(1)}`;
+        let d = `${path ? ' ' : ''}M ${segment[0].x.toFixed(1)},${segment[0].y.toFixed(1)}`;
+        for (let i = 1; i < segment.length; i += 1) d += ` L ${segment[i].x.toFixed(1)},${segment[i].y.toFixed(1)}`;
+        path += d;
       } else {
-        path += `${path ? ' ' : ''}${smoothPath(slice)}`;
+        path += `${path ? ' ' : ''}${smoothPath(segment)}`;
       }
+      segment = [];
     };
-    if (broken && gapBefore) {
-      for (let i = 1; i < pts.length; i += 1) {
-        if (gapBefore[i]) { flush(segmentStart, i); segmentStart = i; }
-      }
+    for (let i = 0; i < pts.length; i += 1) {
+      if (breakBefore(i, broken)) { flush(); continue; }
+      segment.push(pts[i]);
     }
-    flush(segmentStart, pts.length);
+    flush();
     return path;
   };
   const linePath = buildPath(points, true);
-  const hasBreaks = !!(gapBefore && gapBefore.some(Boolean));
+  const hasBreaks = points.some((point, index) => breakBefore(index, true));
   let areaPath = '';
   if (points.length && values.some((value) => value != null)) {
-    if (hasBreaks) {
-      // Build one closed area polygon per contiguous segment, joined in one path.
-      const segments = [];
-      let start = 0;
-      for (let i = 1; i < points.length; i += 1) {
-        if (gapBefore[i]) { segments.push([start, i]); start = i; }
+    const segments = [];
+    let current = [];
+    for (let i = 0; i < points.length; i += 1) {
+      if (breakBefore(i, true)) {
+        if (current.length) segments.push(current);
+        current = [];
+        continue;
       }
-      segments.push([start, points.length]);
-      areaPath = segments.map(([from, to]) => {
-        const slice = points.slice(from, to).filter((p) => !p.missing);
-        if (!slice.length) return '';
-        let p = linear ? `M ${slice[0].x.toFixed(1)},${slice[0].y.toFixed(1)}` : smoothPath(slice);
-        if (linear) for (let i = 1; i < slice.length; i += 1) p += ` L ${slice[i].x.toFixed(1)},${slice[i].y.toFixed(1)}`;
-        return `${p} L ${slice[slice.length - 1].x.toFixed(1)},${plotBottom.toFixed(1)} L ${slice[0].x.toFixed(1)},${plotBottom.toFixed(1)} Z`;
-      }).filter(Boolean).join(' ');
-    } else {
-      areaPath = linear
-        ? `M ${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}${points.slice(1).map((p) => ` L ${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('')} L ${points[points.length - 1].x.toFixed(1)},${plotBottom.toFixed(1)} L ${points[0].x.toFixed(1)},${plotBottom.toFixed(1)} Z`
-        : `${linePath} L ${points[points.length - 1].x.toFixed(1)},${plotBottom.toFixed(1)} L ${points[0].x.toFixed(1)},${plotBottom.toFixed(1)} Z`;
+      current.push(points[i]);
     }
+    if (current.length) segments.push(current);
+    areaPath = segments.map((slice) => {
+      if (!slice.length) return '';
+      let p = linear ? `M ${slice[0].x.toFixed(1)},${slice[0].y.toFixed(1)}` : smoothPath(slice);
+      if (linear) for (let i = 1; i < slice.length; i += 1) p += ` L ${slice[i].x.toFixed(1)},${slice[i].y.toFixed(1)}`;
+      return `${p} L ${slice[slice.length - 1].x.toFixed(1)},${plotBottom.toFixed(1)} L ${slice[0].x.toFixed(1)},${plotBottom.toFixed(1)} Z`;
+    }).filter(Boolean).join(' ');
   }
   const previousPath = previousPoints.length && previousValues.some((value) => value > 0)
     ? smoothPath(previousPoints)
     : '';
   const xFor = (xValue) => {
     if (!useXValues || xSpan <= 0) return plotLeft + innerWidth / 2;
-    return plotLeft + ((Number(xValue) - xMin) / xSpan) * innerWidth;
+    const raw = plotLeft + ((Number(xValue) - xMin) / xSpan) * innerWidth;
+    return Math.max(plotLeft, Math.min(plotRight, raw));
   };
   const yFor = (value) => toY(Number(value));
 

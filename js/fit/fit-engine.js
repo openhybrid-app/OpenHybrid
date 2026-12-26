@@ -18,6 +18,9 @@ import {
   isRunLikeActivityType, isStrengthActivityType, isConditioningActivityType, isMotorizedActivityType,
 } from '../activities/classification.js';
 import { validateActivityTitle } from '../activities/titles.js';
+import {
+  normaliseFitCadenceEvidence, cadenceUnitForActivity,
+} from '../activities/cadence.js';
 
 export const FIT_LIMITS = Object.freeze({
   maxFileBytes: 20 * 1024 * 1024,
@@ -903,6 +906,16 @@ export function buildFitRecording(parsed, meta = {}) {
       typeSource = 'user';
     }
   }
+  // Normalise cadence using the resolved activity semantics (never blanket ×2):
+  // running stride-rate samples become steps/min; cycling RPM/walking/already
+  // normalised values stay untouched. Raw values are retained on each sample.
+  const cadenceNormalization = normaliseFitCadenceEvidence({
+    activityType: effectiveType,
+    samples,
+    sessions,
+    laps: parsedLaps,
+    aggregate,
+  });
   const titleBase = titleFromFit(parsed, primaryRaw, effectiveType);
   let originalTitle = titleBase.title;
   if (meta.title != null) {
@@ -1042,6 +1055,8 @@ export function buildFitRecording(parsed, meta = {}) {
     avgPaceSecPerKm: aggregate.avgSpeedMps > 0 ? Math.round(1000 / aggregate.avgSpeedMps) : null,
     avgCadence: aggregate.avgCadence,
     maxCadence: aggregate.maxCadence,
+    cadenceUnit: cadenceUnitForActivity(effectiveType),
+    cadenceNormalization,
     avgPowerW: aggregate.avgPowerW,
     maxPowerW: aggregate.maxPowerW,
     normalizedPowerW: aggregate.normalizedPowerW,

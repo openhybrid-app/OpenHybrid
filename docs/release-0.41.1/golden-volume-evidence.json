@@ -1,0 +1,763 @@
+{
+  "generatedBy": "scripts/release-0411-accounting-evidence.mjs",
+  "note": "Deterministic synthetic data. Stored rows are produced by the production stampCompletedSet/accountStrengthSets path.",
+  "ordinaryLiveDrop": {
+    "workflow": "Ordinary live logging: 20 kg × 10/leg lunge row, then + Drop seeds a separate ordinary type-D row at 15 kg (25% lighter, rounded from the 20% target) × 8/leg.",
+    "stored": {
+      "lifts": {
+        "Barbell Bench Press": [
+          {
+            "w": "60",
+            "r": "8",
+            "c": true,
+            "type": "W",
+            "calcVersion": 2,
+            "calc": {
+              "loadClass": "external-load",
+              "laterality": "bilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 1,
+              "sideUnit": null,
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "external",
+              "version": 2,
+              "loadMode": "weighted",
+              "weightEntry": "combined",
+              "repEntry": "standard",
+              "sideLogging": "paired"
+            }
+          },
+          {
+            "w": "100",
+            "r": "5",
+            "c": true,
+            "calcVersion": 2,
+            "calc": {
+              "loadClass": "external-load",
+              "laterality": "bilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 1,
+              "sideUnit": null,
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "external",
+              "version": 2,
+              "loadMode": "weighted",
+              "weightEntry": "combined",
+              "repEntry": "standard",
+              "sideLogging": "paired"
+            }
+          },
+          {
+            "w": "100",
+            "r": "4",
+            "c": true,
+            "calcVersion": 2,
+            "calc": {
+              "loadClass": "external-load",
+              "laterality": "bilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 1,
+              "sideUnit": null,
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "external",
+              "version": 2,
+              "loadMode": "weighted",
+              "weightEntry": "combined",
+              "repEntry": "standard",
+              "sideLogging": "paired"
+            }
+          }
+        ],
+        "Dumbbell Bench Press": [
+          {
+            "w": "20",
+            "r": "10",
+            "c": true,
+            "calcVersion": 2,
+            "calc": {
+              "loadClass": "external-load",
+              "laterality": "bilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 2,
+              "sideUnit": null,
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "external",
+              "version": 2,
+              "loadMode": "weighted",
+              "weightEntry": "per-implement",
+              "repEntry": "standard",
+              "sideLogging": "paired"
+            }
+          }
+        ],
+        "Dumbbell One Arm Lunge": [
+          {
+            "w": "20",
+            "r": "10",
+            "c": true,
+            "calcVersion": 2,
+            "calc": {
+              "loadClass": "external-load",
+              "laterality": "unilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 1,
+              "sideUnit": "leg",
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "suppress",
+              "version": 2,
+              "loadMode": "weighted",
+              "weightEntry": "combined",
+              "repEntry": "per-side",
+              "sideLogging": "paired"
+            }
+          },
+          {
+            "w": "15",
+            "r": "8",
+            "c": true,
+            "type": "D",
+            "calcVersion": 2,
+            "calc": {
+              "loadClass": "external-load",
+              "laterality": "unilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 1,
+              "sideUnit": "leg",
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "suppress",
+              "version": 2,
+              "loadMode": "weighted",
+              "weightEntry": "combined",
+              "repEntry": "per-side",
+              "sideLogging": "paired"
+            }
+          }
+        ],
+        "Barbell Back Squat": [
+          {
+            "w": "112.5",
+            "r": "5",
+            "c": true,
+            "calcVersion": 2,
+            "calc": {
+              "loadClass": "external-load",
+              "laterality": "bilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 1,
+              "sideUnit": null,
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "suppress",
+              "version": 2,
+              "loadMode": "weighted",
+              "weightEntry": "combined",
+              "repEntry": "standard",
+              "sideLogging": "paired"
+            }
+          }
+        ]
+      },
+      "liftOrder": [
+        "Barbell Bench Press",
+        "Dumbbell Bench Press",
+        "Dumbbell One Arm Lunge",
+        "Barbell Back Squat"
+      ]
+    },
+    "perExercise": {
+      "Barbell Bench Press": {
+        "rows": [
+          {
+            "kind": "warmup",
+            "workingSets": 0,
+            "workingVolumeKg": 0,
+            "reps": 0,
+            "warmupVolumeKg": 480
+          },
+          {
+            "kind": "working",
+            "workingSets": 1,
+            "workingVolumeKg": 500,
+            "reps": 5,
+            "warmupVolumeKg": 0
+          },
+          {
+            "kind": "working",
+            "workingSets": 1,
+            "workingVolumeKg": 400,
+            "reps": 4,
+            "warmupVolumeKg": 0
+          }
+        ],
+        "workingSets": 2,
+        "workingVolumeKg": 900,
+        "workingReps": 9,
+        "warmupSets": 1,
+        "warmupVolumeKg": 480
+      },
+      "Dumbbell Bench Press": {
+        "rows": [
+          {
+            "kind": "working",
+            "workingSets": 1,
+            "workingVolumeKg": 400,
+            "reps": 10,
+            "warmupVolumeKg": 0
+          }
+        ],
+        "workingSets": 1,
+        "workingVolumeKg": 400,
+        "workingReps": 10,
+        "warmupSets": 0,
+        "warmupVolumeKg": 0
+      },
+      "Dumbbell One Arm Lunge": {
+        "rows": [
+          {
+            "kind": "working",
+            "workingSets": 1,
+            "workingVolumeKg": 400,
+            "reps": 20,
+            "warmupVolumeKg": 0
+          },
+          {
+            "kind": "working",
+            "workingSets": 1,
+            "workingVolumeKg": 240,
+            "reps": 16,
+            "warmupVolumeKg": 0
+          }
+        ],
+        "workingSets": 2,
+        "workingVolumeKg": 640,
+        "workingReps": 36,
+        "warmupSets": 0,
+        "warmupVolumeKg": 0
+      },
+      "Barbell Back Squat": {
+        "rows": [
+          {
+            "kind": "working",
+            "workingSets": 1,
+            "workingVolumeKg": 562.5,
+            "reps": 5,
+            "warmupVolumeKg": 0
+          }
+        ],
+        "workingSets": 1,
+        "workingVolumeKg": 562.5,
+        "workingReps": 5,
+        "warmupSets": 0,
+        "warmupVolumeKg": 0
+      }
+    },
+    "totals": {
+      "workingVolumeKg": 2502.5,
+      "workingSets": 6,
+      "workingReps": 60,
+      "warmupSets": 1,
+      "warmupVolumeKg": 480
+    }
+  },
+  "canonicalStructured": {
+    "workflow": "Canonical structured drop programming: one class=drop parent with two completed segments (20 kg × 10/leg, 15 kg × 8/leg).",
+    "stored": {
+      "lifts": {
+        "Barbell Bench Press": [
+          {
+            "w": "60",
+            "r": "8",
+            "c": true,
+            "type": "W",
+            "calcVersion": 2,
+            "calc": {
+              "loadClass": "external-load",
+              "laterality": "bilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 1,
+              "sideUnit": null,
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "external",
+              "version": 2,
+              "loadMode": "weighted",
+              "weightEntry": "combined",
+              "repEntry": "standard",
+              "sideLogging": "paired"
+            }
+          },
+          {
+            "w": "100",
+            "r": "5",
+            "c": true,
+            "calcVersion": 2,
+            "calc": {
+              "loadClass": "external-load",
+              "laterality": "bilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 1,
+              "sideUnit": null,
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "external",
+              "version": 2,
+              "loadMode": "weighted",
+              "weightEntry": "combined",
+              "repEntry": "standard",
+              "sideLogging": "paired"
+            }
+          },
+          {
+            "w": "100",
+            "r": "4",
+            "c": true,
+            "calcVersion": 2,
+            "calc": {
+              "loadClass": "external-load",
+              "laterality": "bilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 1,
+              "sideUnit": null,
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "external",
+              "version": 2,
+              "loadMode": "weighted",
+              "weightEntry": "combined",
+              "repEntry": "standard",
+              "sideLogging": "paired"
+            }
+          }
+        ],
+        "Dumbbell Bench Press": [
+          {
+            "w": "20",
+            "r": "10",
+            "c": true,
+            "calcVersion": 2,
+            "calc": {
+              "loadClass": "external-load",
+              "laterality": "bilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 2,
+              "sideUnit": null,
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "external",
+              "version": 2,
+              "loadMode": "weighted",
+              "weightEntry": "per-implement",
+              "repEntry": "standard",
+              "sideLogging": "paired"
+            }
+          }
+        ],
+        "Dumbbell One Arm Lunge": [
+          {
+            "class": "drop",
+            "shape": "reps",
+            "loadMode": "weighted",
+            "completed": true,
+            "basis": "standard",
+            "loadModel": {
+              "loadClass": "external-load",
+              "laterality": "unilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 1,
+              "weightEntryDefault": "combined",
+              "repEntryDefault": "per-side",
+              "sideUnit": "leg",
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "suppress",
+              "modelSource": "reviewed-override",
+              "requiresConfirmation": false
+            },
+            "loadConvention": {
+              "loadClass": "external-load",
+              "laterality": "unilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 1,
+              "weightEntryDefault": "combined",
+              "repEntryDefault": "per-side",
+              "sideUnit": "leg",
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "suppress",
+              "modelSource": "reviewed-override",
+              "requiresConfirmation": false
+            },
+            "c": true,
+            "segments": [
+              {
+                "kind": "drop",
+                "w": "20",
+                "r": "10",
+                "c": true
+              },
+              {
+                "kind": "drop",
+                "w": "15",
+                "r": "8",
+                "c": true
+              }
+            ],
+            "calcVersion": 2,
+            "calc": {
+              "loadClass": "external-load",
+              "laterality": "unilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 1,
+              "sideUnit": "leg",
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "suppress",
+              "version": 2,
+              "loadMode": "weighted",
+              "weightEntry": "combined",
+              "repEntry": "per-side",
+              "sideLogging": "paired"
+            }
+          }
+        ],
+        "Barbell Back Squat": [
+          {
+            "w": "112.5",
+            "r": "5",
+            "c": true,
+            "calcVersion": 2,
+            "calc": {
+              "loadClass": "external-load",
+              "laterality": "bilateral",
+              "sideStructure": "paired",
+              "implementsMovedPerRep": 1,
+              "sideUnit": null,
+              "defaultShape": "reps",
+              "optionalAddedResistance": false,
+              "supportsAssistance": false,
+              "bodyMassAssistance": false,
+              "e1rmPolicy": "suppress",
+              "version": 2,
+              "loadMode": "weighted",
+              "weightEntry": "combined",
+              "repEntry": "standard",
+              "sideLogging": "paired"
+            }
+          }
+        ]
+      },
+      "liftOrder": [
+        "Barbell Bench Press",
+        "Dumbbell Bench Press",
+        "Dumbbell One Arm Lunge",
+        "Barbell Back Squat"
+      ]
+    },
+    "perExercise": {
+      "Barbell Bench Press": {
+        "rows": [
+          {
+            "kind": "warmup",
+            "workingSets": 0,
+            "workingVolumeKg": 0,
+            "reps": 0,
+            "warmupVolumeKg": 480
+          },
+          {
+            "kind": "working",
+            "workingSets": 1,
+            "workingVolumeKg": 500,
+            "reps": 5,
+            "warmupVolumeKg": 0
+          },
+          {
+            "kind": "working",
+            "workingSets": 1,
+            "workingVolumeKg": 400,
+            "reps": 4,
+            "warmupVolumeKg": 0
+          }
+        ],
+        "workingSets": 2,
+        "workingVolumeKg": 900,
+        "workingReps": 9,
+        "warmupSets": 1,
+        "warmupVolumeKg": 480
+      },
+      "Dumbbell Bench Press": {
+        "rows": [
+          {
+            "kind": "working",
+            "workingSets": 1,
+            "workingVolumeKg": 400,
+            "reps": 10,
+            "warmupVolumeKg": 0
+          }
+        ],
+        "workingSets": 1,
+        "workingVolumeKg": 400,
+        "workingReps": 10,
+        "warmupSets": 0,
+        "warmupVolumeKg": 0
+      },
+      "Dumbbell One Arm Lunge": {
+        "rows": [
+          {
+            "kind": "working",
+            "workingSets": 1,
+            "workingVolumeKg": 640,
+            "reps": 36,
+            "warmupVolumeKg": 0,
+            "structured": true,
+            "segments": 2,
+            "segmentCount": 2
+          }
+        ],
+        "workingSets": 1,
+        "workingVolumeKg": 640,
+        "workingReps": 36,
+        "warmupSets": 0,
+        "warmupVolumeKg": 0
+      },
+      "Barbell Back Squat": {
+        "rows": [
+          {
+            "kind": "working",
+            "workingSets": 1,
+            "workingVolumeKg": 562.5,
+            "reps": 5,
+            "warmupVolumeKg": 0
+          }
+        ],
+        "workingSets": 1,
+        "workingVolumeKg": 562.5,
+        "workingReps": 5,
+        "warmupSets": 0,
+        "warmupVolumeKg": 0
+      }
+    },
+    "totals": {
+      "workingVolumeKg": 2502.5,
+      "workingSets": 5,
+      "workingReps": 60,
+      "warmupSets": 1,
+      "warmupVolumeKg": 480
+    }
+  },
+  "structuredDropCheck": {
+    "expression": "20 kg × 10 per leg + 15 kg × 8 per leg",
+    "expectedVolumeKg": 640,
+    "storedVolumeKg": 640,
+    "workingSetEquivalent": 1,
+    "completedSegments": 2,
+    "reps": 36,
+    "editSecondSegmentTo9RepsKg": 670,
+    "restoredKg": 640
+  },
+  "independentSides": {
+    "bothSides": {
+      "workingSets": 1,
+      "workingVolumeKg": 640,
+      "partialVolumeKg": 0
+    },
+    "oneSideCompleted": {
+      "workingSets": 0,
+      "partial": true,
+      "workingVolumeKg": 0,
+      "partialVolumeKg": 320
+    },
+    "combinedTotals": {
+      "workingSets": 1,
+      "partialSets": 1,
+      "warmupSets": 0,
+      "workingVolumeKg": 640,
+      "partialVolumeKg": 320,
+      "warmupVolumeKg": 0,
+      "totalLoggedVolumeKg": 960,
+      "workSeconds": 0,
+      "distanceM": 0
+    }
+  },
+  "historicalEditing": {
+    "baseline": {
+      "volumeKg": 2502.5,
+      "partialVolumeKg": 0,
+      "sets": 5,
+      "exercises": 4,
+      "prs": 0
+    },
+    "squatRepEdit": {
+      "before": {
+        "volumeKg": 2502.5,
+        "partialVolumeKg": 0,
+        "sets": 5,
+        "exercises": 4,
+        "prs": 0
+      },
+      "after": {
+        "volumeKg": 2615,
+        "partialVolumeKg": 0,
+        "sets": 5,
+        "exercises": 4,
+        "prs": 0
+      }
+    },
+    "structuredSegmentEdit": {
+      "before": {
+        "volumeKg": 2502.5,
+        "partialVolumeKg": 0,
+        "sets": 5,
+        "exercises": 4,
+        "prs": 0
+      },
+      "after": {
+        "volumeKg": 2532.5,
+        "partialVolumeKg": 0,
+        "sets": 5,
+        "exercises": 4,
+        "prs": 0
+      }
+    },
+    "storedSegmentBeforeCommit": "8",
+    "committedStructuredSegment": "9",
+    "committedStructuredClass": "drop",
+    "committedTotals": {
+      "workingVolumeKg": 2532.5,
+      "workingSets": 5
+    }
+  },
+  "activeBreakdown": {
+    "totals": {
+      "workingSets": 5,
+      "partialSets": 0,
+      "warmupSets": 1,
+      "workingVolumeKg": 2502.5,
+      "partialVolumeKg": 0,
+      "warmupVolumeKg": 480,
+      "totalLoggedVolumeKg": 0,
+      "workSeconds": 0,
+      "distanceM": 0,
+      "structuredWorkingSets": 1
+    },
+    "rows": [
+      {
+        "liftName": "Barbell Bench Press",
+        "workingSets": 2,
+        "partialSets": 0,
+        "warmupSets": 1,
+        "structuredSets": 0,
+        "structuredSegments": 0,
+        "workingVolumeKg": 900,
+        "partialVolumeKg": 0,
+        "warmupVolumeKg": 480,
+        "totalReps": 9
+      },
+      {
+        "liftName": "Dumbbell Bench Press",
+        "workingSets": 1,
+        "partialSets": 0,
+        "warmupSets": 0,
+        "structuredSets": 0,
+        "structuredSegments": 0,
+        "workingVolumeKg": 400,
+        "partialVolumeKg": 0,
+        "warmupVolumeKg": 0,
+        "totalReps": 10
+      },
+      {
+        "liftName": "Dumbbell One Arm Lunge",
+        "workingSets": 1,
+        "partialSets": 0,
+        "warmupSets": 0,
+        "structuredSets": 1,
+        "structuredSegments": 2,
+        "workingVolumeKg": 640,
+        "partialVolumeKg": 0,
+        "warmupVolumeKg": 0,
+        "totalReps": 36
+      },
+      {
+        "liftName": "Barbell Back Squat",
+        "workingSets": 1,
+        "partialSets": 0,
+        "warmupSets": 0,
+        "structuredSets": 0,
+        "structuredSegments": 0,
+        "workingVolumeKg": 562.5,
+        "partialVolumeKg": 0,
+        "warmupVolumeKg": 0,
+        "totalReps": 5
+      }
+    ],
+    "totalReps": 60
+  },
+  "recap": {
+    "tonnageDisplayRoundedKg": 2503,
+    "workingSets": 5,
+    "totalReps": 60,
+    "lifts": [
+      {
+        "name": "Barbell Bench Press",
+        "sets": 2,
+        "structuredSets": 0,
+        "structuredSegments": 0,
+        "volume": 900
+      },
+      {
+        "name": "Dumbbell Bench Press",
+        "sets": 1,
+        "structuredSets": 0,
+        "structuredSegments": 0,
+        "volume": 400
+      },
+      {
+        "name": "Dumbbell One Arm Lunge",
+        "sets": 1,
+        "structuredSets": 1,
+        "structuredSegments": 2,
+        "volume": 640
+      },
+      {
+        "name": "Barbell Back Squat",
+        "sets": 1,
+        "structuredSets": 0,
+        "structuredSegments": 0,
+        "volume": 563
+      }
+    ]
+  }
+}

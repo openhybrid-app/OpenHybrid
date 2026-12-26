@@ -24,51 +24,7 @@ import { calculateSet, hasSetCalculation } from './set-calculator.js';
 import { structuredSetMetrics } from './canonical-volume.js';
 
 const STRUCTURED_CLASSES = new Set(['drop', 'restPause', 'myoRep', 'cluster']);
-const finiteNumber = (value) => {
-  if (value == null || value === '' || Array.isArray(value) || typeof value === 'boolean') return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : null;
-};
 const truthy = (value) => value === true || value === 'true' || value === 1 || value === '1' || value === 'on' || value === 'c';
-const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100;
-
-function conventionOf(set) {
-  if (!set || typeof set !== 'object') return null;
-  if (set.loadModel && typeof set.loadModel === 'object' && !Array.isArray(set.loadModel)) return set.loadModel;
-  if (set.loadConvention && typeof set.loadConvention === 'object' && !Array.isArray(set.loadConvention)) return set.loadConvention;
-  if (set.calc && typeof set.calc === 'object' && !Array.isArray(set.calc) && set.calc.loadClass) return set.calc;
-  return null;
-}
-
-function conventionMultiplier(convention, basis) {
-  if (convention && typeof convention === 'object') {
-    const loadClass = convention.loadClass == null ? 'external-load' : String(convention.loadClass);
-    if (loadClass !== 'external-load') return convention.optionalAddedResistance === true ? 1 : 0;
-    const implementsMoved = finiteNumber(convention.implementsMovedPerRep);
-    if (implementsMoved != null) {
-      if (!(implementsMoved > 0)) return 0;
-      return String(convention.weightEntry || convention.weightEntryDefault || 'combined') === 'per-implement'
-        ? implementsMoved : 1;
-    }
-    if (convention.weightEntry != null || convention.weightEntryDefault != null) {
-      return String(convention.weightEntry || convention.weightEntryDefault) === 'per-implement' ? 2 : 1;
-    }
-  }
-  return basis === 'each' ? 2 : 1;
-}
-
-function structuredSegmentVolume(segment, parent, parentConvention, shape, loadMode) {
-  if (shape !== 'reps') return 0;
-  if (loadMode !== 'weighted' && loadMode !== 'addedLoad') return 0;
-  const reps = finiteNumber(segment?.reps ?? segment?.r);
-  if (reps == null || !Number.isInteger(reps) || reps < 1) return 0;
-  const weight = finiteNumber(segment?.loadKg ?? segment?.w)
-    ?? finiteNumber(parent?.loadKg ?? parent?.w) ?? 0;
-  if (!(weight > 0)) return 0;
-  const convention = conventionOf(segment) || parentConvention;
-  const basis = String(segment?.basis || parent?.basis || 'standard');
-  return round2(weight * reps * conventionMultiplier(convention, basis));
-}
 
 /** @returns {any} */
 function structuredStrengthSet(set, calc, shape, warmup) {
@@ -76,7 +32,8 @@ function structuredStrengthSet(set, calc, shape, warmup) {
   if (!metrics.working) {
     return {
       kind: 'incomplete', working: false, partial: false, warmup, workingSet: 0, partialSet: 0,
-      workingVolumeKg: 0, partialVolumeKg: 0, warmupVolumeKg: 0, volumeKg: 0, shape, workSeconds: 0, distanceM: 0,
+      workingVolumeKg: 0, partialVolumeKg: 0, warmupVolumeKg: 0, volumeKg: 0, shape,
+      workSeconds: 0, distanceM: 0, totalReps: 0,
       structured: true, structuredSegmentsIncomplete: metrics.segmentCount > 0, segmentCount: metrics.segmentCount, completedSegmentCount: 0,
     };
   }
@@ -85,6 +42,7 @@ function structuredStrengthSet(set, calc, shape, warmup) {
     workingSet: 1, partialSet: 0,
     workingVolumeKg: metrics.volumeKg, partialVolumeKg: 0, warmupVolumeKg: 0,
     volumeKg: metrics.volumeKg, shape, workSeconds: metrics.workSeconds, distanceM: metrics.distanceM,
+    totalReps: metrics.totalReps,
     structured: true,
     structuredSegmentsIncomplete: metrics.completedSegments < metrics.segmentCount,
     segmentCount: metrics.segmentCount, completedSegmentCount: metrics.completedSegments,

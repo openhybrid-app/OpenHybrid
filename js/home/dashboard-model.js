@@ -23,7 +23,7 @@ import { resolveEffectiveDay } from '../coaching/effective-day.js';
 import { assessOvertrainingRisk } from '../brain/risk.js';
 import { buildReadinessSnapshot } from '../analytics/readiness.js';
 import { getFastingContext } from '../fasting.js';
-import { isCompletedSet as isDone, dayVolume } from '../set-utils.js';
+import { isCompletedSet as isDone, dayVolume, setCompletedReps } from '../set-utils.js';
 import { loggedDateSet, hasAnyStoredTraining } from '../analytics/logged-days.js';
 import { buildCalendarWeekStrength, indexSlotsByDate } from '../analytics/weekly-aggregate.js';
 import { addDaysISO, daysBetween, localDayKey, todayKey } from '../dates.js';
@@ -34,6 +34,7 @@ import { normalizeUi } from '../ui/customize.js';
 import { createRestDayLookup } from '../metrics/streak-calendar.js';
 import { evaluateSessionCompletion } from '../workout/completion-policy.js';
 import { canonicalRecordView } from '../workout/canonical-set-view.js';
+import { activeActivation, activationPlanStartDate, programWeekStartISO } from '../programs/plan-dates.js';
 
 const TONE_COLOR = {
   positive: 'var(--color-green)',
@@ -206,12 +207,18 @@ export function computeDashboardModel(state, days, program, selectedDay, opts = 
   let sets = 0, reps = 0, consistencyDone = 0, consistencyTotal = 0;
   let consistencyDoneToDate = 0, consistencyTotalToDate = 0;
   let planTotal = 0, planDone = 0;
+  const planStartDate = activationPlanStartDate(state);
+  const activeWeekNum = Math.max(1, parseInt(String(wk || state.currentWeek || '1'), 10) || 1);
+  const programAnchor = programWeekStartISO(state, activeWeekNum, activeActivation(state));
   days.forEach(d => {
     const due = dayElapsed(d) || dayHasWork(d);
     const bp = program?.days?.[d];
     const runScheduled = bp?.runs && !bp.runs.toLowerCase().includes('no structured') && bp.runs.toLowerCase() !== 'rest';
     const liftScheduled = Array.isArray(bp?.lifts) && bp.lifts.length > 0;
-    if (runScheduled || liftScheduled) {
+    const dayIndex = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].indexOf(d);
+    const dayDate = weekData.dates?.[d] || (programAnchor && dayIndex >= 0 ? addDaysISO(programAnchor, dayIndex) : null);
+    const beforePlanStart = !!(planStartDate && dayDate && dayDate < planStartDate);
+    if ((runScheduled || liftScheduled) && !beforePlanStart) {
       planTotal += 1;
       // Same modality-aware rule as the week rail (plan-progress.js): a run on a
       // lifting day is activity, not the planned session. This flag also decides
@@ -227,7 +234,7 @@ export function computeDashboardModel(state, days, program, selectedDay, opts = 
       if (!Array.isArray(dayLifts[lift])) continue;
       dayLifts[lift].forEach(s => {
         consistencyTotal++; if (due) consistencyTotalToDate++;
-        if (isDone(s)) { consistencyDone++; if (due) consistencyDoneToDate++; sets++; reps += parseInt(canonicalRecordView(s).r, 10) || 0; }
+        if (isDone(s)) { consistencyDone++; if (due) consistencyDoneToDate++; sets++; reps += setCompletedReps(s); }
       });
     }
   });

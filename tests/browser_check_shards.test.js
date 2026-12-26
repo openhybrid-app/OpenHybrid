@@ -33,6 +33,12 @@ test('EX4 keeps the picker, library and exercise detail in required web verifica
   }
 });
 
+test('the 0.41.1 map and logger release checks stay in required web verification', () => {
+  for (const script of ['scripts/map-route-browser-check.mjs', 'scripts/logger-release-browser-check.mjs']) {
+    assert.equal(inventoryScripts.filter((entry) => entry === script).length, 1, `${script} must stay required`);
+  }
+});
+
 test('the live navigation origin check stays in required web verification', () => {
   assert.equal(inventoryScripts.filter((entry) => entry === 'scripts/navigation-origins-browser-check.mjs').length, 1);
 });
