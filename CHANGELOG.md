@@ -1,12 +1,12 @@
 # Changelog
 
-## 0.41.1 — Accuracy, Map Privacy & Logger Refinements
+## 0.41.1 — Smarter Workout Logging & Interactive Maps
 
 - **Structured volume & logger accuracy.** Structured parents count one working-set equivalent and segments once under stored conventions; conventions stay readable (`20kg each × 10`, `20kg × 10/leg`); live summaries/cards refresh immediately; independent set numbering, equipment-disambiguated rail names, canonical renamed workout names, activation-start guards, first-ever previous-best honesty and equipment-aware rounded drop-set percentages with honest actual percentage.
 - **Interactive maps with explicit consent.** Offline SVG/Route-only default, Hidden mode, one-time OpenStreetMap tile consent with revoke in Settings, shared preferences across live/recap/activity maps, pace/HR/elevation/speed overlays and legends, markers, direction cues, laps, full-screen/reset and chart sync, with route-model gap/pause/outlier protection.
 - **Chart geometry, cadence & grammar.** Zero readings inside plot domains, missing values as breaks, clips/clamps for plotted SVG; semantics-aware running stride→steps-per-minute normalisation retaining raw source and preserving cycling/walking/already-normalised values; count-aware UI copy.
 - **Logger UX.** Multi-select picker staging/order/count/add-in-one-save with focus preservation; card working/previous volume and progress; previous-tap fill for untouched sets; interactive per-exercise volume breakdown; rest-dock accessibility/next-set advancement; purpose-built empty workout state.
-- **Verification:** schema remains v24; version 0.41.1 / versionCode 1663 candidate prepared for independent review; downstream physical-device and live-integration gates remain manual. See [release notes](docs/release-notes/0.41.1.md).
+- **Verification:** schema remains v24; version 0.41.1 / versionCode 1663 was merged through protected PR #41 (`6d028032`), tagged `v0.41.1` (`e8766091`), deployed to production web (Worker `54807a1b`) and published as a GitHub pre-release APK with 98 real-Chromium checks, 4,811 Node tests, Android verification and independent post-publication checksum/signature verification; physical-device and live-integration gates remain manual. See [release notes](docs/release-notes/0.41.1.md).
 
 ## 0.41.0 — Advanced Programming & Progression
 

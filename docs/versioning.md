@@ -1,17 +1,21 @@
 # Versioning and releases
 
 OpenHybrid remains in pre-1.0 development; the current public release is
-**0.41.0** (schema v24; migration baseline 0.33.0; production web at
-`openhybrid.app` and the signed Android public beta both run 0.41.0, Advanced
-Programming & Progression). `v1.0.0` is reserved for the first complete, stable
-public GitHub release. The next candidate, **0.41.1** (`androidVersionCode`
-**1663**, schema v24), is prepared on a draft branch for independent review;
-until owner approval, merge, tag and deployment it is not a published release
-and production remains 0.41.0/1662. Advanced Programming & Progression 0.41.0 is merged to
-`main` at `024c8f0c449df41306a8402a0bd633b73227c622` and released as annotated tag `v0.41.0`; the preserved
-Studio 3.0 release was merged through PR #32 (`50ac3672`, tree parity with
-approved candidate `d90c1074`) and released as annotated tag `v0.40.0`; the
-preserved 0.39.0 Daily Coaching Correctness & Studio 2.0 release was merged
+**0.41.1** (schema v24; migration baseline 0.33.0; production web at
+`openhybrid.app` and the signed Android public beta both run 0.41.1, Smarter
+Workout Logging & Interactive Maps). `v1.0.0` is reserved for the first
+complete, stable public GitHub release. Smarter Workout Logging & Interactive
+Maps 0.41.1 is merged to `main` at
+`6d028032751c94b6e9bddcae2c0c2f0d348eaaee` (PR #41 squash merge from approved
+head `7ba34dae16fb3a70d0971f2284c8ff382e2bf674`, tree parity
+`707bf922bf3ca7cf1c4935308ad4261ab1bd3a59`) and released as annotated tag
+`v0.41.1` (tag object `e8766091c8a206353422749c3e482e4aff26b2e7`). Preserved
+Advanced Programming & Progression 0.41.0 is merged to `main` at
+`024c8f0c449df41306a8402a0bd633b73227c622` and released as annotated tag
+`v0.41.0` (tag object `c70ece2965d765c111c1f33b6756cb8b65fe0e39`); the
+preserved Studio 3.0 release was merged through PR #32 (`50ac3672`, tree parity
+with approved candidate `d90c1074`) and released as annotated tag `v0.40.0`;
+the preserved 0.39.0 Daily Coaching Correctness & Studio 2.0 release was merged
 through PR #26 (`3b16fe76`), the merged privacy remediation remains
 `0.38.1`/1657, and no intermediate **0.38.2** release was published.
 
@@ -51,8 +55,10 @@ The unpublished 0.40.1 hotfix candidate was privately signed as **1661**
 single consolidated **0.41.0** release instead. The 1661 artifact remains
 preserved privately and is never published standalone. The consolidated 0.41.0
 foundation candidate uses **1662** so it upgrades over both public 1660 and
-private 1661 installations; **1662 is now published as the public 0.41.0
-release** (tag `v0.41.0`, commit `024c8f0c449df41306a8402a0bd633b73227c622`). Production web serves 0.41.0.
+private 1661 installations; **1662 is published as the preserved public 0.41.0
+release** (tag `v0.41.0`, commit `024c8f0c449df41306a8402a0bd633b73227c622`).
+**1663 is now published as the current public 0.41.1 release** (tag `v0.41.1`,
+commit `6d028032751c94b6e9bddcae2c0c2f0d348eaaee`). Production web serves 0.41.1.
 
 ## Increment rules
 
@@ -77,12 +83,17 @@ release** (tag `v0.41.0`, commit `024c8f0c449df41306a8402a0bd633b73227c622`). Pr
    clean verified `main` checkout using authenticated `wrangler deploy`; see
    `docs/DEPLOYMENT.md`. Preserve the production origin and record the source
    commit in the Worker version message/tag.
-4. Android public beta `0.41.0` is the current published GitHub pre-release
-   with an annotated `v0.41.0` tag on `main` (release commit `024c8f0c449df41306a8402a0bd633b73227c622`),
-   the signed Garmin-enabled APK `OpenHybrid-0.41.0.apk` (`4,902,677`
-   bytes; SHA-256 `27c4319b62bc5794763ccfd40e7fc0ce45b8042da355bf545f725f71c6830b83`) and `SHA256SUMS.txt`; the signed AAB
-   (`5,903,458` bytes; SHA-256 `dcb4d2c8f74979bfe38d7e831a0d52ccb6b45b4c927f2135f743de12ada80029`) is retained privately and is
-   never published as an AAB. The previous public `v0.40.0` pre-release
+4. Android public beta `0.41.1` is the current published GitHub pre-release
+   with an annotated `v0.41.1` tag on `main` (release commit `6d028032751c94b6e9bddcae2c0c2f0d348eaaee`,
+   tag object `e8766091c8a206353422749c3e482e4aff26b2e7`),
+   the signed Garmin-enabled APK `OpenHybrid-0.41.1.apk` (`4,948,913`
+   bytes; SHA-256 `6e138f2482c23da71577237c7fc6398a18c59b0f0b6ae3a2f9dd7a4b3e0a1811`) and `SHA256SUMS.txt`; the signed AAB
+   (`5,950,465` bytes; SHA-256 `c5ab6d0ea6256a854c92bc89a000fbe166103afa016dc05d522e19fb82bca5b5`) is retained privately and is
+   never published as an AAB. The previous public `v0.41.0` pre-release
+   (`024c8f0c449df41306a8402a0bd633b73227c622`, tag object `c70ece2965d765c111c1f33b6756cb8b65fe0e39`;
+   `OpenHybrid-0.41.0.apk`, `4,902,677` bytes; SHA-256
+   `27c4319b62bc5794763ccfd40e7fc0ce45b8042da355bf545f725f71c6830b83`) is
+   preserved unchanged. The preserved `v0.40.0` pre-release
    (`50ac3672e1d8507f74803e8bebcc75eed3de35cb`; `OpenHybrid-0.40.0.apk`,
    `4,672,477` bytes; SHA-256
    `86096b091878c1f4077e0e5e4d51d15d378a65bbe0c72aaf484c1fe139c4af25`) is

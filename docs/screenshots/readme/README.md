@@ -97,3 +97,25 @@ Real-Chromium captures of the shipped 0.41.0 surfaces using the same synthetic a
 | [09-why-this-target.png](../../release-0.41.0/screenshots/09-why-this-target.png) | Next-target explanation sheet | light | Result, last time, policy/evidence, notes, equipment and adjustment entry. |
 | [10-session-override.png](../../release-0.41.0/screenshots/10-session-override.png) | Session-only target override | light | Reason and preview of the manual target with suggestion preserved. |
 | [11-session-receipt.png](../../release-0.41.0/screenshots/11-session-receipt.png) | Finished-session receipt | light | Structured segments counted once, next target Why and reduced-training marker. |
+
+## Smarter Workout Logging & Interactive Maps (0.41.1) captures
+
+Real-Chromium captures from the 0.41.1 release tree (identical tree to the merged release commit) using deterministic synthetic data only. The 0.41.1 release notes and [release record](../../release-0.41.1/README.md) describe the implemented flows. The complete 77-capture, 15-view matrix across 390 dark/light, 320 dark, 820 dark and 1280 dark/light (where applicable) is in the [0.41.1 visual acceptance gallery](../../release-0.41.1/gallery/index.html); map captures display real OpenStreetMap tiles only after explicit in-context consent, while route-only views make no tile requests.
+
+| File | Screen | Theme | Notes |
+| --- | --- | --- | --- |
+| [01-empty-workout--390-dark.png](../../release-0.41.1/gallery/after/01-empty-workout--390-dark.png) | Empty strength workout | dark | Purpose-built empty day with Add exercise and Start empty workout. |
+| [02-multi-select-picker--390-dark.png](../../release-0.41.1/gallery/after/02-multi-select-picker--390-dark.png) | Multi-select exercise picker | dark | Staged order/count, reorder/remove/clear and one-save Add. |
+| [03-active-card-grid--390-dark.png](../../release-0.41.1/gallery/after/03-active-card-grid--390-dark.png) | Active card and set grid | dark | Focused exercise, set grid and previous-performance cells. |
+| [04-completed-cards--390-dark.png](../../release-0.41.1/gallery/after/04-completed-cards--390-dark.png) | Completed exercise cards | dark | Working volume, previous volume and progress summaries. |
+| [05-exercise-navigator--390-dark.png](../../release-0.41.1/gallery/after/05-exercise-navigator--390-dark.png) | Exercise navigator | dark | Equipment-disambiguated rail names with active/done progress. |
+| [06-warmup-working-numbering--390-dark.png](../../release-0.41.1/gallery/after/06-warmup-working-numbering--390-dark.png) | Warm-up/working numbering | dark | Independent W/S numbering with plain D drop row. |
+| [07-rest-timer--390-dark.png](../../release-0.41.1/gallery/after/07-rest-timer--390-dark.png) | Rest timer | dark | Rest dock with next-set context, accessible progress and controls. |
+| [08-volume-explanation-sheet--390-dark.png](../../release-0.41.1/gallery/after/08-volume-explanation-sheet--390-dark.png) | Volume explanation sheet | dark | Per-exercise working-volume breakdown and exclusions. |
+| [09-finish-review--390-dark.png](../../release-0.41.1/gallery/after/09-finish-review--390-dark.png) | Finish review | dark | Pre-finish review with working-volume explanation expanded. |
+| [10-historical-editor--390-dark.png](../../release-0.41.1/gallery/after/10-historical-editor--390-dark.png) | Historical workout editor | dark | Saved-workout edits with recorded convention labels and preview. |
+| [11-interactive-map--390-dark.png](../../release-0.41.1/gallery/after/11-interactive-map--390-dark.png) | Interactive map | dark | Real OpenStreetMap tiles after explicit one-time consent with attribution. |
+| [12-fullscreen-map--390-dark.png](../../release-0.41.1/gallery/after/12-fullscreen-map--390-dark.png) | Full-screen map | dark | Expanded map with reset/close controls and attribution. |
+| [13-map-overlays-laps--390-dark.png](../../release-0.41.1/gallery/after/13-map-overlays-laps--390-dark.png) | Map overlays and laps | dark | Heart-rate overlay legend and highlighted lap on the map. |
+| [14-cadence-zero-samples--390-dark.png](../../release-0.41.1/gallery/after/14-cadence-zero-samples--390-dark.png) | Cadence chart with zero samples | dark | Genuine zeros inside plot bounds and missing-sample breaks. |
+| [15-chart-map-sync--390-dark.png](../../release-0.41.1/gallery/after/15-chart-map-sync--390-dark.png) | Chart and map sync | dark | Selected chart timestamp marks the matching route position. |

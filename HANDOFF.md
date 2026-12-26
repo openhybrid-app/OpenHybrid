@@ -1,8 +1,100 @@
 # openHybrid — maintainer handoff
 
-*Current baseline snapshot: 26 December 2026.*
+*Current baseline snapshot: 27 December 2026.*
 
-## Current baseline · 0.41.0 (versionCode 1662, schema v24) · 26 December 2026
+## Current baseline · 0.41.1 (versionCode 1663, schema v24) · 27 December 2026
+
+**Merged, deployed, tagged and publicly released.** Release commit
+`6d028032751c94b6e9bddcae2c0c2f0d348eaaee` (protected PR #41 squash merge from
+approved head `7ba34dae16fb3a70d0971f2284c8ff382e2bf674`; tree parity
+`707bf922bf3ca7cf1c4935308ad4261ab1bd3a59`); annotated tag `v0.41.1` (tag object
+`e8766091c8a206353422749c3e482e4aff26b2e7`). Public version **0.41.1**, Android
+`versionCode` **1663**, schema **v24**, internal build **`bfc85cd3787b0`**,
+service-worker cache **`openhybrid-v122-merge-he5aedd9fc4f7`**.
+
+- **Smarter Workout Logging & Interactive Maps.** Delivered honest structured
+  working-volume accounting (structured parents count as one working-set
+  equivalent and completed segments count once under stored conventions;
+  warm-ups/assistance/bodyweight/partial sides stay separate), readable
+  convention-preserving summaries and count-aware copy, immediate live card and
+  total refresh with per-card working volume/previous volume/progress,
+  independent warm-up/working set numbering, equipment-disambiguated exercise
+  rail names, equipment-aware honest drop-set rounding, first-ever previous-best
+  honesty, renamed-identity retention and activation-start guards. Logger UX:
+  multi-select picker staging/reorder/remove/clear with one-save add,
+  previous-cell fill for untouched sets, interactive per-exercise volume
+  breakdown with jump-to-card plus Finish/History/historical explanations,
+  independent warm-up/working rest tiers, configurable final-set rest
+  suppression, accessible rest-dock context, structured-segment rehydration and
+  purpose-built empty-workout actions.
+- **Consent-gated interactive maps.** Offline SVG/Route-only default and Hidden
+  mode; one-time, device-local OpenStreetMap tile consent explaining the
+  provider/data boundary (never exported/imported across devices); revocation in
+  Settings → Data & backup → Maps & route privacy; exact
+  `https://tile.openstreetmap.org` host only with standard attribution and no
+  legacy subdomains or Carto CDN; pace/HR/elevation/speed overlays and legends,
+  start/finish/distance markers, direction cues, lap highlighting, full-screen
+  and reset controls, light/dark tile presentation and chart-selection sync;
+  gaps, pauses and outliers break the route line honestly. CSP and production
+  edge CSP narrowed to the exact tile host; zero external requests before map
+  consent.
+- **Charts, cadence and quality.** Chart zero/break/clipping geometry fixes;
+  source/semantics-aware running stride-rate cadence normalisation (84 → 168
+  steps/min once, fractional values included; walking, cycling and
+  already-normalised cadence untouched; raw values retained; reload/restore/
+  re-import idempotent); 5,718-exercise catalogue revalidation (0 external
+  zero-volume risk; 278 imported ambiguous entries remain conservatively
+  confirmation-flagged; 185 reviewed instruction sets). Schema remains v24 with
+  full backup/import/merge/restore compatibility.
+- **Release artifacts.** Public GitHub pre-release
+  **OpenHybrid 0.41.1 — Smarter Workout Logging & Interactive Maps**
+  (<https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.1>)
+  publishes signed Garmin-enabled universal `OpenHybrid-0.41.1.apk`
+  (`4,948,913` bytes; SHA-256
+  `6e138f2482c23da71577237c7fc6398a18c59b0f0b6ae3a2f9dd7a4b3e0a1811`) and
+  `SHA256SUMS.txt`; the signed AAB (`5,950,465` bytes; SHA-256
+  `c5ab6d0ea6256a854c92bc89a000fbe166103afa016dc05d522e19fb82bca5b5`) remains
+  private and is never published. Signing certificate SHA-256
+  `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
+  Package `app.openhybrid.android`, versionName 0.41.1, versionCode 1663,
+  targetSdk 36, non-debuggable, compiled Garmin bridge; signed in-place upgrade
+  from public 0.41.0/1662 verified. Previous 0.41.0/1662 and all earlier
+  releases and assets remain preserved.
+- **Verification.** Exact-head PR #41 required checks passed before protected
+  squash merge: Privacy audit, Web static verification, three real-Chromium
+  browser shards (98/98 inventory checks including new logger-release and
+  map-route checks), Android verification, Analyze JavaScript/CodeQL, Semgrep
+  security scan, dependency-review and Required verification. Clean release
+  worktree `npm ci` + `npm run verify` passed after merge (privacy, typecheck,
+  version 0.41.1/1663, build-id/precache, workflow/theme/evidence guards,
+  **4,811 Node tests**, smoke). Android Gradle unit/lint/debug/release builds,
+  29/29 instrumentation tests, signed in-place upgrade 0.41.0/1662 → 0.41.1/1663
+  preserving synthetic history/settings, artifact certificate/identity/Garmin
+  verification and debug WebView logger + real OSM tile check (after consent)
+  passed; release WebView debugging remains disabled by design. Live production
+  verification passed 72/72 checks: version/build/cache, exact CSP and security
+  headers, all 595 precached assets, fresh install/offline reload, in-place PWA
+  upgrade from 0.41.0 preserving synthetic state, logger/picker/volume/history,
+  map consent/cancel/revocation with real OSM tiles only after consent and no
+  other external requests, cadence chart, demo flows and zero external requests
+  before consent. Independent post-publication download of both assets confirmed
+  SHA256SUMS, size, signature certificate/package/versionCode/Garmin bridge and
+  release inventory only APK + `SHA256SUMS.txt`.
+- **Production web.** Cloudflare Worker `openhybrid` version
+  `54807a1b-26cf-46a2-b3c5-b063060bcab0` deployed 27 Dec 2026 from
+  `main@6d028032751c94b6e9bddcae2c0c2f0d348eaaee` (message/tag
+  `repo-6d028032`); previous 0.41.0 Worker `60dc2325-9310-49b7-9108-3f135f06cf46`
+  retained for rollback. Tag-triggered release workflow run `52014360064` failed
+  closed at the disabled-publication guard as designed; publication used the
+  established owner-authorised local pre-verified signed artifact path.
+- **Post-release manual gates (not claimed complete):** physical Pixel 8 Pro
+  acceptance (hardware sensors/permissions/alarms, launcher timing/shortcuts,
+  background GPS/Health Connect/notification behaviour), live Garmin Connect
+  Personal API/Health Connect validation, and privacy/terms review before any
+  store submission. Emulator/browser checks prove software contracts, not
+  physical-device behaviour.
+
+## Previous baseline · 0.41.0 (versionCode 1662, schema v24) · 26 December 2026
 
 **Merged, deployed, tagged and publicly released.** Release commit `024c8f0c449df41306a8402a0bd633b73227c622`
 (protected PR #38 squash merge to `main`); annotated tag `v0.41.0` (tag object

@@ -7,21 +7,24 @@ public OpenHybrid repository.*
   (public, AGPL-3.0-only).
 - **Production web:** <https://openhybrid.app> (Cloudflare Worker `openhybrid`;
   `www` redirects to the apex).
-- **Current baseline:** package public release **0.41.0** (Advanced Programming
-  & Progression public beta; production web and Android public beta), schema
-  **v24**, Android `androidVersionCode` **1662**, package
+- **Current baseline:** package public release **0.41.1** (Smarter Workout
+  Logging & Interactive Maps public beta; production web and Android public
+  beta), schema **v24**, Android `androidVersionCode` **1663**, package
   `app.openhybrid.android`. Production web at <https://openhybrid.app> runs
-  **0.41.0** (build `b449bda4de0a7`, service-worker cache
-  `openhybrid-v122-merge-hcb9e0524641e`). Release commit is `024c8f0c449df41306a8402a0bd633b73227c622`
-  (PR #38 squash merge; annotated tag `v0.41.0`, tag object `c70ece2965d765c111c1f33b6756cb8b65fe0e39`); production
-  Worker version `60dc2325-9310-49b7-9108-3f135f06cf46`. The
-  preserved 0.40.0 release tag `v0.40.0` is
-  `50ac3672e1d8507f74803e8bebcc75eed3de35cb` (PR #32 squash merge). The 0.39.0
-  release (`v0.39.0`, versionCode 1659), 0.38.0 release (`v0.38.0`,
-  versionCode 1656), 0.37.1 release (`v0.37.1`, versionCode 1655), 0.37.0
-  release (`v0.37.0`, versionCode 1654) and earlier public releases remain
-  preserved. Physical Pixel 8 Pro acceptance and live Garmin/Health Connect
-  validation remain separate post-release manual gates.
+  **0.41.1** (build `bfc85cd3787b0`, service-worker cache
+  `openhybrid-v122-merge-he5aedd9fc4f7`). Release commit is `6d028032751c94b6e9bddcae2c0c2f0d348eaaee`
+  (PR #41 squash merge from approved head `7ba34dae16fb3a70d0971f2284c8ff382e2bf674`;
+  annotated tag `v0.41.1`, tag object `e8766091c8a206353422749c3e482e4aff26b2e7`);
+  production Worker version `54807a1b-26cf-46a2-b3c5-b063060bcab0`. The
+  preserved 0.41.0 release tag `v0.41.0` is
+  `024c8f0c449df41306a8402a0bd633b73227c622` (PR #38 squash merge; tag object
+  `c70ece2965d765c111c1f33b6756cb8b65fe0e39`). The preserved 0.40.0 release
+  tag `v0.40.0` is `50ac3672e1d8507f74803e8bebcc75eed3de35cb` (PR #32 squash
+  merge). The 0.39.0 release (`v0.39.0`, versionCode 1659), 0.38.0 release
+  (`v0.38.0`, versionCode 1656), 0.37.1 release (`v0.37.1`, versionCode 1655),
+  0.37.0 release (`v0.37.0`, versionCode 1654) and earlier public releases
+  remain preserved. Physical Pixel 8 Pro acceptance and live Garmin/Health
+  Connect validation remain separate post-release manual gates.
 - Historical repositories are private maintainer archives; never target them
   for new development. Operational, CI and release details live in
   [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
