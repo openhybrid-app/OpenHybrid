@@ -1777,9 +1777,11 @@ clips at 320–430px in Light or Studio dark. Verification:
     passes. `js/workout/volume-recovery-transaction.js` provides the durable
     journal/staged-committed-backup transaction: previous backup is preserved
     until the workout state commit resolves; reload reconciles aborted,
-    committed and mixed split-storage states; storage/quota/remove/restore
-    failures are explicit; tab ownership/lease and exact raw checks prevent
-    stale tabs overwriting newer journals/backups. Preview planning exposes a
+    committed and mixed split-storage states from authoritative persisted
+    state/content generation (reading split archived slices; failing closed if
+    unavailable and never deciding from stale in-memory state alone);
+    storage/quota/remove/restore failures are explicit; tab ownership/lease and
+    exact raw checks prevent stale tabs overwriting newer journals/backups. Preview planning exposes a
     `planFingerprint`; apply rejects stale previews after workout/settings
     changes and revalidates every row before mutation. Both apply and rollback
     are all-or-nothing and idempotent; edit/deletion/replacement/reordering/

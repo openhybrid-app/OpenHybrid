@@ -14,7 +14,8 @@ import {
   VOLUME_RECOVERY_BACKUP_KEY, VOLUME_RECOVERY_TX_KEY, VOLUME_RECOVERY_TX_LEASE_MS,
   readCommittedRecoveryBackup, classifyVolumeRecoveryBackupLayout, createVolumeRecoveryApplyJournal,
   createVolumeRecoveryRollbackJournal, writeVolumeRecoveryJournal,
-  readVolumeRecoveryJournal, commitVolumeRecoveryApplyTransaction,
+  VOLUME_RECOVERY_STATE_KEY, readAuthoritativeVolumeRecoveryState,
+  volumeRecoveryStateContentGeneration, readVolumeRecoveryJournal, commitVolumeRecoveryApplyTransaction,
   commitVolumeRecoveryRollbackTransaction, abortVolumeRecoveryTransaction,
   reconcileVolumeRecoveryTransaction, validateVolumeRecoveryJournal,
 } from '../js/workout/volume-recovery-transaction.js';
@@ -129,6 +130,10 @@ class MemoryStorage {
   }
 }
 
+function persistAuthoritative(storage, state) {
+  storage.map.set(VOLUME_RECOVERY_STATE_KEY, JSON.stringify(state));
+}
+
 function previousBackupRaw() {
   const { backup } = applied('2026-12-25T00:00:00.000Z');
   return JSON.stringify(backup);
@@ -139,7 +144,10 @@ function prepareApply({ txId = 'vrtx_apply', ownerTabId = 'tab_a', baseRaw = nul
   const original = clone(state);
   const appliedResult = applyVolumeRecovery(state, { activeSessionKeys: [], now: '2026-12-26T00:00:00.000Z' });
   assert.equal(appliedResult.ok, true);
-  const storage = new MemoryStorage(baseRaw ? { [VOLUME_RECOVERY_BACKUP_KEY]: baseRaw } : {});
+  const storage = new MemoryStorage({
+    ...(baseRaw ? { [VOLUME_RECOVERY_BACKUP_KEY]: baseRaw } : {}),
+    [VOLUME_RECOVERY_STATE_KEY]: JSON.stringify(original),
+  });
   const journal = createVolumeRecoveryApplyJournal({
     backup: appliedResult.backup, baseCommittedRaw: baseRaw,
     txId, ownerTabId, now, leaseMs: VOLUME_RECOVERY_TX_LEASE_MS,
@@ -153,7 +161,10 @@ function prepareApply({ txId = 'vrtx_apply', ownerTabId = 'tab_a', baseRaw = nul
 function prepareRollback({ txId = 'vrtx_rollback', ownerTabId = 'tab_a', now = 1000 } = {}) {
   const { state, original, backup } = applied();
   const backupRaw = JSON.stringify(backup);
-  const storage = new MemoryStorage({ [VOLUME_RECOVERY_BACKUP_KEY]: backupRaw });
+  const storage = new MemoryStorage({
+    [VOLUME_RECOVERY_BACKUP_KEY]: backupRaw,
+    [VOLUME_RECOVERY_STATE_KEY]: JSON.stringify(state),
+  });
   const start = classifyVolumeRecoveryBackupLayout(state, backup);
   assert.equal(start.ok, true);
   const journal = createVolumeRecoveryRollbackJournal({
@@ -426,10 +437,15 @@ test('R3 apply transaction preserves previous backup across every crash/persiste
     const afterRow = reconstructVolumeRecoveryRow(current, entry, 'after');
     assert.ok(afterRow);
     replaceVolumeRecoveryRows(mixed, [{ locator: entry.locator, row: afterRow }]);
+    persistAuthoritative(storage, mixed);
     let savedState = null;
     const reconciled = await reconcileVolumeRecoveryTransaction(mixed, {
       storage, tabId: 'tab_a', now: 1100,
-      saveState: async () => { savedState = clone(mixed); return true; },
+      saveState: async () => {
+        savedState = clone(mixed);
+        persistAuthoritative(storage, mixed);
+        return true;
+      },
     });
     assert.equal(reconciled.ok, true);
     assert.equal(reconciled.action, 'repaired-aborted');
@@ -447,6 +463,7 @@ test('R3 apply transaction preserves previous backup across every crash/persiste
     const entry = backup.entries[0];
     const current = mixed.weeks[entry.locator.weekKey].lifts[entry.locator.day][entry.locator.lift][entry.locator.setIndex];
     replaceVolumeRecoveryRows(mixed, [{ locator: entry.locator, row: reconstructVolumeRecoveryRow(current, entry, 'after') }]);
+    persistAuthoritative(storage, mixed);
     const mixedSnapshot = clone(mixed);
     const failed = await reconcileVolumeRecoveryTransaction(mixed, {
       storage, tabId: 'tab_a', now: 1100, saveState: async () => false,
@@ -457,7 +474,8 @@ test('R3 apply transaction preserves previous backup across every crash/persiste
     assert.ok(storage.raw(VOLUME_RECOVERY_TX_KEY));
     assert.equal(storage.raw(VOLUME_RECOVERY_BACKUP_KEY), baseRaw);
     const retried = await reconcileVolumeRecoveryTransaction(mixed, {
-      storage, tabId: 'tab_a', now: 1200, saveState: async () => true,
+      storage, tabId: 'tab_a', now: 1200,
+      saveState: async () => { persistAuthoritative(storage, mixed); return true; },
     });
     assert.equal(retried.ok, true);
     assert.equal(retried.action, 'repaired-aborted');
@@ -469,6 +487,7 @@ test('R3 apply transaction preserves previous backup across every crash/persiste
   // 5. Crash after state save, before backup commit: reconcile finishes commit.
   {
     const { after, backup, storage } = prepareApply({ baseRaw, txId: 'vrtx_after_state' });
+    persistAuthoritative(storage, after);
     const stagedRaw = JSON.stringify(backup);
     const reconciled = await reconcileVolumeRecoveryTransaction(after, { storage, tabId: 'tab_a', now: 1100 });
     assert.equal(reconciled.ok, true);
@@ -481,6 +500,7 @@ test('R3 apply transaction preserves previous backup across every crash/persiste
   //    retry finalizes without losing either backup.
   {
     const { after, backup, storage, journalRaw } = prepareApply({ baseRaw, txId: 'vrtx_quota_commit' });
+    persistAuthoritative(storage, after);
     storage.writeFail = (key) => key === VOLUME_RECOVERY_BACKUP_KEY;
     const failedCommit = commitVolumeRecoveryApplyTransaction(journalRaw, after, { storage });
     assert.equal(failedCommit.ok, false);
@@ -499,6 +519,7 @@ test('R3 apply transaction preserves previous backup across every crash/persiste
   //    journal retained for cleanup; reconcile is idempotent.
   {
     const { after, backup, storage, journalRaw } = prepareApply({ baseRaw, txId: 'vrtx_journal_remove' });
+    persistAuthoritative(storage, after);
     storage.removeFail = (key) => key === VOLUME_RECOVERY_TX_KEY;
     const partialCommit = commitVolumeRecoveryApplyTransaction(journalRaw, after, { storage });
     assert.equal(partialCommit.ok, false);
@@ -571,6 +592,7 @@ test('R3 rollback transaction preserves backup across every crash/persistence bo
   {
     const pre = prepareRollback({ txId: 'rb_after_state' });
     const rolled = clone(pre.original);
+    persistAuthoritative(pre.storage, rolled);
     const reconciled = await reconcileVolumeRecoveryTransaction(rolled, { storage: pre.storage, tabId: 'tab_a', now: 1100 });
     assert.equal(reconciled.ok, true);
     assert.equal(reconciled.action, 'committed-rollback');
@@ -588,10 +610,15 @@ test('R3 rollback transaction preserves backup across every crash/persistence bo
     const beforeRow = reconstructVolumeRecoveryRow(current, entry, 'before');
     assert.ok(beforeRow);
     replaceVolumeRecoveryRows(mixed, [{ locator: entry.locator, row: beforeRow }]);
+    persistAuthoritative(pre.storage, mixed);
     let saved = null;
     const reconciled = await reconcileVolumeRecoveryTransaction(mixed, {
       storage: pre.storage, tabId: 'tab_a', now: 1100,
-      saveState: async () => { saved = clone(mixed); return true; },
+      saveState: async () => {
+        saved = clone(mixed);
+        persistAuthoritative(pre.storage, mixed);
+        return true;
+      },
     });
     assert.equal(reconciled.ok, true);
     assert.equal(reconciled.action, 'repaired-aborted');
@@ -612,6 +639,7 @@ test('R3 rollback transaction preserves backup across every crash/persistence bo
     assert.equal(pre.storage.raw(VOLUME_RECOVERY_BACKUP_KEY), pre.backupRaw);
     assert.ok(pre.storage.raw(VOLUME_RECOVERY_TX_KEY));
     pre.storage.removeFail = null;
+    persistAuthoritative(pre.storage, rolled);
     const reconciled = await reconcileVolumeRecoveryTransaction(rolled, { storage: pre.storage, tabId: 'tab_a', now: 1100 });
     assert.equal(reconciled.ok, true);
     assert.equal(reconciled.action, 'committed-rollback');
@@ -630,6 +658,7 @@ test('R3 rollback transaction preserves backup across every crash/persistence bo
     assert.equal(pre.storage.raw(VOLUME_RECOVERY_BACKUP_KEY), null);
     assert.ok(pre.storage.raw(VOLUME_RECOVERY_TX_KEY));
     pre.storage.removeFail = null;
+    persistAuthoritative(pre.storage, rolled);
     const reconciled = await reconcileVolumeRecoveryTransaction(rolled, { storage: pre.storage, tabId: 'tab_a', now: 1100 });
     assert.equal(reconciled.ok, true);
     assert.equal(reconciled.action, 'committed-rollback');
@@ -700,4 +729,130 @@ test('R3 concurrent tabs and stale transactions cannot overwrite newer journal o
   assert.equal(corruptResult.reason, 'invalid-journal');
   assert.equal(corruptStorage.raw(VOLUME_RECOVERY_TX_KEY), corruptRaw, 'invalid journal preserved');
   assert.equal(corruptStorage.raw(VOLUME_RECOVERY_BACKUP_KEY), baseRaw);
+});
+
+test('R3 reconciliation uses authoritative persisted state, not stale in-memory state (apply and rollback)', async () => {
+  const baseRaw = previousBackupRaw();
+
+  // Apply: authoritative persisted state is corrected; stale tab memory is original.
+  {
+    const pre = prepareApply({ baseRaw, txId: 'stale_apply', ownerTabId: 'tab_a', now: 1000 });
+    persistAuthoritative(pre.storage, pre.after);
+    const stale = clone(pre.original);
+    const beforeLease = await reconcileVolumeRecoveryTransaction(stale, {
+      storage: pre.storage, tabId: 'tab_b', now: 1500,
+    });
+    assert.equal(beforeLease.ok, false);
+    assert.equal(beforeLease.reason, 'transaction-active-in-other-tab');
+    assert.ok(pre.storage.raw(VOLUME_RECOVERY_TX_KEY));
+    const afterLease = await reconcileVolumeRecoveryTransaction(stale, {
+      storage: pre.storage, tabId: 'tab_b', now: 1000 + VOLUME_RECOVERY_TX_LEASE_MS + 1,
+    });
+    assert.equal(afterLease.ok, true, JSON.stringify(afterLease));
+    assert.equal(afterLease.action, 'committed-apply');
+    assert.equal(afterLease.authoritativeSource, 'full');
+    assert.equal(afterLease.inMemoryStale, true);
+    assert.equal(pre.storage.raw(VOLUME_RECOVERY_BACKUP_KEY), JSON.stringify(pre.backup));
+    assert.equal(pre.storage.raw(VOLUME_RECOVERY_TX_KEY), null);
+    assert.deepEqual(stale, pre.original, 'stale in-memory state is not mutated');
+    const next = await reconcileVolumeRecoveryTransaction(clone(pre.after), {
+      storage: pre.storage, tabId: 'tab_b', now: 2000,
+    });
+    assert.equal(next.ok, true);
+    assert.equal(next.action, 'none');
+  }
+
+  // Rollback: authoritative persisted state is original; stale tab memory is corrected.
+  {
+    const pre = prepareRollback({ txId: 'stale_rollback', ownerTabId: 'tab_a', now: 1000 });
+    persistAuthoritative(pre.storage, pre.original);
+    const stale = clone(pre.after);
+    const beforeLease = await reconcileVolumeRecoveryTransaction(stale, {
+      storage: pre.storage, tabId: 'tab_b', now: 1500,
+    });
+    assert.equal(beforeLease.ok, false);
+    assert.equal(beforeLease.reason, 'transaction-active-in-other-tab');
+    const afterLease = await reconcileVolumeRecoveryTransaction(stale, {
+      storage: pre.storage, tabId: 'tab_b', now: 1000 + VOLUME_RECOVERY_TX_LEASE_MS + 1,
+    });
+    assert.equal(afterLease.ok, true, JSON.stringify(afterLease));
+    assert.equal(afterLease.action, 'committed-rollback');
+    assert.equal(afterLease.inMemoryStale, true);
+    assert.equal(pre.storage.raw(VOLUME_RECOVERY_BACKUP_KEY), null);
+    assert.equal(pre.storage.raw(VOLUME_RECOVERY_TX_KEY), null);
+    assert.deepEqual(stale, pre.after, 'stale in-memory state is not mutated');
+    const next = await reconcileVolumeRecoveryTransaction(clone(pre.original), {
+      storage: pre.storage, tabId: 'tab_b', now: 2000,
+    });
+    assert.equal(next.ok, true);
+    assert.equal(next.action, 'none');
+  }
+});
+
+test('R3 reconciliation fails closed when authoritative state is unavailable or stale in-memory repair is unsafe', async () => {
+  const baseRaw = previousBackupRaw();
+
+  // Authoritative persisted state unreadable -> journal + backup preserved.
+  {
+    const pre = prepareApply({ baseRaw, txId: 'state_unavailable' });
+    pre.storage.readFail = (key) => key === VOLUME_RECOVERY_STATE_KEY;
+    const result = await reconcileVolumeRecoveryTransaction(clone(pre.original), {
+      storage: pre.storage, tabId: 'tab_a', now: 1100,
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, 'authoritative-state-unavailable');
+    assert.ok(pre.storage.raw(VOLUME_RECOVERY_TX_KEY));
+    assert.equal(pre.storage.raw(VOLUME_RECOVERY_BACKUP_KEY), baseRaw);
+    pre.storage.readFail = null;
+    // Restored authoritative state reconciles normally.
+    const retry = await reconcileVolumeRecoveryTransaction(clone(pre.original), {
+      storage: pre.storage, tabId: 'tab_a', now: 1200,
+    });
+    assert.equal(retry.ok, true);
+    assert.equal(retry.action, 'aborted');
+  }
+
+  // Authoritative split-storage state is materialized before reconciliation.
+  {
+    const pre = prepareApply({ baseRaw, txId: 'split_state' });
+    const materialized = { ...pre.original, weeks: { ...pre.original.weeks } };
+    const root = { storageSplitVersion: 1, storageSliceToken: 'tok_test', weeks: { '1': pre.original.weeks['1'] } };
+    pre.storage.map.set(VOLUME_RECOVERY_STATE_KEY, JSON.stringify(root));
+    const authoritative = await readAuthoritativeVolumeRecoveryState({
+      storage: pre.storage,
+      splitStorage: { readSplitSnapshotState: async () => ({ ok: true, token: 'tok_test', state: materialized }) },
+    });
+    assert.equal(authoritative.ok, true);
+    assert.equal(authoritative.source, 'split');
+    assert.equal(authoritative.token, 'tok_test');
+    assert.equal(authoritative.contentGeneration, volumeRecoveryStateContentGeneration(materialized));
+    const reconciled = await reconcileVolumeRecoveryTransaction(clone(pre.original), {
+      storage: pre.storage, tabId: 'tab_a', now: 1100,
+      splitStorage: { readSplitSnapshotState: async () => ({ ok: true, token: 'tok_test', state: materialized }) },
+    });
+    assert.equal(reconciled.ok, true);
+    assert.equal(reconciled.action, 'aborted');
+    assert.equal(reconciled.authoritativeSource, 'split');
+  }
+
+  // Mixed authoritative state needs repair, but stale in-memory state differs:
+  // fail closed without aborting/repairing or removing the journal/backup.
+  {
+    const pre = prepareApply({ baseRaw, txId: 'mixed_authority' });
+    const mixed = clone(pre.after);
+    const entry = pre.backup.entries[0];
+    const current = mixed.weeks[entry.locator.weekKey].lifts[entry.locator.day][entry.locator.lift][entry.locator.setIndex];
+    replaceVolumeRecoveryRows(mixed, [{ locator: entry.locator, row: reconstructVolumeRecoveryRow(current, entry, 'before') }]);
+    persistAuthoritative(pre.storage, mixed);
+    const staleMemory = clone(pre.after);
+    const result = await reconcileVolumeRecoveryTransaction(staleMemory, {
+      storage: pre.storage, tabId: 'tab_a', now: 1100,
+      saveState: async () => { throw new Error('must not persist stale repair'); },
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, 'stale-in-memory-state');
+    assert.ok(pre.storage.raw(VOLUME_RECOVERY_TX_KEY));
+    assert.equal(pre.storage.raw(VOLUME_RECOVERY_BACKUP_KEY), baseRaw);
+    assert.deepEqual(staleMemory, pre.after);
+  }
 });

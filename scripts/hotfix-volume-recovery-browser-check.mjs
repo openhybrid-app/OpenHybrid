@@ -553,6 +553,182 @@ try {
       await context.close();
     }
   }
+  // Real two-tab Chromium coverage: stale in-memory state cannot abort/commit/repair
+  // a pending transaction after lease expiry; authoritative persisted state wins.
+  {
+    const context = await createBrowserContext(browser, { viewport: { width: 390, height: 844 }, timezoneId: SYNTHETIC_TIMEZONE, colorScheme: 'dark' });
+    await context.addInitScript(([stateKey, stateRaw]) => {
+      if (!localStorage.getItem(stateKey)) localStorage.setItem(stateKey, stateRaw);
+    }, [SYNTHETIC_STORAGE_KEY, JSON.stringify(fixture('dark', true))]);
+    await context.addInitScript(pinClock, SYNTHETIC_CLOCK_MS);
+    const tabA = await context.newPage();
+    const tabB = await context.newPage();
+    const errors = [];
+    for (const [label, tab] of [['tabA', tabA], ['tabB', tabB]]) {
+      tab.on('pageerror', (error) => errors.push(`${label}:${error.message}`));
+      tab.on('console', (message) => {
+        if (message.type() === 'error' && !/frame-ancestors.*ignored|net::ERR_|navigator\.vibrate/.test(message.text())) errors.push(`${label}:${message.text()}`);
+      });
+    }
+    const closeSheet = async (page) => {
+      if (await page.locator('#volumeRecoverySheet.active').count()) {
+        await page.click('#volumeRecoverySheet [data-vr-close]');
+        await page.waitForFunction(() => !document.getElementById('volumeRecoverySheet')?.classList.contains('active'));
+      }
+    };
+    try {
+      await tabA.goto(BASE, { waitUntil: 'networkidle' });
+      await tabB.goto(BASE, { waitUntil: 'networkidle' });
+      await tabA.waitForSelector('#homeSettingsBtn', { state: 'visible' });
+      await tabB.waitForSelector('#homeSettingsBtn', { state: 'visible' });
+
+      // --- Apply: tab A stages + persists corrected state + journal, then stops
+      // before backup finalisation; tab B keeps stale original in-memory state.
+      const stagedApply = await tabA.evaluate(async ([stateKey, backupKey, txKey]) => {
+        const volume = await import('/js/workout/volume-recovery.js');
+        const tx = await import('/js/workout/volume-recovery-transaction.js');
+        const auth = await tx.readAuthoritativeVolumeRecoveryState({ storage: localStorage });
+        if (!auth.ok) throw new Error('authoritative state unavailable');
+        const clone = JSON.parse(JSON.stringify(auth.state));
+        const result = volume.applyVolumeRecovery(clone, {
+          activeSessionKeys: [], now: '2026-12-26T00:00:00.000Z',
+          choices: { '4|mon|Mystery Custom Lift|0': 'pair-per-hand' },
+        });
+        if (!result.ok) throw new Error('apply fixture failed ' + JSON.stringify(result));
+        const journal = tx.createVolumeRecoveryApplyJournal({
+          backup: result.backup, baseCommittedRaw: null, txId: 'two_tab_apply',
+          ownerTabId: tx.currentRecoveryTabId(), now: Date.now(), leaseMs: 1500,
+        });
+        if (!journal.ok) throw new Error('journal build failed ' + JSON.stringify(journal));
+        const written = tx.writeVolumeRecoveryJournal(journal.journal, localStorage);
+        if (!written.ok) throw new Error('journal write failed ' + JSON.stringify(written));
+        localStorage.setItem(stateKey, JSON.stringify(clone));
+        localStorage.removeItem(backupKey);
+        localStorage.setItem(txKey, written.raw);
+        return { journalRaw: written.raw, stagedBackupRaw: journal.journal.stagedBackupRaw };
+      }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY]);
+      await tabA.close();
+
+      await openRecoverySheet(tabB, false);
+      const blockedApply = await tabB.evaluate(([backupKey, txKey]) => ({
+        status: document.getElementById('volumeRecoveryStatus')?.textContent || '',
+        backup: localStorage.getItem(backupKey), journal: localStorage.getItem(txKey),
+      }), [BACKUP_KEY_DEFAULT, TX_KEY]);
+      check(/Another tab has a recovery transaction in progress/.test(blockedApply.status), 'stale tab B did not block before lease expiry');
+      check(blockedApply.backup === null && blockedApply.journal === stagedApply.journalRaw, 'before-lease stale tab changed backup/journal');
+      await closeSheet(tabB);
+      await tabB.evaluate(async ([txKey, stagedRaw]) => {
+        const tx = await import('/js/workout/volume-recovery-transaction.js');
+        const journal = tx.createVolumeRecoveryApplyJournal({
+          backup: JSON.parse(stagedRaw), baseCommittedRaw: null, txId: 'two_tab_apply_expired',
+          ownerTabId: 'tab_a_crashed', now: Date.now() - 5000, leaseMs: 1000,
+        });
+        if (!journal.ok) throw new Error('expired apply journal failed');
+        localStorage.setItem(txKey, journal.raw);
+      }, [TX_KEY, stagedApply.stagedBackupRaw]);
+      await openRecoverySheet(tabB, false);
+      const afterApplyLease = await tabB.evaluate(async ([backupKey, txKey]) => {
+        const tx = await import('/js/workout/volume-recovery-transaction.js');
+        const auth = await tx.readAuthoritativeVolumeRecoveryState({ storage: localStorage });
+        const rec = await tx.reconcileVolumeRecoveryTransaction(auth.state, { storage: localStorage, tabId: tx.currentRecoveryTabId(), now: Date.now() });
+        return {
+          status: document.getElementById('volumeRecoveryStatus')?.textContent || '',
+          backup: localStorage.getItem(backupKey), journal: localStorage.getItem(txKey),
+          authoritativeRear: auth.ok ? auth.state.weeks['4'].lifts.mon['Dumbbell Incline Rear Fly'][0]?.calc?.implementsMovedPerRep : null,
+          rerun: { ok: rec.ok, action: rec.action },
+        };
+      }, [BACKUP_KEY_DEFAULT, TX_KEY]);
+      check(afterApplyLease.backup === stagedApply.stagedBackupRaw, 'after-lease stale tab B did not commit authoritative staged backup');
+      check(afterApplyLease.journal === null, 'after-lease stale tab B left the journal');
+      check(afterApplyLease.authoritativeRear === 2, 'after-lease persisted state was not corrected');
+      check(afterApplyLease.rerun.ok === true && afterApplyLease.rerun.action === 'none', 'subsequent reconcile with corrected state was not none');
+      check(/Recovered a pending recovery transaction safely/.test(afterApplyLease.status), 'apply reconciliation status missing');
+      const staleMemoryRear = await tabB.evaluate(async () => {
+        const stateMod = await import('/js/state.js');
+        return stateMod.appState.weeks['4'].lifts.mon['Dumbbell Incline Rear Fly'][0]?.calc?.implementsMovedPerRep;
+      });
+      check(staleMemoryRear === 0, 'tab B in-memory state was mutated by authoritative reconciliation');
+      await closeSheet(tabB);
+      await tabB.reload({ waitUntil: 'networkidle' });
+      await tabB.waitForSelector('#homeSettingsBtn', { state: 'visible' });
+
+      // --- Rollback: tab B loads corrected state; a second staging tab persists
+      // original state + journal then terminates before backup clearing; tab B stays stale corrected.
+      const tabRollback = await context.newPage();
+      tabRollback.on('pageerror', (error) => errors.push(`tabRollback:${error.message}`));
+      tabRollback.on('console', (message) => {
+        if (message.type() === 'error' && !/frame-ancestors.*ignored|net::ERR_|navigator\.vibrate/.test(message.text())) errors.push(`tabRollback:${message.text()}`);
+      });
+      await tabRollback.goto(BASE, { waitUntil: 'networkidle' });
+      await tabRollback.waitForSelector('#homeSettingsBtn', { state: 'visible' });
+      const stagedRollback = await tabRollback.evaluate(async ([stateKey, backupKey, txKey]) => {
+        const volume = await import('/js/workout/volume-recovery.js');
+        const tx = await import('/js/workout/volume-recovery-transaction.js');
+        const backupRaw = localStorage.getItem(backupKey);
+        if (!backupRaw) throw new Error('missing committed backup');
+        const backup = JSON.parse(backupRaw);
+        const auth = await tx.readAuthoritativeVolumeRecoveryState({ storage: localStorage });
+        if (!auth.ok) throw new Error('authoritative state unavailable for rollback');
+        const start = tx.classifyVolumeRecoveryBackupLayout(auth.state, backup);
+        if (!start.ok) throw new Error('rollback layout failed ' + JSON.stringify(start.conflicts));
+        const clone = JSON.parse(JSON.stringify(auth.state));
+        const result = volume.rollbackVolumeRecovery(clone, backup);
+        if (!result.ok) throw new Error('rollback fixture failed ' + JSON.stringify(result));
+        const journal = tx.createVolumeRecoveryRollbackJournal({
+          backup, baseCommittedRaw: backupRaw, startLayout: start.layout, txId: 'two_tab_rollback',
+          ownerTabId: tx.currentRecoveryTabId(), now: Date.now(), leaseMs: 1500,
+        });
+        if (!journal.ok) throw new Error('rollback journal failed ' + JSON.stringify(journal));
+        const written = tx.writeVolumeRecoveryJournal(journal.journal, localStorage);
+        if (!written.ok) throw new Error('rollback journal write failed ' + JSON.stringify(written));
+        localStorage.setItem(stateKey, JSON.stringify(clone));
+        localStorage.setItem(txKey, written.raw);
+        return { journalRaw: written.raw, backupRaw };
+      }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY]);
+      await tabRollback.close();
+
+      await openRecoverySheet(tabB, false);
+      const blockedRollback = await tabB.evaluate(([backupKey, txKey]) => ({
+        status: document.getElementById('volumeRecoveryStatus')?.textContent || '',
+        backup: localStorage.getItem(backupKey), journal: localStorage.getItem(txKey),
+      }), [BACKUP_KEY_DEFAULT, TX_KEY]);
+      check(/Another tab has a recovery transaction in progress/.test(blockedRollback.status), 'stale tab B did not block rollback before lease expiry');
+      check(blockedRollback.backup === stagedRollback.backupRaw && blockedRollback.journal === stagedRollback.journalRaw,
+        'before-lease rollback stale tab changed backup/journal');
+      await closeSheet(tabB);
+      await tabB.evaluate(async ([txKey, backupRaw]) => {
+        const tx = await import('/js/workout/volume-recovery-transaction.js');
+        const backup = JSON.parse(backupRaw);
+        const startLayout = Object.fromEntries(backup.entries.map((entry) => [entry.key, 'after']));
+        const journal = tx.createVolumeRecoveryRollbackJournal({
+          backup, baseCommittedRaw: backupRaw, startLayout, txId: 'two_tab_rollback_expired',
+          ownerTabId: 'tab_a_crashed', now: Date.now() - 5000, leaseMs: 1000,
+        });
+        if (!journal.ok) throw new Error('expired rollback journal failed ' + JSON.stringify(journal));
+        localStorage.setItem(txKey, journal.raw);
+      }, [TX_KEY, stagedRollback.backupRaw]);
+      await openRecoverySheet(tabB, false);
+      const afterRollbackLease = await tabB.evaluate(async ([backupKey, txKey]) => {
+        const tx = await import('/js/workout/volume-recovery-transaction.js');
+        const auth = await tx.readAuthoritativeVolumeRecoveryState({ storage: localStorage });
+        const rec = await tx.reconcileVolumeRecoveryTransaction(auth.state, { storage: localStorage, tabId: tx.currentRecoveryTabId(), now: Date.now() });
+        return {
+          status: document.getElementById('volumeRecoveryStatus')?.textContent || '',
+          backup: localStorage.getItem(backupKey), journal: localStorage.getItem(txKey),
+          authoritativeRear: auth.ok ? auth.state.weeks['4'].lifts.mon['Dumbbell Incline Rear Fly'][0]?.calc?.implementsMovedPerRep : null,
+          rerun: { ok: rec.ok, action: rec.action },
+        };
+      }, [BACKUP_KEY_DEFAULT, TX_KEY]);
+      check(afterRollbackLease.backup === null && afterRollbackLease.journal === null, 'after-lease stale tab B did not finalize authoritative rollback');
+      check(afterRollbackLease.authoritativeRear === 0, 'after-lease persisted state was not rolled back');
+      check(afterRollbackLease.rerun.ok === true && afterRollbackLease.rerun.action === 'none', 'subsequent rollback reconcile was not none');
+      check(/Recovered a pending recovery transaction safely/.test(afterRollbackLease.status), 'rollback reconciliation status missing');
+      check(errors.length === 0, `two-tab recovery scenario browser errors: ${errors.join(' | ')}`);
+      console.log('volume recovery two-tab stale-memory authoritative reconciliation (apply+rollback): ok');
+    } finally {
+      await context.close();
+    }
+  }
   // Legacy v2 committed backup is preserved, blocks apply, and can only be
   // discarded explicitly.
   {

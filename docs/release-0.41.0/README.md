@@ -70,9 +70,11 @@ rather than a standalone 0.40.1 release:
 - R3 `js/workout/volume-recovery-transaction.js` implements crash-consistent
   staged/committed backup records through a durable integrity-digested journal:
   previous committed backup is untouched until the state save resolves; reload
-  reconciles aborted, committed and mixed split-storage states; failures are
-  explicit and preserved; tab ownership/lease prevents stale tabs overwriting
-  newer transactions. Full design/limitations/regression evidence:
+  reconciles from authoritative persisted state (including split-storage
+  archived slices and content generation), never solely from stale in-memory
+  state; aborted/committed/mixed states reconcile safely; failures are explicit
+  and preserved; tab ownership/lease prevents stale tabs overwriting newer
+  transactions. Full design/limitations/regression evidence:
   [`RECOVERY-INTEGRITY.md`](RECOVERY-INTEGRITY.md).
 - `applyVolumeRecovery` and `rollbackVolumeRecovery` validate every row and
   preview fingerprint **before any mutation**; rollback is all-or-nothing,

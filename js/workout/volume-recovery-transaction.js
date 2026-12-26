@@ -34,6 +34,7 @@ export const VOLUME_RECOVERY_TX_KEY = 'openhybrid_volume_recovery_tx_v1';
 export const VOLUME_RECOVERY_TX_VERSION = 1;
 export const VOLUME_RECOVERY_TX_KIND = 'openhybrid-volume-recovery-transaction';
 export const VOLUME_RECOVERY_TX_LEASE_MS = 30000;
+export const VOLUME_RECOVERY_STATE_KEY = 'hybrid_engine_v2_state';
 
 const clone = (value) => value == null ? value : JSON.parse(JSON.stringify(value));
 const isRecord = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -118,6 +119,70 @@ export function readCommittedRecoveryBackup(storage = undefined) {
     detail: validation.detail || null,
     version: legacyVersion,
   };
+}
+
+// --- Authoritative persisted state -------------------------------------------------
+
+function recoveryStateContent(state) {
+  return {
+    schemaVersion: state?.schemaVersion ?? null,
+    activeActivationId: state?.activeActivationId ?? null,
+    activeProgramId: state?.activeProgramId ?? null,
+    weeks: isRecord(state?.weeks) ? state.weeks : {},
+  };
+}
+
+/** Deterministic content generation for persisted/in-memory state comparisons. */
+export function volumeRecoveryStateContentGeneration(state) {
+  return volumeRecoveryDigest(recoveryStateContent(state));
+}
+
+/**
+ * Read the authoritative persisted workout state from storage, materializing
+ * split-storage archived slices when present. Never falls back to an in-memory
+ * snapshot. Returns ok:false when storage/state/slices cannot be established.
+ */
+export async function readAuthoritativeVolumeRecoveryState(options = {}) {
+  const store = resolveStorage(options.storage);
+  if (!store) return { ok: false, reason: 'authoritative-state-unavailable', detail: 'storage-unavailable' };
+  const stateKey = options.stateKey || VOLUME_RECOVERY_STATE_KEY;
+  const read = safeGet(store, stateKey);
+  if (!read.ok) return { ok: false, reason: 'authoritative-state-unavailable', detail: 'storage-read-failed', error: read.error };
+  if (read.value == null || read.value === '') {
+    return { ok: false, reason: 'authoritative-state-unavailable', detail: 'state-missing' };
+  }
+  const parsed = parseRaw(read.value);
+  if (!parsed.ok || !isRecord(parsed.value)) {
+    return { ok: false, reason: 'authoritative-state-unavailable', detail: 'state-invalid' };
+  }
+  let state = parsed.value;
+  let source = 'full';
+  let token = null;
+  const hasSplitMarkers = Object.prototype.hasOwnProperty.call(parsed.value, 'storageSplitVersion')
+    || Object.prototype.hasOwnProperty.call(parsed.value, 'storageSliceToken');
+  if (hasSplitMarkers) {
+    try {
+      const split = options.splitStorage || await import('../state/split-storage.js');
+      const loaded = await split.readSplitSnapshotState(parsed.value);
+      if (!loaded || loaded.ok !== true || !isRecord(loaded.state)) {
+        return {
+          ok: false, reason: 'authoritative-state-unavailable',
+          detail: loaded?.reason || 'split-state-unavailable',
+        };
+      }
+      state = loaded.state;
+      source = 'split';
+      token = loaded.token || null;
+    } catch {
+      return { ok: false, reason: 'authoritative-state-unavailable', detail: 'split-state-unavailable' };
+    }
+  }
+  if (!isRecord(state) || !isRecord(state.weeks)) {
+    return { ok: false, reason: 'authoritative-state-unavailable', detail: 'state-invalid' };
+  }
+  const contentGeneration = volumeRecoveryStateContentGeneration(state);
+  const generation = volumeRecoveryDigest({ source, token, contentGeneration });
+  return { ok: true, state, source, token, contentGeneration, generation };
 }
 
 // --- Journal -----------------------------------------------------------------------
@@ -422,8 +487,16 @@ function locateRow(state, locator) {
   return state?.weeks?.[locator.weekKey]?.lifts?.[locator.day]?.[locator.lift]?.[locator.setIndex];
 }
 
-async function repairToStartLayout(state, journal, backup, journalRaw, store, options) {
-  const layout = classifyVolumeRecoveryBackupLayout(state, backup);
+async function repairToStartLayout(state, journal, backup, journalRaw, store, options, authoritative) {
+  // Repair mutates the live state and persists it, so require the in-memory
+  // snapshot to still match the authoritative persisted state exactly.
+  if (volumeRecoveryStateContentGeneration(state) !== authoritative.contentGeneration) {
+    return { ok: false, reason: 'stale-in-memory-state', journalPreserved: true };
+  }
+  const layout = classifyVolumeRecoveryBackupLayout(authoritative.state, backup);
+  if (!layout.ok) {
+    return { ok: false, reason: 'reconcile-conflict', conflicts: layout.conflicts, journalPreserved: true };
+  }
   const replacements = [];
   for (const entry of backup.entries) {
     const startPhase = journal.startLayout[entry.key];
@@ -432,7 +505,7 @@ async function repairToStartLayout(state, journal, backup, journalRaw, store, op
     if (currentPhase !== 'before' && currentPhase !== 'after') {
       return { ok: false, reason: 'reconcile-conflict', conflicts: [{ key: entry.key, reason: layout.conflicts.find((c) => c.key === entry.key)?.reason || 'changed-after-recovery' }] };
     }
-    const set = locateRow(state, entry.locator);
+    const set = locateRow(authoritative.state, entry.locator);
     const row = reconstructVolumeRecoveryRow(set, entry, startPhase);
     if (!row) {
       return { ok: false, reason: 'reconcile-conflict', conflicts: [{ key: entry.key, reason: 'snapshot-reconstruction-failed' }] };
@@ -441,19 +514,29 @@ async function repairToStartLayout(state, journal, backup, journalRaw, store, op
   }
   const beforeWeeks = clone(state.weeks);
   replaceVolumeRecoveryRows(state, replacements);
+  // The live state must now reflect the authoritative rows; saveState writes it
+  // through compact-root/split-storage behavior.
   const saved = await persistState(options.saveState, state);
   if (!saved) {
     state.weeks = beforeWeeks;
     return { ok: false, reason: 'repair-persist-failed', journalPreserved: true };
   }
-  const verified = classifyVolumeRecoveryBackupLayout(state, backup);
+  const afterAuth = await readAuthoritativeVolumeRecoveryState(options);
+  if (!afterAuth.ok) {
+    state.weeks = beforeWeeks;
+    return { ok: false, reason: 'authoritative-state-unavailable', detail: afterAuth.detail || null, journalPreserved: true };
+  }
+  const verified = classifyVolumeRecoveryBackupLayout(afterAuth.state, backup);
   if (!verified.ok || !layoutMatches(verified.layout, journal.startLayout)) {
     state.weeks = beforeWeeks;
     return { ok: false, reason: 'reconcile-conflict', journalPreserved: true };
   }
   const abort = abortVolumeRecoveryTransaction(journalRaw, { storage: store });
   if (!abort.ok) return { ok: false, reason: abort.reason, journalPreserved: true };
-  return { ok: true, action: 'repaired-aborted', operation: journal.operation, repairedSetCount: replacements.length };
+  return {
+    ok: true, action: 'repaired-aborted', operation: journal.operation,
+    repairedSetCount: replacements.length, authoritativeSource: afterAuth.source,
+  };
 }
 
 export async function reconcileVolumeRecoveryTransaction(state, options = /** @type {any} */ ({})) {
@@ -474,21 +557,45 @@ export async function reconcileVolumeRecoveryTransaction(state, options = /** @t
     return { ok: false, reason: 'transaction-active-in-other-tab', retryable: true, ownerTabId: journal.ownerTabId };
   }
   const backup = read.backup;
-  const layout = classifyVolumeRecoveryBackupLayout(state, backup);
+  // Destructive reconciliation decisions MUST use the authoritative persisted
+  // workout state (including split-storage archived slices), never a possibly
+  // stale in-memory state from another tab.
+  const authoritative = await readAuthoritativeVolumeRecoveryState({
+    storage: store, stateKey: options.stateKey, splitStorage: options.splitStorage,
+  });
+  if (!authoritative.ok) {
+    return {
+      ok: false, reason: authoritative.reason, detail: authoritative.detail || null,
+      journalPreserved: true,
+    };
+  }
+  const authState = authoritative.state;
+  const authLayout = classifyVolumeRecoveryBackupLayout(authState, backup);
+  const memoryLayout = classifyVolumeRecoveryBackupLayout(state, backup);
+  const inMemoryStale = !(memoryLayout.ok && authLayout.ok && layoutMatches(memoryLayout.layout, authLayout.layout))
+    || volumeRecoveryStateContentGeneration(state) !== authoritative.contentGeneration;
   const target = targetLayoutFor(journal, backup);
-  if (layout.ok && layoutMatches(layout.layout, target)) {
+  const meta = {
+    authoritativeSource: authoritative.source,
+    authoritativeGeneration: authoritative.generation,
+    inMemoryStale,
+  };
+  if (authLayout.ok && layoutMatches(authLayout.layout, target)) {
     if (journal.operation === 'apply') {
-      return commitVolumeRecoveryApplyTransaction(raw, state, { storage: store });
+      return { ...commitVolumeRecoveryApplyTransaction(raw, authState, { storage: store }), ...meta };
     }
-    return commitVolumeRecoveryRollbackTransaction(raw, state, { storage: store });
+    return { ...commitVolumeRecoveryRollbackTransaction(raw, authState, { storage: store }), ...meta };
   }
-  if (layout.ok && layoutMatches(layout.layout, journal.startLayout)) {
-    return abortVolumeRecoveryTransaction(raw, { storage: store });
+  if (authLayout.ok && layoutMatches(authLayout.layout, journal.startLayout)) {
+    return { ...abortVolumeRecoveryTransaction(raw, { storage: store }), ...meta };
   }
-  if (!layout.ok) {
-    // Any row that matches neither its before nor after snapshot fails closed;
-    // the journal and committed backup remain untouched for review.
-    return { ok: false, reason: 'reconcile-conflict', conflicts: layout.conflicts, journalPreserved: true };
+  if (!authLayout.ok) {
+    // Any authoritative row that matches neither its before nor after snapshot
+    // fails closed; the journal and committed backup remain untouched.
+    return {
+      ok: false, reason: 'reconcile-conflict', conflicts: authLayout.conflicts,
+      journalPreserved: true, ...meta,
+    };
   }
-  return repairToStartLayout(state, journal, backup, raw, store, options);
+  return repairToStartLayout(state, journal, backup, raw, store, options, authoritative);
 }

@@ -101,7 +101,21 @@ protocol over localStorage:
 ### Crash reconciliation (startup + opening recovery sheet)
 
 App bootstrap awaits `reconcileVolumeRecoveryOnStartup` after state is loaded;
-opening Check workout volume reconciles again. Outcomes:
+opening Check workout volume reconciles again. **Authoritative persisted state
+first:** before any abort/commit/repair decision reconciliation reads the
+authoritative workout state from local storage (and materializes split-storage
+archived/recording slices when the split marker is present), computes a
+deterministic content generation over schema/activation/program/weeks, and
+bases every decision on that persisted state — never solely on a caller's
+possibly stale in-memory snapshot. If storage/JSON/split slices/state cannot be
+established, reconciliation fails closed with
+`authoritative-state-unavailable`, preserving the journal and committed backup.
+A stale other tab whose in-memory state differs from the authoritative target
+therefore finalizes the authoritative backup/rollback outcome (returning
+`inMemoryStale: true`) instead of aborting/repairing from stale memory; mixed
+partial-state repair requires the in-memory snapshot to match the authoritative
+content generation, otherwise it fails closed with `stale-in-memory-state`.
+Outcomes:
 
 | Observed state | Journal | Result |
 |---|---|---|
@@ -124,9 +138,12 @@ to reload/reconcile while preserving any pending journal.
 ### Concurrency and compatibility
 
 - Each tab has a stable sessionStorage tab id; journals carry an owner and
-  lease. Fresh foreign journals block; expired orphans reconcile; stale tabs
-  compare exact journal raw + committed base and fail `transaction-conflict`
-  rather than overwriting newer journal/backup values.
+  lease. Fresh foreign journals block; expired orphans reconcile from the
+  authoritative persisted state/generation; stale tabs compare exact journal
+  raw + committed base and fail `transaction-conflict` rather than overwriting
+  newer journal/backup values. Two-tab Chromium coverage exercises both apply
+  and rollback with stale in-memory state, expired leases and interrupted
+  finalisation.
 - Split-storage/archived-week compatibility is retained through immutable
   week/day/lift shell replacement and browser coverage of split slice writes,
   reloads and rollback; no schema or state format migration is added.
@@ -155,18 +172,21 @@ Independently reproduced on pre-correction commit `447d0b7c516721dd6b19705d6b095
 - R2 altered before snapshot (`before.calc.implementsMovedPerRep = 2`):
   `{"ok":true,"restoredSetCount":2,...}` and restored the altered value.
 
-After correction, `tests/release_041_recovery_hardening.test.js` (9 tests)
+After correction, `tests/release_041_recovery_hardening.test.js` (11 tests)
 covers v3 count/order/integrity, removed/inserted/duplicated/reordered/modified
 entries, legacy v1/v2 preservation, altered before snapshots/flags/versions/
 fingerprints/metadata, legitimate historical restoration, every apply/rollback
 crash boundary, mixed-row repair failure/retry, backup-write/remove/restore
-failures, read failures, stale/concurrent tabs, lease expiry and corrupt
-journal preservation. `tests/release_041_recovery_integrity.test.js` (8 tests)
+failures, read failures, stale/concurrent tabs, lease expiry, corrupt journal
+preservation, stale-tab authoritative-state apply/rollback and
+authoritative-unavailable/split-state/stale-repair fail-closed regressions.
+`tests/release_041_recovery_integrity.test.js` (8 tests)
 and `tests/hotfix_volume_recovery.test.js` retain identity/atomicity/idempotence
 and split-storage shell replacement. `scripts/hotfix-volume-recovery-browser-check.mjs`
 covers real-Chromium apply/rollback, reload/restart reconciliation before and
 after state commit, archived-week split slices, quota/save/remove failures,
-previous backup retention, concurrent-tab blocking, explicit legacy-backup
+previous backup retention, concurrent-tab blocking, real two-tab stale-memory
+apply and rollback reconciliation with expired leases, explicit legacy-backup
 discard and layout/200% text.
 
 ## Remaining limitations
