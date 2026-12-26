@@ -19,12 +19,12 @@
 
 - **Current released public beta:** **0.41.0 / versionCode 1662**, schema
   **v24**, title **OpenHybrid 0.41.0 — Advanced Programming & Progression**
-  (protected release merge to `main`, annotated tag `v0.41.0`). Private
+  (release commit `024c8f0c449df41306a8402a0bd633b73227c622`, annotated tag `v0.41.0`, tag object `c70ece2965d765c111c1f33b6756cb8b65fe0e39`). Private
   0.40.1/1661 artifacts remain preserved but never published; the foundation-only 0.41.0 candidate is superseded by this final
   verified build.
 - Public version **0.41.0**, schema **v24**, Android `versionCode` **1662**,
   package `app.openhybrid.android`.
-- Repository source baseline: **0.41.0** (protected release merge), which
+- Repository source baseline: **0.41.0** (release commit `024c8f0c449df41306a8402a0bd633b73227c622`), which
   completes the M4–M8 implementation on top of the consolidated accepted
   M1/M2/M3 foundation and the previous 0.40.0 Studio 3.0 tree
   (`50ac3672e1d8507f74803e8bebcc75eed3de35cb`, tag `v0.40.0`). 0.41.0 adds
@@ -90,8 +90,8 @@
 - Runtime build **`b449bda4de0a7`**, service-worker cache
   **`openhybrid-v122-merge-hcb9e0524641e`** (content-derived; regenerate after
   shipped changes). Production web at `https://openhybrid.app` serves 0.41.0
-  from Cloudflare Worker `openhybrid`; the deployed Worker version is recorded
-  in the closeout record (deployed 26 Dec 2026 from verified `main`). Previous
+  from Cloudflare Worker `openhybrid` version `60dc2325-9310-49b7-9108-3f135f06cf46` (deployed 26 Dec
+  2026 from `main@024c8f0c449df41306a8402a0bd633b73227c622`, message/tag `repo-024c8f0`). Previous
   production Worker versions (`e5536e0f-6c23-4c21-869e-b07afb117a7c` for 0.40.0;
   `006386f0-1587-456f-b5a5-b0ecc0a6522b` for 0.39.0,
   `fca03915-08a9-426c-b266-e59e94c6bcf2` (0.38.0),
@@ -200,7 +200,7 @@ new service-worker/domain migration as part of routine release work.
 
 Public Android distribution is in **public beta** on GitHub Releases. The
 current owner-authorised `OpenHybrid 0.41.0 — Advanced Programming & Progression`
-pre-release (annotated tag `v0.41.0` on `main` at the protected release merge) publishes only the signed Garmin-enabled universal APK
+pre-release (annotated tag `v0.41.0` on `main` at `024c8f0c449df41306a8402a0bd633b73227c622`, tag object `c70ece2965d765c111c1f33b6756cb8b65fe0e39`) publishes only the signed Garmin-enabled universal APK
 `OpenHybrid-0.41.0.apk` (`4,902,677` bytes; SHA-256 `27c4319b62bc5794763ccfd40e7fc0ce45b8042da355bf545f725f71c6830b83`;
 signing certificate SHA-256
 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`) and
