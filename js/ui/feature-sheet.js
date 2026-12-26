@@ -21,8 +21,8 @@ export function activeFeatureSheet() {
   return _active;
 }
 
-/** Close the open feature sheet (if any). */
-export function closeFeatureSheet(expectedKey = null) {
+/** Close the open feature sheet (if any). Notifies an optional onClose hook. */
+export function closeFeatureSheet(expectedKey = null, { notify = true } = {}) {
   if (!_active) return false;
   if (expectedKey && _active.key !== expectedKey) return false;
   const active = _active;
@@ -33,6 +33,9 @@ export function closeFeatureSheet(expectedKey = null) {
   closeManagedModal(active.root);
   active.root.remove();
   active.backdrop.remove();
+  if (notify && typeof active.onClose === 'function') {
+    try { active.onClose(); } catch (error) { console.warn('Feature sheet close hook failed:', error); }
+  }
   return true;
 }
 
@@ -41,6 +44,7 @@ export function closeFeatureSheet(expectedKey = null) {
  * @param {{
  *   key: string, title: string, eyebrow?: string, intro?: string,
  *   bodyHTML?: string, footerHTML?: string, className?: string,
+ *   onClose?: () => void,
  *   onAction?: (action: string, control: HTMLElement, api: any) => any,
  *   onChange?: (target: HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement, api: any) => any,
  *   onSubmit?: (form: HTMLFormElement, api: any) => any,
@@ -49,7 +53,7 @@ export function closeFeatureSheet(expectedKey = null) {
  */
 export function openFeatureSheet(options) {
   if (typeof document === 'undefined') return null;
-  closeFeatureSheet();
+  closeFeatureSheet(null, { notify: false });
   const key = String(options.key || 'feature');
   const root = document.createElement('section');
   root.id = `featureSheet-${key}`;
@@ -142,7 +146,7 @@ export function openFeatureSheet(options) {
   root.classList.add('active');
   backdrop.classList.add('active');
   backdrop.setAttribute('aria-hidden', 'false');
-  _active = { key, root, backdrop, api };
+  _active = { key, root, backdrop, api, onClose: options.onClose };
   openManagedModal(root, {
     initialFocus: options.initialFocus || '[data-sheet-action="close"]',
     onRequestClose: () => closeFeatureSheet(key),

@@ -362,7 +362,7 @@ export function buildTodayCardModel(options) {
 
     if (focus && focus.state === 'planned') {
       const firstSession = !hasAnyStoredTraining(state);
-      const preview = sessionExercisePreview(state, program, focus.day, focusWeekKey);
+      const preview = sessionExercisePreview(state, program, focus.day, focusWeekKey, { todayISO });
       card.preview = preview;
       const liftCount = preview.length;
       const setCount = preview.reduce((total, item) => total + (Number(item.sets) || 0), 0);
@@ -717,7 +717,7 @@ export function buildTodayCardModel(options) {
     return card;
   }
 
-  const preview = sessionExercisePreview(state, program, card.day);
+  const preview = sessionExercisePreview(state, program, card.day, null, { todayISO });
   card.preview = preview;
   const liftCount = preview.length;
   const setCount = preview.reduce((total, item) => total + (Number(item.sets) || 0), 0);
@@ -849,8 +849,13 @@ function previewDetailHTML(item, unit, surface = 'train') {
     if (suggestion.weight != null) bits.push(`${esc(suggestion.weight)} ${esc(unitLabel)}`);
     if (suggestion.reps > 0) bits.push(`× ${esc(suggestion.reps)}`);
     if (bits.length) parts.push(`<span class="today-card__preview-detail today-card__preview-detail--next" title="${esc(suggestion.rationale || 'Suggested next target')}">Next ${bits.join(' ')}</span>`);
+    else if (suggestion.label) parts.push(`<span class="today-card__preview-detail today-card__preview-detail--next" title="${esc(suggestion.rationale || 'Suggested next target')}">${suggestion.status === 'held' ? 'Held' : 'Next'}: ${esc(suggestion.label)}</span>`);
   } else if (surface === 'train' && item?.weight != null && item?.last) {
     parts.push(`<span class="today-card__preview-detail">Plan ${esc(item.weight)} ${esc(unitLabel)}</span>`);
+  }
+  if (!suggestion && (item?.recommendationStatus === 'held' || item?.recommendationStatus === 'needs-input' || item?.recommendationStatus === 'unavailable')) {
+    const note = item?.focusNote || (item?.recommendationStatus === 'held' ? 'Held — no automatic change' : 'Needs your input — no automatic target');
+    parts.push(`<span class="today-card__preview-detail today-card__preview-detail--next">${esc(note)}</span>`);
   }
   return parts.length ? `<span class="today-card__preview-details">${parts.join('<span class="today-card__preview-dot" aria-hidden="true"> · </span>')}</span>` : '';
 }
@@ -858,7 +863,10 @@ function previewDetailHTML(item, unit, surface = 'train') {
 function previewListHTML(card, limit, surface = 'train') {
   return (card.preview || []).map((item, index) => {
     const detail = previewDetailHTML(item, card.weightUnit, surface);
-    return `<li class="today-card__preview-row${index >= limit ? ' today-card__preview-row--more' : ''}"><span class="today-card__preview-num" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span> <span class="today-card__preview-name">${esc(item.name)}</span> <span class="today-card__preview-target">${esc(previewTarget(item))}</span>${detail}</li>`;
+    const why = item?.recommendation
+      ? `<button type="button" class="today-card__target-help" data-action="open-preview-target-why" data-day="${esc(card.day || '')}" data-lift="${esc(item.name)}" aria-label="Why this target for ${esc(item.name)}">Why</button>`
+      : '';
+    return `<li class="today-card__preview-row${index >= limit ? ' today-card__preview-row--more' : ''}"><span class="today-card__preview-num" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span> <span class="today-card__preview-name">${esc(item.name)}</span> <span class="today-card__preview-target">${esc(previewTarget(item))}</span>${detail}${why}</li>`;
   }).join('');
 }
 

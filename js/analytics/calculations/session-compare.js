@@ -10,6 +10,7 @@
 // first: the heaviest working set (top set) and total working-set tonnage.
 // =============================================================================
 import { isValidWorkingSet, setVolume } from '../../set-utils.js';
+import { canonicalRecordView } from '../../workout/canonical-set-view.js';
 
 /**
  * Per-exercise summary of one session's working sets: the heaviest working set
@@ -30,8 +31,9 @@ export function summarizeSessionLifts(weekData, day) {
     let topWeight = 0, topReps = 0, volume = 0, hasWork = false;
     for (const s of sets) {
       if (!isValidWorkingSet(s)) continue;
-      const w = parseFloat(s.w) || 0;
-      const r = parseInt(s.r, 10) || 0;
+      const view = canonicalRecordView(s);
+      const w = parseFloat(view.w) || 0;
+      const r = parseInt(view.r, 10) || 0;
       volume += setVolume(s);
       hasWork = true;
       // Heaviest set wins; ties keep the higher rep count as the "top" set.

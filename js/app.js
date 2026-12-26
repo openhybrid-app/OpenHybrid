@@ -169,7 +169,10 @@ import { buildProgramSessionChoices } from './workout/program-session-picker.js'
 import { buildActivityHistory, findUniqueActivity } from './activities/model.js';
 import {
   clearActiveOneOffSession, createOneOffStrengthSession, activeOneOffSession,
+  activeWorkoutDay, activeWorkoutWeekKey,
 } from './workout/one-off-session.js';
+import { beginCanonicalSession, syncCanonicalSession } from './workout/session-runtime.js';
+import { openRecommendationExplanation, openRuleEditorForResult } from './progression/recommendation-ui.js';
 import { classifyPlannedSession } from './workout/completion-policy.js';
 import { workoutSessionKey } from './workout/session-identity.js';
 import { formatPaceClock } from './workout/run-units.js';
@@ -996,6 +999,20 @@ export function returnToActiveWorkoutFromNotification() {
  */
 export function beginActiveWorkoutSession() {
   _datedWorkoutPreview = false;
+  try {
+    const wk = activeWorkoutWeekKey(appState);
+    const day = activeWorkoutDay(appState, selectedDay);
+    const week = appState.weeks?.[wk];
+    if (week && day) {
+      beginCanonicalSession(appState, {
+        weekKey: wk, dayKey: day,
+        program: getProgramById(appState.activeProgramId),
+        sessionDate: week.dates?.[day],
+      });
+      syncCanonicalSession(appState, { weekKey: wk, dayKey: day });
+      void saveStateToLocalStorage(true);
+    }
+  } catch (error) { console.warn('Canonical session start sync failed:', error); }
   startWorkoutTimer(activeWorkoutTimerKey());
   try { renderWorkout(); } catch (err) { console.warn(err); }
   try { scrollCockpitToActiveExercise(); } catch (_) { /* best-effort */ }
@@ -2409,6 +2426,44 @@ document.addEventListener('click', (e) => {
   else if (action === 'share-year-review') shareYearReview();
   else if (action === 'tile-nav') document.dispatchEvent(new CustomEvent('app:navigate', { detail: { target: target.getAttribute('data-nav') } }));
   else if (action === 'set-day') setCockpitActiveDay(target.getAttribute('data-day'));
+  else if (action === 'open-recap-target-why') {
+    const activeProgram = getProgramById(appState.activeProgramId);
+    const lift = target.getAttribute('data-lift') || '';
+    const dayKey = target.getAttribute('data-day') || selectedDay;
+    const weekKey = target.getAttribute('data-week') || String(appState.currentWeek || '1');
+    if (activeProgram && lift) {
+      openRecommendationExplanation({
+        state: appState, program: activeProgram, weekKey, dayKey, liftKey: lift,
+        unit: appState.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg',
+        persist: () => saveStateToLocalStorage(true),
+        onChanged: () => { try { hydrateCurrentView(); } catch (_) {} },
+        onEditRule: (result) => { openRuleEditorForResult({ ...result, state: appState, program: activeProgram }); try { hydrateCurrentView(); } catch (_) {} },
+      });
+    }
+  }
+  else if (action === 'open-preview-target-why') {
+    const activeProgram = getProgramById(appState.activeProgramId);
+    const day = target.getAttribute('data-day') || selectedDay;
+    const lift = target.getAttribute('data-lift') || '';
+    if (activeProgram && lift) {
+      const weekKey = String(appState.currentWeek || '1');
+      openRecommendationExplanation({
+        state: appState,
+        program: activeProgram,
+        weekKey,
+        dayKey: day,
+        liftKey: lift,
+        unit: appState.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg',
+        persist: () => saveStateToLocalStorage(true),
+        onUseTarget: () => { /* preview is read-only; Start opens the cockpit target */ },
+        onChanged: () => { try { hydrateCurrentView(); } catch (_) {} },
+        onEditRule: (result) => {
+          openRuleEditorForResult({ ...result, state: appState, program: activeProgram });
+          try { hydrateCurrentView(); } catch (_) {}
+        },
+      });
+    }
+  }
   else if (action === 'start-today-workout') {
     if (!target.getAttribute('data-day')) launchActiveWorkoutCockpit(target);
     else startHomeWorkout(target.getAttribute('data-day'));

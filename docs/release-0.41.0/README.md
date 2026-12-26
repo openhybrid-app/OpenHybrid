@@ -1,11 +1,14 @@
-# OpenHybrid 0.41.0 — consolidated release foundation (candidate, unreleased)
+# OpenHybrid 0.41.0 — Advanced Programming & Progression release record
 
-**Status:** draft candidate only. Production web and the public Android beta
-remain **0.40.0 / versionCode 1660** until explicit owner release authorisation.
-No merge to `main`, deployment, tag, public release, store publication or
-production data migration is performed by this candidate.
+**Status:** **released 26 December 2026** as **OpenHybrid 0.41.0 — Advanced
+Programming & Progression** (versionCode 1662, schema v24). Protected merge to
+`main` at the protected release merge; annotated tag `v0.41.0`; production web and signed
+GitHub pre-release APK published from the verified release tree. See
+[`docs/release-notes/0.41.0.md`](../release-notes/0.41.0.md) for the final
+feature, verification and installation record. The sections below preserve the
+foundation/corrective-pass history that preceded M4–M8.
 
-## Release direction
+## Foundation candidate direction (historical)
 
 Independent review accepted the M1/M2 contracts and the 0.40.1 corrections, and
 directed that the next public milestone be a **single consolidated 0.41.0**
@@ -141,8 +144,9 @@ rather than a standalone 0.40.1 release:
 
 ### Shared verification
 Commands and exact results are recorded in the final delivery/handoff; the
-exact-head draft PR checks remain the merge gate. Production remains 0.40.0
-(`versionCode` 1660, schema v23).
+exact-head draft PR checks remain the merge gate. At that foundation-candidate
+point production still served 0.40.0 (`versionCode` 1660, schema v23); it is
+superseded by the final released 0.41.0 record above.
 
 ### PR #39 CI performance follow-up (no threshold change)
 - The isolated M3 branch has **zero production `js/`/CSS/HTML diff** versus the

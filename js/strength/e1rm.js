@@ -14,6 +14,7 @@ import { resolvedLoadMode } from '../workout/load-mode.js';
 
 import { MAX_E1RM_REPS, estimatedE1rm } from './e1rm-formula.js';
 import { calculateSet, hasSetCalculation, setCalculationCohort } from '../workout/set-calculator.js';
+import { canonicalRecordView } from '../workout/canonical-set-view.js';
 
 export { MAX_E1RM_REPS, E1RM_PR_EPSILON, isE1rmEligible, estimatedE1rm, isE1rmPr } from './e1rm-formula.js';
 
@@ -37,6 +38,7 @@ export function isE1rmExercise(exerciseName, set = {}) {
 
 /** A set-aware convenience used by every persisted-workout consumer. */
 export function estimatedE1rmForSet(exerciseName, set) {
+  set = canonicalRecordView(set);
   if (hasSetCalculation(set)) return calculateSet(set).e1rm.value;
   if (!isE1rmExercise(exerciseName, set)) return 0;
   return estimatedE1rm(set?.w, set?.r);

@@ -8,6 +8,7 @@ import {
   setWorkoutContext,
   setWorkoutRenderer,
   setExerciseFocuser,
+  setWorkoutBeforeSave,
   workoutContextReady,
   getState as _getState,
   getSelectedDay as _getSelectedDay,
@@ -91,6 +92,10 @@ import { compareWithPrevious, ghostForRow, validateSetEntry, primarySetEntryMess
 import { previousValueFill } from './workout/previous-values.js';
 import { deleteDayWorkoutData, hasDayWorkoutDraft, snapshotDayWorkoutData, restoreDayWorkoutData } from './workout/delete-day.js';
 import { explicitSessionStatus, finishSession, markSessionInProgress, SESSION_STATUS } from './workout/session-status.js';
+import { beginCanonicalSession, syncCanonicalSession, finishCanonicalSession, findSessionForDay } from './workout/session-runtime.js';
+import { hasCanonicalPlan } from './progression/canonical-plan.js';
+import { recommendationForLift, legacyDiagnosticFromRecommendation } from './progression/service.js';
+import { openRecommendationExplanation, openRuleEditorForResult } from './progression/recommendation-ui.js';
 import { syncWorkoutWakeLock } from './workout/keep-awake.js';
 import {
   browseExercises, equipmentLabel, exerciseStatForName, EXERCISE_CATEGORY_LABELS,
@@ -170,6 +175,22 @@ export {
   confirmAddExercise,
 };
 import { replaceManagedModal } from './ui/modal-stack.js';
+
+function syncActiveSessionBeforePersist() {
+  const state = _getState?.();
+  if (!state?.weeks) return;
+  try {
+    const weekKey = activeWorkoutWeekKey(state);
+    const day = activeWorkoutDay(state, _getSelectedDay?.());
+    const week = state.weeks?.[weekKey];
+    if (!week || !day) return;
+    const session = findSessionForDay(week, day);
+    if (session?.status === 'in_progress') {
+      syncCanonicalSession(state, { weekKey, dayKey: day, sessionOccurrenceId: session.sessionOccurrenceId });
+    }
+  } catch (error) { console.warn('Canonical session sync before save failed:', error); }
+}
+setWorkoutBeforeSave(syncActiveSessionBeforePersist);
 
 
 // E5 — the adherence baseline is the row's `data-prescribed` attribute (the
@@ -345,7 +366,7 @@ function _bindDraftAutosave() {
   document.addEventListener('input', (event) => {
     const target = /** @type {Element|null} */ (event.target);
     if (!target?.matches) return;
-    if (target.matches('.input-weight-node, .input-set-value-node, .input-side-weight-node, .input-side-value-node, #sessionNotesInput, #sessionGymRpeCockpit, #runInputDist, #runInputTime, #runInputRpeCockpit, #runInputPace, #runInputNotes')) {
+    if (target.matches('.input-weight-node, .input-set-value-node, .input-seg-weight-node, .input-seg-value-node, .input-side-weight-node, .input-side-value-node, #sessionNotesInput, #sessionGymRpeCockpit, #runInputDist, #runInputTime, #runInputRpeCockpit, #runInputPace, #runInputNotes')) {
       _scheduleDraftAutosave();
     }
   });
@@ -497,7 +518,7 @@ function blankProgramDay(state, week, day) {
   const modifier = getWeekModifier(program, week);
   for (const liftName of (blueprint.lifts || [])) {
     if (typeof liftName !== 'string' || !liftName.trim()) continue;
-    lifts[liftName] = prescribeSetsForLift(week, day, liftName, blueprint.desc, modifier, { program, week, dayKey: day });
+    lifts[liftName] = prescribeSetsForLift(week, day, liftName, blueprint.desc, modifier, { program, week, dayKey: day, state });
     liftOrder.push(liftName);
   }
   return { lifts, liftOrder };
@@ -694,6 +715,7 @@ function _buildExerciseCardEl(liftName, loggedLiftsData, weekData, wk, selectedD
   // The fallback is deliberately blank rather than inventing a numeric target
   // if an old/custom program cannot be resolved.
   let target = { sets: setsArr.length, reps: '' };
+  const activeProgram = getProgramById(appState.activeProgramId) || null;
   try {
     if (homeBlueprint.oneOff) {
       const copied = homeBlueprint.copyTargets?.[displayLiftName] || homeBlueprint.copyTargets?.[liftName];
@@ -708,7 +730,6 @@ function _buildExerciseCardEl(liftName, loggedLiftsData, weekData, wk, selectedD
     } else {
       // Resolve the prescribed target first so the auto-progression engine can
       // judge whether last session actually hit the rep goal.
-      const activeProgram = getProgramById(appState.activeProgramId);
       const weekModifier = getWeekModifier(activeProgram, wk);
       const jtCtx = { program: activeProgram, week: wk, dayKey: selectedDay };
       target = liftTarget(homeBlueprint.desc, displayLiftName, weekModifier, jtCtx);
@@ -751,6 +772,34 @@ function _buildExerciseCardEl(liftName, loggedLiftsData, weekData, wk, selectedD
   // Weights are stored in the user's configured unit — label them with it, not a
   // hardcoded "kg" (which mislabelled every number for lbs users).
   const wUnit = appState.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg';
+  // Unified 0.41 recommendation owner (M1/M3/M6). Authored J&T/Shed models keep
+  // their specialised legacy path; every ordinary/canonical plan uses the one
+  // deterministic evaluator for card suggestion and the explanation sheet.
+  let unifiedRecommendation = null;
+  // Canonical v2 plans use the unified recommendation owner. Legacy straight-
+  // set plans and specialised authored programmes keep their compatibility
+  // diagnostic path until deliberately converted by an explicit target edit.
+  const unifiedEligible = !homeBlueprint.oneOff && hasCanonicalPlan(activeProgram);
+  if (unifiedEligible) {
+    try {
+      const activeSession = findSessionForDay(weekData, selectedDay);
+      const rec = recommendationForLift(appState, activeProgram, {
+        weekKey: wk,
+        dayKey: selectedDay,
+        liftName,
+        sessionOccurrenceId: activeSession?.sessionOccurrenceId || undefined,
+        sessionDate: weekData?.dates?.[selectedDay] || dateKey(),
+        unit: wUnit,
+        recoverySignal,
+      });
+      if (rec.ok && rec.recommendation) {
+        unifiedRecommendation = rec;
+        diagnostic = legacyDiagnosticFromRecommendation(rec.recommendation, { unit: wUnit });
+        diagnostic.recommendation = rec.recommendation;
+        diagnostic.reasonInFocus = false;
+      }
+    } catch (error) { console.warn('Unified recommendation failed; using compatibility path:', error); }
+  }
   const loggerHistory = exerciseLoggerHistory(appState, displayLiftName, {
     weekKey: wk,
     day: selectedDay,
@@ -886,6 +935,13 @@ function _buildExerciseCardEl(liftName, loggedLiftsData, weekData, wk, selectedD
     // extra working rows carry no role and stay untagged.
     let roleTag = null;
     if (!isWarmup) {
+      if (sData && sData.class && sData.class !== 'working' && sData.class !== 'warmup') {
+        const canonicalRoleLabels = {
+          top: 'Top set', backoff: 'Back-off', drop: 'Drop chain', restPause: 'Rest-pause',
+          myoRep: 'Myo-reps', cluster: 'Cluster', amrap: 'AMRAP', failure: 'Failure',
+        };
+        roleTag = { role: sData.class, label: canonicalRoleLabels[sData.class] || sData.class };
+      }
       if (sData && sData.role) {
         if (sData.role === 'mrs') mrsOrdinal += 1;
         roleTag = jtStoredRoleTag(sData, mrsOrdinal);
@@ -999,6 +1055,22 @@ function _buildExerciseCardEl(liftName, loggedLiftsData, weekData, wk, selectedD
     const showSetRowsHint = !isCollapsed && setsArr.length > 0
       && appState.settings?.ui?.workout?.setRowHintDismissed !== true;
     exCard.innerHTML = buildExerciseCard({ displaySafeName, safeLiftName, isCompleted, diagnostic, blueprintLabel, targetLabel, targetWhy, historicalLineText, historyPanelHTML, setsMarkup, groupId, ssColor, ssMemberCount, ssOrdinal, positionLabel, weightUnit: wUnit, weightColumnLabel, loadColumnLabel, focus, hasTechnique, progress, showSetRowsHint, showWeightColumn, effortMode, setupLabel: exerciseSetup.setup ? `Setup · ${exerciseSetup.setup.name}` : '', conventionSummary: conventionCardSummary(displayLiftName, cardModel, wUnit) });
+    if (unifiedRecommendation?.recommendation) {
+      try {
+        const whyBtn = document.createElement('button');
+        whyBtn.type = 'button';
+        whyBtn.className = 'cockpit-why-btn';
+        whyBtn.dataset.action = 'open-target-why';
+        whyBtn.dataset.liftname = liftName;
+        whyBtn.setAttribute('aria-haspopup', 'dialog');
+        whyBtn.textContent = 'Why this target';
+        const rowsEl = exCard.querySelector('.set-rows');
+        const focusEl = exCard.querySelector('.cockpit-focus');
+        if (focusEl) focusEl.insertAdjacentElement('afterend', whyBtn);
+        else if (rowsEl) rowsEl.parentNode?.insertBefore(whyBtn, rowsEl);
+        else exCard.querySelector('.cockpit-body')?.appendChild(whyBtn);
+      } catch (_) { /* presentation only */ }
+    }
     // Free-text note and the private reference link both sit directly under the
     // history line. The note is DOM text (never HTML); the link is a real anchor
     // built through DOM APIs — neither value ever touches innerHTML.
@@ -1995,7 +2067,7 @@ function _startRestAfterTickedSet(appState, weekKey, day, liftName, setIndex, se
   // fingerprint prevents a later shift/edit from redirecting the rating.
   const ratingSource = buildRestRatingSource(appState, { weekKey, day, liftName, setIndex });
   if (groupDuration == null) {
-    triggerRestTimerEngine(liftName, setRpe, setType, planRest, set?.restSec, null, sessionKey, ratingSource);
+    triggerRestTimerEngine(liftName, setRpe, setType, planRest, set?.restSec ?? set?.targetRestSec ?? null, null, sessionKey, ratingSource);
     return;
   }
   if (groupDuration > 0) {
@@ -2895,6 +2967,55 @@ export function applyWorkoutInputsToState() {
             // later completion records whatever setup is active then.
             delete storedSet.setupId;
           }
+          // Structured segments (0.41): each segment logs its own values once
+          // under one parent set-equivalent. Blank segments stay uncompleted.
+          const segRows = row.querySelectorAll('.set-segments-block .set-segment-row');
+          if (segRows.length) {
+            const previousSegments = Array.isArray(storedSet.segments) ? storedSet.segments : [];
+            const targetSegments = Array.isArray(storedSet.targetSegments) ? storedSet.targetSegments : [];
+            const segMode = row.getAttribute('data-set-mode') || SET_MODE.REPS;
+            const nextSegments = [];
+            segRows.forEach((segRow, segIndex) => {
+              const idx = Number(segRow.getAttribute('data-segment-row') ?? segIndex);
+              const prior = previousSegments[idx] && typeof previousSegments[idx] === 'object' ? previousSegments[idx] : {};
+              const wSeg = segRow.querySelector('.input-seg-weight-node');
+              const vSeg = segRow.querySelector('.input-seg-value-node');
+              const wText = String(wSeg?.value ?? '').trim();
+              const vText = String(vSeg?.value ?? '').trim();
+              const target = targetSegments[idx] || {};
+              const nextSeg = {
+                ...prior,
+                order: idx,
+                segmentId: target.segmentId || prior.segmentId || null,
+                kind: target.kind || prior.kind || 'drop',
+              };
+              if (wText !== '') {
+                if (wSeg.getAttribute('data-display-value') !== wSeg.value) {
+                  nextSeg.w = storedWeightFromInput(appState, wSeg.value);
+                  wSeg.setAttribute('data-display-value', wSeg.value);
+                }
+              } else delete nextSeg.w;
+              if (vText !== '') {
+                if (segMode === SET_MODE.TIME) nextSeg.sec = parseDuration(vText) ?? vText;
+                else if (segMode === SET_MODE.DISTANCE) nextSeg.dist = parseFloat(vText) || '';
+                else nextSeg.r = vText;
+              } else { delete nextSeg.r; delete nextSeg.sec; delete nextSeg.dist; }
+              const hasValue = String(nextSeg.r ?? nextSeg.sec ?? nextSeg.dist ?? '').trim() !== '';
+              nextSeg.c = hasValue;
+              nextSegments.push(nextSeg);
+            });
+            // A ticked structured row with no segment values treats the parent
+            // row's entered values as its primary (first) segment.
+            if (isCompletedSet(storedSet) && nextSegments.length && !nextSegments.some((seg) => seg.c)) {
+              const first = nextSegments[0];
+              if (segMode === SET_MODE.TIME) first.sec = storedSet.sec;
+              else if (segMode === SET_MODE.DISTANCE) first.dist = storedSet.dist;
+              else first.r = storedSet.r;
+              if (storedSet.w !== undefined && String(storedSet.w).trim() !== '') first.w = storedSet.w;
+              first.c = true;
+            }
+            storedSet.segments = nextSegments;
+          }
           // PR stamps are written by detectSetPR (shape-aware, with `prKind`)
           // and cleared there when a corrected set no longer earns one. Copying
           // the row's class here used to persist a stale badge forever.
@@ -2903,7 +3024,17 @@ export function applyWorkoutInputsToState() {
     });
   }
   _ensureWorkoutDateStamp(appState, wk, selectedDay);
-  if (hasDayWorkoutDraft(weekData, selectedDay)) markSessionInProgress(weekData, selectedDay);
+  if (hasDayWorkoutDraft(weekData, selectedDay)) {
+    markSessionInProgress(weekData, selectedDay);
+    try {
+      beginCanonicalSession(appState, {
+        weekKey: wk, dayKey: selectedDay,
+        program: getProgramById(appState.activeProgramId),
+        sessionDate: weekData.dates?.[selectedDay],
+      });
+      syncCanonicalSession(appState, { weekKey: wk, dayKey: selectedDay });
+    } catch (error) { console.warn('Canonical session sync failed:', error); }
+  }
   try { updateExercisePRs(); } catch(e) { console.warn(e); }
   return { appState, wk, selectedDay };
 }
@@ -4189,11 +4320,24 @@ export async function closeFinishSessionModal() {
     : undefined;
   const hadActiveKey = Object.prototype.hasOwnProperty.call(appState, 'activeStrengthSessionKey');
   const activeKeySnapshot = appState.activeStrengthSessionKey;
+  const sessionCollectionsSnapshot = weekData
+    ? Object.fromEntries(['sessions', 'sessionSnapshots', 'sessionOverrides', 'sessionContexts'].map((field) => [
+      field,
+      weekData[field] === undefined ? undefined : JSON.parse(JSON.stringify(weekData[field])),
+    ]))
+    : null;
   const rollbackDraft = () => {
     if (weekData) {
       restoreDayWorkoutData(weekData, daySnapshot);
       if (datesSnapshot === undefined) delete weekData.dates;
       else weekData.dates = datesSnapshot;
+      if (sessionCollectionsSnapshot) {
+        for (const field of ['sessions', 'sessionSnapshots', 'sessionOverrides', 'sessionContexts']) {
+          const value = sessionCollectionsSnapshot[field];
+          if (value === undefined) delete weekData[field];
+          else weekData[field] = JSON.parse(JSON.stringify(value));
+        }
+      }
     }
     if (hadExerciseStats) appState.exerciseStats = exerciseStatsSnapshot;
     else delete appState.exerciseStats;
@@ -4273,6 +4417,7 @@ export async function closeFinishSessionModal() {
     // existing date, so a workout logged on an earlier day keeps that day.
     _ensureWorkoutDateStamp(appState, wk, selectedDay);
     finishResult = finishSession(appState.weeks[wk], selectedDay, completion);
+    try { finishCanonicalSession(appState, wk, selectedDay); } catch (error) { console.warn('Canonical session finish sync failed:', error); }
     const oneOff = activeOneOffSession(appState);
     if (oneOff?.key === wk) {
       clearActiveOneOffSession(appState);
@@ -4557,6 +4702,27 @@ document.addEventListener('click', (e) => {
   if (action === 'log-all-target') logAllAtTarget(liftName);
   else if (action === 'use-previous-values') usePreviousValues(liftName);
   else if (action === 'apply-suggested-load') applySuggestedLoad(liftName);
+  else if (action === 'open-target-why') {
+    const appState = _getState?.();
+    const activeProgram = getProgramById(appState?.activeProgramId);
+    if (activeProgram && appState) {
+      const activeDay = activeWorkoutDay(appState, _getSelectedDay?.());
+      const activeWeek = activeWorkoutWeekKey(appState);
+      openRecommendationExplanation({
+        state: appState,
+        program: activeProgram,
+        weekKey: activeWeek,
+        dayKey: activeDay,
+        liftKey: liftName,
+        unit: appState.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg',
+        persist: () => _saveState?.(true),
+        onUseTarget: () => applySuggestedLoad(liftName),
+        onChanged: () => { try { renderWorkout(); } catch (_) {} },
+        onEditRule: (result) => openRuleEditorForResult({ ...result, state: appState, program: activeProgram }),
+        onViewHistory: () => { try { openExerciseDetail(liftName); } catch (_) {} },
+      });
+    }
+  }
   else if (action === 'append-set') appendCustomSetRow(target, liftName);
   else if (action === 'append-warmup-set') appendWarmupSetRow(target, liftName);
   else if (action === 'append-drop-set') appendDropSetRow(target, liftName);
@@ -4623,6 +4789,8 @@ document.addEventListener('change', (e) => {
     toggleGymCheckLoggingState(target);
   } else if (target.classList.contains('side-check')) {
     void toggleIndependentSideCheck(target);
+  } else if (target.classList.contains('input-seg-weight-node') || target.classList.contains('input-seg-value-node')) {
+    commitWorkoutUIState();
   } else if (target.classList.contains('input-side-weight-node') || target.classList.contains('input-side-value-node')) {
     commitWorkoutUIState();
   }
@@ -4647,7 +4815,7 @@ document.addEventListener('focusin', (e) => {
 
 document.addEventListener('focusout', (e) => {
   const target = e.target;
-  if (target.matches('.input-weight-node, .input-set-value-node, .input-side-weight-node, .input-side-value-node, #sessionNotesInput, #sessionGymRpeCockpit, #runInputDist, #runInputTime, #runInputRpeCockpit, #runInputPace, #runInputNotes')) {
+  if (target.matches('.input-weight-node, .input-set-value-node, .input-seg-weight-node, .input-seg-value-node, .input-side-weight-node, .input-side-value-node, #sessionNotesInput, #sessionGymRpeCockpit, #runInputDist, #runInputTime, #runInputRpeCockpit, #runInputPace, #runInputNotes')) {
     commitWorkoutUIState();
   }
   // A focus move WITHIN the same row (weight → reps) keeps that row's answer;
@@ -4761,6 +4929,9 @@ document.addEventListener('input', (e) => {
   // they just used rather than the original prescription.
   if (target.classList?.contains('input-weight-node') || target.classList?.contains('input-reps-node')) {
     syncNextRowGhost(target.closest?.('.cockpit-set-row'));
+  }
+  if (target.classList?.contains('input-seg-weight-node') || target.classList?.contains('input-seg-value-node')) {
+    _scheduleSave();
   }
   // Live T1 Block-2 back-off recalculation: editing a top-set (rep-max) weight
   // immediately refreshes the suggested back-off loads in the same card.

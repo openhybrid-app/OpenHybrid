@@ -78,3 +78,22 @@ These supplementary captures are referenced by the README and use the same coher
 | [return-after-break-dark.png](return-after-break-dark.png) | Return after a break — dated evidence and optional adjustments | dark | Studio 3.0 capture on an isolated synthetic inactive-history fixture. |
 
 All Studio 3.0 captures reported 0 page-level horizontal overflow and 0 uncaught browser errors. Older unused gallery files are retained only as historical local captures and are not referenced by the README.
+
+
+## Advanced Programming & Progression (0.41.0) captures
+
+Real-Chromium captures of the shipped 0.41.0 surfaces using the same synthetic athlete/fixture approach (390×844 CSS px). The 0.41.0 release notes and [release record](../../release-0.41.0/README.md) describe the implemented flows.
+
+| File | Screen | Theme | Notes |
+| --- | --- | --- | --- |
+| [01-target-sheet-before.png](../../release-0.41.0/screenshots/01-target-sheet-before.png) | Exercise target sheet before conversion | light | Existing target sheet with progressive-disclosure Set plan/Progression/TM controls. |
+| [02-target-sheet-resolved-tm.png](../../release-0.41.0/screenshots/02-target-sheet-resolved-tm.png) | Target sheet after adding a matching training max | light | Dated TM resolves a percentage target; Cancel writes nothing. |
+| [03-set-plan-builder-drop-chain.png](../../release-0.41.0/screenshots/03-set-plan-builder-drop-chain.png) | Set plan builder — structured templates | light | Validated draft with Undo, Cancel and Save back to the target sheet. |
+| [04-progression-policy-card.png](../../release-0.41.0/screenshots/04-progression-policy-card.png) | Program Progression tab | light | Program default/exercise overrides, deload and training-max summary. |
+| [05-weekly-preview.png](../../release-0.41.0/screenshots/05-weekly-preview.png) | Weekly preview with deload | light | Resolved targets, rest and percentage-of-TM shown before training. |
+| [06-settings-progression.png](../../release-0.41.0/screenshots/06-settings-progression.png) | Settings → Training → Progression | light | Training maxes and Deload defaults rows. |
+| [07-training-max-manager.png](../../release-0.41.0/screenshots/07-training-max-manager.png) | Training max manager | light | Append-only dated records and scope usage. |
+| [08-cockpit-canonical-targets.png](../../release-0.41.0/screenshots/08-cockpit-canonical-targets.png) | Active workout cockpit — canonical targets | light | Target placeholders, tempo/RIR metadata, chained segments and Why this target. |
+| [09-why-this-target.png](../../release-0.41.0/screenshots/09-why-this-target.png) | Next-target explanation sheet | light | Result, last time, policy/evidence, notes, equipment and adjustment entry. |
+| [10-session-override.png](../../release-0.41.0/screenshots/10-session-override.png) | Session-only target override | light | Reason and preview of the manual target with suggestion preserved. |
+| [11-session-receipt.png](../../release-0.41.0/screenshots/11-session-receipt.png) | Finished-session receipt | light | Structured segments counted once, next target Why and reduced-training marker. |

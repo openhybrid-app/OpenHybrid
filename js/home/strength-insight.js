@@ -34,6 +34,8 @@ import {
 } from '../dates.js';
 import { isValidWorkingSet } from '../set-utils.js';
 import { plural } from '../util.js';
+import { recommendationForLift, recommendationStallSummary } from '../progression/service.js';
+import { hasCanonicalPlan } from '../progression/canonical-plan.js';
 
 const MISSED_WINDOW_DAYS = 14;
 const EFFORT_WINDOW_DAYS = 21;
@@ -270,34 +272,58 @@ function repMissForLift(state, program, day, weekNumber, lift, destinationDate, 
   const modifier = getWeekModifier(program, weekNumber);
   const blueprint = dayBlueprintForWeek(program, weekNumber, day) || program?.days?.[day];
   const target = liftTarget(blueprint?.desc, lift, modifier, {
-    program, week: weekNumber, dayKey: day,
+    program, week: weekNumber, dayKey: day, state,
   });
-  // `repTarget` is the legacy/TI1 rep-goal input. Adaptive timed/distance
-  // targets (for example "45", "1:00" or "40 m") are parsed by their own owner,
-  // so do not fail closed here before the engine has read the prescription.
   const repTarget = Number(repGoalFromTarget(target?.reps)) || 0;
   try {
-    const diagnostic = computeDiagnosticForLift(weekKey, day, lift, repTarget, {
-      program, target, date: destinationDate, recoverySignal,
-    });
-    const decision = diagnostic?.ti1Decision || diagnostic?.adaptiveDecision;
-    const repeated = decision?.reasonCode === 'repeated-miss'
-      || ['review-volume', 'reduce-load'].includes(diagnostic?.adaptiveDecision?.outcome);
-    if (!diagnostic?.isStalled || !repeated) return null;
-    const evidence = decision?.evidence;
-    if (!evidence?.activityId || !activityExists(activities, evidence.activityId)) return null;
-    // The decision owns the resolved shape (timed holds and carries are not
-    // rep misses); fall back to an explicit target mode only for legacy callers.
-    const decisionMode = decision?.mode
-      || (target?.mode === 'time' || (Number(target?.sec) || 0) > 0 ? 'time'
-        : target?.mode === 'distance' || (Number(target?.dist) || 0) > 0 ? 'distance' : 'reps');
-    const targetUnit = decisionMode === 'time' ? 'sec' : decisionMode === 'distance' ? 'm' : 'reps';
+    /** @type {any} */
+    let miss = null;
+    if (hasCanonicalPlan(program)) {
+      const recResult = recommendationForLift(state, program, {
+        weekKey, dayKey: day, liftName: lift,
+        sessionDate: destinationDate, unit: state.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg',
+        recoverySignal,
+      });
+      const summary = recResult.ok && recResult.recommendation
+        ? recommendationStallSummary(recResult.recommendation, target, lift, { surface: 'home' })
+        : null;
+      if (summary) miss = { ...summary, source: recResult.recommendation };
+    } else {
+      const diagnostic = computeDiagnosticForLift(weekKey, day, lift, repTarget, {
+        program, target, date: destinationDate, recoverySignal,
+      });
+      const decision = diagnostic?.ti1Decision || diagnostic?.adaptiveDecision;
+      const repeated = decision?.reasonCode === 'repeated-miss'
+        || ['review-volume', 'reduce-load'].includes(diagnostic?.adaptiveDecision?.outcome);
+      if (diagnostic?.isStalled && repeated) {
+        const decisionMode = decision?.mode
+          || (target?.mode === 'time' || (Number(target?.sec) || 0) > 0 ? 'time'
+            : target?.mode === 'distance' || (Number(target?.dist) || 0) > 0 ? 'distance' : 'reps');
+        const targetUnit = decisionMode === 'time' ? 'sec' : decisionMode === 'distance' ? 'm' : 'reps';
+        const parsedNumbers = String(target?.reps ?? '').match(/\d+(?:\.\d+)?/g) || [];
+        const threshold = decision?.evidence?.threshold
+          ?? (decisionMode === 'time' ? (Number(target?.sec) || repTarget)
+            : decisionMode === 'distance' ? (Number(target?.dist) || Number(parsedNumbers[0]) || repTarget) : repTarget);
+        miss = { threshold, unit: targetUnit, sessions: 3, message: `${lift} missed ${threshold} ${targetUnit} in 3 comparable workouts.` };
+      }
+    }
+    if (!miss) return null;
+    const latestRow = exercisePerformanceHistory(state, lift, {
+      scope: EXERCISE_HISTORY_SCOPE.ACTIVATION,
+      activationId: state.activeActivationId,
+      days: [day],
+      setupId: resolveExerciseSetupContext(state, lift).id,
+      beforeDate: destinationDate,
+      exclude: { weekKey, day },
+    })[0];
+    const activityId = latestRow?.activityId || miss.source?.evidence?.latest?.activityId;
+    if (!activityId || !activityExists(activities, activityId)) return null;
     return {
       kind: 'miss',
       action: 'Review the sets that missed your target.',
-      evidence: `${lift} missed ${evidence.threshold ?? repTarget} ${targetUnit} in ${evidence.sessions || 3} comparable workouts.`,
+      evidence: miss.message,
       linkLabel: 'View latest workout',
-      link: { action: 'open-activity-detail', activityId: evidence.activityId },
+      link: { action: 'open-activity-detail', activityId },
       tone: 'coaching',
       exercise: lift,
     };

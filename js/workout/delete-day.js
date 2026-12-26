@@ -100,6 +100,12 @@ export function snapshotDayWorkoutData(week, day) {
     runs: clone(week.runs?.[day]),
     sessionStatus: clone(week.sessionStatus?.[day]),
     sessionSummary: clone(week.sessionSummary?.[day]),
+    sessionCollections: {
+      sessions: clone(week.sessions),
+      sessionSnapshots: clone(week.sessionSnapshots),
+      sessionOverrides: clone(week.sessionOverrides),
+      sessionContexts: clone(week.sessionContexts),
+    },
   };
 }
 
@@ -129,6 +135,13 @@ export function restoreDayWorkoutData(week, snapshot) {
   put('runs', snapshot.runs);
   put('sessionStatus', snapshot.sessionStatus);
   put('sessionSummary', snapshot.sessionSummary);
+  if (snapshot.sessionCollections) {
+    for (const field of ['sessions', 'sessionSnapshots', 'sessionOverrides', 'sessionContexts']) {
+      const value = snapshot.sessionCollections[field];
+      if (value === undefined) delete week[field];
+      else week[field] = JSON.parse(JSON.stringify(value));
+    }
+  }
   return true;
 }
 
@@ -143,6 +156,18 @@ export function deleteDayWorkoutData(week, day, replacement = {}) {
   if (!week.liftMeta || typeof week.liftMeta !== 'object') week.liftMeta = {};
   if (!week.liftOrder || typeof week.liftOrder !== 'object') week.liftOrder = {};
 
+  const removedSessionIds = [];
+  if (week.sessions && typeof week.sessions === 'object') {
+    for (const [id, session] of Object.entries(week.sessions)) {
+      if (session && typeof session === 'object' && session.dayKey === day) removedSessionIds.push(id);
+    }
+    for (const id of removedSessionIds) {
+      delete week.sessions[id];
+      if (week.sessionSnapshots) delete week.sessionSnapshots[id];
+      if (week.sessionOverrides) delete week.sessionOverrides[id];
+      if (week.sessionContexts) delete week.sessionContexts[id];
+    }
+  }
   clearRunSessions(week, day);
   week.lifts[day] = { ...(replacement.lifts || {}) };
   week.liftOrder[day] = [...(replacement.liftOrder || [])];

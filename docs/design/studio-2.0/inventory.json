@@ -16,14 +16,14 @@
     "DEVICE-DEPENDENT / OUTSTANDING"
   ],
   "counts": {
-    "destinations": 134,
+    "destinations": 139,
     "byStatus": {
-      "live": 119,
+      "live": 124,
       "orphan": 11,
       "alias": 4
     },
     "byDisposition": {
-      "REFINED": 110,
+      "REFINED": 115,
       "REDESIGNED": 50,
       "CONSOLIDATED": 14,
       "REMOVED WITH JUSTIFICATION": 1,
@@ -31,15 +31,15 @@
       "DEVICE-DEPENDENT / OUTSTANDING": 1
     },
     "modalRoots": 29,
-    "actionIntents": 525,
+    "actionIntents": 538,
     "actionGroups": {
       "navigate": 45,
       "dynamicNavigate": 5,
-      "sheet": 70,
+      "sheet": 82,
       "dismiss": 51,
       "destructive": 18,
       "external": 51,
-      "mutate": 285
+      "mutate": 286
     }
   },
   "destinations": [
@@ -1823,6 +1823,71 @@
       "disposition": "REFINED",
       "rationale": "Shared sheet/dialog component restyled with Studio 2.0 tokens, 44px controls and readable tablet/desktop panel sizing; original actions, focus/Escape handling and data contracts retained.",
       "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
+    },
+    {
+      "id": "sheet/next-target-why",
+      "kind": "sheet",
+      "label": "Why this target",
+      "owner": "js/progression/recommendation-ui.js",
+      "parent": null,
+      "module": null,
+      "status": "live",
+      "aliasOf": null,
+      "disposition": "REFINED",
+      "rationale": "Shared sheet/dialog component restyled with Studio 2.0 tokens, 44px controls and readable tablet/desktop panel sizing; original actions, focus/Escape handling and data contracts retained.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
+    },
+    {
+      "id": "sheet/progression-history",
+      "kind": "sheet",
+      "label": "Progression history",
+      "owner": "js/progression/recommendation-ui.js",
+      "parent": null,
+      "module": null,
+      "status": "live",
+      "aliasOf": null,
+      "disposition": "REFINED",
+      "rationale": "Shared sheet/dialog component restyled with Studio 2.0 tokens, 44px controls and readable tablet/desktop panel sizing; original actions, focus/Escape handling and data contracts retained.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
+    },
+    {
+      "id": "sheet/progression-policy",
+      "kind": "sheet",
+      "label": "Progression rules",
+      "owner": "js/progression/policy-ui.js",
+      "parent": null,
+      "module": null,
+      "status": "live",
+      "aliasOf": null,
+      "disposition": "REFINED",
+      "rationale": "Shared sheet/dialog component restyled with Studio 2.0 tokens, 44px controls and readable tablet/desktop panel sizing; original actions, focus/Escape handling and data contracts retained.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
+    },
+    {
+      "id": "sheet/training-max-manager",
+      "kind": "sheet",
+      "label": "Training maxes",
+      "owner": "js/progression/training-max-ui.js",
+      "parent": null,
+      "module": null,
+      "status": "live",
+      "aliasOf": null,
+      "disposition": "REFINED",
+      "rationale": "Shared sheet/dialog component restyled with Studio 2.0 tokens, 44px controls and readable tablet/desktop panel sizing; original actions, focus/Escape handling and data contracts retained.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
+    },
+    {
+      "id": "sheet/set-plan-builder",
+      "kind": "sheet",
+      "label": "Set plan",
+      "owner": "js/workout/set-plan-builder-ui.js",
+      "parent": "plans/editor",
+      "module": null,
+      "status": "live",
+      "aliasOf": null,
+      "disposition": "REFINED",
+      "rationale": "Shared sheet/dialog component restyled with Studio 2.0 tokens, 44px controls and readable tablet/desktop panel sizing; original actions, focus/Escape handling and data contracts retained.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
     }
   ],
   "modalRoots": [
@@ -2105,10 +2170,10 @@
   "actionIntentSummary": {
     "navigate": 45,
     "dynamicNavigate": 5,
-    "sheet": 70,
+    "sheet": 82,
     "dismiss": 51,
     "destructive": 18,
     "external": 51,
-    "mutate": 285
+    "mutate": 286
   }
 }

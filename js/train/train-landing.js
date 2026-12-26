@@ -144,7 +144,7 @@ export function buildTrainLanding(options) {
   // rest day or one-off never falls back to the base weekday template.
   const previewFocus = focus && focus.source !== 'one-off' ? focus : null;
   const exercises = previewFocus
-    ? sessionExercisePreview(state, program, previewFocus.day, previewFocus.weekKey)
+    ? sessionExercisePreview(state, program, previewFocus.day, previewFocus.weekKey, { todayISO })
     : [];
   const duration = previewFocus
     ? estimateSessionDuration(state, program, previewFocus.day, previewFocus.weekKey)

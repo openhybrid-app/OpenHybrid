@@ -1,6 +1,15 @@
 # openHybrid 0.41.0 — Advanced Programming & Progression
 
-**Phase 1 corrective design package + isolated M1 pure foundations**
+**Design package + M1 foundations → production M4–M8 implementation and release**
+
+> **Implementation status:** M1/M2/M3 foundations were consolidated and M4–M8
+> were implemented and released in **OpenHybrid 0.41.0 — Advanced Programming &
+> Progression** (versionCode 1662, schema v24). See
+> [`docs/release-notes/0.41.0.md`](../../release-notes/0.41.0.md) and
+> [`docs/release-0.41.0/README.md`](../../release-0.41.0/README.md) for the
+> shipped implementation, verification and artifacts. The corpus below remains
+> the normative design/specification record; its original Phase 1 planning
+> status notes are historical.
 
 - **Repository:** <https://github.com/openhybrid-app/OpenHybrid> (public, AGPL-3.0-only)
 - **Baseline:** public `main` at `8bbcd2423df834efc8ce82a392d085e57501f261` (release **0.40.0 — Studio 3.0**, `androidVersionCode` 1660, schema **v23**)

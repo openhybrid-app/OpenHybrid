@@ -37,6 +37,9 @@ import { normalizeStudio3Prefs } from '../theme/tokens.studio3.js';
 import { sanitizeActivityTitles } from '../activities/titles.js';
 import { sanitizeActivityRecordings } from '../activities/recordings.js';
 import { normalizeActivityType } from '../activities/classification.js';
+import { normalizeTrainingMaxes } from '../progression/training-max-store.js';
+import { normalizeProgramPrescriptionPlan, validateProgramPrescriptionPlan } from '../prescription/model.js';
+import { validateSnapshot } from '../prescription/snapshot.js';
 import { sanitizeGarminState } from '../health/garmin-model.js';
 import { sanitizeManualActivities, normalizeManualActivity } from '../activities/manual-activities.js';
 import { sanitizeProgramWeekOverrides } from '../programs/week-overrides.js';
@@ -961,6 +964,184 @@ function repairWeek(key, week, dropped) {
   return next;
 }
 
+function sanitizeImportedProgramPlans(programs, dropped) {
+  if (!Array.isArray(programs)) return programs;
+  let counter = 0;
+  const idFactory = (prefix) => `${prefix}_imp_${(counter += 1).toString(36)}`;
+  for (const program of programs) {
+    if (!isRecord(program) || !Object.hasOwn(program, 'prescriptionPlan')) continue;
+    if (!isRecord(program.prescriptionPlan) || program.prescriptionPlan.version !== 2) {
+      delete program.prescriptionPlan;
+      dropped.push({ kind: 'program', id: String(program.id || ''), reason: 'invalid structured prescription plan dropped; legacy fields remain' });
+      continue;
+    }
+    const check = validateProgramPrescriptionPlan(program.prescriptionPlan);
+    if (!check.ok) {
+      delete program.prescriptionPlan;
+      dropped.push({ kind: 'program', id: String(program.id || ''), reason: 'invalid structured prescription plan dropped; legacy fields remain' });
+      continue;
+    }
+    const normalized = normalizeProgramPrescriptionPlan(program.prescriptionPlan, { idFactory });
+    if (!normalized.ok) {
+      delete program.prescriptionPlan;
+      dropped.push({ kind: 'program', id: String(program.id || ''), reason: 'invalid structured prescription plan dropped; legacy fields remain' });
+    } else {
+      program.prescriptionPlan = normalized.plan;
+    }
+  }
+  return programs;
+}
+
+
+function cleanImportedOverrideTarget(raw) {
+  if (!isRecord(raw)) return null;
+  const clean = {};
+  for (const key of ['weightKg', 'reps', 'durationSec', 'distanceM', 'sets', 'assistKg', 'band']) {
+    if (!Object.prototype.hasOwnProperty.call(raw, key) || raw[key] == null || raw[key] === '') continue;
+    if (key === 'band') {
+      if (['L', 'M', 'H'].includes(String(raw[key]))) clean.band = String(raw[key]);
+      continue;
+    }
+    const n = Number(raw[key]);
+    if (!Number.isFinite(n)) continue;
+    if (key === 'weightKg' && !(n > 0 && n <= 1500)) continue;
+    if (key === 'assistKg' && !(n >= 0 && n <= 1100)) continue;
+    if (key === 'reps' && (!Number.isInteger(n) || n < 1 || n > 100)) continue;
+    if (key === 'durationSec' && (!Number.isInteger(n) || n < 1 || n > 86400)) continue;
+    if (key === 'distanceM' && !(n > 0 && n <= 100000)) continue;
+    if (key === 'sets' && (!Number.isInteger(n) || n < 1 || n > 20)) continue;
+    clean[key] = Math.round(n * 100) / 100;
+  }
+  return Object.keys(clean).length ? clean : null;
+}
+
+function cleanImportedOverride(entry, sessionId) {
+  if (!isRecord(entry) || entry.sessionOccurrenceId !== sessionId || entry.scope !== 'session') return null;
+  const overrideId = typeof entry.overrideId === 'string' && /^ovr_[A-Za-z0-9_-]{1,72}$/.test(entry.overrideId)
+    ? entry.overrideId : null;
+  if (!overrideId) return null;
+  const target = cleanImportedOverrideTarget(entry.target);
+  if (!target) return null;
+  const originalAction = isRecord(entry.original) ? entry.original.action : null;
+  const original = isRecord(entry.original) ? {
+    ...(typeof originalAction === 'string' ? { action: originalAction.slice(0, 40) } : {}),
+    ...(typeof entry.original.targetSummary === 'string' ? { targetSummary: entry.original.targetSummary.slice(0, 120) } : {}),
+    ...(typeof entry.original.policySource === 'string' ? { policySource: entry.original.policySource.slice(0, 60) } : {}),
+    ...(typeof entry.original.recommendationId === 'string' ? { recommendationId: entry.original.recommendationId.slice(0, 80) } : {}),
+  } : null;
+  return {
+    overrideId,
+    sessionOccurrenceId: sessionId,
+    recommendationId: typeof entry.recommendationId === 'string' ? entry.recommendationId.slice(0, 80) : null,
+    scope: 'session',
+    blockId: typeof entry.blockId === 'string' && /^pxb_[A-Za-z0-9_-]{1,72}$/.test(entry.blockId) ? entry.blockId : null,
+    setId: typeof entry.setId === 'string' && /^pxs_[A-Za-z0-9_-]{1,72}$/.test(entry.setId) ? entry.setId : null,
+    target,
+    ...(typeof entry.reason === 'string' && entry.reason.trim() ? { reason: entry.reason.trim().slice(0, 240) } : {}),
+    original: original && Object.keys(original).length ? original : null,
+    equipmentVerified: entry.equipmentVerified === true,
+    createdAt: typeof entry.createdAt === 'string' && entry.createdAt.length <= 40 ? entry.createdAt : null,
+    ...(typeof entry.expiresAt === 'string' && entry.expiresAt.length <= 40 ? { expiresAt: entry.expiresAt } : {}),
+  };
+}
+
+function cleanImportedContext(ctx, sessionId) {
+  if (!isRecord(ctx)) return null;
+  const clean = { sessionOccurrenceId: sessionId };
+  if (ctx.reducedTraining === true) clean.reducedTraining = true;
+  if (ctx.adapted === true) clean.adapted = true;
+  if (ctx.deload === true) clean.deload = true;
+  if (typeof ctx.reason === 'string' && ctx.reason.trim()) clean.reason = ctx.reason.trim().slice(0, 40);
+  if (typeof ctx.note === 'string' && ctx.note.trim()) clean.note = ctx.note.trim().slice(0, 140);
+  if (typeof ctx.createdAt === 'string' && ctx.createdAt.length <= 40) clean.createdAt = ctx.createdAt;
+  return Object.keys(clean).length > 1 ? clean : null;
+}
+
+function sanitizeWeekSessionFields(weeks, dropped) {
+  for (const [weekKey, week] of Object.entries(isRecord(weeks) ? weeks : {})) {
+    if (!isRecord(week)) continue;
+    const has = ['sessions', 'sessionSnapshots', 'sessionOverrides', 'sessionContexts']
+      .some((key) => Object.hasOwn(week, key));
+    if (!has) continue;
+    // A week with any new-field malformed value is repaired field by field,
+    // keeping historical rows untouched.
+    for (const key of ['sessions', 'sessionSnapshots', 'sessionOverrides', 'sessionContexts']) {
+      if (week[key] != null && !isRecord(week[key])) {
+        dropped.push({ kind: 'week', id: `${weekKey}.${key}`, reason: `${key} must be an occurrence-keyed object` });
+        delete week[key];
+      }
+    }
+    const sessions = {};
+    if (isRecord(week.sessions)) {
+      for (const [sessionId, session] of Object.entries(week.sessions)) {
+        if (!isRecord(session) || session.sessionOccurrenceId !== sessionId
+          || !Array.isArray(session.blocks)
+          || !['in_progress', 'finished', 'discarded'].includes(String(session.status))) {
+          dropped.push({ kind: 'session', id: `${weekKey}.${sessionId}`, reason: 'invalid session occurrence record' });
+          continue;
+        }
+        if (session.status === 'discarded') continue;
+        const blocks = [];
+        for (const block of session.blocks) {
+          if (!isRecord(block) || typeof block.blockId !== 'string' || !Array.isArray(block.sets)) {
+            dropped.push({ kind: 'session', id: `${weekKey}.${sessionId}`, reason: 'invalid session block' });
+            continue;
+          }
+          blocks.push(block);
+        }
+        sessions[sessionId] = { ...session, blocks };
+      }
+      week.sessions = sessions;
+    }
+    if (isRecord(week.sessionSnapshots)) {
+      const snapshots = {};
+      for (const [sessionId, snapshot] of Object.entries(week.sessionSnapshots)) {
+        const check = validateSnapshot(snapshot, { sessionOccurrenceId: sessionId });
+        if (!check.ok || !isRecord(sessions[sessionId])) {
+          dropped.push({ kind: 'snapshot', id: `${weekKey}.${sessionId}`, reason: check.ok ? 'snapshot has no owning session' : check.errors[0] || 'invalid snapshot' });
+          continue;
+        }
+        snapshots[sessionId] = snapshot;
+      }
+      if (Object.keys(snapshots).length) week.sessionSnapshots = snapshots;
+      else delete week.sessionSnapshots;
+    }
+    if (isRecord(week.sessionOverrides)) {
+      const overrides = {};
+      for (const [sessionId, list] of Object.entries(week.sessionOverrides)) {
+        const session = sessions[sessionId];
+        if (!session || session.status === 'finished' || !Array.isArray(list)) continue;
+        const kept = [];
+        const seenOverrideIds = new Set();
+        for (const entry of list) {
+          const clean = cleanImportedOverride(entry, sessionId);
+          if (!clean || seenOverrideIds.has(clean.overrideId)) continue;
+          kept.push(clean);
+          seenOverrideIds.add(clean.overrideId);
+        }
+        if (kept.length) overrides[sessionId] = kept;
+        else dropped.push({ kind: 'override', id: `${weekKey}.${sessionId}`, reason: 'invalid or expired session override dropped' });
+      }
+      if (Object.keys(overrides).length) week.sessionOverrides = overrides;
+      else delete week.sessionOverrides;
+    }
+    if (isRecord(week.sessionContexts)) {
+      const contexts = {};
+      for (const [sessionId, ctx] of Object.entries(week.sessionContexts)) {
+        const clean = sessions[sessionId] ? cleanImportedContext(ctx, sessionId) : null;
+        if (!clean) {
+          dropped.push({ kind: 'session-context', id: `${weekKey}.${sessionId}`, reason: 'invalid or orphaned session context' });
+          continue;
+        }
+        contexts[sessionId] = clean;
+      }
+      if (Object.keys(contexts).length) week.sessionContexts = contexts;
+      else delete week.sessionContexts;
+    }
+  }
+  return weeks;
+}
+
 /**
  * Repair a parsed state record by record: drop what cannot be read, report it,
  * keep everything else. The security decisions live in `sanitizeImportedState`
@@ -982,7 +1163,21 @@ export function repairImportedState(parsed) {
     }
     weeks[key] = repairWeek(key, week, dropped);
   }
+  sanitizeWeekSessionFields(weeks, dropped);
   out.weeks = weeks;
+
+  {
+    let tmCounter = 0;
+    const tm = normalizeTrainingMaxes(parsed.trainingMaxes, {
+      idFactory: (prefix) => `${prefix}_imp_${(tmCounter += 1).toString(36)}`,
+      timestamp: 0,
+    });
+    if (!Array.isArray(parsed.trainingMaxes) && parsed.trainingMaxes != null) {
+      dropped.push({ kind: 'training-max', id: '', reason: 'trainingMaxes is not a list' });
+    }
+    for (const item of tm.dropped) dropped.push(item);
+    out.trainingMaxes = tm.records;
+  }
 
   if (parsed.customPrograms != null && !Array.isArray(parsed.customPrograms)) {
     dropped.push({ kind: 'program', id: '', reason: 'programs is not a list' });
@@ -993,6 +1188,7 @@ export function repairImportedState(parsed) {
       dropped.push({ kind: 'program', id: String(program?.id ?? index), reason: 'invalid program shape' });
       return false;
     }).map((program) => sanitizeProgramWeekOverrides(program));
+    sanitizeImportedProgramPlans(out.customPrograms, dropped);
   }
 
   // Custom exercises are typed display names, not id-keyed records. Repair the

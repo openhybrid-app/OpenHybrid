@@ -319,11 +319,13 @@ test('M3 multi-year evaluation is deterministic, bounded, immutable and handles 
   assert.equal(validateNextSessionRecommendation(recovered).ok, true);
   assert.equal(JSON.stringify(malformedInput), malformedBefore);
 
-  // Schema v24 persistence remains disabled and M3 stays outside shipped precache.
-  assert.equal(CURRENT_SCHEMA_VERSION, 23);
+  // 0.41.0 promotes the additive v24 schema and the accepted M3 runtime
+  // modules into production; the isolated docs rehearsal stays non-persisting.
+  assert.equal(CURRENT_SCHEMA_VERSION, 24);
   const rehearsal = rehearseV24Migration({ schemaVersion: 23, weeks: {}, customPrograms: [] });
   assert.equal(rehearsal.report.persistenceEnabled, false);
   assert.equal(rehearsal.report.toVersion, 24);
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.equal(sw.includes('advanced-programming-0.41/m3'), false, 'M3 modules remain outside production precache');
+  assert.equal(sw.includes('./js/progression/service.js'), true, 'production M3 progression service is precached');
+  assert.equal(sw.includes('advanced-programming-0.41/m3'), false, 'isolated design docs remain outside production precache');
 });

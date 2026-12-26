@@ -1,6 +1,6 @@
 # Historical volume recovery — complete backup integrity, snapshot verification and crash-safe transactions
 
-**Status:** 0.41.0 foundation corrective pass on `opencode/consolidated-0.41.0` (draft PR #38). Unreleased; version remains **0.41.0 / Android versionCode 1662**, schema **v23**. Production remains 0.40.0 / 1660.
+**Status:** 0.41.0 foundation corrective pass preserved in the released **0.41.0 / Android versionCode 1662 / schema v24** build (see [`docs/release-notes/0.41.0.md`](../release-notes/0.41.0.md)). The foundation candidate was previously schema v23 and unreleased; the final 0.41.0 release adds additive schema v24 and M4–M8 implementation.
 
 ## R1 — Complete backup integrity (backup format v3)
 

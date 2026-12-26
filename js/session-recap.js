@@ -34,7 +34,7 @@ import { showToast } from './state.js';
 import { resolveProgramForState } from './programs/resolve.js';
 import { strengthSessionTitle } from './workout/planned-session.js';
 import { buildHomeWeekStrip } from './home/week-strip.js';
-import { todayKey } from './dates.js';
+import { addDaysISO, todayKey } from './dates.js';
 import {
   evaluateAdaptiveLift, evaluateProgressionDecision, resolveNextAdaptiveSlot,
   resolveNextProgressionSlot, suggestProgression,
@@ -52,6 +52,10 @@ import {
 import { exercisePerformanceHistory } from './workout/exercise-history.js';
 import { buildSessionComparison } from './workout/session-comparison.js';
 import { resolvedLoadMode } from './workout/load-mode.js';
+import { accountStrengthSet } from './workout/volume-accounting.js';
+import { canonicalRecordView } from './workout/canonical-set-view.js';
+import { hasCanonicalPlan } from './progression/canonical-plan.js';
+import { recommendationForLift, recommendationTargetText, recommendationActionLabel, recommendationExplanationText } from './progression/service.js';
 import { hasStrengthActivity } from './activities/model.js';
 import { strengthActivityKey, runActivityKey, getCustomActivityTitle, resolveActivityTitle } from './activities/titles.js';
 import { uniformSetupIdForSets } from './workout/setup-id.js';
@@ -156,38 +160,43 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
     if (activityKind === 'run') break;
     const sets = dayLifts[name];
     if (!Array.isArray(sets)) continue;
-    const done = sets.filter(isValidWorkingSet);
-    const partialDone = sets.filter((s) => !isValidWorkingSet(s) && hasSetCalculation(s)
-      && calculateSet(s).partial && !isWarmupSet(s));
+    const setAccounts = sets.map((s) => ({ set: s, account: accountStrengthSet(s) }));
+    const accountFor = new Map(setAccounts.map((entry) => [entry.set, entry.account]));
+    const done = setAccounts.filter((entry) => entry.account.working).map((entry) => entry.set);
+    const partialDone = setAccounts.filter((entry) => entry.account.partial).map((entry) => entry.set);
     if (!done.length && !partialDone.length) continue;
     let liftVol = 0, liftPartialVol = 0, bestE1 = 0, topSet = null, liftReps = 0, topShape = null;
     const shapeSource = done.length ? done : partialDone;
     const shape = shapeSource.every((s) => !isRepSet(s)) ? setModeOf(shapeSource[0]) : SET_MODE.REPS;
     for (const partial of partialDone) {
-      const calc = calculateSet(partial);
-      liftPartialVol += setVolume(partial);
-      liftReps += calc.totalReps;
+      const account = accountFor.get(partial);
+      const calc = hasSetCalculation(partial) ? calculateSet(partial) : null;
+      liftPartialVol += account?.partialVolumeKg ?? setVolume(partial);
+      liftReps += calc ? calc.totalReps : (parseInt(canonicalRecordView(partial)?.r, 10) || 0);
     }
     done.forEach((s) => {
-      const calc = hasSetCalculation(s) ? calculateSet(s) : null;
-      liftVol += setVolume(s);
+      const account = accountFor.get(s);
+      const view = canonicalRecordView(s);
+      const calc = hasSetCalculation(view) ? calculateSet(view) : null;
+      liftVol += account?.workingVolumeKg ?? setVolume(s);
+      const mode = view?.shape || view?.mode || setModeOf(s);
       if (shape !== SET_MODE.REPS) {
-        const value = shape === SET_MODE.TIME ? Number(s.sec) || 0 : Number(s.dist) || 0;
+        const value = shape === SET_MODE.TIME ? Number(view.sec) || 0 : Number(view.dist) || 0;
         if (!topShape || value > topShape.value) {
-          topShape = { mode: shape, value, weight: parseFloat(s.w) || calc?.externalLoadKgPerRep || 0 };
+          topShape = { mode: shape, value, weight: parseFloat(view.w) || calc?.externalLoadKgPerRep || 0 };
         }
       }
-      liftReps += calc ? calc.totalReps : (parseInt(s.r, 10) || 0);
-      const setWeight = calc?.externalLoadKgPerRep || parseFloat(s.w) || 0;
-      const setReps = calc ? calc.totalReps : (parseInt(s.r, 10) || 0);
+      liftReps += calc ? calc.totalReps : (parseInt(view?.r, 10) || 0);
+      const setWeight = calc?.externalLoadKgPerRep || parseFloat(view?.w) || 0;
+      const setReps = calc ? calc.totalReps : (parseInt(view?.r, 10) || 0);
       // A hold/carry has no reps. Leaving `topSet` at {w:0,r:0} made the summary
       // read "0 kg × 0" beside a perfectly good 60-second plank.
       if (setReps > 0 && (!topSet || setWeight > topSet.w || (setWeight === topSet.w && setReps > topSet.r))) {
         topSet = {
           w: setWeight,
           r: setReps,
-          assistKg: parseFloat(s.assistKg) || 0,
-          loadMode: s?.calc?.loadMode || resolvedLoadMode(s, name),
+          assistKg: parseFloat(view?.assistKg) || 0,
+          loadMode: view?.calc?.loadMode || view?.loadMode || resolvedLoadMode(s, name),
         };
       }
       const est = estimatedE1rmForSet(name, s);
@@ -195,27 +204,30 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
     });
     tonnage += liftVol;
     partialTonnage += liftPartialVol;
-    workingSets += done.length;
+    workingSets += done.reduce((sum, s) => sum + (accountFor.get(s)?.workingSet ?? (isValidWorkingSet(s) ? 1 : 0)), 0);
     warmupSets += sets.filter((set) => isWarmupSet(set) && isCompletedSet(set)).length;
     totalReps += liftReps;
 
     // Full per-set list (working + warm-ups, in order) for the Breakdown grid.
     const setList = sets
       .flatMap((s, index) => {
+        const account = accountFor.get(s);
         const calc = hasSetCalculation(s) ? calculateSet(s) : null;
-        const partial = calc?.partial === true && !isCompletedSet(s);
-        if (!isCompletedSet(s) && !partial) return [];
+        const partial = account ? account.partial === true : (calc?.partial === true && !isCompletedSet(s));
+        if (!account && !isCompletedSet(s) && !partial) return [];
         return [{
         shareSet: shareSetSnapshot(s), index: index + 1,
         ...(s.sides && typeof s.sides === 'object' ? { sides: s.sides } : {}),
         ...(hasSetCalculation(s) ? { calc: s.calc, calcVersion: s.calcVersion } : {}),
+        ...(Array.isArray(s.segments) && s.segments.length ? { segments: s.segments.map((seg) => ({ ...seg })) } : {}),
+        ...(s.setId ? { setId: s.setId, blockId: s.blockId || null, class: s.class || 'working' } : {}),
         w: parseFloat(s.w) || 0, r: parseInt(s.r, 10) || 0,
         mode: setModeOf(s), sec: Number(s.sec) || 0, dist: Number(s.dist) || 0,
-        warmup: isWarmupSet(s), working: isValidWorkingSet(s), partial, type: s.type || '', failure: s.failure === true,
+        warmup: isWarmupSet(s), working: account ? account.working === true : isValidWorkingSet(s), partial, type: s.type || '', failure: s.failure === true,
         bw: s.bw === true, loadMode: s.loadMode, assistKg: s.assistKg,
         note: String(s.note || '').trim(),
         rir: s.rir != null ? s.rir : (s.rpe != null ? 10 - s.rpe : null),
-        vol: Math.round(setVolume(s)),
+        vol: Math.round(account ? (account.workingVolumeKg + account.partialVolumeKg) : setVolume(s)),
         // Snapshot role metadata (J&T tiers) so history shows the ORIGINAL set
         // roles from the completed session, never re-derived from the current
         // program. Absent on pre-role / non-J&T workouts → no chip (unchanged).
@@ -384,6 +396,35 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
         }
       }
     }
+    let unifiedRecommendation = null;
+    if (program && dateISO && hasCanonicalPlan(program) && wd?.activationId) {
+      try {
+        const nextDate = addDaysISO(dateISO, 1);
+        const recResult = recommendationForLift(state, program, {
+          weekKey: week, dayKey: day, liftName: name,
+          sessionDate: nextDate,
+          sessionOccurrenceId: `ses_recap_${String(week).replace(/[^a-z0-9]/gi, '').slice(0, 8) || 'week'}_${day}_${String(name).replace(/[^a-z0-9]/gi, '').slice(0, 12) || 'lift'}`,
+          unit: weightUnit,
+        });
+        if (recResult.ok && recResult.recommendation) {
+          unifiedRecommendation = recResult.recommendation;
+          const rec = unifiedRecommendation;
+          const summary = recommendationTargetText(rec, { unit: weightUnit });
+          next = {
+            action: rec.legacy?.progression?.action || 'hold',
+            weight: rec.targets?.find((target) => target.isAnchor)?.loadKg != null
+              ? Number(fromCanonicalWeight(rec.targets.find((target) => target.isAnchor).loadKg, weightUnit)) : '',
+            reps: rec.targets?.find((target) => target.isAnchor)?.reps ?? '',
+            summary: rec.status === 'needs-input' && /baseline/i.test(String(rec.fallback || rec.rule || ''))
+              ? 'Baseline — no change yet'
+              : `${recommendationActionLabel(rec)} · ${summary}`,
+            rationale: recommendationExplanationText(rec),
+            status: rec.status,
+            recommendationId: rec.recommendationId || null,
+          };
+        }
+      } catch (error) { console.warn('Recap recommendation failed:', error); }
+    }
     const previous = (priorRow?.workingSets || []).slice(0, 4).map((set) => {
       const prior = {
         w: parseFloat(set?.w) || 0,
@@ -401,11 +442,18 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
       return prior;
     });
 
-    lifts.push({
+    const liftEntry = {
       name, sets: done.length, reps: liftReps, volume: Math.round(liftVol), partialVolume: Math.round(liftPartialVol),
       shape, topSet, topShape, e1rm: Math.round(bestE1), pr, prKinds, e1rmPr,
       setList, previous, next,
-    });
+    };
+    Object.defineProperty(liftEntry, 'weekKey', { value: String(week), enumerable: false });
+    Object.defineProperty(liftEntry, 'dayKey', { value: day, enumerable: false });
+    if (unifiedRecommendation) {
+      Object.defineProperty(liftEntry, 'recommendation', { value: unifiedRecommendation, enumerable: false });
+      Object.defineProperty(liftEntry, 'recommendationId', { value: unifiedRecommendation.recommendationId || null, enumerable: false });
+    }
+    lifts.push(liftEntry);
   }
   // Order the lifts the way the session was PERFORMED, not by tonnage. The
   // volume sort put the biggest lift first, so the recap disagreed with the
@@ -503,6 +551,19 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
     garmin = buildRecapGarminSummary(state, week, day, { sessionId, kind: recapKind });
   } catch (_) { garmin = null; }
 
+  // Explicit session context markers travel with the occurrence only. They
+  // label the record; they are never medical conclusions.
+  const contextBadges = [];
+  {
+    const sessionsById = wd?.sessions && typeof wd.sessions === 'object' ? wd.sessions : {};
+    const matchingContexts = Object.entries(wd?.sessionContexts || {})
+      .filter(([id, ctx]) => ctx && typeof ctx === 'object' && sessionsById[id]?.dayKey === day)
+      .map(([, ctx]) => ctx);
+    if (matchingContexts.some((ctx) => ctx.reducedTraining === true)) contextBadges.push('Reduced training');
+    if (matchingContexts.some((ctx) => ctx.adapted === true) || wd?.sessionAdaptations?.[day]) contextBadges.push('Adapted');
+    if (matchingContexts.some((ctx) => ctx.deload === true)) contextBadges.push('Deload');
+  }
+
   // Insights are NOT hand-rolled here — they come from the shared insight
   // engine (see insightsForSession), so there's one source of truth. This
   // builder only assembles the session's factual summary.
@@ -514,7 +575,7 @@ export function buildSessionRecap(state, week, day, sessionId = null, activityKi
     gymCals: gymStats.cals || '', gymTE: gymStats.trainingEffect || gymStats.te || '',
     weightUnit, distanceUnit, hasGymStats,
     lifts, muscles, muscleMap, run: runOut,
-    comparison, garmin,
+    comparison, garmin, contextBadges,
     empty: workingSets === 0 && partialTonnage === 0 && !runOut && !hasGymStats,
   };
 }
@@ -638,8 +699,8 @@ function _liftSummaryRows(r) {
       ? (l.next.summary || `${displayLoad(l.next.weight, unit)} ${unit}${l.next.reps !== '' && l.next.reps != null ? ` × ${l.next.reps}` : ''}`)
       : '';
     const next = l.next
-      ? `<div class="recap-lift__next">Next time: <b>${esc(nextText)}</b>${l.next.rationale ? `<small>${esc(l.next.rationale)}</small>` : ''}</div>`
-      : '';
+      ? `<div class="recap-lift__next">Next time: <b>${esc(nextText)}</b>${l.next.rationale ? `<small>${esc(l.next.rationale)}</small>` : ''}${l.recommendation ? ` <button type="button" class="cockpit-why-btn" data-action="open-recap-target-why" data-lift="${esc(l.name)}" data-week="${esc(String(l.weekKey || ''))}" data-day="${esc(l.dayKey || '')}">Why</button>` : ''}</div>`
+      : (l.recommendation ? `<div class="recap-lift__next"><button type="button" class="cockpit-why-btn" data-action="open-recap-target-why" data-lift="${esc(l.name)}" data-week="${esc(String(l.weekKey || ''))}" data-day="${esc(l.dayKey || '')}">Why this target</button></div>` : '');
     const liftVolumeText = Math.round(fromCanonicalWeight(l.volume, unit) ?? 0);
     return `
     <div class="recap-lift">
@@ -914,7 +975,7 @@ function _studioSummary(r, insights, thresholdSec, options) {
     const nextText = l.next
       ? (l.next.summary || `${displayLoad(l.next.weight, unit)} ${unit}${l.next.reps !== '' && l.next.reps != null ? ` × ${l.next.reps}` : ''}`)
       : '';
-    const next = l.next ? `<div class="studio-recap-lift__next"><span>Next time</span><strong>${esc(nextText)}</strong>${l.next.rationale ? `<small>${esc(l.next.rationale)}</small>` : ''}</div>` : '';
+    const next = l.next ? `<div class="studio-recap-lift__next"><span>Next time</span><strong>${esc(nextText)}</strong>${l.next.rationale ? `<small>${esc(l.next.rationale)}</small>` : ''}${l.recommendation ? ` <button type="button" class="cockpit-why-btn" data-action="open-recap-target-why" data-lift="${esc(l.name)}" data-week="${esc(String(l.weekKey || ''))}" data-day="${esc(l.dayKey || '')}">Why</button>` : ''}</div>` : (l.recommendation ? `<div class="studio-recap-lift__next"><button type="button" class="cockpit-why-btn" data-action="open-recap-target-why" data-lift="${esc(l.name)}" data-week="${esc(String(l.weekKey || ''))}" data-day="${esc(l.dayKey || '')}">Why this target</button></div>` : '');
     // Group consecutive identical completed working sets without dropping any.
     const groups = [];
     working.forEach(set => {
@@ -967,11 +1028,11 @@ export function renderSessionRecapHTML(r, insights = [], thresholdSec = null, ta
   const title = options.title
     ? `<h2 class="recap-title">${esc(options.title)}</h2>`
     : '';
-  const head = options.studio ? `<header class="studio-recap-head"><div class="studio-recap-eyebrow">${options.finished ? 'Workout saved' : 'Session recap'}</div><h2>${esc(r.title)}</h2><p>${esc(fmtDate(r.dateISO))} · ${esc(r.types.map(type => type === 'gym' ? 'Strength' : type === 'walk' ? 'Walk' : 'Run').join(' + '))}</p></header>` : `
+  const head = options.studio ? `<header class="studio-recap-head"><div class="studio-recap-eyebrow">${options.finished ? 'Workout saved' : 'Session recap'}</div><h2>${esc(r.title)}</h2><p>${esc(fmtDate(r.dateISO))} · ${esc(r.types.map(type => type === 'gym' ? 'Strength' : type === 'walk' ? 'Walk' : 'Run').join(' + '))}${(r.contextBadges || []).length ? ` · ${esc(r.contextBadges.join(' · '))}` : ''}</p></header>` : `
     <div class="recap-head${options.title ? ' recap-head--titled' : ''}">
       ${title}
       <div class="recap-date">${esc(fmtDate(r.dateISO))}</div>
-      <div class="recap-badges">${r.types.map(typeBadge).join('')}</div>
+      <div class="recap-badges">${r.types.map(typeBadge).join('')}${(r.contextBadges || []).map((label) => `<span class="recap-context-badge">${esc(label)}</span>`).join('')}</div>
       ${source}
       ${subtitle}
     </div>

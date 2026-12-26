@@ -2177,7 +2177,12 @@ for (const item of EXERCISES) {
 /** Resolve a canonical ID, current display name, historical alias or prescribed label. */
 export function resolveExercise(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
-  return BY_ID.get(value) || BY_NAME.get(normaliseExerciseName(value)) || null;
+  const raw = value.trim();
+  // Repeated exercise blocks carry a display-key suffix in legacy maps; the
+  // canonical exercise identity remains the base exercise for records,
+  // analytics and muscle credits.
+  const base = raw.replace(/\s+·\s+Block\s+\d+$/i, '').trim();
+  return BY_ID.get(base) || BY_NAME.get(normaliseExerciseName(base)) || null;
 }
 
 export function canonicalExerciseId(value) {

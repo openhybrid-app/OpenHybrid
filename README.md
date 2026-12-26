@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Strength. Endurance. Recovery.</strong><br>
-  One local-first training app for serious strength logging, native GPS running and the recovery picture between them — now in the calmer, fully responsive Studio 3.0 workspace.
+  One local-first training app for serious strength logging, native GPS running and the recovery picture between them — now in the calmer, fully responsive Studio 3.0 workspace with Advanced Programming & Progression.
 </p>
 
 <p align="center">
@@ -14,13 +14,13 @@
   <a href="https://img.shields.io/github/package-json/v/openhybrid-app/OpenHybrid?label=version&amp;style=flat-square"><img src="https://img.shields.io/github/package-json/v/openhybrid-app/OpenHybrid?label=version&amp;style=flat-square" alt="Current version"></a>
   <a href="https://img.shields.io/badge/platform-PWA%20%2B%20Android%208%2B-2f6f66?style=flat-square"><img src="https://img.shields.io/badge/platform-PWA%20%2B%20Android%208%2B-2f6f66?style=flat-square" alt="Platform: PWA and Android 8+"></a>
   <a href="https://img.shields.io/badge/status-pre--1.0%20active%20development-c7772d?style=flat-square"><img src="https://img.shields.io/badge/status-pre--1.0%20active%20development-c7772d?style=flat-square" alt="Status: pre-1.0 active development"></a>
-  <a href="https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.40.0"><img src="https://img.shields.io/badge/Android-public%20beta%200.40.0-0b7a68?style=flat-square" alt="Android public beta 0.40.0"></a>
+  <a href="https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.0"><img src="https://img.shields.io/badge/Android-public%20beta%200.40.0-0b7a68?style=flat-square" alt="Android public beta 0.41.0"></a>
 </p>
 
 <p align="center">
   <a href="https://openhybrid.app/demo"><strong>Try Demo →</strong></a>
   &nbsp;·&nbsp; <a href="https://openhybrid.app/"><strong>Open Web App →</strong></a>
-  &nbsp;·&nbsp; <a href="https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.40.0"><strong>Download Android Beta →</strong></a>
+  &nbsp;·&nbsp; <a href="https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.0"><strong>Download Android Beta →</strong></a>
   &nbsp;·&nbsp; <a href="#install-and-get-started">Install</a>
   &nbsp;·&nbsp; <a href="#strength-training">Features</a>
   &nbsp;·&nbsp; <a href="#availability-and-roadmap">Availability</a>
@@ -28,7 +28,7 @@
   &nbsp;·&nbsp; <a href="#technical-documentation">Docs</a>
 </p>
 
-> **Free, open source and private by design.** No account, no subscription, no advertising SDK and no OpenHybrid cloud. Your training history lives on your device in an installable offline web app, with a signed **Android public beta** APK available from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.40.0) and full source in this repository. Licensed **AGPL-3.0-only**.
+> **Free, open source and private by design.** No account, no subscription, no advertising SDK and no OpenHybrid cloud. Your training history lives on your device in an installable offline web app, with a signed **Android public beta** APK available from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.0) and full source in this repository. Licensed **AGPL-3.0-only**.
 >
 > **Want to look around first?** [Try the interactive demo at openhybrid.app/demo](https://openhybrid.app/demo) — a fictional athlete with sample workouts, programs, runs and progress, isolated from your real data. No account is needed and nothing in the demo touches an existing profile.
 
@@ -49,7 +49,7 @@
   </tr>
 </table>
 
-<sub>All screenshots are real captures of the 0.40.0 application with one coherent, entirely fictional athlete and synthetic data (refreshed 25 December 2026 for Studio 3.0). The public web demo is browser-only; native GPS, Health Connect and closed-app notifications remain Android-app features. [Open the full gallery](docs/screenshots/readme/README.md).</sub>
+<sub>All screenshots are real captures with one coherent, entirely fictional athlete and synthetic data (Studio 3.0 captures refreshed 25 December 2026; 0.41.0 Advanced Programming captures added 26 December 2026). The public web demo is browser-only; native GPS, Health Connect and closed-app notifications remain Android-app features. [Open the full gallery](docs/screenshots/readme/README.md).</sub>
 
 ## Why OpenHybrid?
 
@@ -59,14 +59,15 @@ Most training apps force a choice: a strength logger with running bolted on, or 
 - **Your training, your view.** Strength, Hybrid, Running and Custom experiences, plus Standard, Focus and Compact workout views over the same live session. Presets stay independent of connected health, and switching views never resets entries or rest.
 - **Weights you can actually load.** Equipment-aware suggestions for configured bars, plates, dumbbells, machine stacks, bands and independent left/right sides, with direct numeric entry and immediate corrections.
 - **Running that belongs in the same app.** Native Android GPS recording with a live map, pause/resume, splits, route history, best efforts, race-time estimates and detailed FIT activity import.
-- **Progression that explains itself.** Deterministic adaptive progression — Double, Linear, Rep-first and Autoregulated styles — with equipment-aware steps, RIR-informed holds and per-exercise setup history. No black-box AI.
+- **Structured set plans when you need them.** Straight sets stay the default. Progressive-disclosure **Set plan** adds per-set targets, roles, rest, tempo, effort and notes, drop chains, rest-pause, myo-reps, clusters, AMRAP/failure, timed holds, loaded carries, bodyweight/assisted work and repeated exercise blocks. Legacy plans stay readable and convert only on an explicit edit.
+- **Progression that explains itself.** One deterministic recommendation owner covers Double, Linear, Rep/Rep-first, Autoregulated RIR/RPE, percentage/training-max, top-set + back-off, volume, time, distance, bodyweight, weighted calisthenics and assisted methods, with dated training maxes, configurable deloads, equipment-aware rounding, honest recovery/return/stall guards and a transparent **Why this target** explanation. Override one session when you want, without rewriting history. No black-box AI.
 - **The whole hybrid picture.** Unified training load and recovery intelligence from your own personal baselines: strength work, cardio and conditioning, external sport, sleep, resting heart rate, HRV and daily check-ins.
 - **Plans, library and analytics in one place.** 58 built-in programs, a plan studio, a 5,718-entry exercise library, muscle heatmaps, records, body composition and custom reporting ranges.
 - **Adaptive when life gets in the way.** Plan around missed sessions, train across multiple gyms, shorten a workout to the time available, choose honest exercise alternatives, keep useful changes, build a quick session and return after a break — local deterministic guidance, no black-box AI.
 - **Studio 3.0, one responsive system.** A calmer, typography-led workspace with Light, Dark and AMOLED modes, twelve curated accents plus custom colour, one inline SVG icon family, teal primary actions, flat surfaces and proper phone, tablet, laptop and ultrawide layouts — including persistent desktop navigation, Settings category rail, and History/Exercise Library master-detail.
 - **Personalisation that stays yours.** Appearance & Personalisation includes live preview, light/dark/AMOLED, surface style, 12 accents + custom colour, nine Android launcher icons (preview-only on web), optional seasonal themes and unified Home customisation with honest readiness presentation and a pinned weekly calendar.
 - **Daily coaching that stays honest.** One read-only effective-day resolver and shared decision now feed Home, Today, coaching, reminders, Train/cockpit and Weekly Review, so deload weeks, rest days, skipped or moved sessions and adapted/return workouts never produce contradictory push, PR or missed-workout advice.
-- **Yours to keep.** Works offline, needs no account, carries no ads or telemetry, and moves with validated JSON/CSV/FIT portability plus optional encrypted backups.
+- **Yours to keep.** Works offline, needs no account, carries no ads or telemetry, and moves with validated JSON/CSV/FIT portability plus optional encrypted backups. Schema v24 is an additive migration: existing history, plans, routines, backups and training data are preserved; malformed imports are repaired or refused with a report.
 
 <p align="center"><a href="https://openhybrid.app/"><strong>Try OpenHybrid in your browser →</strong></a></p>
 
@@ -210,7 +211,7 @@ The training brain keeps one answer for the real calendar day. A pure read-only 
 - **Moved, skipped and overridden days stay truthful.** A moved-away or skipped session is a rest day, not a missed workout; moved-in sessions count on their destination date; retained week overrides, rotation and hybrid components remain separate from completed history.
 - **Deload is one plan-wide truth.** Planned labels, explicit flags, applied deloads and custom rules agree across progression, diagnostics, adaptive progression, stall lists, insights, Hybrid Score and risk copy. Prescribed deload workouts still train, but progression holds and push/PR language is suppressed.
 - **No false baseline conclusions.** Insufficient dated load history is never bypassed by recent RPE entries; readiness-score text describes recovery evidence only instead of commanding a PR or high-intensity session.
-- **Adapted and return sessions remain visible.** Fit-to-time and return-after-break context is carried into daily guidance without stacking contradictory reductions or rewriting plans/history; schema stays v23 with no new persisted fields.
+- **Adapted and return sessions remain visible.** Fit-to-time and return-after-break context is carried into daily guidance without stacking contradictory reductions or rewriting plans/history; schema v24 adds the training-max store and canonical plan/session structures additively while preserving existing data.
 
 ## Adaptive planning and workout flexibility
 
@@ -258,7 +259,7 @@ Life does not follow a fixed weekly template. Phase 3 adds optional, contextual 
   </tr>
 </table>
 
-<sub>Fresh 0.40.0 captures of the current Studio 3.0 surfaces. See the <a href="docs/screenshots/readme/README.md">screenshot gallery</a> for Keep useful changes, quick-builder light, narrow 320px/200% text and the complete visual index. The return-after-break capture uses an isolated synthetic inactive-history fixture because the demo athlete is recently active.</sub>
+<sub>Fresh 0.41.0 captures of the current Studio 3.0 and Advanced Programming surfaces. See the <a href="docs/screenshots/readme/README.md">screenshot gallery</a> for Keep useful changes, quick-builder light, narrow 320px/200% text and the complete visual index. The return-after-break capture uses an isolated synthetic inactive-history fixture because the demo athlete is recently active.</sub>
 
 ## Running and native GPS
 
@@ -410,7 +411,7 @@ OpenHybrid is local-first, so integration is deliberately narrow, optional and t
 - **FIT import — web and Android.** Import Garmin, Wahoo, Coros, Zwift or other `.fit` activity files up to 20 MB locally. Preview the classification, resolve duplicates, attach a recording to an existing workout or keep it standalone; sensor streams stay in local IndexedDB and original FIT files are not retained.
 - **Android Health Connect — read only.** Grant only the fields you want: steps, sleep, resting heart rate and HRV. Denying or revoking permission never deletes training history. Health Connect readings feed recovery and daily summaries alongside your own check-ins.
 - **Activity matching.** When an imported recording and an OpenHybrid workout describe the same session, review a side-by-side comparison and link, keep separate or ignore. Same-day activities stay distinct; nothing is double-counted.
-- **Garmin Connect sync — optional experimental integration in the Android beta APK and Garmin-enabled builds.** The web app does not include Garmin Connect account sync. The public **OpenHybrid 0.40.0 Android beta** is built with the optional Garmin Connect Personal API bridge compiled in, and it stays disabled until each user chooses to configure it in Settings → Connected apps with **their own** Garmin Personal API key on the device. The key and cached token are encrypted with Android Keystore, never included in backups/exports/logs and never sent to an OpenHybrid server. Sync is read-only and direct from the device to Garmin; no Garmin watch app is released. OpenHybrid is not affiliated with, endorsed by, sponsored by or certified by Garmin, and no Garmin endorsement or completed legal review is implied. Garmin's Personal API is intended for personal, non-commercial use and is subject to Garmin's own terms; review them before configuring a key. Local source builds keep the bridge off unless built with `-Popenhybrid.garminPersonal=true`. Live Garmin usage requires your own Personal API key and account; provider availability and terms apply.
+- **Garmin Connect sync — optional experimental integration in the Android beta APK and Garmin-enabled builds.** The web app does not include Garmin Connect account sync. The public **OpenHybrid 0.41.0 Android beta** is built with the optional Garmin Connect Personal API bridge compiled in, and it stays disabled until each user chooses to configure it in Settings → Connected apps with **their own** Garmin Personal API key on the device. The key and cached token are encrypted with Android Keystore, never included in backups/exports/logs and never sent to an OpenHybrid server. Sync is read-only and direct from the device to Garmin; no Garmin watch app is released. OpenHybrid is not affiliated with, endorsed by, sponsored by or certified by Garmin, and no Garmin endorsement or completed legal review is implied. Garmin's Personal API is intended for personal, non-commercial use and is subject to Garmin's own terms; review them before configuring a key. Local source builds keep the bridge off unless built with `-Popenhybrid.garminPersonal=true`. Live Garmin usage requires your own Personal API key and account; provider availability and terms apply.
 - **Share sheet and files — Android.** Native share sheet for workout images, plus Android's document picker/folder access for backups.
 - **Maps.** Route maps use the optional OpenStreetMap tile service; no map tiles are requested until you view a map.
 
@@ -455,7 +456,7 @@ Privacy is the architecture, not a setting.
 ## Android, offline and personalisation
 
 - **Installable offline PWA.** The first visit needs a connection; after that the app cache works offline and updates on the next online launch. The strict service-worker precache is generated from an allowlisted production root.
-- **Android app (public beta).** Android 8.0+ (API 26) with a thin Kotlin WebView shell adds native GPS background recording, closed-app rest alerts, Health Connect, notification reminders, the share sheet, document/folder backup access and encrypted scheduled WebDAV backup. The web app and Android app share the same application code and data format; the signed **0.40.0 Studio 3.0 Public Beta** APK is available from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.40.0) (see [Availability and roadmap](#availability-and-roadmap)).
+- **Android app (public beta).** Android 8.0+ (API 26) with a thin Kotlin WebView shell adds native GPS background recording, closed-app rest alerts, Health Connect, notification reminders, the share sheet, document/folder backup access and encrypted scheduled WebDAV backup. The web app and Android app share the same application code and data format; the signed **0.41.0 Advanced Programming & Progression Public Beta** APK is available from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.0) (see [Availability and roadmap](#availability-and-roadmap)).
 - **Appearance & personalisation.** Follow system, Light, Dark or true-black AMOLED; neutral or tinted surfaces; twelve named accents plus custom colour; nine original Android launcher icons with verified switching and rollback (preview-only on web/PWA); optional seasonal themes; three text sizes, reduced-motion support and haptic feedback.
 - **Your units and layout.** kg/lb, km/mi, cm/in, Monday or Sunday week start, configurable equipment profiles, and customisable Home and Progress modules.
 - **Optional modules.** Hide Running & GPS, Fasting, Health Connect or Recovery & Load without deleting their data. Presets adjust training layout only and never switch connected Health/Garmin state; Health-off also pauses native background sync until re-enabled.
@@ -473,15 +474,15 @@ Your training lives in that browser/device. Go to **Settings → Data & backup**
 
 ### 2. Android (public beta APK)
 
-Download the signed **OpenHybrid 0.40.0 — Studio 3.0** release for Android 8.0+ from GitHub:
+Download the signed **OpenHybrid 0.41.0 — Advanced Programming & Progression** release for Android 8.0+ from GitHub:
 
-- [OpenHybrid-0.40.0.apk](https://github.com/openhybrid-app/OpenHybrid/releases/download/v0.40.0/OpenHybrid-0.40.0.apk) — 4,672,477 bytes; SHA-256 `86096b091878c1f4077e0e5e4d51d15d378a65bbe0c72aaf484c1fe139c4af25`
-- [SHA256SUMS.txt](https://github.com/openhybrid-app/OpenHybrid/releases/download/v0.40.0/SHA256SUMS.txt)
-- [Release notes, installation/upgrade guidance and known beta limitations](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.40.0)
+- [OpenHybrid-0.41.0.apk](https://github.com/openhybrid-app/OpenHybrid/releases/download/v0.41.0/OpenHybrid-0.41.0.apk) — 4,902,681 bytes; SHA-256 `2585e2906c2e29f517790f1f60abf771e15ba7c301fbd44eed5a17e44087dc8c`
+- [SHA256SUMS.txt](https://github.com/openhybrid-app/OpenHybrid/releases/download/v0.41.0/SHA256SUMS.txt)
+- [Release notes, installation/upgrade guidance and known beta limitations](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.0)
 
-Back up existing training first in **Settings → Data & backup**, verify the checksum, then open the APK and allow installation from that browser/file manager. Installing over a signed 0.39.0 or earlier build uses the same package (`app.openhybrid.android`) and signing certificate, so Android treats it as an upgrade and preserves your data; keep your backup regardless. It is also compatible with the private 0.40.0 acceptance build (same package, certificate and versionCode). After launch, complete onboarding or choose **Restore from backup** on the welcome screen.
+Back up existing training first in **Settings → Data & backup**, verify the checksum, then open the APK and allow installation from that browser/file manager. Installing over a signed 0.40.0 (versionCode 1660) or earlier build uses the same package (`app.openhybrid.android`) and signing certificate, so Android treats it as an upgrade and preserves your data; keep your backup regardless. It is also compatible with the private 0.41.0 acceptance candidates (same package, certificate and versionCode). After launch, complete onboarding or choose **Restore from backup** on the welcome screen.
 
-There is **no Play Store listing** and the AAB is not distributed publicly. The complete Android 8.0+ source remains in `android/` with local build and test commands in [CONTRIBUTING.md](CONTRIBUTING.md). The public 0.40.0 beta APK is built with the optional Garmin Connect Personal API bridge compiled in (disabled until you enter your own key). Physical Pixel 8 Pro acceptance remains a separate post-release manual gate; live Garmin/Health Connect usage depends on each user’s account, permissions and provider availability. The public web app is the quickest way to try features that do not need native Android bridges; background GPS recording, Health Connect, closed-app rest alerts, native workout notifications and scheduled encrypted remote backup require the Android app.
+There is **no Play Store listing** and the AAB is not distributed publicly. The complete Android 8.0+ source remains in `android/` with local build and test commands in [CONTRIBUTING.md](CONTRIBUTING.md). The public 0.41.0 beta APK is built with the optional Garmin Connect Personal API bridge compiled in (disabled until you enter your own key). Physical Pixel 8 Pro acceptance remains a separate post-release manual gate; live Garmin/Health Connect usage depends on each user's account, permissions and provider availability. The public web app is the quickest way to try features that do not need native Android bridges; background GPS recording, Health Connect, closed-app rest alerts, native workout notifications and scheduled encrypted remote backup require the Android app.
 ### 3. Start training
 
 - **First workout:** from Home, tap **Start workout** on Today’s session (or choose another workout in Train). Use the suggested set or type your own, tick each set as you go, rest, then **Finish** to save the review receipt. Your session appears in History and Progress.
@@ -491,17 +492,17 @@ There is **no Play Store listing** and the AAB is not distributed publicly. The 
 
 ## Availability and roadmap
 
-**Current version: 0.40.0** (schema v23; Studio 3.0). The production web app at [openhybrid.app](https://openhybrid.app/) runs 0.40.0, and the signed **OpenHybrid 0.40.0 — Studio 3.0** Android APK (tag `v0.40.0`, `versionCode 1660`) is available as a [GitHub pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.40.0). The 0.39.0 release (`v0.39.0`, `versionCode 1659`), 0.38.0 release (`v0.38.0`, `versionCode 1656`), 0.37.1 release (`v0.37.1`, `versionCode 1655`), 0.37.0 release (`v0.37.0`, `versionCode 1654`) and earlier public betas remain preserved. OpenHybrid remains in active pre-1.0 development; it is not a Play Store release or a stable `v1.0.0` release. Physical Pixel 8 Pro acceptance remains a separate post-release manual gate; live Garmin/Health Connect usage depends on each user’s account, permissions and provider availability. Privacy/terms drafts still require review before any store listing. Cloudflare Web Analytics is disabled on `openhybrid.app`; production `/` and `/demo` responses contain no beacon reference, strict CSP remains in place and no telemetry is collected.
+**Current version: 0.41.0** (schema v24; Studio 3.0 + Advanced Programming & Progression). The production web app at [openhybrid.app](https://openhybrid.app/) runs 0.41.0, and the signed **OpenHybrid 0.41.0 — Advanced Programming & Progression** Android APK (tag `v0.41.0`, `versionCode` 1662) is available as a [GitHub pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.0). The 0.40.0 release (`v0.40.0`, `versionCode 1660`), 0.39.0 release (`v0.39.0`, `versionCode 1659`), 0.38.0 release (`v0.38.0`, `versionCode 1656`), 0.37.1 release (`v0.37.1`, `versionCode 1655`), 0.37.0 release (`v0.37.0`, `versionCode 1654`) and earlier public betas remain preserved. OpenHybrid remains in active pre-1.0 development; it is not a Play Store release or a stable `v1.0.0` release. Physical Pixel 8 Pro acceptance and live Garmin/Health Connect validation remain separate post-release manual gates. Privacy/terms drafts still require review before any store listing. Cloudflare Web Analytics is disabled on `openhybrid.app`; production `/` and `/demo` responses contain no beacon reference, strict CSP remains in place and no telemetry is collected.
 
 - **Web app (PWA) — available now.** Installable offline app at [openhybrid.app](https://openhybrid.app/). The first visit needs a connection; after that it works offline and updates on the next online launch.
 - **Interactive public demo — available now at [openhybrid.app/demo](https://openhybrid.app/demo).** A fictional athlete with sample workouts, programs, runs, routes and progress runs in a strictly isolated per-tab demo namespace. Native bridges, backups, imports/exports, GPS, connected services and external requests are disabled or simulated; nothing in the demo reads or changes a real profile.
-- **Android 8.0+ app — public beta pre-release.** Download the signed `0.40.0` APK and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.40.0). This is a GitHub pre-release beta, not a Play Store listing; the AAB is retained privately.
+- **Android 8.0+ app — public beta pre-release.** Download the signed `0.41.0` APK and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.0). This is a GitHub pre-release beta, not a Play Store listing; the AAB is retained privately.
 - **Android-native capabilities — available in the Android public beta APK only.** Background GPS recording, closed-app rest alerts, read-only Health Connect, notification reminders, share sheet, document/folder backup access and scheduled encrypted WebDAV backup. They are not available in the public web demo, which shows simulated readings and sample routes instead.
 - **FIT activity import — available on web and Android.** Local `.fit` parsing up to 20 MB with laps, splits, heart-rate zones, elevation, cadence, power, training effect, workout steps and route outlines where present. Sensor streams stay in IndexedDB; original FIT files are not retained.
 - **Garmin Connect Personal API bridge — optional experimental Android beta integration.** Compiled into the public beta APK and source; disabled until each user supplies their own Personal API key, stored in Android Keystore and never sent to an OpenHybrid server or included in backups. Not in the web app; no Garmin watch app; not affiliated with or endorsed by Garmin, and no completed legal/Garmin approval is implied. Garmin's Personal API is subject to Garmin's own terms for personal, non-commercial use.
 - **Not shipped:** Play Store listing, public AAB download, iOS app, watch app, runtime AI coaching, OpenHybrid accounts, cloud sync or backend, exercise demonstration videos or photo animations, and a stable `v1.0.0` release.
 
-**Included in the 0.40.0 web app and Android public beta APK:** Studio 3.0 (Appearance & Personalisation with Light/Dark/AMOLED, twelve accents plus custom colour, nine device-local Android launcher icons with verified switching and rollback, optional seasonal themes, protected Home readiness, pinned weekly calendar, unified dashboard customisation, refactored B.1 visual layer, Program/Programs terminology and accessibility/responsive refinements) plus active-workout autosave/logging reliability corrections and the preserved 0.39.0 features (Phase 4B daily coaching correctness, Studio 2.0 responsive shell, active-workout cockpit, History/Library master-detail), Phase 3 Adaptive Planning & Workout Flexibility (adaptive scheduling/missed sessions with Undo, multiple gym/equipment environments, ranked substitutions, fit-to-time adaptation, keep-useful-changes scopes, deterministic offline quick builder, return-after-break guidance) and Phase 2 personalisation (Strength/Hybrid/Running/Custom experiences, Standard/Focus/Compact views, equipment-aware suggestions, direct entry/corrections, native Health background gating, custom layout restore and backup continuity). The interactive `/demo` fictional athlete remains isolated per tab with offline shell and production edge security headers. Earlier 0.39.0, 0.38.0, 0.37.1, 0.37.0, 0.36.1, 0.36.0, 0.35.0 and 0.34.0 GitHub pre-releases and assets remain preserved unchanged. See the [0.40.0 release notes](docs/release-notes/0.40.0.md); preserved earlier notes include [0.39.0](docs/release-notes/0.39.0.md), [0.38.0](docs/release-notes/0.38.0.md), [0.37.1](docs/release-notes/0.37.1.md) and [0.37.0](docs/release-notes/0.37.0.md).
+**Included in the 0.41.0 web app and Android public beta APK:** **Advanced Programming & Progression** — canonical structured set plans and Studio 3.0 set-plan builder; per-set targets/rest/tempo/effort/notes and structured drop/rest-pause/myo-rep/cluster segments; percentage/training-max/relative load targets and dated append-only training-max manager; unified deterministic progression recommendations with policy inheritance, deload rules, equipment rounding and honest guards; Why this target explanation sheet and session-scoped overrides; immutable occurrence-keyed session snapshots, structured segment logging and explicit reduced-training context markers; truthfully counted history/analytics, progression-history timeline, additive CSV columns and schema v24 additive migration/backup/import/merge. Also includes Studio 3.0 (Appearance & Personalisation with Light/Dark/AMOLED, twelve accents plus custom colour, nine device-local Android launcher icons with verified switching and rollback, optional seasonal themes, protected Home readiness, pinned weekly calendar, unified dashboard customisation, Program/Programs terminology and accessibility/responsive refinements) and the preserved 0.40.0 reliability corrections plus earlier Phase 4B, Studio 2.0, Phase 3 and Phase 2 features. The interactive `/demo` fictional athlete remains isolated per tab with offline shell and production edge security headers. Earlier 0.40.0, 0.39.0, 0.38.0, 0.37.1, 0.37.0, 0.36.1, 0.36.0, 0.35.0 and 0.34.0 GitHub pre-releases and assets remain preserved unchanged. See the [0.41.0 release notes](docs/release-notes/0.41.0.md); preserved earlier notes include [0.40.0](docs/release-notes/0.40.0.md), [0.39.0](docs/release-notes/0.39.0.md), [0.38.0](docs/release-notes/0.38.0.md), [0.37.1](docs/release-notes/0.37.1.md) and [0.37.0](docs/release-notes/0.37.0.md).
 
 ## More screenshots
 
@@ -539,6 +540,27 @@ There is **no Play Store listing** and the AAB is not distributed publicly. The 
 
 </details>
 
+## Advanced Programming & Progression (0.41.0)
+
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <img src="docs/release-0.41.0/screenshots/03-set-plan-builder-drop-chain.png" width="100%" alt="Set plan builder editing a structured drop-chain set with templates, validation and Save/Cancel">
+      <br><sub><strong>Set plan builder.</strong> Structured sets and segments, per-set targets, rest and tempo with Undo and zero-write Cancel.</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/release-0.41.0/screenshots/09-why-this-target.png" width="100%" alt="Why this target explanation sheet showing result, last time, policy, evidence, equipment and adjustment actions">
+      <br><sub><strong>Why this target.</strong> One explanation sheet for result, evidence, policy, rounding, notes and session overrides.</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/release-0.41.0/screenshots/11-session-receipt.png" width="100%" alt="Finished-session receipt showing 1,060 kg volume, two working-set equivalents, next target Why and reduced-training marker">
+      <br><sub><strong>Truthful receipt.</strong> Segment volume counted once, one working-set equivalent per structured parent, frozen next-target explanation.</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Additional 0.41.0 captures — target sheet, training-max manager, progression rules, weekly deload preview, settings rows and session override — are listed in the [screenshot gallery](docs/screenshots/readme/README.md#advanced-programming--progression-0410-captures).</sub>
+
 ## For contributors
 
 OpenHybrid is vanilla JavaScript ES modules and plain CSS in a PWA, wrapped by a small Kotlin Android WebView shell. There is no bundler, framework, backend or account system.
@@ -570,7 +592,8 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and
 - [Studio 2.0 design system, inventory and verification](docs/design/studio-2.0/README.md) — preserved tokens, components, responsive architecture, exhaustive destination register, galleries and evidence
 - [Phase 3 adaptive planning design and verification](docs/design/phase3-adaptive-planning.md) — adaptive scheduling, environments, substitutions, fit-to-time, retention, quick builder, return-after-break and release evidence
 - [Phase 2 personalisation design and verification](docs/design/phase2-personalisation.md) — experiences, workout views, weight choices and preserved release evidence
-- [Release notes](docs/release-notes/0.40.0.md) — current 0.40.0 Studio 3.0 release; preserved [0.39.0](docs/release-notes/0.39.0.md), [0.38.0](docs/release-notes/0.38.0.md), [0.37.1 hotfix](docs/release-notes/0.37.1.md) and [0.37.0 feature release](docs/release-notes/0.37.0.md)
+- [Release notes](docs/release-notes/0.41.0.md) — current 0.41.0 Advanced Programming & Progression release; preserved [0.40.0](docs/release-notes/0.40.0.md), [0.39.0](docs/release-notes/0.39.0.md), [0.38.0](docs/release-notes/0.38.0.md), [0.37.1 hotfix](docs/release-notes/0.37.1.md) and [0.37.0 feature release](docs/release-notes/0.37.0.md)
+- [0.41.0 advanced programming design package](docs/design/advanced-programming-0.41/README.md) — canonical model, progression specification, UX, migration and implementation evidence
 - [Studio 3.0 production report](docs/design/studio-3.0/phase-4c/PRODUCTION_REPORT.md) — corrective pass, verification and 0.40.0 release record
 - [Studio 3.0 visual acceptance matrix](docs/design/studio-3.0/phase-4c/VISUAL_ACCEPTANCE_MATRIX.md) — per-destination comparison against the approved Phase B.1 reference
 - [Studio 3.0 destination register](docs/design/studio-3.0/phase-b.1/DESTINATION_REGISTER.md) — 133 declared destinations including the 0.40.0 Appearance routes

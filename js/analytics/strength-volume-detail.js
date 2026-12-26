@@ -7,6 +7,7 @@
 import { addDaysISO, DAY_KEYS, indexSlotsByDate, localDayKey, weekStartOf, weekdayKeyOf } from './weekly-aggregate.js';
 import { comparePeriodValues } from './comparison.js';
 import { isValidWorkingSet, setVolume } from '../set-utils.js';
+import { canonicalRecordView } from '../workout/canonical-set-view.js';
 import { muscleCreditsForExercise, resolveExercise } from '../exercises/catalog.js';
 import { parseStrengthDurationSeconds } from '../strength/duration.js';
 
@@ -82,7 +83,7 @@ function summariseWeek(state, weekStart, { today, elapsedDays, index }) {
         const name = canonical?.name || storedName;
         const exTotals = workingSets.reduce((sum, set) => {
           sum.workingSets++;
-          sum.reps += parseInt(set?.r, 10) || 0;
+          sum.reps += parseInt(canonicalRecordView(set)?.r, 10) || 0;
           sum.volumeKg += setVolume(set);
           return sum;
         }, emptyTotals());

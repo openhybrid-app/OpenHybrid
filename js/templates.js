@@ -21,6 +21,33 @@ import { prKindLabel } from './strength/pr-labels.js';
 import { displayWeightString, normalizeWeightUnit } from './metrics/weight-unit.js';
 import { buildExerciseFocus } from './workout/exercise-focus.js';
 
+
+function canonicalRepTargetText(reps) {
+  if (!reps || typeof reps !== 'object') return '';
+  if (reps.kind === 'fixed') return String(reps.reps);
+  if (reps.kind === 'range') return `${reps.min}-${reps.max}`;
+  if (reps.kind === 'amrap') return `${reps.min}+`;
+  if (reps.kind === 'legacy') return String(reps.text || '');
+  return '';
+}
+
+function canonicalRepGoalNumber(reps) {
+  if (!reps || typeof reps !== 'object') return null;
+  if (reps.kind === 'fixed') return Number(reps.reps);
+  if (reps.kind === 'range') return Number(reps.max);
+  if (reps.kind === 'amrap') return Number(reps.min);
+  return null;
+}
+
+function segmentTargetSummary(segment, parentShape) {
+  if (!segment) return '';
+  const repsText = canonicalRepTargetText(segment.reps);
+  if (repsText) return repsText;
+  if (segment.durationSec != null) return `${segment.durationSec}s`;
+  if (segment.distanceM != null) return `${segment.distanceM}m`;
+  return parentShape === 'time' ? 'seconds' : parentShape === 'distance' ? 'm' : 'reps';
+}
+
 export function buildEmptyWorkoutCard() {
   return '<div class="card-dark text-xs-muted empty-state-card">No lifting scheduled today.</div>';
 }
@@ -127,6 +154,63 @@ export function buildSetRow(sData, sIdx, safeLiftName, historicalSetData = null,
     ? ` data-bo-src="${escapeHtml(boSrc)}" data-bo-pct="${escapeHtml(String(roleTag.boPct ?? ''))}"`
     : '';
 
+  // Canonical v2 target fields (0.41): per-set targets stay distinct from the
+  // athlete's entered values. They only shape blank ghosts/placeholders.
+  const canonicalWeightDisplay = sData.targetLoadKg != null
+    && Number.isFinite(Number(sData.targetLoadKg)) && Number(sData.targetLoadKg) > 0 && showsWeightField
+    ? displayWeightString(sData.targetLoadKg, unit) : '';
+  const canonicalRepText = canonicalRepTargetText(sData.targetReps);
+  const canonicalGoal = canonicalRepGoalNumber(sData.targetReps);
+  const rowGhostWeight = canonicalWeightDisplay || ghostWeight;
+  const rowGhostReps = canonicalRepText || ghostReps;
+  const rowWeightPlaceholder = canonicalWeightDisplay || weightPlaceholder;
+  const rowPrescribedGoal = canonicalGoal != null ? canonicalGoal : prescribedRepGoal;
+  const rowPrescribedWeight = canonicalWeightDisplay || prescribedPlaceholder;
+  const canonicalRest = sData.restSec ?? sData.targetRestSec ?? null;
+  const canonicalRestNumber = canonicalRest == null || canonicalRest === '' ? null : Number(canonicalRest);
+  const rowRestLabel = canonicalRestNumber == null || !Number.isFinite(canonicalRestNumber)
+    ? restLabel
+    : canonicalRestNumber <= 0 ? 'Rest off' : `Rest ${Math.floor(canonicalRestNumber / 60)}:${String(canonicalRestNumber % 60).padStart(2, '0')}`;
+  const targetMetaBits = [];
+  if (sData.targetTempo) targetMetaBits.push(`Tempo ${sData.targetTempo}`);
+  if (sData.targetRirMin != null) {
+    targetMetaBits.push(sData.targetRirMax != null && Number(sData.targetRirMax) !== Number(sData.targetRirMin)
+      ? `RIR ${sData.targetRirMin}–${sData.targetRirMax}`
+      : `RIR ${sData.targetRirMin}`);
+  }
+  if (sData.targetNote) targetMetaBits.push(`Plan note: ${sData.targetNote}`);
+  if (sData.targetStatus && sData.targetStatus !== 'resolved') targetMetaBits.push(sData.targetStatus.replace(/-/g, ' '));
+  const targetMetaHtml = targetMetaBits.length
+    ? `<small class="set-target-meta" data-target-meta>${escapeHtml(targetMetaBits.join(' · '))}</small>` : '';
+  const segmentDefsRaw = Array.isArray(sData.targetSegments) && sData.targetSegments.length
+    ? sData.targetSegments
+    : (Array.isArray(sData.segments) ? sData.segments : []);
+  const loggedSegmentsForRow = Array.isArray(sData.segments) ? sData.segments : [];
+  const segmentsHtml = segmentDefsRaw.length ? `<div class="set-segments-block" data-set-segments data-segment-count="${segmentDefsRaw.length}">
+    ${segmentDefsRaw.map((segment, segIdx) => {
+      const logged = loggedSegmentsForRow[segIdx] || {};
+      const label = ({ drop: 'Drop', miniSet: 'Mini-set', clusterPiece: 'Cluster piece' })[segment.kind] || 'Segment';
+      const target = segmentTargetSummary(segment, mode);
+      const targetLoadKg = segment.load?.kg != null ? Number(segment.load.kg) : null;
+      const targetLoadDisplay = targetLoadKg != null && Number.isFinite(targetLoadKg) && targetLoadKg > 0
+        ? displayWeightString(targetLoadKg, unit) : (canonicalWeightDisplay ? displayWeightString(sData.targetLoadKg, unit) : ghostWeight);
+      const restBefore = segment.restBeforeSec != null ? Number(segment.restBeforeSec) : null;
+      const loggedWeight = logged.loadKg != null && logged.loadKg !== '' ? displayWeightString(logged.loadKg, unit) : '';
+      const loggedValue = mode === 'time'
+        ? (logged.durationSec != null && logged.durationSec !== '' ? formatDuration(logged.durationSec) : '')
+        : mode === 'distance'
+          ? (logged.distanceM != null && logged.distanceM !== '' ? String(logged.distanceM) : '')
+          : (logged.reps != null && logged.reps !== '' ? String(logged.reps) : '');
+      return `<div class="set-segment-row" data-segment-row="${segIdx}" data-segment-kind="${escapeHtml(segment.kind || 'drop')}">
+        <span class="set-segment-label">${escapeHtml(label)} ${segIdx + 1}<small>${escapeHtml(target)}${restBefore != null && restBefore > 0 ? ` · ${restBefore}s rest` : ''}</small></span>
+        ${showsWeightField
+          ? `<input type="number" inputmode="decimal" class="input-seg-weight-node" data-seg-index="${segIdx}" enterkeyhint="next" aria-label="${escapeHtml(`${label} ${segIdx + 1} load for set ${sIdx + 1}`)}" placeholder="${escapeHtml(String(targetLoadDisplay || ''))}" value="${escapeHtml(loggedWeight)}">`
+          : ''}
+        <input type="${mode === 'reps' ? 'number' : 'text'}" ${mode === 'reps' ? 'inputmode="numeric"' : mode === 'time' ? 'inputmode="text"' : 'inputmode="decimal"'} class="input-seg-value-node" data-seg-index="${segIdx}" enterkeyhint="next" aria-label="${escapeHtml(`${label} ${segIdx + 1} ${mode === 'time' ? 'time' : mode === 'distance' ? 'distance' : 'reps'} for set ${sIdx + 1}`)}" placeholder="${escapeHtml(target)}" value="${escapeHtml(loggedValue)}">
+      </div>`;
+    }).join('')}
+  </div>` : '';
+
   // PREVIOUS is a COLUMN now, not a line under the row. It shows the real prior
   // set for this set index — never the prescription or a ghost — because the
   // whole point is comparing today against what actually happened. An em dash
@@ -203,6 +287,7 @@ export function buildSetRow(sData, sIdx, safeLiftName, historicalSetData = null,
     recordedConvention ? `<small class="set-per-side">${escapeHtml(recordedConvention)}</small>` : '',
     unilateral ? `<small class="set-per-side" data-per-side aria-live="polite">${escapeHtml(perSideRepsLabel(sData.r) || 'total reps')}</small>` : '',
     boSrc ? `<small class="set-backoff-hint">${escapeHtml(backoffHint)}</small>` : '',
+    targetMetaHtml,
   ].filter(Boolean).join('');
   const detailHtml = detailHints ? `<div class="set-row-detail">${detailHints}</div>` : '';
 
@@ -221,15 +306,15 @@ export function buildSetRow(sData, sIdx, safeLiftName, historicalSetData = null,
       ? `<button type="button" class="set-effort-btn side-effort-btn ${escapeHtml(sideEffort.toneClass)}" data-action="open-effort-picker" data-liftname="${safeLiftName}" data-sidx="${sIdx}" data-side="${key}" aria-haspopup="dialog" aria-label="${escapeHtml(`${sideLabel} ${sideEffort.ariaLabel}`)}" title="${escapeHtml(`${sideLabel}: ${sideEffort.title}`)}">${escapeHtml(sideEffort.text)}</button>`
       : '';
     const weightInput = showsWeightField
-      ? `<input type="number" inputmode="decimal" class="input-side-weight-node" data-side="${key}" enterkeyhint="next" data-display-value="${escapeHtml(sideWeightValue)}" aria-label="${escapeHtml(`${sideLabel} ${convention ? convention.weight : modelLabels.weight} for set ${sIdx + 1}`)}" placeholder="${escapeHtml(convention ? '' : ghostWeight)}" value="${escapeHtml(sideWeightValue)}">`
+      ? `<input type="number" inputmode="decimal" class="input-side-weight-node" data-side="${key}" enterkeyhint="next" data-display-value="${escapeHtml(sideWeightValue)}" aria-label="${escapeHtml(`${sideLabel} ${convention ? convention.weight : modelLabels.weight} for set ${sIdx + 1}`)}" placeholder="${escapeHtml(convention ? '' : rowGhostWeight)}" value="${escapeHtml(sideWeightValue)}">`
       : (showsAssistSummary
         ? `<span class="set-load-readonly" aria-label="${escapeHtml(`${sideLabel} assistance: ${weightReadonlyLabel}`)}">${escapeHtml(weightReadonlyLabel)}</span>`
         : '');
     const valueInput = mode === 'time'
-      ? `<input type="text" inputmode="text" autocapitalize="off" spellcheck="false" class="input-side-value-node" data-side="${key}" enterkeyhint="next" aria-label="${escapeHtml(`${sideLabel} time for set ${sIdx + 1} (MM:SS)`)}" placeholder="0:00" value="${escapeHtml(sideValue)}">`
+      ? `<input type="text" inputmode="text" autocapitalize="off" spellcheck="false" class="input-side-value-node" data-side="${key}" enterkeyhint="next" aria-label="${escapeHtml(`${sideLabel} time for set ${sIdx + 1} (MM:SS)`)}" placeholder="${sData.targetSec != null ? escapeHtml(formatDuration(sData.targetSec)) : '0:00'}" value="${escapeHtml(sideValue)}">`
       : mode === 'distance'
-        ? `<input type="number" inputmode="decimal" class="input-side-value-node" data-side="${key}" enterkeyhint="next" aria-label="${escapeHtml(`${sideLabel} distance for set ${sIdx + 1} (metres)`)}" placeholder="m" value="${escapeHtml(String(sideValue))}">`
-        : `<input type="number" inputmode="numeric" class="input-side-value-node" data-side="${key}" enterkeyhint="next" aria-label="${escapeHtml(`${sideLabel} ${convention?.reps || modelLabels.reps || 'Reps'} for set ${sIdx + 1}`)}" placeholder="${escapeHtml(String(ghostReps))}" value="${escapeHtml(String(sideValue))}">`;
+        ? `<input type="number" inputmode="decimal" class="input-side-value-node" data-side="${key}" enterkeyhint="next" aria-label="${escapeHtml(`${sideLabel} distance for set ${sIdx + 1} (metres)`)}" placeholder="${sData.targetDist != null ? escapeHtml(formatDistance(sData.targetDist)) : 'm'}" value="${escapeHtml(String(sideValue))}">`
+        : `<input type="number" inputmode="numeric" class="input-side-value-node" data-side="${key}" enterkeyhint="next" aria-label="${escapeHtml(`${sideLabel} ${convention?.reps || modelLabels.reps || 'Reps'} for set ${sIdx + 1}`)}" placeholder="${escapeHtml(String(rowGhostReps))}" value="${escapeHtml(String(sideValue))}">`;
     return `<div class="set-side-row${sideCompleted ? ' is-complete' : ''}" data-side-row="${key}">
       <span class="set-side-tag" aria-hidden="true">${sideShort}</span>
       ${weightInput}
@@ -253,13 +338,13 @@ export function buildSetRow(sData, sIdx, safeLiftName, historicalSetData = null,
   const modelRepsAria = convention?.reps || modelLabels.reps || 'Reps';
 
   return `<div class="set-row-shell" data-set-row-shell data-set-index="${sIdx}">
-    <div class="cockpit-set-row ${sData.c ? 'is-complete' : ''} ${typeClass} ${sData.isPR ? 'is-pr' : ''}${omitWeightCell ? ' set-row--no-weight' : ''}${showEffortColumn ? ' set-row--has-effort' : ''}${independentClasses}"${hasRole ? ` data-set-role="${escapeHtml(String(roleTag.role))}"` : ''}${boAttrs} data-set-index="${sIdx}" data-set-mode="${escapeHtml(String(mode))}" data-load-mode="${escapeHtml(String(directMode))}" data-effort-mode="${effortMode}"${independent ? ' data-side-logging="independent"' : ''}${sData.tempo ? ` data-tempo="${escapeHtml(String(sData.tempo))}"` : ''}${sData.band ? ` data-band="${escapeHtml(String(sData.band))}"` : ''}${sData.assistKg ? ` data-assist-default="${escapeHtml(String(sData.assistKg))}"` : ''}${showsWeightField ? '' : ' data-weight-field="hidden"'}${basisCapable ? ` data-load-basis="${escapeHtml(basis)}"` : ''} data-set-type="${escapeHtml(String(type))}" data-rest-label="${escapeHtml(restLabel)}" data-load-label="${escapeHtml(loadCls)}" data-basis-label="${escapeHtml(basisCapable ? basisLabel(basis) : '')}" data-failure="${sData.failure ? '1' : ''}" data-rir="${escapeHtml(String(rirAttr))}"${sData.prKind ? ` data-pr-kind="${escapeHtml(String(sData.prKind))}"` : ''}>
+    <div class="cockpit-set-row ${sData.c ? 'is-complete' : ''} ${typeClass} ${sData.isPR ? 'is-pr' : ''}${omitWeightCell ? ' set-row--no-weight' : ''}${showEffortColumn ? ' set-row--has-effort' : ''}${independentClasses}"${hasRole ? ` data-set-role="${escapeHtml(String(roleTag.role))}"` : ''}${boAttrs} data-set-index="${sIdx}" data-set-mode="${escapeHtml(String(mode))}" data-load-mode="${escapeHtml(String(directMode))}" data-effort-mode="${effortMode}"${independent ? ' data-side-logging="independent"' : ''}${sData.tempo ? ` data-tempo="${escapeHtml(String(sData.tempo))}"` : ''}${sData.band ? ` data-band="${escapeHtml(String(sData.band))}"` : ''}${sData.assistKg ? ` data-assist-default="${escapeHtml(String(sData.assistKg))}"` : ''}${showsWeightField ? '' : ' data-weight-field="hidden"'}${basisCapable ? ` data-load-basis="${escapeHtml(basis)}"` : ''} data-set-type="${escapeHtml(String(type))}" data-rest-label="${escapeHtml(rowRestLabel)}" data-load-label="${escapeHtml(loadCls)}" data-basis-label="${escapeHtml(basisCapable ? basisLabel(basis) : '')}" data-failure="${sData.failure ? '1' : ''}" data-rir="${escapeHtml(String(rirAttr))}"${sData.prKind ? ` data-pr-kind="${escapeHtml(String(sData.prKind))}"` : ''}>
     ${roleTagHtml}
     ${sData.isPR ? `<span class="pr-badge">${escapeHtml(prKindLabel(sData.prKind))}</span>` : ''}
     <button type="button" class="set-num-lbl" data-action="open-set-sheet"
          data-liftname="${safeLiftName}" data-sidx="${sIdx}"
          aria-haspopup="dialog"
-         aria-label="Set ${sIdx + 1} options: ${escapeHtml(restLabel.toLowerCase())}"
+         aria-label="Set ${sIdx + 1} options: ${escapeHtml(rowRestLabel.toLowerCase())}"
          title="Set type, load, rest, note"><span>${setRowNumberLabel(type, sIdx)}</span><span class="set-num-chevron" aria-hidden="true">${icon('chevron-right', { size: 12 })}</span></button>
     ${prevCol}
     ${independent ? `${independentMarkup}
@@ -267,17 +352,17 @@ export function buildSetRow(sData, sIdx, safeLiftName, historicalSetData = null,
       <button type="button" class="set-row-delete-action" data-action="remove-set" data-liftname="${safeLiftName}" data-sidx="${sIdx}" aria-label="Delete set ${sIdx + 1} of ${escapeHtml(String(exerciseName || safeLiftName))}" aria-hidden="true" tabindex="-1">${icon('trash', { size: 18 })}<span>Delete</span></button>
     </div>` : `${showsWeightField
       ? `<div class="set-entry set-entry--weight">
-      <input type="number" inputmode="decimal" class="input-weight-node" enterkeyhint="next" aria-label="${escapeHtml(convention ? `Weight in ${convention.weight}` : `${modelWeightAria} for set ${sIdx + 1}`)}" placeholder="${escapeHtml(weightPlaceholder)}" data-ghost-default="${escapeHtml(ghostDefault)}" data-prescribed="${escapeHtml(prescribedPlaceholder)}" data-display-value="${escapeHtml(effectiveValue)}" value="${escapeHtml(effectiveValue)}">
+      <input type="number" inputmode="decimal" class="input-weight-node" enterkeyhint="next" aria-label="${escapeHtml(convention ? `Weight in ${convention.weight}` : `${modelWeightAria} for set ${sIdx + 1}`)}" placeholder="${escapeHtml(rowWeightPlaceholder)}" data-ghost-default="${escapeHtml(canonicalWeightDisplay || ghostDefault)}" data-prescribed="${escapeHtml(rowPrescribedWeight)}" data-display-value="${escapeHtml(effectiveValue)}" value="${escapeHtml(effectiveValue)}">
     </div>`
       : keepWeightCell || showsAssistSummary
         ? `<div class="set-entry set-entry--weight set-entry--readonly"><span class="set-load-readonly"${showsAssistSummary ? ` aria-label="Assistance for set ${sIdx + 1}: ${escapeHtml(weightReadonlyLabel)}"` : ''}>${escapeHtml(weightReadonlyLabel)}</span></div>`
         : ''}
     <div class="set-entry set-entry--value">
       ${mode === 'time'
-        ? `<input type="text" inputmode="text" autocapitalize="off" spellcheck="false" class="input-time-node input-set-value-node" enterkeyhint="next" aria-label="Time for set ${sIdx + 1} (MM:SS)" placeholder="0:00" value="${sData.sec ? escapeHtml(formatDuration(sData.sec)) : ''}">`
+        ? `<input type="text" inputmode="text" autocapitalize="off" spellcheck="false" class="input-time-node input-set-value-node" enterkeyhint="next" aria-label="Time for set ${sIdx + 1} (MM:SS)" placeholder="${sData.targetSec != null ? escapeHtml(formatDuration(sData.targetSec)) : '0:00'}" value="${sData.sec ? escapeHtml(formatDuration(sData.sec)) : ''}">`
         : mode === 'distance'
-          ? `<input type="number" inputmode="decimal" class="input-dist-node input-set-value-node" enterkeyhint="next" aria-label="Distance for set ${sIdx + 1} (metres)" placeholder="m" value="${sData.dist ? escapeHtml(formatDistance(sData.dist)) : ''}">`
-          : `<input type="number" inputmode="numeric" class="input-reps-node input-set-value-node" enterkeyhint="next" aria-label="${escapeHtml(modelRepsAria)} for set ${sIdx + 1}" data-target-reps="${escapeHtml(String(prescribedRepGoal || ''))}" data-ghost-default="${escapeHtml(String(ghostReps))}" placeholder="${escapeHtml(String(ghostReps))}" value="${escapeHtml(String(sData.r || ''))}">`}
+          ? `<input type="number" inputmode="decimal" class="input-dist-node input-set-value-node" enterkeyhint="next" aria-label="Distance for set ${sIdx + 1} (metres)" placeholder="${sData.targetDist != null ? escapeHtml(formatDistance(sData.targetDist)) : 'm'}" value="${sData.dist ? escapeHtml(formatDistance(sData.dist)) : ''}">`
+          : `<input type="number" inputmode="numeric" class="input-reps-node input-set-value-node" enterkeyhint="next" aria-label="${escapeHtml(modelRepsAria)} for set ${sIdx + 1}" data-target-reps="${escapeHtml(String(rowPrescribedGoal || ''))}" data-ghost-default="${escapeHtml(String(rowGhostReps))}" placeholder="${escapeHtml(String(rowGhostReps))}" value="${escapeHtml(String(sData.r || ''))}">`}
     </div>
     ${effortMarkup}
     <div class="gym-check-container">
@@ -288,6 +373,7 @@ export function buildSetRow(sData, sIdx, safeLiftName, historicalSetData = null,
       <button type="button" class="set-row-delete-action" data-action="remove-set" data-liftname="${safeLiftName}" data-sidx="${sIdx}" aria-label="Delete set ${sIdx + 1} of ${escapeHtml(String(exerciseName || safeLiftName))}" aria-hidden="true" tabindex="-1">${icon('trash', { size: 18 })}<span>Delete</span></button>
     </div>`}
     ${detailHtml}
+    ${segmentsHtml}
     <div class="set-row-msg" role="status" aria-live="polite" hidden></div>
     ${noteHtml}
     <div class="set-plate-line" data-set-plate hidden></div>

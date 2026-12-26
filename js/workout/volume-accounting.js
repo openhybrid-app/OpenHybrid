@@ -21,6 +21,7 @@ import {
   SET_MODE, isCompletedSet, isWarmupSet, isValidWorkingSet, setModeOf, setVolume,
 } from '../set-utils.js';
 import { calculateSet, hasSetCalculation } from './set-calculator.js';
+import { structuredSetMetrics } from './canonical-volume.js';
 
 const STRUCTURED_CLASSES = new Set(['drop', 'restPause', 'myoRep', 'cluster']);
 const finiteNumber = (value) => {
@@ -71,37 +72,24 @@ function structuredSegmentVolume(segment, parent, parentConvention, shape, loadM
 
 /** @returns {any} */
 function structuredStrengthSet(set, calc, shape, warmup) {
-  const segments = Array.isArray(set.segments) ? set.segments : [];
-  const completed = segments.filter((segment) => segment && typeof segment === 'object' && truthy(segment.completed ?? segment.c));
-  if (!completed.length) {
+  const metrics = structuredSetMetrics(set);
+  if (!metrics.working) {
     return {
       kind: 'incomplete', working: false, partial: false, warmup, workingSet: 0, partialSet: 0,
       workingVolumeKg: 0, partialVolumeKg: 0, warmupVolumeKg: 0, volumeKg: 0, shape, workSeconds: 0, distanceM: 0,
-      structured: true, structuredSegmentsIncomplete: segments.length > 0, segmentCount: segments.length, completedSegmentCount: 0,
+      structured: true, structuredSegmentsIncomplete: metrics.segmentCount > 0, segmentCount: metrics.segmentCount, completedSegmentCount: 0,
     };
   }
-  const parentConvention = conventionOf(set);
-  const loadMode = String(set.loadMode || set.calc?.loadMode || calc?.model?.loadMode || 'weighted');
-  let volumeKg = 0;
-  let workSeconds = 0;
-  let distanceM = 0;
-  for (const segment of completed) {
-    volumeKg += structuredSegmentVolume(segment, set, parentConvention, shape, loadMode);
-    if (shape === 'time') workSeconds += finiteNumber(segment.durationSec ?? segment.sec) || 0;
-    if (shape === 'distance') distanceM += finiteNumber(segment.distanceM ?? segment.dist) || 0;
-  }
-  volumeKg = round2(volumeKg);
   return {
     kind: 'working', working: true, partial: false, warmup,
     workingSet: 1, partialSet: 0,
-    workingVolumeKg: volumeKg, partialVolumeKg: 0, warmupVolumeKg: 0,
-    volumeKg, shape, workSeconds, distanceM,
+    workingVolumeKg: metrics.volumeKg, partialVolumeKg: 0, warmupVolumeKg: 0,
+    volumeKg: metrics.volumeKg, shape, workSeconds: metrics.workSeconds, distanceM: metrics.distanceM,
     structured: true,
-    structuredSegmentsIncomplete: completed.length < segments.length,
-    segmentCount: segments.length, completedSegmentCount: completed.length,
+    structuredSegmentsIncomplete: metrics.completedSegments < metrics.segmentCount,
+    segmentCount: metrics.segmentCount, completedSegmentCount: metrics.completedSegments,
   };
 }
-
 
 /**
  * @param {any} set

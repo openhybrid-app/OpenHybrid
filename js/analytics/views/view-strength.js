@@ -21,6 +21,7 @@ import {
   deloadInsight,
 } from '../insights/insight-engine.js';
 import { isValidWorkingSet } from '../../set-utils.js';
+import { canonicalRecordView } from '../../workout/canonical-set-view.js';
 import { summarizeSessionLifts } from '../calculations/session-compare.js';
 import { isProgramDeloadWeek } from '../../brain/day-verdict.js';
 import { resolveProgramForState, saveStateToLocalStorage } from '../../state.js';
@@ -724,8 +725,9 @@ export function render1RMProgressSection(sectionEl, weekLabels, getState, getDay
           if (!Array.isArray(dayLifts[lift])) continue;
           const exerciseId = canonicalExerciseId(lift);
           dayLifts[lift].forEach(s => {
-            const weight = parseFloat(s.w) || 0;
-            const reps   = parseInt(s.r, 10) || 0;
+            const view = canonicalRecordView(s);
+            const weight = parseFloat(view.w) || 0;
+            const reps   = parseInt(view.r, 10) || 0;
             if (!isValidWorkingSet(s) || weight <= 0 || reps <= 0) return;
             const e1rm = estimatedE1rmForSet(lift, s);
             if (exerciseId === 'back_squat') sqMax = Math.max(sqMax, e1rm);

@@ -47,7 +47,7 @@ import { SETTINGS_CATEGORIES, SETTINGS_CATEGORY_BY_PAGE } from '../js/settings/c
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Handler literals that are values of something other than a tap. */
-const NON_TAP_VALUES = new Set(['load-up', 'hold', 'rep-up']);
+const NON_TAP_VALUES = new Set(['load-up', 'hold', 'rep-up', 'maintain', 'manual-selection', 'resume']);
 
 function sourceFiles() {
   const out = [];

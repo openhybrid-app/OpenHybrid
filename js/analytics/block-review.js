@@ -29,6 +29,7 @@ import {
 } from '../exercises/catalog.js';
 import { classifyEstimateChange, estimatedE1rmForSet } from '../strength/e1rm.js';
 import { isWarmupSet, isValidWorkingSet } from '../set-utils.js';
+import { canonicalRecordView } from '../workout/canonical-set-view.js';
 import { resolvedLoadMode } from '../workout/load-mode.js';
 import { normalizeBasis } from '../workout/load-basis.js';
 import { resolveProgramPhase, isDeloadLabel } from '../programs/phase.js';
@@ -735,16 +736,17 @@ function buildComparableLifts(rows, state, program, activationId, programId, sta
       const eligible = [];
       const working = sets.filter((set) => set && !set.role && !isWarmupSet(set));
       const workingCount = working.length;
-      for (const set of working) {
-        if (!isValidWorkingSet(set) || set?.role) continue;
+      for (const originalSet of working) {
+        const set = canonicalRecordView(originalSet);
+        if (!isValidWorkingSet(originalSet) || set?.role) continue;
         if (resolvedLoadMode(set, name) !== 'weighted') continue;
         const tr = strictInteger(set?.tr);
         const reps = strictInteger(set?.r);
         const weight = strictNumber(set?.w);
         if (tr == null || tr < 1 || reps == null || reps < 1 || reps > 12 || weight == null || !(weight > 0)) continue;
-        const estimate = estimatedE1rmForSet(name, set);
+        const estimate = estimatedE1rmForSet(name, originalSet);
         if (!(estimate > 0)) continue;
-        eligible.push({ tr, basis: normalizeBasis(set.basis), estimate, reps, weight, set });
+        eligible.push({ tr, basis: normalizeBasis(set.basis), estimate, reps, weight, set: originalSet });
       }
       if (!eligible.length) { markPartial(); continue; }
       const cohortKeys = new Set(eligible.map((entry) => `${entry.tr}|${entry.basis}`));

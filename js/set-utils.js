@@ -12,6 +12,7 @@
 import { plural } from './util.js';
 import { SET_MODE, isCompletedSet, isWarmupSet, setModeOf } from './workout/set-facts.js';
 import { calculateSet, hasSetCalculation } from './workout/set-calculator.js';
+import { isStructuredSetRow, structuredSetMetrics } from './workout/canonical-volume.js';
 
 export { SET_MODE, isCompletedSet, isWarmupSet, setModeOf };
 
@@ -38,6 +39,7 @@ export function isDistanceSet(s) {
  * @returns {boolean}
  */
 export function isValidWorkingSet(s) {
+  if (isStructuredSetRow(s)) return structuredSetMetrics(s).working;
   if (hasSetCalculation(s)) return calculateSet(s).workingSets > 0;
   if (!isCompletedSet(s) || isWarmupSet(s)) return false;
   const mode = setModeOf(s);
@@ -48,6 +50,7 @@ export function isValidWorkingSet(s) {
 
 /** Tonnage in kilograms. Untagged rows retain the historical formula. */
 export function setVolume(s) {
+  if (isStructuredSetRow(s)) return structuredSetMetrics(s).volumeKg;
   return calculateSet(s).volumeKg;
 }
 

@@ -254,6 +254,10 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   // mission-critical sample workout, Reset/Exit/Get started, blocked services
   // and offline shell continuity.
   { script: 'scripts/demo-mode-browser-check.mjs', seconds: 85.0 },
+  // 0.41.0 Advanced Programming: legacy→canonical target conversion, structured
+  // set-plan builder, policy/TM manager/settings, frozen occurrence snapshot,
+  // structured segment logging, session override/Why explanation and receipt.
+  { script: 'scripts/advanced-programming-browser-check.mjs', seconds: 45.0 },
   // Slowest in the suite: three full app boots, one with five years of history.
   // Last so it never delays a faster check's failure.
   { script: 'scripts/performance-baseline.mjs', seconds: 35.3 },

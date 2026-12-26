@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.41.0 — Advanced Programming & Progression
+
+- **Structured set programming.** Canonical v2 plans, per-set targets/roles/rest/tempo/effort/notes, structured drop/rest-pause/myo-rep/cluster segments, repeated block identities and percentage/training-max/relative load targets. Set plan builder, program target/policy/deload sheets, preview and analysis checks use the existing Studio 3.0 language with zero-write Cancel and Undo.
+- **Unified progression engine.** One deterministic recommendation owner behind cockpit, previews, explanations, overrides, receipts, stalls and analytics adapters; policy inheritance, dated append-only training maxes, deload rules, equipment rounding/feasibility, recovery/return/deload/stall/hard-effort guards and honest held/baseline/needs-TM outcomes.
+- **Occurrence sessions and snapshots.** Starting a workout mints an occurrence key and immutable prescription snapshot before logging; structured segment logging syncs performed identities; finish/discard/delete/Undo keep session collections coherent; session-scoped overrides expire on finish; optional explicit reduced-training context markers are labelled and excluded from progression evidence.
+- **Truthful history and analytics.** Structured sets count one working-set equivalent with segment volume counted once, primary-segment PR/e1RM eligibility, canonical exercise identity for repeated blocks, additive CSV structured columns and a factual progression-history timeline. Legacy rows and specialised authored plans remain compatible.
+- **Schema v24 and portability.** Additive migration/storage validating training maxes and canonical plans while preserving historical weeks; import/merge/restore validation, split-storage support, plan JSON structured round-trip without personal TM data, and automatic backup coverage.
+- **Verification:** 96 real-Chromium product checks, full Node/static verification, Android signed build/verification and production deployment record; physical Pixel 8 Pro and live Garmin/Health Connect validation remain separate post-release manual gates. See [release notes](docs/release-notes/0.41.0.md).
+
+
 ## 0.40.0 — Studio 3.0
 
 - **Studio 3.0 visual and interaction refresh.** A refactored B.1 presentation

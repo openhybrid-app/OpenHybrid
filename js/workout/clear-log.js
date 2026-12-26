@@ -138,7 +138,7 @@ export function executeResetActiveDayMetrics() {
     blueprint.lifts.forEach(liftName => {
       try {
         const weekModifier = getWeekModifier(activeProgram, wk);
-        lifts[liftName] = prescribeSetsForLift(wk, selectedDay, liftName, blueprint.desc, weekModifier, { program: activeProgram, week: wk, dayKey: selectedDay });
+        lifts[liftName] = prescribeSetsForLift(wk, selectedDay, liftName, blueprint.desc, weekModifier, { program: activeProgram, week: wk, dayKey: selectedDay, state: appState });
         liftOrder.push(liftName);
       } catch(e) { console.warn(e); }
     });

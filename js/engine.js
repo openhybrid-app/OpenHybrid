@@ -47,6 +47,9 @@ import { normalizeBasis } from './workout/load-basis.js';
 import { validLoadModelFields } from './workout/set-conventions.js';
 import { heaviestBuildableWithin } from './workout/plates.js';
 import { SET_ENTRY_LIMITS } from './workout/set-entry.js';
+import { resolveEffectivePrescription } from './prescription/resolve.js';
+import { findCanonicalBlocks, hasCanonicalPlan } from './progression/canonical-plan.js';
+import { buildEquipmentContext } from './progression/equipment-context.js';
 import {
   displayWeightString, fromCanonicalWeight, toCanonicalWeight,
 } from './metrics/weight-unit.js';
@@ -2019,8 +2022,257 @@ function withInheritedProgressionModel(program) {
  *   4 × 10" bug). Non-J&T programs are entirely unaffected.
  */
 /** @returns {any} */
+
+// ── Canonical v2 prescription materialisation/read (0.41) ───────────────────
+const CANONICAL_CLASS_NAMES = Object.freeze({
+  working: 'Working', warmup: 'Warm-up', top: 'Top set', backoff: 'Back-off',
+  drop: 'Drop chain', restPause: 'Rest-pause', myoRep: 'Myo-reps', cluster: 'Cluster',
+  amrap: 'AMRAP', failure: 'Failure',
+});
+
+export function canonicalRepText(reps) {
+  if (!reps || typeof reps !== 'object') return '';
+  if (reps.kind === 'fixed') return String(reps.reps);
+  if (reps.kind === 'range') return reps.min === reps.max ? String(reps.min) : `${reps.min}-${reps.max}`;
+  if (reps.kind === 'amrap') return `${reps.min}+`;
+  if (reps.kind === 'legacy') return String(reps.text || '');
+  return '';
+}
+
+export function canonicalRepGoalNumber(reps) {
+  if (!reps || typeof reps !== 'object') return null;
+  if (reps.kind === 'fixed') return Number(reps.reps);
+  if (reps.kind === 'range') return Number(reps.max);
+  if (reps.kind === 'amrap') return Number(reps.min);
+  return null;
+}
+
+function canonicalBlockForLift(program, week, dayKey, liftName) {
+  if (!hasCanonicalPlan(program) || !dayKey) return null;
+  const matches = findCanonicalBlocks(program.prescriptionPlan, dayKey, { liftName });
+  if (!matches.length) return null;
+  // `lifts[day]` rows use the base name for the first block and a
+  // "· Block N" suffix for later repeated blocks. A plain base key owns block 1.
+  return matches[0];
+}
+
+function canonicalResolveForLift(program, weekModifier, liftName, ctx, block) {
+  if (!block || !ctx?.dayKey) return null;
+  const state = ctx.state || null;
+  const baseName = String(block.exerciseName || liftName || '').replace(/\s+·\s+Block\s+\d+$/i, '').trim();
+  const setupCtx = state
+    ? resolveExerciseSetupContext(state, baseName, ctx.setupId)
+    : { id: ctx.setupId ?? null, setup: null };
+  const equipment = ctx.equipment || (state ? buildEquipmentContext(state, baseName, {
+    setup: setupCtx.setup,
+    setupId: setupCtx.id,
+    unit: state.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg',
+  }) : undefined);
+  const sessionDate = ctx.sessionDate || ctx.date || localDayKey(new Date());
+  const weekKey = String(ctx.week ?? ctx.weekKey ?? '1');
+  const resolution = resolveEffectivePrescription({
+    program,
+    weekKey,
+    dayKey: ctx.dayKey,
+    sessionDate,
+    unit: state?.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg',
+    trainingMaxes: ctx.trainingMaxes || state?.trainingMaxes || [],
+    equipment,
+    context: {
+      ...(ctx.context && typeof ctx.context === 'object' ? ctx.context : {}),
+      programId: program?.id || ctx.programId || null,
+      activationId: ctx.activationId || null,
+      setupId: setupCtx.id ?? null,
+      equipmentProfileId: state?.settings?.activeEquipmentProfileId || null,
+      isDeload: isDeloadModifier(weekModifier),
+      ...(isDeloadModifier(weekModifier) ? { deload: { active: true } } : {}),
+      trainingGoal: state?.settings?.progressionGoal || 'strength',
+    },
+  });
+  if (!resolution.ok) return { resolution: null, block: null, setupCtx, equipment };
+  const resolvedBlock = resolution.blocks.find((candidate) => candidate.blockId === block.blockId) || null;
+  return { resolution, block: resolvedBlock, setupCtx, equipment };
+}
+
+function canonicalSetAnchor(sets) {
+  const nonWarm = sets.filter((set) => set.class !== 'warmup');
+  return nonWarm.find((set) => set.class === 'top')
+    || nonWarm.find((set) => set.class === 'working')
+    || nonWarm.find((set) => set.class === 'amrap' || set.class === 'failure')
+    || nonWarm[0]
+    || sets[0]
+    || null;
+}
+
+function canonicalTargetFromResolved(resolvedBlock) {
+  if (!resolvedBlock) return null;
+  const sets = Array.isArray(resolvedBlock.sets) ? resolvedBlock.sets : [];
+  if (!sets.length) return null;
+  const nonWarm = sets.filter((set) => set.class !== 'warmup');
+  const anchor = canonicalSetAnchor(sets);
+  if (!anchor) return null;
+  const res = anchor.resolved || {};
+  const requested = anchor.requested || {};
+  const repsTarget = requested.reps || res.repsTarget || null;
+  const reps = canonicalRepText(repsTarget);
+  const shape = anchor.shape || 'reps';
+  const loadModeRaw = res.loadMode || 'weighted';
+  const legacyLoadMode = loadModeRaw === 'bodyweight' ? 'bodyweight'
+    : loadModeRaw === 'assisted' ? 'assisted'
+      : loadModeRaw === 'banded' ? 'banded' : 'weighted';
+  /** @type {any} */
+  const target = {
+    sets: nonWarm.length || sets.length,
+    reps: shape === 'reps' ? reps : '',
+    ...(shape === 'time' ? { mode: 'time', sec: res.durationSec ?? requested.durationSec ?? null } : {}),
+    ...(shape === 'distance' ? { mode: 'distance', dist: res.distanceM ?? requested.distanceM ?? null } : {}),
+    ...(loadModeRaw === 'weighted' || loadModeRaw === 'addedLoad'
+      ? { weight: anchor.appliedLoadKg ?? res.loadKg ?? res.externalLoadKg ?? null }
+      : {}),
+    ...(loadModeRaw === 'bodyweight' ? { loadMode: 'bodyweight', bw: true } : {}),
+    ...(loadModeRaw === 'assisted' ? {
+      loadMode: 'assisted',
+      ...(res.assistKg != null ? { assistKg: res.assistKg } : {}),
+      ...(res.band ? { band: res.band } : {}),
+    } : {}),
+    ...(loadModeRaw === 'banded' ? {
+      loadMode: 'banded',
+      ...(res.band ? { band: res.band } : {}),
+    } : {}),
+    ...(Number(res.restSec) > 0 ? { restSec: Number(res.restSec) } : {}),
+    ...(requested.tempo ? { tempo: requested.tempo } : {}),
+    ...(res.effort ? { targetRirMin: res.effort.rirMin, targetRirMax: res.effort.rirMax } : {}),
+    ...(resolvedBlock.notes ? { notes: resolvedBlock.notes } : {}),
+    ...(Array.isArray(resolvedBlock.alternatives) && resolvedBlock.alternatives.length ? { alternatives: [...resolvedBlock.alternatives] } : {}),
+    ...(resolvedBlock.groupId ? { groupId: resolvedBlock.groupId } : {}),
+    canonicalBlockId: resolvedBlock.blockId,
+    canonicalSetId: anchor.setId,
+    canonicalLoadMode: loadModeRaw,
+    targetLoadKg: anchor.appliedLoadKg ?? res.appliedLoadKg ?? res.loadKg ?? null,
+    targetStatus: res.status || 'resolved',
+    targetLoad: anchor.requested?.load || null,
+    targetReps: repsTarget || null,
+    targetSegments: Array.isArray(requested.segments) ? JSON.parse(JSON.stringify(requested.segments)) : [],
+  };
+  if (resolvedBlock.policy?.policy?.preset) target.progressionPolicy = resolvedBlock.policy.policy.preset;
+  return target;
+}
+
+function canonicalMaterializeRows(resolvedBlock, target) {
+  if (!resolvedBlock) return [];
+  const sets = Array.isArray(resolvedBlock.sets) ? resolvedBlock.sets : [];
+  return sets.map((set, index) => {
+    const res = set.resolved || {};
+    const requested = set.requested || {};
+    const shape = set.shape || 'reps';
+    const loadModeRaw = res.loadMode || 'weighted';
+    const legacyLoadMode = loadModeRaw === 'addedLoad' ? 'weighted'
+      : loadModeRaw === 'bodyweight' ? 'bodyweight'
+        : loadModeRaw === 'assisted' ? 'assisted'
+          : loadModeRaw === 'banded' ? 'banded' : 'weighted';
+    const repsTarget = requested.reps || res.repsTarget || null;
+    const goal = canonicalRepGoalNumber(repsTarget);
+    const row = {
+      w: '', r: '', c: false,
+      setId: set.setId,
+      blockId: resolvedBlock.blockId,
+      exerciseId: resolvedBlock.exerciseId,
+      exerciseName: resolvedBlock.exerciseName,
+      class: set.class,
+      ...(set.class === 'warmup' ? { type: 'W' } : set.class === 'drop' ? { type: 'D' } : (set.class === 'amrap' || set.class === 'failure') ? { type: 'F' } : {}),
+      progressionRole: set.progressionRole,
+      ...(set.progressionEligible !== undefined ? { progressionEligible: set.progressionEligible } : {}),
+      ...(shape === 'time' ? { mode: 'time', targetSec: res.durationSec ?? requested.durationSec ?? null } : {}),
+      ...(shape === 'distance' ? { mode: 'distance', targetDist: res.distanceM ?? requested.distanceM ?? null } : {}),
+      ...(shape === 'reps' && goal != null ? { tr: goal } : {}),
+      ...(legacyLoadMode !== 'weighted' ? { loadMode: legacyLoadMode } : {}),
+      ...(loadModeRaw === 'bodyweight' ? { bw: true } : {}),
+      ...(legacyLoadMode === 'assisted' ? {
+        ...(res.assistKg != null ? { assistKg: res.assistKg } : {}),
+        ...(res.band ? { band: res.band } : {}),
+      } : {}),
+      ...(legacyLoadMode === 'banded' && res.band ? { band: res.band } : {}),
+      targetLoadMode: loadModeRaw,
+      targetLoadKg: res.appliedLoadKg ?? res.loadKg ?? res.externalLoadKg ?? null,
+      targetRequestedLoadKg: set.requestedLoadKg ?? null,
+      targetLoad: set.requested?.load ? JSON.parse(JSON.stringify(set.requested.load)) : null,
+      targetStatus: res.status || 'resolved',
+      ...(res.rounding ? { targetRounding: JSON.parse(JSON.stringify(res.rounding)) } : {}),
+      ...(set.trainingMaxId ? { trainingMaxId: set.trainingMaxId } : {}),
+      ...(set.referenceSetId ? { referenceSetId: set.referenceSetId } : {}),
+      ...(repsTarget ? { targetReps: JSON.parse(JSON.stringify(repsTarget)) } : {}),
+      ...(Number(res.restSec) > 0 ? { targetRestSec: Number(res.restSec) } : {}),
+      ...(res.tempo ? { targetTempo: res.tempo } : {}),
+      ...(res.effort ? { targetRirMin: res.effort.rirMin, targetRirMax: res.effort.rirMax } : {}),
+      ...(requested.tempo ? { targetTempo: requested.tempo } : {}),
+      ...(set.note ? { targetNote: set.note } : {}),
+      ...(Array.isArray(set.segments) && set.segments.length ? { targetSegments: JSON.parse(JSON.stringify(set.segments)) } : {}),
+      ...(set.structureOptions ? { targetStructureOptions: JSON.parse(JSON.stringify(set.structureOptions)) } : {}),
+      ...(set.policy?.policy?.preset ? { targetPolicy: set.policy.policy.preset } : {}),
+      ...(resolvedBlock.policy?.policy?.preset ? { policy: { preset: resolvedBlock.policy.policy.preset, source: resolvedBlock.policy.source || 'program', sourceLabel: resolvedBlock.policy.sourceLabel || 'Program policy' } } : {}),
+    };
+    return row;
+  });
+}
+
+/** Preserve a logged row while refreshing its planned metadata after a plan edit. */
+function mergeCanonicalRowMetadata(existing, planned) {
+  const hasWork = existing && (
+    isCompletedSet(existing)
+    || String(existing.w ?? '').trim() !== ''
+    || String(existing.r ?? '').trim() !== ''
+    || (existing.sec != null && String(existing.sec).trim() !== '')
+    || (existing.dist != null && String(existing.dist).trim() !== '')
+    || existing.sides
+    || existing.segments
+  );
+  if (!hasWork) return planned;
+  return {
+    ...existing,
+    setId: existing.setId || planned.setId,
+    blockId: existing.blockId || planned.blockId,
+    class: existing.class || planned.class,
+    progressionRole: existing.progressionRole || planned.progressionRole,
+    exerciseId: existing.exerciseId || planned.exerciseId,
+    exerciseName: existing.exerciseName || planned.exerciseName,
+    ...(existing.targetLoadKg == null && planned.targetLoadKg != null ? { targetLoadKg: planned.targetLoadKg } : {}),
+    ...(existing.targetReps == null && planned.targetReps != null ? { targetReps: planned.targetReps } : {}),
+    ...(existing.targetRestSec == null && planned.targetRestSec != null ? { targetRestSec: planned.targetRestSec } : {}),
+    ...(existing.targetTempo == null && planned.targetTempo != null ? { targetTempo: planned.targetTempo } : {}),
+    ...(existing.targetRirMin == null && planned.targetRirMin != null ? { targetRirMin: planned.targetRirMin, targetRirMax: planned.targetRirMax } : {}),
+  };
+}
+
+/**
+ * Reconcile a canonical plan's materialised rows into an existing day array:
+ * untouched scaffolding is rebuilt from the plan; user-entered/completed rows
+ * are never removed or overwritten.
+ */
+export function reconcileCanonicalRows(existing, prescribed) {
+  if (!Array.isArray(existing) || !existing.length) return Array.isArray(prescribed) ? prescribed.map((row) => JSON.parse(JSON.stringify(row))) : [];
+  const planned = Array.isArray(prescribed) ? prescribed : [];
+  const hasTouched = existing.some((row) => row && (
+    isCompletedSet(row) || String(row.w ?? '').trim() !== '' || String(row.r ?? '').trim() !== ''
+    || (row.sec != null && String(row.sec).trim() !== '') || (row.dist != null && String(row.dist).trim() !== '')
+    || row.sides || row.segments
+  ));
+  if (!hasTouched) return planned.map((row) => JSON.parse(JSON.stringify(row)));
+  return existing.map((row, index) => {
+    const next = planned[index] ? mergeCanonicalRowMetadata(row, planned[index]) : row;
+    return next;
+  });
+}
+
 export function liftTarget(desc, liftName, weekModifier = {}, ctx) {
   const program = withInheritedProgressionModel(ctx?.program);
+  if (hasCanonicalPlan(program) && ctx?.dayKey) {
+    const canonicalBlock = canonicalBlockForLift(program, ctx?.week, ctx.dayKey, liftName);
+    if (canonicalBlock) {
+      const resolved = canonicalResolveForLift(program, weekModifier, liftName, ctx, canonicalBlock);
+      const canonicalTarget = canonicalTargetFromResolved(resolved?.block);
+      if (canonicalTarget) return canonicalTarget;
+    }
+  }
   // A deload is an instruction for the WEEK. It is applied once, at read time,
   // to prescriptions and inline specs that carry their own set count. The week
   // modifier's own `sets` is ALREADY the planned week volume (a deload authored
@@ -2094,6 +2346,19 @@ export function liftTarget(desc, liftName, weekModifier = {}, ctx) {
 }
 
 export function prescribeSetsForLift(wk, dayKey, liftName, desc, weekModifier, ctx) {
+  const canonicalProgram = withInheritedProgressionModel(ctx?.program);
+  if (hasCanonicalPlan(canonicalProgram) && dayKey) {
+    const canonicalBlock = canonicalBlockForLift(canonicalProgram, wk, dayKey, liftName);
+    if (canonicalBlock) {
+      const resolved = canonicalResolveForLift(canonicalProgram, weekModifier, liftName, { ...(ctx || {}), week: wk, dayKey }, canonicalBlock);
+      const resolvedBlock = resolved?.block || null;
+      if (resolvedBlock) {
+        const target = canonicalTargetFromResolved(resolvedBlock);
+        const rows = canonicalMaterializeRows(resolvedBlock, target);
+        return rows;
+      }
+    }
+  }
   // Materialise exactly the program's prescribed number of sets. Weight and reps
   // are left blank so the cockpit can show the latest dated performance as an editable
   // light-grey ghost; the set/rep target lives on the card label. The diagnostic

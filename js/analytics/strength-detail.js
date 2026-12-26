@@ -4,6 +4,7 @@
 // evidence. Only valid completed working sets contribute.
 import { addDaysISO, formatDayMonthShort, formatWeekRange, localDayKey, todayKey } from '../dates.js';
 import { isValidWorkingSet, setVolume } from '../set-utils.js';
+import { canonicalRecordView } from '../workout/canonical-set-view.js';
 import { muscleCreditsForExercise } from '../exercises/catalog.js';
 import { indexSlotsByDate, weekStartOf } from './weekly-aggregate.js';
 import { comparePeriodValues } from './period-comparison.js';
@@ -70,7 +71,7 @@ export function collectStrengthHistory(state, options = {}) {
           .reduce((total, credit) => total + (Number(credit) || 0), 0);
         for (const set of valid) {
           workingSets++;
-          reps += parseInt(set?.r, 10) || 0;
+          reps += parseInt(canonicalRecordView(set)?.r, 10) || 0;
           volumeKg += setVolume(set);
           muscleSetCredits += creditsPerSet;
         }

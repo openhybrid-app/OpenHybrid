@@ -22,6 +22,7 @@
 // it can never diverge from the detail views.
 // =============================================================================
 import { isValidWorkingSet, setVolume } from '../set-utils.js';
+import { canonicalRecordView } from '../workout/canonical-set-view.js';
 import { addDaysISO, calendarWeekStart, localDayKey } from '../dates.js';
 import { runDaySummary, runSessionsForDay } from '../state/run-sessions.js';
 import { parseStrengthDurationSeconds } from '../strength/duration.js';
@@ -129,7 +130,7 @@ export function strengthDayStats(dayLifts) {
     for (const s of sets) {
       if (!isValidWorkingSet(s)) continue;
       workingSets++;
-      reps += parseInt(s?.r, 10) || 0;
+      reps += parseInt(canonicalRecordView(s)?.r, 10) || 0;
       volumeKg += setVolume(s);
     }
   }

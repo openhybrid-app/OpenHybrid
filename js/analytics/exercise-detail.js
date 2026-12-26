@@ -23,6 +23,7 @@ import {
 } from '../set-utils.js';
 import { displayWeightString, fromCanonicalWeight } from '../metrics/weight-unit.js';
 import { setCalculationCohort } from '../workout/set-calculator.js';
+import { canonicalRecordView } from '../workout/canonical-set-view.js';
 import { comparePeriodValues } from './period-comparison.js';
 import { validateCustomRange } from './ranges.js';
 import { activeSetupContext, setupContextFor } from './comparability.js';
@@ -44,7 +45,8 @@ function shapeOfSets(sets) {
 function topForShape(shape, sets, exerciseName, unit) {
   let top = null;
   let e1rm = 0;
-  for (const set of sets || []) {
+  for (const original of sets || []) {
+    const set = canonicalRecordView(original);
     // ST6: this is a VIEW model, so the top set is assembled in display units.
     // The PR baseline and record detection stay canonical (separate path).
     // Display rounding is part of that boundary: a raw division rendered
@@ -53,7 +55,7 @@ function topForShape(shape, sets, exerciseName, unit) {
     const reps = parseInt(set?.r, 10) || 0;
     const sec = Number(set?.sec) || 0;
     const dist = Number(set?.dist) || 0;
-    const estimate = fromCanonicalWeight(estimatedE1rmForSet(exerciseName, set), unit) || 0;
+    const estimate = fromCanonicalWeight(estimatedE1rmForSet(exerciseName, original), unit) || 0;
     if (estimate > e1rm) e1rm = estimate;
     const candidate = shape === SET_MODE.TIME
       ? { value: sec, weight, reps, sec, dist, set }
@@ -215,10 +217,11 @@ export function buildExerciseDetailModel(state, exerciseName, opts = {}) {
     const shape = shapeOfSets(sets);
     const top = topForShape(shape, sets, exerciseName, unit);
     if (!top) continue;
+    const views = sets.map((set) => canonicalRecordView(set));
     const volume = sets.reduce((sum, set) => sum + setVolume(set), 0);
-    const reps = sets.reduce((sum, set) => sum + (parseInt(set?.r, 10) || 0), 0);
-    const seconds = sets.reduce((sum, set) => sum + (Number(set?.sec) || 0), 0);
-    const metres = sets.reduce((sum, set) => sum + (Number(set?.dist) || 0), 0);
+    const reps = views.reduce((sum, set) => sum + (parseInt(set?.r, 10) || 0), 0);
+    const seconds = views.reduce((sum, set) => sum + (Number(set?.sec) || 0), 0);
+    const metres = views.reduce((sum, set) => sum + (Number(set?.dist) || 0), 0);
     const sessionRecords = bestRecordForSession(exerciseName, sets);
     const isPr = recordCandidates(sessionRecords)
       .some((candidate) => isRecord(candidate.kind, candidate, previousComparableRecord(priorRecords, candidate)));
@@ -238,7 +241,7 @@ export function buildExerciseDetailModel(state, exerciseName, opts = {}) {
       // a 100 × 8 can be the best e1RM while 105 × 3 is the heaviest load.
       maxWeight: Math.max(
         0,
-        ...sets.map((set) => fromCanonicalWeight(parseFloat(set?.w) || 0, unit) || 0),
+        ...views.map((set) => fromCanonicalWeight(parseFloat(set?.w) || 0, unit) || 0),
       ),
       e1rm: Math.round(top.e1rm),
       isPr,

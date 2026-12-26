@@ -29,6 +29,8 @@ import {
 import { renderStudio3AppearancePage } from '../studio3/appearance-page.js';
 import { notificationPermissionState, restAlertPermissionState } from '../notifications.js';
 import { describeLastBackup } from '../portability/backup-status.js';
+import { listTrainingMaxes, trainingMaxUsage } from '../progression/training-max-store.js';
+import { normalizeDeloadRule } from '../progression/policy.js';
 import { currentExportAdapter, exportAdapterSummary } from '../portability/export-service.js';
 import { automaticBackupSupported } from '../portability/auto-backup.js';
 import { cachedRemoteBackupStatus } from '../portability/remote-backup.js';
@@ -616,6 +618,30 @@ function genericGroups(pageId, state, store) {
     add('Progression strategy', ['progressionStrategy', 'progressionGoal']);
     add('Load step', ['progressionIncrement']);
     add('Recovery', ['recoveryAwareProgression']);
+    const tmRecords = listTrainingMaxes(state);
+    const tmUsed = new Set(trainingMaxUsage(state).keys()).size;
+    const deload = normalizeDeloadRule(state?.settings?.deloadDefaults);
+    const deloadSummary = deload
+      ? `${deload.volumeReduce === 'halve' ? 'Half sets' : deload.volumeReduce === 'percent' ? `Volume −${deload.volumePercent}%` : 'No volume change'} · ${deload.loadReduce === 'percent' ? `load −${deload.loadPercent}%` : 'no load change'}`
+      : 'Half sets · no load change';
+    groups.push(settingsGroup({
+      label: 'Training maxes',
+      rows: [settingsRow({
+        label: 'Training maxes', icon: 'dumbbell', tone: 'blue',
+        summary: `${tmRecords.length} record${tmRecords.length === 1 ? '' : 's'}${tmUsed ? ` · ${tmUsed} exercise${tmUsed === 1 ? '' : 's'} used` : ''}`,
+        footnote: 'Dated working references for percentage loads. Editing appends a new dated record and never rewrites history or frozen sessions.',
+        control: '<button type="button" class="s-action" data-action="open-training-max-manager">Manage</button>',
+      })],
+    }));
+    groups.push(settingsGroup({
+      label: 'Deload defaults',
+      rows: [settingsRow({
+        label: 'Deload defaults', icon: 'activity', tone: 'orange',
+        summary: deloadSummary,
+        footnote: 'Planned deloads only reduce shown targets after preview; completed history is never rewritten. A plan can override this default.',
+        control: '<button type="button" class="s-action" data-action="open-deload-defaults">Edit</button>',
+      })],
+    }));
   } else if (pageId === 'training.timers') {
     add('Rest alerts', ['restAlertSound', 'restAlertVolume']);
   } else if (pageId === 'once.modules') {

@@ -13,32 +13,33 @@ start a redesign, new analytics family or broader feature expansion without
 reviewed maintainer scope. Running expansion is limited to maintaining the
 existing native GPS run recording, FIT import/detail and regression checks.
 
-Current release: **0.40.0** (Studio 3.0; schema v23, Android `versionCode` 1660)
-— production web at [openhybrid.app](https://openhybrid.app/) with the
-interactive public demo at
-[openhybrid.app/demo](https://openhybrid.app/demo) and the signed
-Garmin-enabled Android **0.40.0 — Studio 3.0** GitHub
-[pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.40.0).
-Studio 3.0 refreshes the production presentation in the approved B.1 language
-and adds Appearance & Personalisation: Light/Dark/AMOLED and surface styles,
-twelve curated accents plus custom colour, nine device-local Android launcher
-icons with verified switching and rollback (preview-only on web), optional
-seasonal themes, protected daily readiness, a pinned weekly calendar, unified
-Home customisation, Program/Programs wording and active-workout autosave/
-exactly-once logging corrections. Schema v23, local-first privacy and existing
-0.39.0 data remain preserved, alongside Phase 4B daily coaching correctness,
-Studio 2.0's responsive shell and the preserved Phase 3 adaptive planning and
-Phase 2 personalisation features. The 0.39.0, 0.38.0, 0.37.1, 0.37.0 and
-earlier public releases/assets remain preserved. There is no Play Store listing
-and no stable `v1.0.0` release; physical Pixel 8 Pro acceptance and live
-Garmin/Health Connect validation remain separate manual gates.
+Current release: **0.41.0** (Advanced Programming & Progression; schema v24,
+Android `versionCode` 1662) — production web at
+[openhybrid.app](https://openhybrid.app/) with the interactive public demo at
+[openhybrid.app/demo](https://openhybrid.app/demo) and the signed Garmin-enabled
+Android **0.41.0 — Advanced Programming & Progression** GitHub
+[pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.0).
+0.41.0 completes the author → execute → next-target → explain/override loop:
+Studio 3.0 canonical structured set plans and set-plan builder, per-set
+targets/rest/tempo/effort/notes and structured segments, percentage/training-max
+and relative loads, dated append-only training-max manager, unified
+deterministic progression/deload rules with equipment rounding and honest
+guards, occurrence-keyed sessions and immutable snapshots, transparent Why
+explanations and session-scoped overrides, explicit reduced-training context
+markers, truthful one-set-equivalent/segment-once accounting and primary-
+segment PR/e1RM, progression history, additive CSV columns and schema v24
+migration/backup/import/merge. Studio 3.0 appearance/local-first privacy and
+existing 0.40.0/earlier data remain preserved. Physical Pixel 8 Pro acceptance
+and live Garmin/Health Connect validation remain separate post-release manual
+gates; there is no Play Store listing and no stable `v1.0.0` release.
+
 ## Near-term priorities
 
 1. Post-release physical Android device validation (Pixel 8 Pro) for Studio
    3.0 appearance, launcher-icon switching, active-workout continuity and
    accessibility, then issue triage.
 2. Live Garmin/Health Connect validation, rollback readiness and issue triage
-   for the 0.40.0 public beta. Keep Cloudflare Web Analytics disabled for
+   for the current 0.41.0 public beta. Keep Cloudflare Web Analytics disabled for
    `openhybrid.app` (owner disabled it; production `/` and `/demo` verified no
    beacon reference and strict CSP remains in place).
 3. Maintenance of data compatibility, offline PWA behaviour, security

@@ -33,14 +33,18 @@ export function exerciseReference(state, name) {
  * The row's `•••` menu. Pure so the destructive/secondary actions are testable
  * without the editor's DOM; `program_builder.js` hands this straight to
  * `openActionMenu`.
- * @param {{day:string, index:number, count:number, name:string}} row
+ * @param {{day:string, index:number, count:number, name?:string, extended?:boolean}} row
  */
-export function exerciseRowMenuItems({ day, index, count }) {
+export function exerciseRowMenuItems({ day, index, count, extended = false }) {
   const at = { day, i: index };
   return [
     ...(index > 0 ? [{ label: 'Move up', action: 'b-move-up', dataset: at }] : []),
     ...(index < count - 1 ? [{ label: 'Move down', action: 'b-move-down', dataset: at }] : []),
     { label: 'Swap exercise', action: 'b-open-picker', dataset: at },
+    ...(extended ? [
+      { label: 'Edit set plan', action: 'b-edit-set-plan', dataset: at },
+      { label: 'Progression', action: 'b-edit-exercise-policy', dataset: at },
+    ] : []),
     { label: 'Exercise settings', action: 'b-exercise-settings', dataset: at },
     { label: 'Remove', action: 'b-remove-lift', dataset: at, danger: true },
   ];

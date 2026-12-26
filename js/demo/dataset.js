@@ -769,7 +769,7 @@ export function buildDemoState(options = {}) {
   const loadMetrics = { atl: 0, ctl: 0 };
 
   return {
-    schemaVersion: 23,
+    schemaVersion: 24,
     unitBasis: 'kg',
     currentWeek: String(CURRENT_WEEK),
     activeProgramId: DEMO_PROGRAM_ID,

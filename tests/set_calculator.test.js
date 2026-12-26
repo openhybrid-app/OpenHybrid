@@ -297,6 +297,7 @@ test('the v19 migration preserves legacy fields and PR identity, then JSON repla
     activityTitles: {}, activityRecordings: {}, activityTypeOverrides: {},
     manualActivities: [], plannedActivityLinks: {},
     weekScheduleMeta: {}, weekScheduleExtras: {}, planRevisions: {},
+    trainingMaxes: [],
     garmin: {
       configured: false, connected: false, lastSync: null, lastAttemptAt: null, lastError: null,
       keyExpiresAt: null, syncHealth: true, syncActivities: true, historyFrom: null,

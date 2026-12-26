@@ -45,6 +45,23 @@ export function setWorkoutContext(getStateFn, getSelectedDayFn, getDaysFn, saveS
 // would be `undefined` for any module that reads it before initWorkout runs,
 // and the failure would be a silent no-op rather than an obvious one.
 //
+/**
+ * Optional persistence hook registered by workout.js. Keeping it as a callback
+ * leaves this seam dependency-free while still syncing canonical sessions
+ * immediately before any save (including debounced autosave).
+ * @type {undefined | (() => void)}
+ */
+let _beforeSave;
+
+/** Register the hook invoked before every save/scheduleSave. */
+export function setWorkoutBeforeSave(fn) {
+  _beforeSave = fn;
+}
+
+function runBeforeSave() {
+  try { _beforeSave?.(); } catch (error) { console.warn('Workout pre-save hook failed:', error); }
+}
+
 // EVERY WRAPPER FORWARDS ALL ARGUMENTS. The first version of `switchTab` was
 // `(tab) => _switchTab?.(tab)`, which silently dropped the second argument —
 // and `clear-log.js` calls `switchTab('home', { skipWorkoutCommit: true })` when
@@ -55,9 +72,15 @@ export function setWorkoutContext(getStateFn, getSelectedDayFn, getDaysFn, saveS
 export const getState = (...args) => _getState?.(...args);
 export const getSelectedDay = (...args) => _getSelectedDay?.(...args);
 export const getDays = (...args) => _getDays?.(...args);
-export const saveState = (...args) => _saveState?.(...args);
+export const saveState = (...args) => {
+  runBeforeSave();
+  return _saveState?.(...args);
+};
 export const switchTab = (...args) => _switchTab?.(...args);
-export const scheduleSave = (...args) => _scheduleSave?.(...args);
+export const scheduleSave = (...args) => {
+  runBeforeSave();
+  return _scheduleSave?.(...args);
+};
 
 /** True once the app has wired the context — for guards and tests. */
 export const workoutContextReady = () => typeof _getState === 'function';

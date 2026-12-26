@@ -45,6 +45,12 @@ export const CSV_CONVENTION_HEADER = Object.freeze([
   'RightWeightKg', 'RightReps', 'RightSec', 'RightDist', 'RightCompleted', 'RightRIR', 'RightRPE', 'RightFailure',
 ]);
 
+// Additive 0.41.0 canonical structured-set columns (appended at the very end
+// so every pre-0.41 column keeps its exact index for existing spreadsheets).
+export const CSV_STRUCTURED_HEADER = Object.freeze([
+  'BlockId', 'SetId', 'SetClass', 'TargetReps', 'TargetLoadKg', 'TargetRestSec',
+  'TargetTempo', 'PerformedSetId', 'Segments', 'TargetSegments', 'SetProgressionRole',
+]);
 const HEADER = [
   'WeekKey', 'ActivationId', 'ProgramId', 'Day', 'Date', 'Exercise', 'Set',
   'WeightKg', 'Reps', 'Completed', 'SetMode', 'HoldSec', 'CarryDist', 'SetType',
@@ -52,6 +58,7 @@ const HEADER = [
   ...CSV_CONVENTION_HEADER,
   'RunSessionId', 'RunDist', 'RunTime', 'RunRPE',
   'AvgHR', 'MaxHR', 'ElevGain', 'Calories', 'BodyWeightKg', 'GymRPE', 'Notes',
+  ...CSV_STRUCTURED_HEADER,
 ];
 
 function boolCell(value) { return value === true ? 'true' : ''; }
@@ -104,6 +111,23 @@ function conventionCells(set) {
 // session record and deliberately exported with it. Private scopes are not
 // training history and never reach this file: routine notes, exercise-pinned
 // notes and reference links all live outside `weeks`.
+
+
+function structuredCells(set) {
+  return [
+    set?.blockId ?? '',
+    set?.setId ?? '',
+    set?.class ?? '',
+    jsonCell(set?.targetReps),
+    set?.targetLoadKg ?? '',
+    set?.targetRestSec ?? '',
+    set?.targetTempo ?? set?.tempo ?? '',
+    set?.performedSetId ?? '',
+    jsonCell(Array.isArray(set?.segments) ? set.segments : null),
+    jsonCell(Array.isArray(set?.targetSegments) ? set.targetSegments : null),
+    set?.progressionRole ?? '',
+  ];
+}
 
 function runValues(run) {
   return [
@@ -163,15 +187,18 @@ export function buildTrainingCsv(state, days) {
             set?.failure === true ? 'true' : '',
             ...conventionCells(set),
           ]);
+          liftRows[liftRows.length - 1].structured = structuredCells(set);
         });
       }
 
       const rowCount = Math.max(liftRows.length, runs.length,
         suffix.some((value) => value !== '' && value != null) ? 1 : 0);
       for (let index = 0; index < rowCount; index++) {
-        const lift = liftRows[index] || Array(13 + CSV_CONVENTION_HEADER.length).fill('');
+        const liftRow = liftRows[index] || null;
+        const lift = liftRow || Array(13 + CSV_CONVENTION_HEADER.length).fill('');
+        const structured = liftRow?.structured || Array(CSV_STRUCTURED_HEADER.length).fill('');
         const run = runs[index] ? runValues(runs[index]) : Array(8).fill('');
-        csv += row([...prefix, ...lift, ...run, ...(index === 0 ? suffix : ['', '', ''])]);
+        csv += row([...prefix, ...lift, ...run, ...(index === 0 ? suffix : ['', '', '']), ...structured]);
       }
     }
   }
