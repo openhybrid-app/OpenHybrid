@@ -83,13 +83,22 @@ export function currentRecoveryTabId() {
   return memoryTabId;
 }
 
+let fallbackIdCounter = 0;
+
 function makeId(prefix) {
   try {
-    if (typeof globalThis.crypto?.randomUUID === 'function') {
-      return `${prefix}_${globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`;
+    const cryptoApi = globalThis.crypto;
+    if (typeof cryptoApi?.randomUUID === 'function') {
+      return `${prefix}_${cryptoApi.randomUUID().replace(/-/g, '').slice(0, 20)}`;
     }
-  } catch { /* fall through */ }
-  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+    if (typeof cryptoApi?.getRandomValues === 'function') {
+      const bytes = new Uint8Array(10);
+      cryptoApi.getRandomValues(bytes);
+      return `${prefix}_${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+    }
+  } catch { /* fall through to monotonic fallback */ }
+  fallbackIdCounter += 1;
+  return `${prefix}_${Date.now().toString(36)}_${fallbackIdCounter.toString(36)}`;
 }
 
 function parseRaw(raw) {
