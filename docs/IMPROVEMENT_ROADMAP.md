@@ -6,12 +6,31 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 
 ## Current delivery view
 
-The current production release is **0.41.0** (Advanced Programming & Progression
-public beta), schema v24, with local-first training data, 98 real-Chromium
-product checks, 550 declared navigation intents and a staged production
-allowlist. No stable 1.0 acceptance is claimed.
+The current production release is **0.41.1** (Smarter Workout Logging &
+Interactive Maps public beta), schema v24, with local-first training data, 98
+real-Chromium product checks, 550 declared navigation intents and a staged
+production allowlist. No stable 1.0 acceptance is claimed.
 
-**Delivered 0.41.0 (Advanced Programming & Progression):** completes the
+**Delivered 0.41.1 (Smarter Workout Logging & Interactive Maps):** honest
+structured working-volume accounting and readable conventions; live card
+working/previous volume and progress plus immediate totals; independent
+warm-up/working numbering and equipment-disambiguated rail names; honest
+equipment-rounded drop sets; multi-select exercise picker staging/reorder and
+one-save add; previous-tap fill on untouched sets; active/finish/history volume
+breakdowns with jump-to-card; independent warm-up/working rest preferences and
+final-set rest suppression; accessible rest dock and structured-segment
+rehydration; empty-workout actions; consent-gated interactive activity maps
+(offline SVG/Route-only default, Hidden, device-local one-time OpenStreetMap
+tile consent with revocation, exact `tile.openstreetmap.org` host, overlays/
+legends, markers, direction cues, laps, full-screen/reset and chart sync,
+gap/pause/outlier breaks); chart zero/break/clipping geometry and source-aware
+cadence normalisation; 5,718-exercise catalogue revalidation; signed Android
+0.41.1/1663 release and verified production Worker deployment. Physical Pixel
+8 Pro and live Garmin/Health Connect acceptance remain post-release manual
+gates. Evidence: `docs/release-notes/0.41.1.md`, `docs/release-0.41.1/`,
+`scripts/map-route-browser-check.mjs`, `scripts/logger-release-browser-check.mjs`.
+
+**Delivered 0.41.0 (Advanced Programming & Progression, preserved):** completes the
 approved M4–M8 loop on top of the consolidated M1/M2/M3 foundation: Studio 3.0
 target/set-plan/policy/training-max sheets and Settings Training → Progression
 rows; canonical v2 structured plans with per-set targets/roles/rest/tempo/

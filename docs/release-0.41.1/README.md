@@ -1,11 +1,18 @@
-# OpenHybrid 0.41.1 — delivery report (independent review candidate)
+# OpenHybrid 0.41.1 — release record
 
-Status: **0.41.1 review candidate on branch `opencode/release-0.41.1`, based on
-public `main` (`6feb8c88`). Not merged, tagged, deployed or published.**
-Schema remains **v24**; Android signing identity is unchanged; production
-remains **0.41.0 / 1662** until owner approval. Candidate version is **0.41.1**
-with Android `versionCode` **1663**; build id **bfc85cd3787b0** (precache/cache
-revision regenerated).
+**Status:** **released 27 December 2026** as **OpenHybrid 0.41.1 — Smarter
+Workout Logging & Interactive Maps** (versionCode 1663, schema v24). Protected
+PR #41 squash merge to `main` at
+`6d028032751c94b6e9bddcae2c0c2f0d348eaaee` (approved head
+`7ba34dae16fb3a70d0971f2284c8ff382e2bf674`; tree parity
+`707bf922bf3ca7cf1c4935308ad4261ab1bd3a59`); annotated tag `v0.41.1` (tag object
+`e8766091c8a206353422749c3e482e4aff26b2e7`); production web and signed GitHub
+pre-release APK published from the verified release tree. Build id
+**`bfc85cd3787b0`**, service-worker cache
+**`openhybrid-v122-merge-he5aedd9fc4f7`**. See
+[`docs/release-notes/0.41.1.md`](../release-notes/0.41.1.md) for the final
+feature, verification and installation record. The sections below preserve the
+independent-review delivery report and corrections that preceded the release.
 
 ## Delivered scope
 
