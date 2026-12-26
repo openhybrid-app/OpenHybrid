@@ -114,14 +114,16 @@ rather than a standalone 0.40.1 release:
 
 ### Android 0.41.0 / versionCode 1662 candidate (unreleased, private)
 
-- Built locally from this consolidated foundation with the existing project
-  signing identity (not committed/uploaded) and `garminPersonal=true` for both
-  **signed release APK** (`4,698,920` bytes; SHA-256
-  `7a0d7ccf975f9a84f88fe8f5fdf0f29a417560122c5d704810d5233dd1916f64`) and
-  **signed AAB** (`5,696,444` bytes; SHA-256
-  `4c7c38a0fa7df0fe0aeb0f0a6668586b0b05b6f7618c61874e22cd9f5b924ed2`),
-  retained privately outside the repository. No standalone 0.40.1 artifacts
-  are produced; private 1661 APK/AAB remain preserved unchanged.
+- Rebuilt after the R1–R3 recovery correction from production tree commit
+  `d770ffd0fb4ee6c01547bb423fdadfc085f40cb6` with the existing project signing
+  identity (not committed/uploaded) and `garminPersonal=true` for both
+  **signed release APK** (`4,707,718` bytes; SHA-256
+  `c9146eef78820e6bd9d8ea6233073c42959f4ce789291ab9141d087d0f016513`) and
+  **signed AAB** (`5,705,363` bytes; SHA-256
+  `a50aaa66baca699cdc019cf438a95b4e7b0222ffebbac3db455cd111e42fb9c7`),
+  retained privately outside the repository. Subsequent release-evidence
+  commits do not change the packaged production tree. No standalone 0.40.1
+  artifacts are produced; private 1661 APK/AAB remain preserved unchanged.
 - `verify-android-release.mjs` passed: `app.openhybrid.android 0.41.0 (1662)`,
   release certificate `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`,
   non-debuggable, targetSdk 36, compiled Garmin Personal bridge markers.
