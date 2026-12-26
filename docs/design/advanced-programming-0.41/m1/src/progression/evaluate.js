@@ -16,7 +16,7 @@ import {
 } from './evidence.js';
 import {
   normalizeEquipmentContext, resolveLoadIncrease, resolveLoadDecrease, resolveLoadNearest,
-  verifyLoadFeasible, reduceBandAssistance, round2, round1,
+  checkLoadFeasible, reduceBandAssistance, round2, round1,
 } from './rounding.js';
 import {
   parseLegacyRepTarget, normalizeRepTarget, sanitizeText, STRUCTURE_CLASSES,
@@ -1649,7 +1649,7 @@ function applyOverrideStage(decision, overrideRaw, stage) {
   if (override.weightKg != null) {
     const chosen = override.weightKg;
     for (const target of externalScope) {
-      const verify = verifyLoadFeasible(chosen, {
+      const verify = checkLoadFeasible(chosen, {
         ...equipment,
         loadMode: target.loadMode === 'addedLoad' ? 'addedLoad' : 'weighted',
       });

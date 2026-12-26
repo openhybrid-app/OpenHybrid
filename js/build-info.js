@@ -1,3 +1,3 @@
 // GENERATED — do not hand-edit. Run: node scripts/build-id.mjs
 // Internal build identifier: content digest of the shipped runtime assets.
-export const APP_BUILD_ID = 'b3ee75c843a5a';
+export const APP_BUILD_ID = 'b449bda4de0a7';

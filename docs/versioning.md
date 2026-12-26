@@ -76,9 +76,9 @@ release** (tag `v0.41.0` on the protected release merge). Production web serves 
    commit in the Worker version message/tag.
 4. Android public beta `0.41.0` is the current published GitHub pre-release
    with an annotated `v0.41.0` tag on `main` at the protected release merge,
-   the signed Garmin-enabled APK `OpenHybrid-0.41.0.apk` (`4,902,681`
-   bytes; SHA-256 `2585e2906c2e29f517790f1f60abf771e15ba7c301fbd44eed5a17e44087dc8c`) and `SHA256SUMS.txt`; the signed AAB
-   (`5,903,451` bytes; SHA-256 `3749e0e262d5605607ea9e1c3204a84deb8d1a4a053ae7ed229ce4adcab52654`) is retained privately and is
+   the signed Garmin-enabled APK `OpenHybrid-0.41.0.apk` (`4,902,677`
+   bytes; SHA-256 `27c4319b62bc5794763ccfd40e7fc0ce45b8042da355bf545f725f71c6830b83`) and `SHA256SUMS.txt`; the signed AAB
+   (`5,903,458` bytes; SHA-256 `dcb4d2c8f74979bfe38d7e831a0d52ccb6b45b4c927f2135f743de12ada80029`) is retained privately and is
    never published as an AAB. The previous public `v0.40.0` pre-release
    (`50ac3672e1d8507f74803e8bebcc75eed3de35cb`; `OpenHybrid-0.40.0.apk`,
    `4,672,477` bytes; SHA-256

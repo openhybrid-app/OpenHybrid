@@ -366,7 +366,7 @@ export function resolveLoadNearest(requestedKg, equipment) {
  * the display value must align to the step grid (or any positive finite value
  * when no equipment context is supplied at all).
  */
-export function verifyLoadFeasible(kg, equipment = null) {
+export function checkLoadFeasible(kg, equipment = null) {
   const value = Number(kg);
   if (!Number.isFinite(value) || value <= 0) {
     return { feasible: false, reason: 'invalid-load', requestedKg: value, appliedKg: null, equipmentVerified: false };

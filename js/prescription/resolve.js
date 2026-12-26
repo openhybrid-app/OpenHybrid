@@ -19,7 +19,7 @@ import {
 } from '../progression/policy.js';
 import { resolveActiveTrainingMax, resolveExplicitTrainingMax, isValidLocalDate } from '../progression/training-max.js';
 import {
-  normalizeEquipmentContext, resolveLoadNearest, resolveLoadChange, verifyLoadFeasible,
+  normalizeEquipmentContext, resolveLoadNearest, resolveLoadChange, checkLoadFeasible,
 } from '../progression/rounding.js';
 import { fromCanonicalWeight } from '../metrics/weight-unit.js';
 
@@ -84,7 +84,7 @@ function resolveNumericExternal(requestedRaw, factor, equipment, unit) {
   if (equipment) {
     const res = resolveLoadNearest(requestedKg, equipment);
     if (!res.ok) return { ok: false, status: 'needs-input', requestedKg, appliedKg: null, warning: `blocked:${res.blockedReason}`, rounding: roundingRecord(res, unit) };
-    const verify = verifyLoadFeasible(res.appliedKg, equipment);
+    const verify = checkLoadFeasible(res.appliedKg, equipment);
     return {
       ok: true, status: 'resolved', requestedKg, appliedKg: res.appliedKg,
       rounding: roundingRecord(res, unit), equipmentVerified: verify.feasible,
@@ -118,7 +118,7 @@ function resolveLoadTarget(target, ctx) {
     const res = resolveNumericExternal(target.kg, deloadFactor, null, unit);
     const applied = res.ok ? res.appliedKg : null;
     let verify = { feasible: true, reason: null };
-    if (equipment && applied != null) verify = verifyLoadFeasible(applied, equipment);
+    if (equipment && applied != null) verify = checkLoadFeasible(applied, equipment);
     const warnings = [];
     if (!verify.feasible) warnings.push(`load-not-equipment-verified:${verify.reason}`);
     return {

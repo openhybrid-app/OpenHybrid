@@ -37,9 +37,9 @@
   0.34.0 releases and assets remain unchanged.
 - **Published Android public beta (GitHub pre-releases, APK + checksums only):**
   - Current `v0.41.0` — **OpenHybrid 0.41.0 — Advanced Programming & Progression** —
-    `OpenHybrid-0.41.0.apk` (`4,902,681` bytes; SHA-256 `2585e2906c2e29f517790f1f60abf771e15ba7c301fbd44eed5a17e44087dc8c`) and
+    `OpenHybrid-0.41.0.apk` (`4,902,677` bytes; SHA-256 `27c4319b62bc5794763ccfd40e7fc0ce45b8042da355bf545f725f71c6830b83`) and
     `SHA256SUMS.txt`; signed Garmin-enabled universal APK; private AAB
-    (`5,903,451` bytes; SHA-256 `3749e0e262d5605607ea9e1c3204a84deb8d1a4a053ae7ed229ce4adcab52654`) never published.
+    (`5,903,458` bytes; SHA-256 `dcb4d2c8f74979bfe38d7e831a0d52ccb6b45b4c927f2135f743de12ada80029`) never published.
   - Preserved `v0.40.0` — **OpenHybrid 0.40.0 — Studio 3.0** —
     `OpenHybrid-0.40.0.apk` (`4,672,477` bytes; SHA-256
     `86096b091878c1f4077e0e5e4d51d15d378a65bbe0c72aaf484c1fe139c4af25`) and
@@ -87,8 +87,8 @@
     `cde68d8d7c02b5cc5ef404d0321657f30f17c78798bcd29f959758211aa4dd9e`), with
     their checksums and release notes unchanged. There is no Play Store listing
     and no public AAB download.
-- Runtime build **`b3ee75c843a5a`**, service-worker cache
-  **`openhybrid-v122-merge-h7ddb7d514fa7`** (content-derived; regenerate after
+- Runtime build **`b449bda4de0a7`**, service-worker cache
+  **`openhybrid-v122-merge-hcb9e0524641e`** (content-derived; regenerate after
   shipped changes). Production web at `https://openhybrid.app` serves 0.41.0
   from Cloudflare Worker `openhybrid`; the deployed Worker version is recorded
   in the closeout record (deployed 26 Dec 2026 from verified `main`). Previous
@@ -201,10 +201,10 @@ new service-worker/domain migration as part of routine release work.
 Public Android distribution is in **public beta** on GitHub Releases. The
 current owner-authorised `OpenHybrid 0.41.0 — Advanced Programming & Progression`
 pre-release (annotated tag `v0.41.0` on `main` at the protected release merge) publishes only the signed Garmin-enabled universal APK
-`OpenHybrid-0.41.0.apk` (`4,902,681` bytes; SHA-256 `2585e2906c2e29f517790f1f60abf771e15ba7c301fbd44eed5a17e44087dc8c`;
+`OpenHybrid-0.41.0.apk` (`4,902,677` bytes; SHA-256 `27c4319b62bc5794763ccfd40e7fc0ce45b8042da355bf545f725f71c6830b83`;
 signing certificate SHA-256
 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`) and
-`SHA256SUMS.txt`. The signed AAB (`5,903,451` bytes; SHA-256 `3749e0e262d5605607ea9e1c3204a84deb8d1a4a053ae7ed229ce4adcab52654`)
+`SHA256SUMS.txt`. The signed AAB (`5,903,458` bytes; SHA-256 `dcb4d2c8f74979bfe38d7e831a0d52ccb6b45b4c927f2135f743de12ada80029`)
 is retained privately and is never published. The previous `v0.40.0` release
 and all earlier assets remain preserved. The preserved 0.39.0 pre-release
 (`OpenHybrid 0.39.0 — Daily Coaching Correctness & Studio 2.0`, tag `v0.39.0`

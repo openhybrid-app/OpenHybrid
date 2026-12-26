@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   normalizeEquipmentContext, resolveLoadIncrease, resolveLoadDecrease, resolveLoadNearest,
-  verifyLoadFeasible, snapDisplayToStep, reduceBandAssistance, applyLoadReduction,
+  checkLoadFeasible, snapDisplayToStep, reduceBandAssistance, applyLoadReduction,
 } from '../docs/design/advanced-programming-0.41/m1/src/progression/rounding.js';
 import {
   normalizeEffortReading, normalizeEffortTarget, evaluateEffort, normalizeEffortRir, normalizeEffortRpe,
@@ -89,7 +89,7 @@ test('step guards, total-load ratio, bodyweight modes and display units', () => 
   assert.equal(bodyweight.blockedReason, 'not-external-load');
 
   for (const mode of ['bodyweight', 'assisted', 'banded']) {
-    const verdict = verifyLoadFeasible(10, { unit: 'kg', stepKg: 2.5, loadMode: mode });
+    const verdict = checkLoadFeasible(10, { unit: 'kg', stepKg: 2.5, loadMode: mode });
     assert.equal(verdict.feasible, false);
   }
   const lbs = normalizeEquipmentContext({ unit: 'lbs', stepKg: toCanonicalWeight(5, 'lbs'), plateSetup: { bar: 45, plates: [45, 35, 25, 10, 5, 2.5], counts: {} }, stepGuard: 'absolute' });
@@ -104,14 +104,14 @@ test('step guards, total-load ratio, bodyweight modes and display units', () => 
 });
 
 test('equipment feasibility exact checks support owned rungs/plates/step grid', () => {
-  assert.equal(verifyLoadFeasible(107.5, normalizeEquipmentContext({ unit: 'kg', stepKg: 2.5, ladder: DB_LADDER })).feasible, false);
-  assert.equal(verifyLoadFeasible(27.5, normalizeEquipmentContext({ unit: 'kg', stepKg: 2.5, ladder: DB_LADDER })).feasible, true);
-  assert.equal(verifyLoadFeasible(105, normalizeEquipmentContext({ unit: 'kg', stepKg: 2.5, plateSetup: KG_PLATES })).feasible, true);
-  assert.equal(verifyLoadFeasible(104, normalizeEquipmentContext({ unit: 'kg', stepKg: 2.5, plateSetup: KG_PLATES })).feasible, false);
-  assert.equal(verifyLoadFeasible(107.5, normalizeEquipmentContext({ unit: 'kg', stepKg: 2.5 })).feasible, true);
-  assert.equal(verifyLoadFeasible(104, normalizeEquipmentContext({ unit: 'kg', stepKg: 2.5 })).feasible, false);
-  assert.equal(verifyLoadFeasible(104, null).feasible, true);
-  assert.equal(verifyLoadFeasible(0, null).feasible, false);
+  assert.equal(checkLoadFeasible(107.5, normalizeEquipmentContext({ unit: 'kg', stepKg: 2.5, ladder: DB_LADDER })).feasible, false);
+  assert.equal(checkLoadFeasible(27.5, normalizeEquipmentContext({ unit: 'kg', stepKg: 2.5, ladder: DB_LADDER })).feasible, true);
+  assert.equal(checkLoadFeasible(105, normalizeEquipmentContext({ unit: 'kg', stepKg: 2.5, plateSetup: KG_PLATES })).feasible, true);
+  assert.equal(checkLoadFeasible(104, normalizeEquipmentContext({ unit: 'kg', stepKg: 2.5, plateSetup: KG_PLATES })).feasible, false);
+  assert.equal(checkLoadFeasible(107.5, normalizeEquipmentContext({ unit: 'kg', stepKg: 2.5 })).feasible, true);
+  assert.equal(checkLoadFeasible(104, normalizeEquipmentContext({ unit: 'kg', stepKg: 2.5 })).feasible, false);
+  assert.equal(checkLoadFeasible(104, null).feasible, true);
+  assert.equal(checkLoadFeasible(0, null).feasible, false);
 });
 
 test('unified effort reader treats malformed/conflicting values neutral and never clamps', () => {

@@ -6,8 +6,8 @@
 
 **Merged, deployed, tagged and publicly released.** Protected PR #38 squash
 merge to `main`; annotated tag `v0.41.0`. Public version **0.41.0**, Android
-`versionCode` **1662**, schema **v24**, internal build **`b3ee75c843a5a`**,
-service-worker cache **`openhybrid-v122-merge-h7ddb7d514fa7`**.
+`versionCode` **1662**, schema **v24**, internal build **`b449bda4de0a7`**,
+service-worker cache **`openhybrid-v122-merge-hcb9e0524641e`**.
 
 - **Advanced Programming & Progression (M4–M8).** Completed the approved
   author → execute → next-target → explain/override loop on top of the
@@ -37,10 +37,10 @@ service-worker cache **`openhybrid-v122-merge-h7ddb7d514fa7`**.
   **OpenHybrid 0.41.0 — Advanced Programming & Progression**
   (<https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.0>)
   publishes signed Garmin-enabled universal `OpenHybrid-0.41.0.apk`
-  (`4,902,681` bytes; SHA-256
-  `2585e2906c2e29f517790f1f60abf771e15ba7c301fbd44eed5a17e44087dc8c`) and
-  `SHA256SUMS.txt`; the signed AAB (`5,903,451` bytes; SHA-256
-  `3749e0e262d5605607ea9e1c3204a84deb8d1a4a053ae7ed229ce4adcab52654`) remains
+  (`4,902,677` bytes; SHA-256
+  `27c4319b62bc5794763ccfd40e7fc0ce45b8042da355bf545f725f71c6830b83`) and
+  `SHA256SUMS.txt`; the signed AAB (`5,903,458` bytes; SHA-256
+  `dcb4d2c8f74979bfe38d7e831a0d52ccb6b45b4c927f2135f743de12ada80029`) remains
   private.
   Signing certificate SHA-256
   `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
