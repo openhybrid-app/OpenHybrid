@@ -974,8 +974,7 @@ let _loadSig = null;
 let _loadCache = { atl: 0, ctl: 0 };
 
 function loadMetricsSignature(state) {
-  if (!state.weekStartedAt || !state.currentWeek) return 'none';
-  const parts = [state.weekStartedAt, state.currentWeek];
+  const parts = [state.weekStartedAt || '', state.currentWeek || ''];
   const weeks = state.weeks || {};
   for (const wk of Object.keys(weeks)) {
     const wd = weeks[wk];
@@ -1000,6 +999,20 @@ function loadMetricsSignature(state) {
         parts.push(`${wk}${d}:${gr || ''}/${gt || ''}/${runSig}/${setRpeSig}`);
       }
     }
+  }
+  // Manual activities and standalone/imported recordings also contribute dated
+  // sRPE load. Omitting them left ATL/CTL cached stale after logging, editing or
+  // reclassifying a non-strength activity.
+  const manuals = Array.isArray(state.manualActivities) ? state.manualActivities : [];
+  for (const activity of manuals) {
+    if (!activity) continue;
+    parts.push(`m:${activity.id || ''}:${activity.localDate || ''}:${activity.activityType || ''}:${activity.durationSec ?? ''}:${activity.rpe ?? ''}:${activity.linkedRecordingId || ''}:${activity.activitySubtype || ''}`);
+  }
+  const recordings = state.activityRecordings && typeof state.activityRecordings === 'object' && !Array.isArray(state.activityRecordings)
+    ? state.activityRecordings : {};
+  for (const [id, recording] of Object.entries(recordings)) {
+    if (!recording || typeof recording !== 'object') continue;
+    parts.push(`r:${id}:${recording.activityType || ''}:${recording.localDate || ''}:${recording.durationSec ?? ''}:${recording.elapsedSec ?? ''}:${recording.sessionRpe ?? recording.rpe ?? ''}:${recording.attachmentKind || ''}:${recording.activitySubtype || ''}`);
   }
   return parts.join('|');
 }

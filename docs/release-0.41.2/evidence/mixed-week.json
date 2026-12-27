@@ -1,0 +1,53 @@
+{
+  "generatedBy": "scripts/release-0412-evidence.mjs",
+  "syntheticDataOnly": true,
+  "week": {
+    "start": "2026-12-14",
+    "end": "2026-12-20"
+  },
+  "expected": {
+    "ratedLoad": 1455,
+    "strengthMinutes": 115,
+    "conditioningMinutes": 45,
+    "runningMinutes": 35,
+    "walkingMinutes": 30,
+    "motorisedMinutes": 90,
+    "totalRecordedMinutes": 315,
+    "sessions": 6,
+    "ratedSessions": 4,
+    "unratedSessions": 2,
+    "strengthLoad": 920,
+    "cardioLoad": 535,
+    "units": [
+      "strength",
+      "running",
+      "walking",
+      "conditioning",
+      "endurance",
+      "motorised",
+      "mindBody",
+      "other"
+    ]
+  },
+  "actual": {
+    "ratedLoad": 1455,
+    "strengthMinutes": 115,
+    "conditioningMinutes": 45,
+    "runningMinutes": 35,
+    "walkingMinutes": 30,
+    "motorisedMinutes": 90,
+    "totalRecordedMinutes": 315,
+    "sessions": 6,
+    "ratedSessions": 4,
+    "unratedSessions": 2,
+    "strengthLoad": 920,
+    "cardioLoad": 535,
+    "canonicalSessions": 6,
+    "totalCanonicalLoad": 1455,
+    "unratedEffortSessions": [
+      "Enduro",
+      "Recovery walk"
+    ]
+  },
+  "pass": true
+}

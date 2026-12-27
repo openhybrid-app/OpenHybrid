@@ -47,9 +47,29 @@ export const ACTIVITY_TYPES = Object.freeze({
 
 export const ACTIVITY_TYPE_IDS = Object.freeze(Object.keys(ACTIVITY_TYPES));
 
+/** Optional class/subtype focus for conditioning-family activities (e.g. F45). */
+export const ACTIVITY_SUBTYPES = Object.freeze(['cardio', 'resistance', 'hybrid', 'other']);
+export const ACTIVITY_SUBTYPE_LABELS = Object.freeze({
+  cardio: 'Cardio focus',
+  resistance: 'Resistance focus',
+  hybrid: 'Hybrid strength + cardio',
+  other: 'Other focus',
+});
+
+/** @param {unknown} value */
+export function normalizeActivitySubtype(value) {
+  const raw = String(value ?? '').trim().toLowerCase();
+  return ACTIVITY_SUBTYPES.includes(raw) ? raw : null;
+}
+
+export function activitySubtypeLabel(value) {
+  const normalized = normalizeActivitySubtype(value);
+  return normalized ? ACTIVITY_SUBTYPE_LABELS[normalized] : '';
+}
+
 const ALIASES = Object.freeze({
   strength_training: 'strength', strength: 'strength', weights: 'strength', weight_training: 'strength', free_weights: 'strength', lifting: 'strength',
-  functional_training: 'functional', functional: 'functional', boot_camp: 'functional', bootcamp: 'functional', f45: 'functional',
+  functional_training: 'functional', functional: 'functional', functional_strength: 'functional', metcon: 'functional', boot_camp: 'functional', bootcamp: 'functional', f45: 'functional',
   hiit: 'hiit', high_intensity_interval_training: 'hiit', interval_training: 'hiit', intervals: 'hiit', amrap: 'hiit', emom: 'hiit', tabata: 'hiit',
   cardio_training: 'cardio', cardio: 'cardio', aerobic: 'cardio', aerobic_training: 'cardio',
   circuit_training: 'circuit', circuit: 'circuit', crossfit: 'cross_training', cross_training: 'cross_training', crosstraining: 'cross_training', cross_training_2: 'cross_training',
@@ -58,7 +78,7 @@ const ALIASES = Object.freeze({
   treadmill: 'treadmill_running', treadmill_running: 'treadmill_running', indoor_running: 'treadmill_running',
   walking: 'walking', walk: 'walking', casual_walking: 'walking',
   hiking: 'hiking', hike: 'hiking', mountaineering: 'hiking', backpacking: 'hiking',
-  cycling: 'cycling', bike: 'cycling', biking: 'cycling', road_cycling: 'cycling', generic_cycling: 'cycling',
+  cycling: 'cycling', bike: 'cycling', biking: 'cycling', road_cycling: 'cycling', outdoor_cycling: 'cycling', generic_cycling: 'cycling',
   indoor_cycling: 'indoor_cycling', spin: 'indoor_cycling', spinning: 'indoor_cycling', stationary_bike: 'indoor_cycling', virtual_ride: 'indoor_cycling',
   mountain_biking: 'mountain_biking', mountain_bike: 'mountain_biking', mountainbiking: 'mountain_biking', mtb: 'mountain_biking', enduro_mountain_biking: 'mountain_biking',
   swimming: 'swimming', swim: 'swimming', lap_swimming: 'swimming', open_water: 'swimming', pool_swimming: 'swimming',

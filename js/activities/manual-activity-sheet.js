@@ -11,7 +11,11 @@ import {
   MANUAL_ACTIVITY_TYPES, normalizeManualActivity, upsertManualActivity, findManualActivity,
   formatManualDuration,
 } from './manual-activities.js';
-import { activityTypeLabel, activityTypeDefinition } from './classification.js';
+import {
+  activityTypeLabel, activityTypeDefinition, ACTIVITY_SUBTYPES, ACTIVITY_SUBTYPE_LABELS,
+} from './classification.js';
+import { buildActivityContributionModel } from './accounting.js';
+import { renderActivityContributionHTML } from './contribution-view.js';
 import { localDayKey } from '../dates.js';
 
 const esc = escapeHtml;
@@ -35,7 +39,7 @@ function durationInput(seconds) {
  *   state:any,
  *   saveState?:(suppress?:boolean)=>any,
  *   existing?:any,
- *   prefill?:{ activityType?:string, localDate?:string, startTime?:string, durationMin?:number, distanceKm?:number, label?:string, notes?:string, plannedRef?:string, intensity?:string, rpe?:number },
+ *   prefill?:{ activityType?:string, activitySubtype?:string, localDate?:string, startTime?:string, durationMin?:number, distanceKm?:number, label?:string, notes?:string, plannedRef?:string, intensity?:string, rpe?:number },
  *   onSaved?:()=>void,
  *   onClose?:()=>void,
  * }} options
@@ -49,6 +53,7 @@ export function openManualActivitySheet(options) {
   const initialType = existing?.activityType || prefill.activityType || 'cycling';
   const initialDate = existing?.localDate || prefill.localDate || localDayKey(new Date()) || '';
   const initialStart = existing?.startTime || prefill.startTime || '';
+  const initialSubtype = existing?.activitySubtype || prefill.activitySubtype || '';
   const initialDuration = existing ? durationInput(existing.durationSec) : (prefill.durationMin != null ? String(prefill.durationMin) : '');
   const initialDistance = existing?.distanceM != null
     ? String(Math.round((existing.distanceM / 1000) * (unit === 'mi' ? 0.621371 : 1) * 100) / 100)
@@ -97,6 +102,12 @@ export function openManualActivitySheet(options) {
               </select>
             </label>
           </div>
+          <label class="manual-activity-field"><span>Class focus <small>optional · F45 / conditioning</small></span>
+            <select id="manualActivitySubtype" aria-label="Class focus">
+              <option value="">Not set</option>
+              ${ACTIVITY_SUBTYPES.map((id) => `<option value="${esc(id)}"${id === initialSubtype ? ' selected' : ''}>${esc(ACTIVITY_SUBTYPE_LABELS[id] || id)}</option>`).join('')}
+            </select>
+          </label>
           <label class="manual-activity-field"><span>Activity name <small>optional</small></span><input id="manualActivityLabel" type="text" maxlength="80" value="${esc(initialLabel)}" placeholder="${esc(activityTypeLabel(initialType))}"></label>
           <label class="manual-activity-field"><span>Notes <small>optional</small></span><textarea id="manualActivityNotes" rows="3" maxlength="1000" placeholder="Terrain, class focus, how it felt…">${esc(initialNotes)}</textarea></label>
           <p id="manualActivityError" class="manual-activity-error" role="alert" hidden></p>
@@ -137,6 +148,7 @@ export function openManualActivitySheet(options) {
       const distanceEl = /** @type {HTMLInputElement} */ (overlay.querySelector('#manualActivityDistance'));
       const rpeEl = /** @type {HTMLInputElement} */ (overlay.querySelector('#manualActivityRpe'));
       const intensityEl = /** @type {HTMLSelectElement} */ (overlay.querySelector('#manualActivityIntensity'));
+      const subtypeEl = /** @type {HTMLSelectElement} */ (overlay.querySelector('#manualActivitySubtype'));
       const labelEl = /** @type {HTMLInputElement} */ (overlay.querySelector('#manualActivityLabel'));
       const notesEl = /** @type {HTMLTextAreaElement} */ (overlay.querySelector('#manualActivityNotes'));
       const durationMin = Number(durationEl.value);
@@ -150,6 +162,7 @@ export function openManualActivitySheet(options) {
           ? Math.round(kilometresFromInput(distanceEl.value, unit) * 100000) / 100 : null,
         rpe: rpeEl.value === '' ? null : Number(rpeEl.value),
         intensity: intensityEl.value || null,
+        activitySubtype: subtypeEl?.value || null,
         label: labelEl.value.trim(),
         notes: notesEl.value,
         plannedRef,
@@ -199,21 +212,26 @@ export function renderManualActivityDetailHTML(state, row, links = null) {
     : '';
   const load = activity.rpe != null && activity.durationSec > 0
     ? `${Math.round(((Number(activity.rpe) * Number(activity.durationSec)) / 60) * 10) / 10} sRPE` : '';
+  const subtypeLabel = row?.activitySubtypeLabel || '';
   const tiles = [
     ['Duration', formatManualDuration(activity.durationSec)],
-    ['Distance', distance],
+    ['Distance', def.motorized && distance ? `${distance} recorded` : distance],
     ['Session RPE', activity.rpe != null ? String(activity.rpe) : ''],
     ['Training load', load],
     ['Intensity', activity.intensity ? activity.intensity.charAt(0).toUpperCase() + activity.intensity.slice(1) : ''],
+    ['Class focus', subtypeLabel],
     ['Start', activity.startTime || ''],
   ].filter(([, value]) => value);
   const linked = links?.plannedSessionKey || row?.plannedRef
     ? 'Linked to a planned session'
     : '';
+  let contribution = null;
+  try { contribution = buildActivityContributionModel(state, row); } catch { contribution = null; }
   return `<div class="manual-activity-detail">
-    <div class="manual-activity-detail__type">${esc(activityTypeLabel(type))}${def.conditioning ? ' · conditioning' : ''}${def.motorized ? ' · motorised' : ''}</div>
+    <div class="manual-activity-detail__type">${esc(activityTypeLabel(type))}${def.conditioning ? ' · conditioning' : ''}${def.motorized ? ' · motorised' : ''}${subtypeLabel ? ` · ${esc(subtypeLabel)}` : ''}</div>
     ${tiles.length ? `<dl class="manual-activity-detail__tiles">${tiles.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>` : ''}
     ${linked ? `<p class="manual-activity-detail__link">${esc(linked)}</p>` : ''}
     ${activity.notes ? `<section class="manual-activity-detail__notes"><h3>Notes</h3><p>${esc(activity.notes)}</p></section>` : ''}
+    ${renderActivityContributionHTML(contribution)}
   </div>`;
 }

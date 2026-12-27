@@ -3,51 +3,25 @@
 // TRAINING LOAD — canonical sRPE calculation and explicit time scopes.
 //
 // Program-week series power plan/block charts. Calendar-dated history powers
-// rolling ATL/CTL. Both scopes share the same day formula so they cannot drift:
-// strength RPE × minutes + the sum of every run session's RPE × minutes.
+// rolling ATL/CTL and every dated consumer, and is now a projection of the ONE
+// canonical activity accounting path (`js/activities/accounting.js`), so
+// strength, runs, manual activities and imported standalone recordings cannot be
+// counted on one surface and omitted or double-counted on another.
 // =============================================================================
 import { addDaysISO, daysBetween, localDayKey, todayKey } from '../dates.js';
 import { indexSlotsByDate } from '../analytics/weekly-aggregate.js';
 import { runLoadForDay, runSessionsForDay, parseDurationSeconds } from '../state/run-sessions.js';
 import { parseStrengthDurationMinutes } from '../strength/duration.js';
-import { isValidWorkingSet } from '../set-utils.js';
-import { effortForSet } from '../workout/effort.js';
-import { manualActivities } from '../activities/manual-activities.js';
+import { dailyActivityAccounting } from '../activities/accounting.js';
+import { strengthSessionRpe } from './session-rpe.js';
 
 export const TRAINING_DAYS = Object.freeze(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
 
-// Session RPE with a set-level fallback. Importers preserve per-set RPE/RIR but
-// have no session-level number, so requiring `gymRpe` made years of imported
-// training contribute ZERO load and left ATL/CTL/ACWR flat. A mean of the set
-// RPEs (RIR 2 → RPE 8, the same mapping the recap uses) is measured data, not a
-// fabricated default. With no RPE anywhere the day stays 0 on purpose.
-function sessionRpe(week, day) {
-  const explicit = parseFloat(week?.gymRpe?.[day]) || 0;
-  if (explicit > 0) return explicit;
-  const lifts = week?.lifts?.[day] || {};
-  let total = 0;
-  let count = 0;
-  for (const sets of Object.values(lifts)) {
-    if (!Array.isArray(sets)) continue;
-    for (const set of sets) {
-      if (!isValidWorkingSet(set)) continue;
-      // effortForSet reads `rir` first, falls back to `rpe`, and treats an
-      // unrated failed set as RPE 10 — the athlete did go to failure, so a
-      // zero here would make the hardest sets contribute no load at all.
-      const { rpe } = effortForSet(set);
-      if (rpe != null && rpe > 0 && rpe <= 10) { total += rpe; count++; }
-    }
-  }
-  return count ? Math.round((total / count) * 10) / 10 : 0;
-}
-
 /** Session RPE for a strength day (session-level first, set-level fallback). */
-export function strengthSessionRpe(week, day) {
-  return sessionRpe(week, day);
-}
+export { strengthSessionRpe };
 
 export function dayTrainingLoad(week, day) {
-  const gymRpe = sessionRpe(week, day);
+  const gymRpe = strengthSessionRpe(week, day);
   const gymMins = parseStrengthDurationMinutes(week?.gymStats?.[day]?.time);
   const strength = gymRpe > 0 && gymMins > 0 ? gymRpe * gymMins : 0;
   const endurance = runLoadForDay(week, day);
@@ -112,109 +86,39 @@ export function programWeekLoadBalance(state, days, currentWeek, maxWeek, window
 
 /**
  * Calendar-contiguous daily sRPE split across every dated stored session,
- * including archived activations and independent one-off workouts. Duplicate
- * legacy slots use the same canonical identity/dedup rules as calendar
- * analytics. Undated slots are preserved in state but intentionally excluded.
+ * including archived activations, independent one-off workouts, manual
+ * activities and standalone imported recordings. Duplicate legacy slots use
+ * the same canonical identity/dedup rules as calendar analytics. Undated slots
+ * are preserved in state but intentionally excluded.
  *
  * This is the ONE dated load reader. `dailyTrainingLoadTimeline` (rolling
- * ATL/CTL) and the hybrid balance split both derive from it, so a strength or
- * endurance minute can never be counted differently by two surfaces.
+ * ATL/CTL), the hybrid balance split and the hybrid load model all derive from
+ * the same canonical accounting path.
  *
  * @param {any} state
  * @param {{throughDate?:string|Date, tz?:string, index?:any}} [options]
  * @returns {Array<{date:string, strength:number, endurance:number, total:number,
  *   strengthMin:number, enduranceMin:number, walkLoad:number, walkMin:number,
  *   unratedStrengthMin:number, unratedEnduranceMin:number}>}
- *   `endurance`/`enduranceMin` include walks; `walkLoad`/`walkMin` say how much
- *   of that was walking, so a consumer can exclude it (the hybrid balance split
- *   does — an unrated dog walk must not outvote a hard session). The unrated
- *   fields mark timed non-walk sessions without usable RPE, even when another
- *   session on the same day has load.
+ *   `endurance`/`enduranceMin` include every non-strength physical session
+ *   (including walks, conditioning, motorised and imported activity);
+ *   `walkLoad`/`walkMin` say how much of that was walking, and the
+ *   modality-aware consumer reads the canonical category breakdown instead.
  */
 export function dailyLoadBreakdownTimeline(state, options = {}) {
-  const throughDate = localDayKey(options.throughDate || todayKey(options.tz), options.tz);
-  if (!throughDate) return [];
-  const index = options.index || indexSlotsByDate(state, { tz: options.tz });
-  const byDate = new Map();
-  const manualByDate = new Map();
-  for (const activity of manualActivities(state)) {
-    const date = localDayKey(activity?.localDate, options.tz);
-    if (!date || date > throughDate || !(Number(activity?.durationSec) > 0)) continue;
-    const list = manualByDate.get(date) || [];
-    list.push(activity);
-    manualByDate.set(date, list);
-  }
-
-  for (const [date, slots] of index.allByDate.entries()) {
-    if (date > throughDate) continue;
-    const entry = byDate.get(date) || {
-      strength: 0, endurance: 0, strengthMin: 0, enduranceMin: 0, walkLoad: 0, walkMin: 0,
-      unratedStrengthMin: 0, unratedEnduranceMin: 0,
-    };
-    for (const slot of slots) {
-      const week = state?.weeks?.[slot.weekKey];
-      const load = dayTrainingLoad(week, slot.day);
-      const minutes = dayTrainingMinutes(week, slot.day);
-      entry.strength += load.strength;
-      entry.endurance += load.endurance;
-      entry.strengthMin += minutes.strength;
-      entry.enduranceMin += minutes.endurance;
-      if (minutes.strength > 0 && load.strength <= 0) entry.unratedStrengthMin += minutes.strength;
-      // Walking is measured separately: it is real time on feet, but it must
-      // never be presented as running or silently folded into a training split.
-      for (const run of runSessionsForDay(week, slot.day)) {
-        const runMinutes = parseDurationSeconds(run?.time) / 60;
-        if (!(runMinutes > 0)) continue;
-        if (run?.type === 'walk') {
-          entry.walkMin += runMinutes;
-          entry.walkLoad += (parseFloat(run?.rpe) || 0) * runMinutes;
-        } else if (!(parseFloat(run?.rpe) > 0)) {
-          entry.unratedEnduranceMin += runMinutes;
-        }
-      }
-    }
-    byDate.set(date, entry);
-  }
-  for (const [date, list] of manualByDate.entries()) {
-    const entry = byDate.get(date) || {
-      strength: 0, endurance: 0, strengthMin: 0, enduranceMin: 0, walkLoad: 0, walkMin: 0,
-      unratedStrengthMin: 0, unratedEnduranceMin: 0,
-    };
-    for (const activity of list) {
-      const minutes = Number(activity.durationSec) / 60;
-      if (!(minutes > 0)) continue;
-      const rpe = Number(activity.rpe);
-      const load = Number.isFinite(rpe) && rpe > 0 ? rpe * minutes : 0;
-      entry.endurance += load;
-      entry.enduranceMin += minutes;
-      if (activity.activityType === 'walking') { entry.walkMin += minutes; entry.walkLoad += load; }
-      else if (!(load > 0)) entry.unratedEnduranceMin += minutes;
-    }
-    byDate.set(date, entry);
-  }
-
-  const dates = [...byDate.keys()].sort();
-  if (!dates.length) return [];
-  const rows = [];
-  for (let date = dates[0]; date && date <= throughDate; date = addDaysISO(date, 1)) {
-    const entry = byDate.get(date) || {
-      strength: 0, endurance: 0, strengthMin: 0, enduranceMin: 0, walkLoad: 0, walkMin: 0,
-      unratedStrengthMin: 0, unratedEnduranceMin: 0,
-    };
-    rows.push({
-      date,
-      strength: entry.strength,
-      endurance: entry.endurance,
-      total: entry.strength + entry.endurance,
-      strengthMin: entry.strengthMin,
-      enduranceMin: entry.enduranceMin,
-      walkLoad: entry.walkLoad,
-      walkMin: entry.walkMin,
-      unratedStrengthMin: entry.unratedStrengthMin,
-      unratedEnduranceMin: entry.unratedEnduranceMin,
-    });
-  }
-  return rows;
+  const rows = dailyActivityAccounting(state, options);
+  return rows.map((row) => ({
+    date: row.date,
+    strength: row.strength,
+    endurance: row.endurance,
+    total: row.total,
+    strengthMin: row.strengthMin,
+    enduranceMin: row.enduranceMin,
+    walkLoad: row.walkLoad,
+    walkMin: row.walkMin,
+    unratedStrengthMin: row.unratedStrengthMin,
+    unratedEnduranceMin: row.unratedEnduranceMin,
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -293,3 +197,6 @@ export function dailyTrainingLoadTimeline(state, options = {}) {
   return dailyLoadBreakdownTimeline(state, options)
     .map((row) => ({ date: row.date, load: row.total }));
 }
+
+// Keep the helper available for compatibility with callers/tests.
+export { addDaysISO, indexSlotsByDate };

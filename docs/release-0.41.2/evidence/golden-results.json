@@ -1,0 +1,192 @@
+{
+  "generatedBy": "scripts/release-0412-evidence.mjs",
+  "independentExpectations": true,
+  "syntheticDataOnly": true,
+  "results": [
+    {
+      "id": 1,
+      "name": "Barbell bench 105 kg × 5",
+      "expected": 525,
+      "actual": 525,
+      "unit": "kg",
+      "derivation": "105 × 5",
+      "pass": true
+    },
+    {
+      "id": 2,
+      "name": "Two dumbbells 30 kg each × 10",
+      "expected": 600,
+      "actual": 600,
+      "unit": "kg",
+      "derivation": "30 × 2 implements × 10",
+      "pass": true
+    },
+    {
+      "id": 3,
+      "name": "One 20 kg dumbbell × 10 per side",
+      "expected": 400,
+      "actual": 400,
+      "unit": "kg",
+      "derivation": "20 × 10 × 2 sides",
+      "pass": true
+    },
+    {
+      "id": 4,
+      "name": "Structured unilateral drop 20×10/leg + 15×8/leg",
+      "expected": 640,
+      "actual": 640,
+      "unit": "kg",
+      "derivation": "(20×10×2)+(15×8×2)",
+      "pass": true
+    },
+    {
+      "id": 5,
+      "name": "Released golden structured workout",
+      "expected": {
+        "workingVolumeKg": 2502.5,
+        "workingReps": 60,
+        "workingSetEquivalents": 5
+      },
+      "actual": {
+        "workingVolumeKg": 2502.5,
+        "workingReps": 60,
+        "workingSetEquivalents": 5
+      },
+      "unit": "kg/reps/sets",
+      "derivation": "900+400+640+562.5; 9+10+36+5; 2+1+1+1",
+      "pass": true
+    },
+    {
+      "id": 6,
+      "name": "Epley bench 105 kg × 5",
+      "expected": 122.5,
+      "actual": 122.5,
+      "unit": "kg",
+      "derivation": "105 × (1 + 5/30)",
+      "pass": true
+    },
+    {
+      "id": 7,
+      "name": "Actual single 120 kg",
+      "expected": 120,
+      "actual": 120,
+      "unit": "kg",
+      "derivation": "one rep is measured load",
+      "pass": true
+    },
+    {
+      "id": 8,
+      "name": "3.41 km in 30:23 pace",
+      "expected": "8:55 /km",
+      "actual": "8:55 /km",
+      "unit": "pace",
+      "derivation": "1823 s / 3.41 = 534.6 s/km → 8:55",
+      "pass": true
+    },
+    {
+      "id": 9,
+      "name": "Strength 60 min RPE 8",
+      "expected": 480,
+      "actual": 480,
+      "unit": "sRPE",
+      "derivation": "8 × 60",
+      "pass": true
+    },
+    {
+      "id": 10,
+      "name": "F45 45 min RPE 8",
+      "expected": 360,
+      "actual": 360,
+      "unit": "sRPE",
+      "derivation": "8 × 45",
+      "pass": true
+    },
+    {
+      "id": 11,
+      "name": "Two F45 sessions",
+      "expected": 720,
+      "actual": 720,
+      "unit": "sRPE",
+      "derivation": "2 × 360, never 1,440",
+      "pass": true
+    },
+    {
+      "id": 12,
+      "name": "Imported HIIT no RPE",
+      "expected": {
+        "conditioningMinutes": 45,
+        "ratedSessions": 0,
+        "load": 0
+      },
+      "actual": {
+        "conditioningMinutes": 45,
+        "ratedSessions": 0,
+        "load": 0
+      },
+      "unit": "minutes/sessions/sRPE",
+      "derivation": "duration known; effort unknown not zero",
+      "pass": true
+    },
+    {
+      "id": 13,
+      "name": "Imported HIIT RPE 8 — once across timeline and hybrid load",
+      "expected": {
+        "timeline": 360,
+        "hybrid": 360
+      },
+      "actual": {
+        "timeline": 360,
+        "hybrid": 360
+      },
+      "unit": "sRPE",
+      "derivation": "8 × 45 counted once",
+      "pass": true
+    },
+    {
+      "id": 14,
+      "name": "HIIT 10 min in HR zone 4",
+      "expected": 10,
+      "actual": 10,
+      "unit": "minutes",
+      "derivation": "600 s / 60",
+      "pass": true
+    },
+    {
+      "id": 15,
+      "name": "F45 alone running minutes",
+      "expected": 0,
+      "actual": 0,
+      "unit": "minutes",
+      "derivation": "conditioning is never running",
+      "pass": true
+    },
+    {
+      "id": 16,
+      "name": "FIT running cadence 84 strides/min",
+      "expected": 168,
+      "actual": 168,
+      "unit": "steps/min",
+      "derivation": "84 × 2",
+      "pass": true
+    },
+    {
+      "id": 17,
+      "name": "Explicit steps/min unchanged",
+      "expected": [
+        110,
+        130,
+        131,
+        149
+      ],
+      "actual": [
+        110,
+        130,
+        131,
+        149
+      ],
+      "unit": "steps/min",
+      "derivation": "no conversion when source is steps/min",
+      "pass": true
+    }
+  ]
+}

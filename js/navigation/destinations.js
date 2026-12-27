@@ -932,6 +932,8 @@ export const MUTATE_ACTIONS = Object.freeze([
   'plans-calendar-link-activity',
   'plans-calendar-start-copy',
   'open-manual-activity-log',
+  'open-conditioning-timer',
+  'edit-recording-details',
   'b-day-progression',
   'b-day-reset-override',
   'b-week-layout-future',

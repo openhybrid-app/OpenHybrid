@@ -1,0 +1,82 @@
+{
+  "generatedBy": "scripts/release-0412-evidence.mjs",
+  "syntheticDataOnly": true,
+  "defects": [
+    {
+      "id": "A1",
+      "severity": "high",
+      "title": "Manual HIIT 45 min RPE 8 double-counted and attributed to running",
+      "expectedAfter": {
+        "hybridLoad": 360,
+        "timelineLoad": 360,
+        "conditioningMin": 45,
+        "runningMin": 0
+      },
+      "before": {
+        "historyLoad": 360,
+        "hybridLoad": 720,
+        "conditioningMin": 45,
+        "runningMin": 45,
+        "note": "Released 0.41.1 reproduced"
+      },
+      "after": {
+        "hybridLoad": 360,
+        "timelineLoad": 360,
+        "conditioningMin": 45,
+        "runningMin": 0
+      },
+      "pass": true
+    },
+    {
+      "id": "A2",
+      "severity": "high",
+      "title": "Standalone imported HIIT contributed to hybrid load but zero to daily timeline",
+      "expectedAfter": {
+        "timelineLoad": 360,
+        "hybridLoad": 360,
+        "atlGreaterThanZero": true
+      },
+      "before": {
+        "timelineLoad": 0,
+        "hybridLoad": 360,
+        "atl": 0,
+        "ctl": 0,
+        "note": "Released 0.41.1 reproduced"
+      },
+      "after": {
+        "timelineLoad": 360,
+        "hybridLoad": 360,
+        "atlGreaterThanZero": true,
+        "ctl": 20.037,
+        "unratedImportedTimelineLoad": 0,
+        "unratedImportedConditioningMin": 45
+      },
+      "pass": true
+    },
+    {
+      "id": "A3",
+      "severity": "high",
+      "title": "Non-running conditioning attributed to running; motorised distance/physiology separation",
+      "expectedAfter": {
+        "manualF45RunningMin": 0,
+        "motorisedRunningMin": 0,
+        "motorisedMinutes": 90,
+        "motorisedRecordedDistancePreserved": 48000,
+        "motorisedHumanDistance": null
+      },
+      "before": {
+        "manualF45RunningMin": 45,
+        "motorisedPhysiologyMixed": true,
+        "note": "Released 0.41.1 reproduced"
+      },
+      "after": {
+        "manualF45RunningMin": 0,
+        "motorisedRunningMin": 0,
+        "motorisedMinutes": 90,
+        "motorisedRecordedDistancePreserved": 48000,
+        "motorisedHumanDistance": null
+      },
+      "pass": true
+    }
+  ]
+}

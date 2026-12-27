@@ -44,6 +44,7 @@ import {
   plannedActivityLinks, setPlannedActivityLink,
 } from './activities/manual-activities.js';
 import { openManualActivitySheet, renderManualActivityDetailHTML } from './activities/manual-activity-sheet.js';
+import { openRecordingMetadataSheet } from './activities/recording-metadata-sheet.js';
 import {
   unlinkGarminWorkoutRecording, prepareGarminRelink, garminMatchSuggestionForRecording,
 } from './activities/garmin-ingest.js';
@@ -826,6 +827,7 @@ function actionMenuHTML(recording) {
     if (_selected.kind === 'strength') items.push(`<button type="button" data-action="copy-past-workout" ${source}>Repeat workout</button>`);
     items.push(`<button type="button" data-action="rename-activity" ${source}>Rename workout</button>`);
     if (canEdit) items.push(`<button type="button" data-action="edit-activity" ${source}>Edit ${_selected.kind === 'run' ? 'run' : 'workout'}</button>`);
+    items.push('<button type="button" data-action="edit-recording-details">Edit RPE, notes &amp; focus</button>');
     items.push('<button type="button" data-action="change-activity-type">Change activity type</button>');
     if (_selected.kind === 'strength') items.push(`<button type="button" data-action="save-as-routine" ${source}>Save as routine</button>`);
     if (attached && recording.provider?.provider === 'garmin') items.push('<button type="button" data-action="unlink-garmin-recording">Unlink Garmin recording</button>');
@@ -855,7 +857,8 @@ function recordingDetailShellHTML(state, recording, detail) {
   const deviceText = model?.deviceLabel || recording.device?.model || recording.device?.productName || recordingOriginText(recording);
   const metaParts = [];
   if (dateText) metaParts.push(`<span class="actd-meta-date">${esc(startClock ? `${dateText} · ${startClock}` : dateText)}</span>`);
-  metaParts.push(`<span class="actd-meta-type">${icon(typeIcon, { size: 13 })}${esc(typeLabel)}</span>`);
+  const subtypeLabel = model?.activitySubtypeLabel || '';
+  metaParts.push(`<span class="actd-meta-type">${icon(typeIcon, { size: 13 })}${esc(typeLabel)}${subtypeLabel ? ` · ${esc(subtypeLabel)}` : ''}</span>`);
   if (deviceText) metaParts.push(`<span class="actd-meta-device">${esc(deviceText)}</span>`);
   return `<div class="activity-detail-shell actd-shell">
       <header class="actd-head">
@@ -1391,6 +1394,29 @@ export function handleActivityAction(action, element) {
   }
   if (action === 'rename-active-workout') {
     void renameActiveWorkout().catch(() => showToast('The workout could not be renamed.', true));
+    return true;
+  }
+  if (action === 'edit-recording-details') {
+    closeActivityMenu();
+    const state = _getState?.();
+    const activity = _selected;
+    if (state && activity) {
+      const recording = resolveSelectedRecording(state, activity);
+      if (recording) {
+        void openRecordingMetadataSheet({
+          state,
+          saveState: _saveState,
+          recording,
+          onSaved: () => {
+            _selectedDetail = null;
+            _detailToken += 1;
+            if (isActivitiesOpen()) paintDetail();
+            try { document.dispatchEvent(new Event('app:storage-loaded')); } catch (_) { /* optional */ }
+            showToast('Activity details saved');
+          },
+        });
+      }
+    }
     return true;
   }
   if (action === 'change-activity-type') {

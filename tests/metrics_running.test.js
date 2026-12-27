@@ -90,10 +90,10 @@ test('weeklyPaceSeries returns 0 when no runs logged', () => {
 });
 
 // ---- weeklyHrSeries ----------------------------------------------------
-test('weeklyHrSeries returns average and max HR per week', () => {
+test('weeklyHrSeries returns duration-weighted average and max HR per week', () => {
   const result = weeklyHrSeries(fixture(), DAYS, 2);
-  // wk1 avgHR: (155+162)/2 = 158 (rounded); maxHR: max(172,180) = 180
-  assert.equal(result.avgHr[0], Math.round((155 + 162) / 2));
+  // wk1: 25 min at 155 bpm + 55 min at 162 bpm → (155×25 + 162×55)/80 = 159.8125 → 160.
+  assert.equal(result.avgHr[0], Math.round((155 * 25 + 162 * 55) / 80));
   assert.equal(result.maxHr[0], 180);
   // wk2 avgHR: 158; maxHR: 175
   assert.equal(result.avgHr[1], 158);

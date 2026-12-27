@@ -8,7 +8,10 @@
 // workout only sets `week.attachedRecordingId` and never creates another
 // History row or modifies OpenHybrid-confirmed sets/notes/titles.
 // =============================================================================
-import { activityTypeDefinition, normalizeActivityType, activityTypeLabel } from './classification.js';
+import {
+  activityTypeDefinition, normalizeActivityType, activityTypeLabel, normalizeActivitySubtype,
+} from './classification.js';
+import { validSessionRpe } from '../metrics/session-rpe.js';
 import { markArchivedWeekDirty, markRecordingsDirty, markStateSlicesDirty } from '../state/split-storage.js';
 import { activityRecordKey, strengthActivityKey, runActivityKey, getCustomActivityTitle, copyActivityTitle } from './titles.js';
 import { runSessionsForDay, upsertRunSession, clearRunSessions } from '../state/run-sessions.js';
@@ -853,6 +856,48 @@ export function applyRecordingUpdate(state, recording, existing, options = {}) {
   };
 }
 
+/**
+ * Add or edit athlete-entered session metadata on an existing recording
+ * without creating a duplicate recording or touching imported sensor evidence.
+ * @param {any} state
+ * @param {string} recordingId
+ * @param {{ sessionRpe?: unknown, notes?: unknown, activitySubtype?: unknown }} input
+ */
+export function setRecordingUserFields(state, recordingId, input = {}) {
+  markRecordingsDirty();
+  markArchivedWeekDirty(getRecording(state, recordingId)?.attachedWeekKey || '');
+  ensureActivityCollections(state);
+  const recording = getRecording(state, recordingId);
+  if (!recording) return { ok: false, reason: 'missing-recording' };
+  if (Object.prototype.hasOwnProperty.call(input, 'sessionRpe')) {
+    const value = validSessionRpe(input.sessionRpe);
+    if (input.sessionRpe != null && String(input.sessionRpe).trim() !== '' && value == null) {
+      return { ok: false, reason: 'invalid-rpe' };
+    }
+    if (value == null) {
+      delete recording.sessionRpe;
+      delete recording.rpe;
+    } else {
+      recording.sessionRpe = value;
+      delete recording.rpe;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(input, 'notes')) {
+    const text = typeof input.notes === 'string' ? input.notes.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 2000) : '';
+    recording.notes = text;
+  }
+  if (Object.prototype.hasOwnProperty.call(input, 'activitySubtype')) {
+    const subtype = normalizeActivitySubtype(input.activitySubtype);
+    if (input.activitySubtype != null && String(input.activitySubtype).trim() !== '' && subtype == null) {
+      return { ok: false, reason: 'invalid-subtype' };
+    }
+    if (subtype == null) delete recording.activitySubtype;
+    else recording.activitySubtype = subtype;
+  }
+  recording.updatedAt = Date.now();
+  return { ok: true, recording: cloneRecording(recording) };
+}
+
 /** Update the effective user classification while preserving the recorded FIT sport. */
 export function setRecordingActivityType(state, recordingId, type, options = {}) {
   markRecordingsDirty();
@@ -1087,6 +1132,8 @@ function sanitizeRecordingFields(value, dropped) {
       minLng: num(value.routeBounds.minLng, -180, 180), maxLng: num(value.routeBounds.maxLng, -180, 180),
     } : null,
     notes: typeof value.notes === 'string' ? value.notes.slice(0, 2000) : '',
+    sessionRpe: validSessionRpe(value.sessionRpe ?? value.rpe),
+    activitySubtype: normalizeActivitySubtype(value.activitySubtype),
   };
   // Optional provider provenance (e.g. Garmin Personal API activity id) so a
   // synced recording is idempotent and a removed source activity can be marked

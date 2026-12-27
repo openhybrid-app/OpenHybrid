@@ -189,10 +189,18 @@ function effortDisclosure(load) {
 }
 
 function methodDisclosure(load) {
+  const duplicateWarning = load.ambiguousDuplicateCount > 0
+    ? `<p class="tld-note" role="note"><strong>Possible duplicate activities:</strong> ${esc(String(load.ambiguousDuplicateCount))} same-day manual/imported pair${load.ambiguousDuplicateCount === 1 ? '' : 's'} look similar. Both remain counted until you review or link them in History; they are never auto-merged by date alone.</p>`
+    : '';
+  const updated = load.lastUpdated
+    ? `<p class="tld-note">Last activity accounted: ${esc(load.lastUpdated)}. History, Recovery and Training load read the same canonical accounting path.</p>`
+    : '';
   return `<details class="tld-disclosure" id="trainingLoadMethod">
     <summary>How training load is calculated</summary>
     <div class="tld-disclosure__body">
       <p class="tld-note">Load points use session RPE × minutes and appear only when RPE was supplied. Resistance and cardio are shown separately; there is no single combined score. Device training load, heart-rate zones and training effect are kept in their own units when a recording supplies them.</p>
+      ${duplicateWarning}
+      ${updated}
       <ul class="tld-notes">${load.notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul>
     </div>
   </details>`;

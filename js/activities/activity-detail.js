@@ -13,8 +13,10 @@ import { fromCanonicalWeight } from '../metrics/weight-unit.js';
 import { formatRunDistance } from '../workout/run-units.js';
 import { formatActivityDuration } from './recordings.js';
 import {
-  activityTypeDefinition, activityTypeLabel, normalizeActivityType,
+  activityTypeDefinition, activityTypeLabel, normalizeActivityType, activitySubtypeLabel,
 } from './classification.js';
+import { buildActivityContributionModel } from './accounting.js';
+import { renderActivityContributionHTML } from './contribution-view.js';
 import { icon } from '../ui/icons.js';
 import { buildActivityPhysiologyModel, formatPhysiologyNumber, formatComfortableDuration } from './activity-physiology.js';
 import { buildSessionMuscles } from '../home/session-muscles.js';
@@ -178,6 +180,20 @@ function primaryMetricPriority(layoutType, def, hasPower) {
   return ['Duration', 'Distance', 'Avg pace', 'Avg speed', 'Avg HR', 'Calories', 'Max HR'];
 }
 
+function highIntensityMinutes(recording) {
+  const zones = recording?.hrZones && Array.isArray(recording.hrZones.zones) ? recording.hrZones.zones : null;
+  if (!zones || !zones.length) return null;
+  let total = 0;
+  let high = 0;
+  for (const zone of zones) {
+    const seconds = Math.max(0, Number(zone?.seconds) || 0);
+    const number = Number(zone?.zone) || Number(String(zone?.label || '').replace(/[^0-9]/g, '')) || 0;
+    total += seconds;
+    if (number >= 4) high += seconds;
+  }
+  return total > 0 ? high / 60 : null;
+}
+
 function buildTeScales(recording) {
   const scales = [];
   const add = (key, label, raw) => {
@@ -259,7 +275,13 @@ export function buildActivityDetailModel(state, activity, recording, stream, opt
   if (recording.aerobicTrainingEffect != null) add('Aerobic TE', formatNumber(recording.aerobicTrainingEffect, 1), 'Training effect');
   if (recording.anaerobicTrainingEffect != null) add('Anaerobic TE', formatNumber(recording.anaerobicTrainingEffect, 1), 'Training effect');
   if (recording.primaryBenefit) add('Primary benefit', String(recording.primaryBenefit));
-  if (recording.trainingLoad != null) add('Training load', formatNumber(recording.trainingLoad, 0));
+  const hiMinutes = highIntensityMinutes(recording);
+  if (hiMinutes != null) add('High-intensity (Z4–5)', `${formatNumber(hiMinutes, 1)} min`, 'From HR zone data');
+  const sessionRpe = recording.sessionRpe ?? recording.rpe;
+  if (sessionRpe != null && Number.isFinite(Number(sessionRpe)) && Number(sessionRpe) > 0) {
+    add('Session RPE', formatNumber(sessionRpe, 1), 'Athlete-rated effort');
+  }
+  if (recording.trainingLoad != null) add('Training load', formatNumber(recording.trainingLoad, 0), 'Provider estimate');
   if (recording.trainingStressScore != null) add('Training stress', formatNumber(recording.trainingStressScore, 0));
   if (recording.recoveryTimeMin != null) {
     const mins = Number(recording.recoveryTimeMin);
@@ -350,6 +372,10 @@ export function buildActivityDetailModel(state, activity, recording, stream, opt
     mapPrefs: readMapPrefs(state),
     routeCoordinates: Array.isArray(stream?.routeCoordinates) ? stream.routeCoordinates : [],
     activityType: type,
+    activitySubtype: recording.activitySubtype || activity.activitySubtype || null,
+    activitySubtypeLabel: activitySubtypeLabel(recording.activitySubtype || activity.activitySubtype || ''),
+    notes: String(recording.notes || activity.notes || '').trim(),
+    contribution: buildActivityContributionModel(state, activity),
     typeLabel: activityTypeLabel(type),
     typeShortLabel: def.shortLabel || activityTypeLabel(type),
     typeIcon: typeIconName(type),
@@ -965,6 +991,14 @@ function routeHTML(model) {
   </section>`;
 }
 
+function activityNotesHTML(model) {
+  if (!model.notes) return '';
+  return `<section class="actd-section actd-notes" aria-labelledby="actdNotesTitle">
+    <div class="actd-section-head"><h3 id="actdNotesTitle">Notes</h3></div>
+    <p class="actd-note">${esc(model.notes)}</p>
+  </section>`;
+}
+
 function detailWarningsHTML(model) {
   if (!model.warnings.length) return '';
   return `<div class="actd-warnings" role="note">
@@ -1340,6 +1374,8 @@ export function renderActivityDetailHTML(model, options = {}) {
       ${chartHTML}
     </section>`,
     warnings: detailWarningsHTML(model),
+    notes: activityNotesHTML(model),
+    contribution: renderActivityContributionHTML(model.contribution),
     zones: hrZonesHTML(model.hrZones),
     te: teScalesHTML(model.teScales),
     laps: lapsHTML(model),
@@ -1362,16 +1398,16 @@ export function renderActivityDetailHTML(model, options = {}) {
     order = [
       'linkedPerformance', 'route', 'physiologySummary', 'chart', 'completedExercises',
       'muscleExposure', 'zones', 'te', 'laps', 'physiologyExtra', 'additional',
-      'sessions', 'form', 'steps', 'warnings', 'recording', 'developer',
+      'sessions', 'form', 'steps', 'warnings', 'notes', 'contribution', 'recording', 'developer',
     ];
   } else if (model.activityClass === 'strength') {
-    order = ['route', 'sets', 'chart', 'linkedPerformance', 'warnings', 'zones', 'te', 'laps', 'linked', 'sessions', 'form', 'additional', 'steps', 'developer', 'recording'];
+    order = ['route', 'sets', 'chart', 'linkedPerformance', 'warnings', 'notes', 'zones', 'te', 'laps', 'linked', 'sessions', 'form', 'additional', 'steps', 'contribution', 'developer', 'recording'];
   } else if (conditioningLayout) {
-    order = ['route', 'chart', 'linkedPerformance', 'warnings', 'zones', 'te', 'laps', 'additional', 'linked', 'sessions', 'form', 'steps', 'developer', 'recording'];
+    order = ['route', 'chart', 'linkedPerformance', 'warnings', 'notes', 'zones', 'te', 'laps', 'additional', 'linked', 'sessions', 'form', 'steps', 'contribution', 'developer', 'recording'];
   } else if (model.activityClass === 'run') {
-    order = ['route', 'chart', 'linkedPerformance', 'warnings', 'zones', 'te', 'laps', 'form', 'linked', 'sessions', 'additional', 'steps', 'developer', 'recording'];
+    order = ['route', 'chart', 'linkedPerformance', 'warnings', 'notes', 'zones', 'te', 'laps', 'form', 'linked', 'sessions', 'additional', 'steps', 'contribution', 'developer', 'recording'];
   } else {
-    order = ['route', 'chart', 'linkedPerformance', 'warnings', 'zones', 'te', 'laps', 'sessions', 'form', 'linked', 'additional', 'steps', 'developer', 'recording'];
+    order = ['route', 'chart', 'linkedPerformance', 'warnings', 'notes', 'zones', 'te', 'laps', 'sessions', 'form', 'linked', 'additional', 'steps', 'contribution', 'developer', 'recording'];
   }
   const body = order.map((key) => sections[key] || '').join('');
   if (linkedStrength) return body;

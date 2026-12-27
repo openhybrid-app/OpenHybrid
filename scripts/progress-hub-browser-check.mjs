@@ -66,12 +66,16 @@ async function mainContext(browser, options) {
 // be too: a hardcoded window goes stale the moment the calendar moves past it
 // (and a hardcoded same-month range rejects the week that straddles a month).
 const fmtDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const weekEndKey = addDays(MON, 6);
 const weekStartLabel = fmtDay(MON);
-const weekEndLabel = fmtDay(addDays(MON, 6));
-// "23–29 Nov" within one month; "30 Nov – 6 Dec" across two.
-const PULSE_RANGE = weekStartLabel.slice(-3) === weekEndLabel.slice(-3)
-  ? `${weekStartLabel.split(' ')[0]}–${weekEndLabel}`
-  : `${weekStartLabel} – ${weekEndLabel}`;
+const weekEndLabel = fmtDay(weekEndKey);
+// "23–29 Nov" within one month; "30 Nov – 6 Dec" across months; the shared
+// formatter includes both years when the week straddles New Year.
+const PULSE_RANGE = MON.slice(0, 4) !== weekEndKey.slice(0, 4)
+  ? `${weekStartLabel} ${MON.slice(0, 4)} – ${weekEndLabel} ${weekEndKey.slice(0, 4)}`
+  : weekStartLabel.slice(-3) === weekEndLabel.slice(-3)
+    ? `${weekStartLabel.split(' ')[0]}–${weekEndLabel}`
+    : `${weekStartLabel} – ${weekEndLabel}`;
 // Block Review reviews the four COMPLETED weeks, ending the Sunday before this one.
 const BLOCK_END = addDays(MON, -1);
 const BLOCK_START = addDays(MON, -28);

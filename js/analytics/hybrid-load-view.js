@@ -85,6 +85,7 @@ export function renderHybridLoadCompactHTML(model) {
       <span class="hl-meta">${s.sessions7} session${s.sessions7 === 1 ? '' : 's'} on ${s.activeDays7} day${s.activeDays7 === 1 ? '' : 's'} · last 7 days</span>
     </div>
     ${grid}
+    ${model.ambiguousDuplicateCount > 0 ? `<p class="hl-walk" role="note">Possible duplicate activities need review (${esc(String(model.ambiguousDuplicateCount))}). Both stay counted until linked — they are never auto-merged by date alone.</p>` : ''}
     <p class="hl-walk">${esc(model.walking.minutes7 > 0 ? `Walking: ${minutes(model.walking.minutes7)} tracked separately as time on feet — not equated with intervals.` : 'Walking is tracked separately and never treated as an interval session.')}</p>
     <button type="button" class="rec-link hl-more" data-an-tab="stats" aria-label="Open full training load dimensions">
       <span class="rec-link__body"><span class="rec-link__title">Training load details</span><span class="rec-link__sub">Resistance, conditioning, high intensity, effort coverage and tolerance</span></span>

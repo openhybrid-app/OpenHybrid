@@ -119,6 +119,7 @@ import { releaseWorkoutWakeLock, initWorkoutWakeLock } from './workout/keep-awak
 import { saveMapToDB } from './db.js';
 import { initGarminRunImport, initGarminGymImport } from './garmin.js';
 import { openFitImportFlow } from './activities/import-dialog.js';
+import { openConditioningTimerSheet } from './activities/conditioning-timer.js';
 import { initRunLogger, openRunLogger, closeRunLogger, saveManualRun } from './run-logger.js';
 import { initOnboarding, shouldShowOnboarding, startOnboarding, handleOnboardingAction } from './onboarding.js';
 import {
@@ -2924,6 +2925,17 @@ document.addEventListener('click', (e) => {
   else if (action === 'close-quick-start') { toggleQuickStart(false); }
   else if (action === 'qs-workout') { toggleQuickStart(false); launchActiveWorkoutCockpit(); }
 
+  else if (action === 'open-conditioning-timer') {
+    toggleQuickStart(false);
+    void openConditioningTimerSheet({
+      state: appState,
+      saveState: (suppress = true) => saveStateToLocalStorage(suppress),
+      onSaved: () => {
+        try { document.dispatchEvent(new Event('app:storage-loaded')); } catch (_) { /* optional */ }
+        showToast('Conditioning session saved');
+      },
+    });
+  }
   else if (action === 'qs-run')  { toggleQuickStart(false); startQuickActivity('run'); }
   else if (action === 'qs-walk') { toggleQuickStart(false); startQuickActivity('walk'); }
   else if (action === 'qs-fast') { toggleQuickStart(false); openFastingDetail(); }

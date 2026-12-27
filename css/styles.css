@@ -14291,6 +14291,15 @@ html[data-theme="light"] .workout-paused-panel { background: var(--surface-1); }
 .manual-activity-actions, .copy-session-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .manual-activity-actions .studio-btn, .copy-session-actions .studio-btn { min-height: 44px; }
 .manual-activity-error, .copy-session-error { margin: 8px 0 0; color: var(--color-red); font-size: .78rem; font-weight: 650; }
+.manual-activity-hint { margin: -4px 0 10px; color: var(--text-muted); font-size: .72rem; line-height: 1.4; }
+.conditioning-timer-display { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 6px 0 8px; }
+.conditioning-timer-display > div { padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--surface-2); }
+.conditioning-timer-display span { display: block; color: var(--text-muted); font-size: .65rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+.conditioning-timer-display strong { display: block; margin-top: 2px; color: var(--text-primary); font-size: 1.5rem; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.conditioning-timer-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.conditioning-timer-controls .studio-btn { min-height: 44px; flex: 1 1 140px; }
+.actd-contribution__body .actd-facts { margin: 8px 0; }
+.actd-contribution__warning { color: var(--caution-text, var(--color-amber, inherit)); }
 .copy-session-list { display: grid; gap: 8px; margin: 10px 0; }
 .copy-session-row {
   display: grid; grid-template-columns: minmax(0, 1fr) 72px 96px auto; gap: 6px; align-items: end;

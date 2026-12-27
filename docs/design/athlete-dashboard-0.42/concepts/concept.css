@@ -1,0 +1,77 @@
+/* Athlete Dashboard 0.42 design concepts — isolated local prototype styles.
+   Consumes the real Studio 3.0 semantic tokens from css/tokens.css. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+button, select, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+a { color: var(--accent-text); }
+.shell { max-width: 1240px; margin: 0 auto; padding: 20px clamp(14px, 3vw, 32px) 40px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0 18px; border-bottom: 1px solid var(--divider); margin-bottom: 18px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand__mark { width: 34px; height: 34px; border-radius: 10px; background: var(--action-fill); color: var(--action-ink); display: grid; place-items: center; font-weight: 850; letter-spacing: -.04em; }
+.brand__name { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); font-weight: 800; }
+.brand__sub { font-size: .7rem; color: var(--text-3); }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill-btn, .quiet-btn, .primary-btn {
+  min-height: 44px; padding: 0 14px; border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+  font-weight: 700; font-size: .8rem;
+}
+.primary-btn { background: var(--action-fill); color: var(--action-ink); border-color: transparent; }
+.pill-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text); background: var(--accent-subtle); }
+.quiet-btn { background: transparent; border-color: transparent; color: var(--text-2); }
+.eyebrow { font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-text); }
+.muted { color: var(--text-2); }
+.small { font-size: .76rem; }
+.tiny { font-size: .68rem; }
+.panel { background: var(--surface-1); border: 1px solid var(--divider); border-radius: var(--radius-xl); padding: 18px; }
+.panel--flat { background: transparent; border: 0; border-top: 1px solid var(--divider); border-radius: 0; padding: 16px 0; }
+.grid { display: grid; gap: 14px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border-strong); font-size: .66rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
+.chip--strength { color: var(--domain-strength); border-color: color-mix(in srgb, var(--domain-strength) 45%, transparent); }
+.chip--run { color: var(--domain-endurance); border-color: color-mix(in srgb, var(--domain-endurance) 45%, transparent); }
+.chip--cond { color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.chip--recovery { color: var(--domain-recovery); border-color: color-mix(in srgb, var(--domain-recovery) 45%, transparent); }
+.chip--moto { color: var(--data-6); border-color: color-mix(in srgb, var(--data-6) 45%, transparent); }
+.metric-value { font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 850; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.metric-label { color: var(--text-2); font-size: .75rem; font-weight: 700; }
+.metric-sub { color: var(--text-3); font-size: .7rem; margin-top: 4px; }
+.bar-track { height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+.bar-fill--strength { background: var(--domain-strength); }
+.bar-fill--run { background: var(--domain-endurance); }
+.bar-fill--cond { background: var(--accent); }
+.bar-fill--moto { background: var(--data-6); }
+.bar-fill--recovery { background: var(--domain-recovery); }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 16px; color: var(--text-2); font-size: .72rem; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.fact { padding: 10px 12px; border: 1px solid var(--divider); border-radius: var(--radius-md); background: var(--surface-2); min-width: 0; }
+.fact dt { font-size: .64rem; letter-spacing: .07em; text-transform: uppercase; color: var(--text-3); font-weight: 800; }
+.fact dd { margin: 4px 0 0; font-weight: 800; overflow-wrap: anywhere; }
+.banner { border-left: 3px solid var(--accent); padding: 10px 14px; background: var(--accent-subtle); border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.banner--warn { border-color: var(--warning); background: var(--warning-subtle); }
+.banner--ok { border-color: var(--success); background: var(--success-subtle); }
+.provenance { display: inline-flex; align-items: center; gap: 5px; color: var(--text-3); font-size: .66rem; }
+.provenance::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
+.provenance--measured::before { background: var(--success); }
+.provenance--estimated::before { background: var(--warning); }
+.provenance--entered::before { background: var(--info); }
+details.fold { border-top: 1px solid var(--divider); padding-top: 10px; margin-top: 10px; }
+details.fold summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 750; color: var(--text-2); }
+details.fold summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.dialog-backdrop { position: fixed; inset: 0; background: var(--overlay-scrim); display: none; align-items: flex-end; justify-content: center; padding: 16px; z-index: 20; }
+.dialog-backdrop.is-open { display: flex; }
+.dialog { background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--radius-xl); max-width: 560px; width: 100%; max-height: 88vh; overflow: auto; padding: 20px; box-shadow: var(--elevation-3); }
+@media (min-width: 720px) { .dialog-backdrop { align-items: center; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }

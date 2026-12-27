@@ -47,6 +47,16 @@ export const QUICK_START_ACTIONS = Object.freeze([
   { id: 'fast', action: 'qs-fast', label: 'Fast', icon: 'clock', hint: 'Start a fasting timer' },
 ]);
 
+/**
+ * Core timed conditioning recorder (F45/HIIT/functional/circuit). Kept separate
+ * from the module-gated run/walk/fast list because indoor conditioning needs no
+ * GPS, sensor or optional module.
+ */
+export const CONDITIONING_QUICK_START = Object.freeze({
+  id: 'conditioning', action: 'open-conditioning-timer', label: 'Conditioning', icon: 'bolt',
+  hint: 'Start a timed HIIT, F45 or conditioning session',
+});
+
 const KIND_LABEL = { strength: 'Strength', run: 'Run', walk: 'Walk', ride: 'Ride' };
 
 /**
