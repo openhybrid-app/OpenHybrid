@@ -163,7 +163,14 @@ Home calls (Node 22, concurrent local activity) yielded medians of about
 corrections. This is indicative only; the unchanged 60 ms performance
 tripwire passed and release-environment measurements remain required.
 
-Follow-up internal build: `b1447117e8fac`. Full browser and static verification
-are run on this corrected candidate; results must be reported separately
-from the original delivery. Android tooling/signing and live service gates
-remain outstanding in the local Linux environment.
+Follow-up internal build: `b61dfcad01131`. A concurrent Node/browser run on
+build `b1447117e8fac` failed the unchanged Home 60 ms performance tripwire
+under load (110.82 ms). The next correction projects baseline evidence from
+distinct positive-load canonical session dates rather than creating zero-filled
+calendar/category aggregates. Historical readiness similarly reuses the
+already-calculated daily load evidence. Parity is checked across 32 historical
+cutoffs, mixed activities, unrated and future records. On the final build,
+`npm run verify` passed in isolation (**4,850/4,850** tests; no skips;
+privacy, typecheck, build/version/precache, workflow/theme/evidence and smoke).
+Full browser inventory and exact-head CI still required; Android tooling,
+signing and live-service gates remain outstanding in the local Linux environment.

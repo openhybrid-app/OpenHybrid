@@ -16,7 +16,7 @@
 // =============================================================================
 import { addDaysISO, localDayKey, todayKey } from '../dates.js';
 import { computeReadiness, readinessColor } from './scoring/readiness-scoring.js';
-import { buildLoadBaselineEvidence, BUILDING_BASELINE_MESSAGE, dailyTrainingLoadTimeline } from '../metrics/training-load.js';
+import { buildLoadBaselineEvidence, BUILDING_BASELINE_MESSAGE, dailyTrainingLoadTimeline, loadBaselineEvidenceFromDates } from '../metrics/training-load.js';
 import { healthSeries, latestHealthReading } from '../health/health-sources.js';
 import { buildRecoveryEvidence } from './recovery-baseline.js';
 import { λ_ATL, λ_CTL } from '../brain/load_models.js';
@@ -262,8 +262,10 @@ export function buildReadinessTrend(state, snapshot, { todayISO, days = 14 } = /
   let atl = 0;
   let ctl = 0;
   const rolling = new Map();
+  const loadedDates = [];
   for (const row of loadRows) {
     const load = Number(row.load) || 0;
+    if (load > 0) loadedDates.push(row.date);
     atl += (load - atl) * λ_ATL;
     ctl += (load - ctl) * λ_CTL;
     rolling.set(row.date, { atl, ctl });
@@ -289,7 +291,7 @@ export function buildReadinessTrend(state, snapshot, { todayISO, days = 14 } = /
     const latestResting = restingRows.length ? restingRows[restingRows.length - 1] : null;
     const wellness = (Array.isArray(state?.wellnessLog) ? state.wellnessLog : [])
       .find((entry) => entry?.date === date) || null;
-    const baseline = buildLoadBaselineEvidence(state, { throughDate: date });
+    const baseline = loadBaselineEvidenceFromDates(loadedDates, date);
     const load = rolling.get(date) || { atl: 0, ctl: 0 };
     const usableLoad = baseline.sufficient === true;
     const result = computeReadiness({

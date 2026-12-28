@@ -173,7 +173,10 @@ Synthetic fixtures only. Machine-readable reruns:
 - **R6** — Reuse the dated slot index on Home, index duplicate candidates
   by date and category, and invalidate load memo on attachment/identity/date
   changes. Historical readiness uses the same EWMA coefficients as current
-  load. Program-week projections remain distinct from calendar timelines.
+  load. Baseline evidence uses distinct positive-load canonical dates instead
+  of allocating calendar/category totals; the readiness trend reuses its
+  existing daily evidence. Program-week projections remain distinct from
+  calendar timelines.
 - **R7** — Generated golden and mixed-week evidence now compares all declared
   expected fields, exits nonzero on mismatch, and distinguishes rated and
   unrated sessions. No weakened thresholds.

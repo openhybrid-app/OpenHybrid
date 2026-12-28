@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildLoadBaselineEvidence, BUILDING_BASELINE_MESSAGE, LOAD_BASELINE_RULES,
-  dailyTrainingLoadTimeline,
+  dailyTrainingLoadTimeline, loadBaselineEvidenceFromDates,
 } from '../js/metrics/training-load.js';
 import { buildReadinessSnapshot } from '../js/analytics/readiness.js';
 import { buildReadinessBandModel } from '../js/analytics/readiness-band.js';
@@ -127,6 +127,22 @@ test('archived/imported history and programme switches count by their real dates
   const evidence = buildLoadBaselineEvidence({ weeks }, { throughDate: TODAY });
   assert.equal(evidence.status, 'established');
   assert.equal(evidence.sufficient, true);
+});
+
+test('sparse baseline projection is identical to canonical daily timeline across historical cutoffs', () => {
+  const state = establishedState();
+  state.manualActivities = [
+    { id: 'manual_1', activityType: 'hiit', localDate: TODAY, durationSec: 2700, rpe: 8 },
+    { id: 'manual_2', activityType: 'cycling', localDate: TODAY, durationSec: 3600, rpe: 5 },
+    { id: 'manual_3', activityType: 'walking', localDate: addDaysISO(TODAY, -1), durationSec: 1800 },
+    { id: 'manual_future', activityType: 'hiit', localDate: addDaysISO(TODAY, 1), durationSec: 2700, rpe: 8 },
+  ];
+  for (let offset = 31; offset >= 0; offset--) {
+    const date = addDaysISO(TODAY, -offset);
+    const days = dailyTrainingLoadTimeline(state, { throughDate: date })
+      .filter(row => row.load > 0).map(row => row.date);
+    assert.deepEqual(buildLoadBaselineEvidence(state, { throughDate: date }), loadBaselineEvidenceFromDates(days, date));
+  }
 });
 
 test('first-week readiness excludes load and is calm building baseline, never 15/100', () => {

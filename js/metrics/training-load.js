@@ -12,7 +12,7 @@ import { addDaysISO, daysBetween, localDayKey, todayKey } from '../dates.js';
 import { indexSlotsByDate } from '../analytics/weekly-aggregate.js';
 import { runLoadForDay, runSessionsForDay, parseDurationSeconds } from '../state/run-sessions.js';
 import { parseStrengthDurationMinutes } from '../strength/duration.js';
-import { dailyActivityAccounting } from '../activities/accounting.js';
+import { buildCanonicalActivitySessions, dailyActivityAccounting } from '../activities/accounting.js';
 import { strengthSessionRpe } from './session-rpe.js';
 
 export const TRAINING_DAYS = Object.freeze(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
@@ -147,11 +147,21 @@ export const BUILDING_BASELINE_MESSAGE = 'Keep logging your workouts so we can l
  */
 export function buildLoadBaselineEvidence(state, options = {}) {
   const today = localDayKey(options.throughDate || options.todayISO || todayKey(options.tz), options.tz);
-  const rows = today ? dailyLoadBreakdownTimeline(state, options) : [];
-  const loaded = rows.filter((row) => (Number(row.total) || 0) > 0);
+  // The baseline needs the distinct dates of positive canonical load, not
+  // thousands of zero-filled days or category buckets. Reuse the same
+  // reconciled physical-session calculation without materialising a timeline.
+  const sessions = today ? buildCanonicalActivitySessions(state, options).sessions : [];
+  return loadBaselineEvidenceFromDates(sessions.filter(session => session.load > 0).map(session => session.localDate), today);
+}
+
+/** Project the shared evidence rules from canonical positive-load dates.
+ * @param {string[]} dates @param {string|null} today
+ */
+export function loadBaselineEvidenceFromDates(dates, today) {
+  const loaded = today ? [...new Set(dates.filter(date => date && date <= today))].sort() : [];
   const loadedDays = loaded.length;
-  const firstLoadedDate = loadedDays ? loaded[0].date : null;
-  const lastLoadedDate = loadedDays ? loaded[loadedDays - 1].date : null;
+  const firstLoadedDate = loadedDays ? loaded[0] : null;
+  const lastLoadedDate = loadedDays ? loaded[loadedDays - 1] : null;
   const observedDays = firstLoadedDate && today
     ? Math.max(0, daysBetween(firstLoadedDate, today) ?? 0) + 1
     : 0;
