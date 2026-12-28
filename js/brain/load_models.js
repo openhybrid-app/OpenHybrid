@@ -22,8 +22,8 @@ import {
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 // EWMA decay constants — span-based equivalents of 7-day (ATL) and 28-day (CTL)
-const λ_ATL = 2 / (7 + 1);    // 0.25
-const λ_CTL = 2 / (28 + 1);   // ≈ 0.0690
+export const λ_ATL = 2 / (7 + 1);    // 0.25
+export const λ_CTL = 2 / (28 + 1);   // ≈ 0.0690
 
 // ---- Weekly series (pure, no EWMA) ----------------------------------------
 

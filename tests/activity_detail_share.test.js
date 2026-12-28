@@ -118,7 +118,8 @@ test('motorised, conditioning, strength, cycling and multisport details are genu
   assert.doesNotMatch(f45Html, /actd-chart-tab/, 'single HR field hides a redundant chart selector');
   assert.match(f45Html, /actd-primary/);
   assert.match(f45Html, /actd-te-scale/);
-  assert.match(f45Html, /Additional statistics \(5\)/);
+  assert.match(f45Html, /Additional statistics \(6\)/);
+  assert.match(f45Html, /High-intensity \(Z4–5\)/);
   assert.match(f45Html, /Recording information/);
   for (const anchor of ['Duration', 'Calories', 'Avg HR', 'Max HR']) assert.ok(f45Html.includes(anchor));
   const primaryIdx = f45Html.indexOf('actd-primary');

@@ -13,7 +13,7 @@ import { localDayKey } from '../dates.js';
 import { secureRandomSuffix } from '../util/secure-id.js';
 import {
   ACTIVITY_TYPES, activityTypeDefinition, activityTypeIconName, activityTypeLabel,
-  normalizeActivityType,
+  normalizeActivityType, normalizeActivitySubtype, activitySubtypeLabel,
 } from './classification.js';
 import { activityTitleDetails, getCustomActivityTitle, resolveActivityTitle } from './titles.js';
 import { displayWeightString } from '../metrics/weight-unit.js';
@@ -64,6 +64,9 @@ export function normalizeManualActivity(input, existing = null) {
     ? String(source.intensity || existing?.intensity) : null;
   const notes = String(source.notes !== undefined ? source.notes : (existing?.notes || '')).slice(0, 1000).trim();
   const label = String(source.label !== undefined ? source.label : (existing?.label || '')).slice(0, 80).trim();
+  const subtype = normalizeActivitySubtype(
+    source.activitySubtype !== undefined ? source.activitySubtype : existing?.activitySubtype,
+  );
   const now = new Date().toISOString();
   return {
     ok: true,
@@ -76,11 +79,14 @@ export function normalizeManualActivity(input, existing = null) {
       distanceM: distanceM != null ? distanceM : null,
       rpe: rpe != null ? rpe : null,
       intensity,
+      ...(subtype ? { activitySubtype: subtype } : {}),
       notes,
       ...(label ? { label } : {}),
       plannedRef: String(source.plannedRef !== undefined ? source.plannedRef : (existing?.plannedRef || '')).slice(0, 160) || null,
       createdAt: existing?.createdAt || now,
       updatedAt: now,
+      ...(typeof existing?.linkedRecordingId === 'string' && existing.linkedRecordingId.length <= 100
+        ? { linkedRecordingId: existing.linkedRecordingId } : {}),
       source: 'manual',
     },
   };
@@ -180,8 +186,11 @@ export function manualActivityRow(state, activity) {
     titleSource: details.isCustom ? 'custom' : 'manual',
     activityType: type,
     activityTypeLabel: activityTypeLabel(type),
+    activitySubtype: activity.activitySubtype || null,
+    activitySubtypeLabel: activitySubtypeLabel(activity.activitySubtype),
     iconName: activityTypeIconName(type),
     recordingId: activity.linkedRecordingId || null,
+    linkedRecordingId: activity.linkedRecordingId || null,
     source: 'manual',
     origin: 'app',
     provenance: 'Manually logged',
@@ -227,6 +236,7 @@ export function sanitizeManualActivities(source, { dropped = null } = {}) {
       distanceM: raw.distanceM,
       rpe: raw.rpe,
       intensity: raw.intensity,
+      activitySubtype: raw.activitySubtype,
       notes: raw.notes,
       label: raw.label,
       plannedRef: raw.plannedRef,

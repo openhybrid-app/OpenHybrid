@@ -1,28 +1,26 @@
 // @ts-check
 // =============================================================================
-// UNIFIED HYBRID TRAINING LOAD (js/metrics/hybrid-load.js) — Milestone E
+// UNIFIED HYBRID TRAINING LOAD (js/metrics/hybrid-load.js)
 //
-// Builds on the canonical dated owners rather than replacing them:
-//   • dailyLoadBreakdownTimeline / strengthSessionRpe — existing strength+run
-//     sRPE, minutes, walk separation and unrated-session evidence;
-//   • buildActivityHistory + activityRecordings — every real activity row once
-//     (strength, run, F45/HIIT, motocross, cycling, walking, etc.);
-//   • buildVolumeGuideModel — the one strength muscle-credit owner.
+// One model over the canonical activity accounting path
+// (`js/activities/accounting.js`). Every physical session is counted once,
+// whether native strength, native/imported run, manual activity, standalone FIT
+// recording or an attached sensor recording enriching a workout.
 //
-// The model deliberately does NOT reduce training to one misleading number.
 // Distinct dimensions are reported for the recent 7 days with 28/90-day and
 // previous-28-day context:
-//   - resistance workload (sRPE points + minutes + sets/muscle credits)
-//   - cardiovascular / conditioning workload (rated non-walk endurance sRPE,
-//     conditioning minutes, imported endurance minutes)
-//   - high-intensity exposure (HR-zone 4–5 minutes where a FIT recording has
-//     zones; high-RPE sessions where rated; missing ≠ zero)
-//   - external sport (motorised motocross/enduro/motorcycling minutes and
+//   • resistance workload (sRPE points + minutes + sets/muscle credits)
+//   • cardiovascular / conditioning workload (rated non-walk running,
+//     conditioning and endurance sRPE separately from motorised sport)
+//   • high-intensity exposure (HR-zone 4–5 minutes where a recording has zones;
+//     high-RPE sessions where rated; missing ≠ zero)
+//   • external sport (motorised motocross/enduro/motorcycling minutes and
 //     available physiological evidence; never added to running/cycling distance
 //     or performance)
-//   - session duration by modality (including walks separately)
-//   - internal perceived effort coverage (sRPE only when RPE was supplied)
-//   - session density and recent-vs-usual context (descriptive context, never
+//   • session duration by modality (strength, running, conditioning, other
+//     endurance, walking, motorised, mind-body, other)
+//   • internal perceived effort coverage (sRPE only when RPE was supplied)
+//   • session density and recent-vs-usual context (descriptive context, never
 //     an injury prediction)
 //
 // Missing data is never zero-filled as poor performance. No muscle-specific
@@ -32,10 +30,7 @@
 // PURE. No DOM, no state mutation.
 // =============================================================================
 import { addDaysISO, localDayKey, todayKey } from '../dates.js';
-import { dailyLoadBreakdownTimeline, strengthSessionRpe } from './training-load.js';
-import { buildActivityHistory } from '../activities/model.js';
-import { activityTypeDefinition, normalizeActivityType } from '../activities/classification.js';
-import { runSessionsForDay } from '../state/run-sessions.js';
+import { buildActivityAccounting } from '../activities/accounting.js';
 import { buildVolumeGuideModel } from '../analytics/volume-guide.js';
 
 const WINDOW_DAYS = 90;
@@ -60,12 +55,13 @@ function zeroDay(date) {
     sessions: 0,
     strengthSessions: 0,
     runSessions: 0,
+    walkingSessions: 0,
     externalSessions: 0,
     conditioningSessions: 0,
     externalEnduranceSessions: 0,
     motorisedSessions: 0,
     mindBodySessions: 0,
-    // canonical timeline
+    // canonical timeline compatibility
     strengthLoad: 0,
     enduranceLoad: 0,
     walkLoad: 0,
@@ -74,15 +70,22 @@ function zeroDay(date) {
     walkMin: 0,
     unratedStrengthMin: 0,
     unratedEnduranceMin: 0,
-    // external activity dimensions
+    unratedExternalMin: 0,
+    // modality-split load/minutes (each source counted once)
+    runningLoad: 0,
+    runningMin: 0,
+    conditioningLoad: 0,
     conditioningMin: 0,
+    externalEnduranceLoad: 0,
     externalEnduranceMin: 0,
+    motorisedLoad: 0,
     motorisedMin: 0,
+    mindBodyLoad: 0,
     mindBodyMin: 0,
+    otherExternalLoad: 0,
     otherExternalMin: 0,
-    externalPerceivedLoad: 0,
-    externalRatedMin: 0,
-    externalUnratedMin: 0,
+    ratedTimedMin: 0,
+    unratedTimedMin: 0,
     providerTrainingLoad: 0,
     providerTrainingLoadSessions: 0,
     // physiological evidence from recordings attached to any activity
@@ -119,23 +122,6 @@ function hrZoneInfo(recording) {
   }
   if (!(total > 0)) return null;
   return { totalSec: total, highSec: high, highMin: high / 60 };
-}
-
-function recordingRpe(state, recording, row) {
-  const direct = validRpe(recording?.sessionRpe ?? recording?.rpe ?? row?.rpe);
-  if (direct != null) return direct;
-  const week = row?.week ? state?.weeks?.[row.week] : null;
-  const rated = validRpe(week?.gymRpe?.[row?.day]);
-  return rated;
-}
-
-function categoryForType(type) {
-  const def = activityTypeDefinition(normalizeActivityType(type));
-  if (def.motorized) return 'motorised';
-  if (def.conditioning) return 'conditioning';
-  if (def.group === 'mind-body') return 'mindBody';
-  if (def.group === 'endurance') return 'endurance';
-  return 'other';
 }
 
 function aggregateDayRange(daysByDate, today, startOffset, endOffset) {
@@ -179,13 +165,18 @@ function toleranceFor(current7, prior28Total, label) {
   };
 }
 
+function cardioLoadOf(day) {
+  return (Number(day.runningLoad) || 0)
+    + (Number(day.conditioningLoad) || 0)
+    + (Number(day.externalEnduranceLoad) || 0);
+}
+
 /**
  * @param {any} state
  * @param {{ todayISO?: string, tz?: string }} [options]
  */
 export function buildHybridTrainingLoad(state, options = {}) {
   const today = localDayKey(options.todayISO || todayKey(options.tz)) || todayKey();
-  const start90 = addDaysISO(today, -(WINDOW_DAYS - 1));
   const daysByDate = new Map();
   for (let offset = WINDOW_DAYS - 1; offset >= 0; offset -= 1) {
     const date = addDaysISO(today, -offset);
@@ -193,56 +184,77 @@ export function buildHybridTrainingLoad(state, options = {}) {
   }
   const dayFor = (date) => daysByDate.get(date) || null;
 
-  // ── 1. Canonical dated strength/run sRPE + minutes ────────────────────────
-  let timeline = [];
-  try { timeline = dailyLoadBreakdownTimeline(state, { throughDate: today, tz: options.tz }); } catch { timeline = []; }
-  for (const row of timeline) {
+  // ── 1. One canonical accounting pass over every physical session ──────────
+  let accounting;
+  try {
+    accounting = buildActivityAccounting(state, { throughDate: today, tz: options.tz });
+  } catch {
+    accounting = { sessions: [], daily: [], duplicates: [], excluded: [] };
+  }
+  for (const row of accounting.daily) {
     const day = dayFor(row.date);
     if (!day) continue;
-    day.strengthLoad += Number(row.strength) || 0;
+    const cats = row.categories;
+    day.strengthLoad += Number(cats.strength.load) || 0;
+    day.strengthMin += Number(cats.strength.min) || 0;
+    day.unratedStrengthMin += Number(cats.strength.unratedMin) || 0;
     day.enduranceLoad += Number(row.endurance) || 0;
-    day.walkLoad += Number(row.walkLoad) || 0;
-    day.strengthMin += Number(row.strengthMin) || 0;
     day.enduranceMin += Number(row.enduranceMin) || 0;
-    day.walkMin += Number(row.walkMin) || 0;
-    day.unratedStrengthMin += Number(row.unratedStrengthMin) || 0;
-    day.unratedEnduranceMin += Number(row.unratedEnduranceMin) || 0;
+    day.walkLoad += Number(cats.walking.load) || 0;
+    day.walkMin += Number(cats.walking.min) || 0;
+    day.runningLoad += Number(cats.running.load) || 0;
+    day.runningMin += Number(cats.running.min) || 0;
+    day.conditioningLoad += Number(cats.conditioning.load) || 0;
+    day.conditioningMin += Number(cats.conditioning.min) || 0;
+    day.externalEnduranceLoad += Number(cats.endurance.load) || 0;
+    day.externalEnduranceMin += Number(cats.endurance.min) || 0;
+    day.motorisedLoad += Number(cats.motorised.load) || 0;
+    day.motorisedMin += Number(cats.motorised.min) || 0;
+    day.mindBodyLoad += Number(cats.mindBody.load) || 0;
+    day.mindBodyMin += Number(cats.mindBody.min) || 0;
+    day.otherExternalLoad += Number(cats.other.load) || 0;
+    day.otherExternalMin += Number(cats.other.min) || 0;
+    day.unratedEnduranceMin += (Number(cats.running.unratedMin) || 0) + (Number(cats.endurance.unratedMin) || 0);
+    day.unratedExternalMin += (Number(cats.conditioning.unratedMin) || 0)
+      + (Number(cats.motorised.unratedMin) || 0)
+      + (Number(cats.mindBody.unratedMin) || 0)
+      + (Number(cats.other.unratedMin) || 0);
   }
 
-  // ── 2. One activity row per real session (strength / run / external) ─────
-  let history = [];
-  try { history = buildActivityHistory(state) || []; } catch { history = []; }
   const seenRecordingDate = new Set();
   const toleranceExternal = [];
-  for (const row of history) {
-    const date = localDateOf(row);
+  let lastUpdated = null;
+  for (const session of accounting.sessions) {
+    if (session.localDate && session.localDate <= today && (!lastUpdated || session.localDate > lastUpdated)) {
+      lastUpdated = session.localDate;
+    }
+    const date = session.localDate;
     const day = dayFor(date);
     if (!day) continue;
+    const durationMin = Math.max(0, (Number(session.durationSec) || 0) / 60);
+    const rpe = validRpe(session.rpe);
     day.sessions += 1;
-    const kind = row.kind;
-    if (kind === 'strength') day.strengthSessions += 1;
-    else if (kind === 'run') day.runSessions += 1;
+    if (session.category === 'strength') day.strengthSessions += 1;
+    else if (session.category === 'running') day.runSessions += 1;
+    else if (session.category === 'walking') day.walkingSessions += 1;
     else day.externalSessions += 1;
+    if (session.category === 'conditioning') day.conditioningSessions += 1;
+    else if (session.category === 'motorised') day.motorisedSessions += 1;
+    else if (session.category === 'endurance') day.externalEnduranceSessions += 1;
+    else if (session.category === 'mindBody') day.mindBodySessions += 1;
 
-    // Session-level RPE / hard-effort evidence (never invented).
-    if (kind === 'strength') {
-      const week = state?.weeks?.[row.week];
-      const rpe = validRpe(strengthSessionRpe(week, row.day));
-      if (rpe != null) {
-        day.ratedSessions += 1;
-        if (rpe >= 8) day.hardSessions += 1;
-      }
-    } else if (kind === 'run') {
-      const rpe = validRpe(row.run?.rpe ?? row.rpe);
-      if (rpe != null) {
-        day.ratedSessions += 1;
-        if (rpe >= 8) day.hardSessions += 1;
-      }
+    if (rpe != null) {
+      day.ratedSessions += 1;
+      if (rpe >= 8) day.hardSessions += 1;
+    }
+    if (session.category !== 'walking' && durationMin > 0) {
+      if (rpe != null) day.ratedTimedMin += durationMin;
+      else day.unratedTimedMin += durationMin;
     }
 
-    const recording = row.recordingId ? state?.activityRecordings?.[row.recordingId] : null;
-    if (recording && typeof recording === 'object') {
-      const recKey = `${date}\u0000${row.recordingId}`;
+    const recording = session.provider;
+    if (recording && typeof recording === 'object' && session.recordingId) {
+      const recKey = `${date}\u0000${session.recordingId}`;
       if (!seenRecordingDate.has(recKey)) {
         seenRecordingDate.add(recKey);
         day.recordingSessions += 1;
@@ -271,88 +283,67 @@ export function buildHybridTrainingLoad(state, options = {}) {
         }
         const providerLoad = finite(recording.trainingLoad);
         if (providerLoad != null && providerLoad > 0) {
-          day.providerTrainingLoad += providerLoad;
-          day.providerTrainingLoadSessions += 1;
+          day.providerTrainingLoad = (Number(day.providerTrainingLoad) || 0) + providerLoad;
+          day.providerTrainingLoadSessions = (Number(day.providerTrainingLoadSessions) || 0) + 1;
         }
         if (hasPhysiology) day.physiologySessions += 1;
       }
     }
 
-    if (kind !== 'activity') continue;
-    // Standalone non-run/non-strength imported activity: canonical timeline
-    // does not count its duration/load (runs and strength already are counted).
-    const durationSec = finite(row.durationSeconds) ?? finite(recording?.durationSec) ?? finite(recording?.elapsedSec) ?? 0;
-    const durationMin = Math.max(0, durationSec / 60);
-    const category = categoryForType(row.activityType || recording?.activityType);
-    if (category === 'conditioning') {
-      day.conditioningMin += durationMin;
-      day.conditioningSessions += 1;
-    } else if (category === 'motorised') {
-      day.motorisedMin += durationMin;
-      day.motorisedSessions += 1;
-    } else if (category === 'mindBody') {
-      day.mindBodyMin += durationMin;
-    } else if (category === 'endurance') {
-      day.externalEnduranceMin += durationMin;
-      day.externalEnduranceSessions += 1;
-    } else {
-      day.otherExternalMin += durationMin;
-    }
-    const rpe = recordingRpe(state, recording, row);
-    if (rpe != null) {
-      day.externalPerceivedLoad += rpe * durationMin;
-      day.externalRatedMin += durationMin;
-      day.ratedSessions += 1;
-      if (rpe >= 8) day.hardSessions += 1;
-    } else if (durationMin > 0) {
-      day.externalUnratedMin += durationMin;
-    }
-    if (category === 'motorised' || category === 'conditioning') {
+    if (session.category === 'motorised' || session.category === 'conditioning') {
       toleranceExternal.push({
-        date, title: String(row.title || ''), activityType: String(row.activityType || 'other'),
-        category, durationMin: round1(durationMin), rpe,
+        date,
+        title: String(session.title || ''),
+        activityType: String(session.activityType || 'other'),
+        category: session.category,
+        durationMin: round1(durationMin),
+        rpe,
         highIntensityMin: recording ? hrZoneInfo(recording)?.highMin ?? null : null,
         aerobicTe: recording ? finite(recording.aerobicTrainingEffect) : null,
         anaerobicTe: recording ? finite(recording.anaerobicTrainingEffect) : null,
-        source: row.origin === 'imported' ? 'Garmin/FIT import' : 'OpenHybrid',
+        source: session.origin === 'imported' ? 'Garmin/FIT import' : 'OpenHybrid',
       });
     }
   }
 
-  // ── 3. Windows & distinct dimensions ──────────────────────────────────────
+  // ── 2. Windows & distinct dimensions ──────────────────────────────────────
   const last7 = aggregateDayRange(daysByDate, today, 0, 6);
   const last28 = aggregateDayRange(daysByDate, today, 0, 27);
   // Previous 4 weeks before the recent 7 days (offsets 7–34) so the recent week is never part of its own baseline.
   const prior28 = aggregateDayRange(daysByDate, today, 7, 34);
   const last90 = aggregateDayRange(daysByDate, today, 0, 89);
 
-  const nonWalkEnduranceLoad7 = Math.max(0, last7.enduranceLoad - last7.walkLoad);
-  const nonWalkEnduranceLoad28 = Math.max(0, last28.enduranceLoad - last28.walkLoad);
-  const nonWalkEnduranceLoadPrior = Math.max(0, prior28.enduranceLoad - prior28.walkLoad);
-
-  const ratedTimedMin7 = Math.max(0, last7.strengthMin - last7.unratedStrengthMin)
-    + Math.max(0, (last7.enduranceMin - last7.walkMin) - last7.unratedEnduranceMin)
-    + last7.externalRatedMin;
-  const unratedTimedMin7 = last7.unratedStrengthMin + last7.unratedEnduranceMin + last7.externalUnratedMin;
-  const effortCoveragePct = (ratedTimedMin7 + unratedTimedMin7) > 0
-    ? Math.round((ratedTimedMin7 / (ratedTimedMin7 + unratedTimedMin7)) * 100)
-    : null;
-  const highIntensityAvailable = last7.zoneSessions > 0;
-  const highIntensityMin7 = highIntensityAvailable ? round1(last7.zoneHighSec / 60) : null;
-
-  // Distinct workload descriptors. These are intentionally NOT merged into one
-  // score; each carries its evidence and limitation.
-  const resistanceLoad7 = last7.strengthLoad;
-  const cardiovascularRatedLoad7 = nonWalkEnduranceLoad7 + last7.externalPerceivedLoad;
+  const cardio7 = cardioLoadOf(last7);
+  const cardio28 = cardioLoadOf(last28);
+  const cardioPrior = cardioLoadOf(prior28);
+  const runningMinutes7 = last7.runningMin;
   const conditioningMinutes7 = last7.conditioningMin;
   const conditioningSessions7 = last7.conditioningSessions;
   const externalEnduranceMinutes7 = last7.externalEnduranceMin;
   const motorisedMinutes7 = last7.motorisedMin;
   const motorisedSessions7 = last7.motorisedSessions;
   const walkingMinutes7 = last7.walkMin;
+  const motorisedLoad7 = last7.motorisedLoad;
+  const ratedTimedMin7 = last7.ratedTimedMin;
+  const unratedTimedMin7 = last7.unratedTimedMin;
+  const effortCoveragePct = (ratedTimedMin7 + unratedTimedMin7) > 0
+    ? Math.round((ratedTimedMin7 / (ratedTimedMin7 + unratedTimedMin7)) * 100)
+    : null;
+  const highIntensityAvailable = last7.zoneSessions > 0;
+  const highIntensityMin7 = highIntensityAvailable ? round1(last7.zoneHighSec / 60) : null;
+  const totalRecordedMinutes7 = last7.strengthMin + last7.runningMin + last7.walkMin
+    + last7.conditioningMin + last7.externalEnduranceMin + last7.motorisedMin
+    + last7.mindBodyMin + last7.otherExternalMin;
+  const totalPerceivedLoad7 = last7.strengthLoad
+    + last7.runningLoad + last7.conditioningLoad + last7.externalEnduranceLoad
+    + last7.motorisedLoad + last7.mindBodyLoad + last7.otherExternalLoad;
 
+  // Distinct workload descriptors. These are intentionally NOT merged into one
+  // score; each carries its evidence and limitation.
+  const resistanceLoad7 = last7.strengthLoad;
+  const cardiovascularRatedLoad7 = cardio7;
   const resistanceTolerance = toleranceFor(resistanceLoad7, prior28.strengthLoad, 'Resistance load');
-  const cardiovascularTolerance = toleranceFor(cardiovascularRatedLoad7, nonWalkEnduranceLoadPrior + prior28.externalPerceivedLoad, 'Cardiovascular load');
+  const cardiovascularTolerance = toleranceFor(cardiovascularRatedLoad7, cardioPrior, 'Cardiovascular load');
   const conditioningTolerance = toleranceFor(conditioningMinutes7, prior28.conditioningMin, 'Conditioning minutes');
   const sessionTolerance = toleranceFor(last7.sessions, prior28.sessions, 'Session frequency');
 
@@ -389,7 +380,7 @@ export function buildHybridTrainingLoad(state, options = {}) {
     daily7.push({
       date,
       strengthLoad: round1(day.strengthLoad),
-      cardioLoad: round1(Math.max(0, day.enduranceLoad - day.walkLoad) + day.externalPerceivedLoad),
+      cardioLoad: round1(cardioLoadOf(day)),
       conditioningMin: round1(day.conditioningMin),
       motorisedMin: round1(day.motorisedMin),
       walkingMin: round1(day.walkMin),
@@ -409,7 +400,7 @@ export function buildHybridTrainingLoad(state, options = {}) {
       if (!day) continue;
       sessions += day.sessions;
       strengthLoad += day.strengthLoad;
-      cardioLoad += Math.max(0, day.enduranceLoad - day.walkLoad) + day.externalPerceivedLoad;
+      cardioLoad += cardioLoadOf(day);
       conditioningMin += day.conditioningMin;
       motorisedMin += day.motorisedMin;
     }
@@ -432,8 +423,12 @@ export function buildHybridTrainingLoad(state, options = {}) {
     }
   } catch { muscleTrend = []; }
 
+  const ambiguousDuplicates = (accounting.duplicates || []).filter((entry) => entry.ambiguous === true);
+
   return {
     today,
+    lastUpdated,
+    ambiguousDuplicateCount: ambiguousDuplicates.length,
     windows: {
       last7,
       last28,
@@ -445,25 +440,32 @@ export function buildHybridTrainingLoad(state, options = {}) {
       weeklyTrend,
       muscleTrend,
     },
+    // Transparency: canonical accounting evidence for debugging/explanation.
+    duplicates: accounting.duplicates || [],
+    excluded: accounting.excluded || [],
     // Scalar summaries for consumers that need a compact context.
     summary: {
       sessions7: last7.sessions,
       activeDays7: last7.daysTrained,
       strengthSessions7: last7.strengthSessions,
       runSessions7: last7.runSessions,
+      walkingSessions7: last7.walkingSessions,
       externalSessions7: last7.externalSessions,
       resistanceLoad7: round1(resistanceLoad7),
       resistanceLoad28: round1(last28.strengthLoad),
       cardiovascularRatedLoad7: round1(cardiovascularRatedLoad7),
-      cardiovascularRatedLoad28: round1(nonWalkEnduranceLoad28 + last28.externalPerceivedLoad),
+      cardiovascularRatedLoad28: round1(cardio28),
       conditioningMinutes7: round1(conditioningMinutes7),
       conditioningSessions7,
       externalEnduranceMinutes7: round1(externalEnduranceMinutes7),
       motorisedMinutes7: round1(motorisedMinutes7),
       motorisedSessions7,
+      motorisedLoad7: round1(motorisedLoad7),
       walkingMinutes7: round1(walkingMinutes7),
       strengthMinutes7: round1(last7.strengthMin),
-      nonWalkEnduranceMinutes7: round1(Math.max(0, last7.enduranceMin - last7.walkMin)),
+      nonWalkEnduranceMinutes7: round1(runningMinutes7),
+      runningMinutes7: round1(runningMinutes7),
+      totalRecordedMinutes7: round1(totalRecordedMinutes7),
       highIntensityMinutes7: highIntensityMin7,
       highIntensityAvailable,
       zoneCoverage: { recordings7: last7.recordingSessions, zoneSessions7: last7.zoneSessions, physiologySessions7: last7.physiologySessions, teSessions7: last7.teSessions },
@@ -496,14 +498,14 @@ export function buildHybridTrainingLoad(state, options = {}) {
       cardiovascular: {
         label: 'Cardiovascular & conditioning',
         ratedLoad7: round1(cardiovascularRatedLoad7),
-        ratedLoad28: round1(nonWalkEnduranceLoad28 + last28.externalPerceivedLoad),
-        runMinutes7: round1(Math.max(0, last7.enduranceMin - last7.walkMin)),
+        ratedLoad28: round1(cardio28),
+        runMinutes7: round1(runningMinutes7),
         conditioningMinutes7: round1(conditioningMinutes7),
         conditioningSessions7,
         externalEnduranceMinutes7: round1(externalEnduranceMinutes7),
         externalEnduranceSessions7: last7.externalEnduranceSessions,
         tolerance: cardiovascularTolerance,
-        note: 'Conditioning (F45/HIIT/functional/cardio) contributes duration and rated sRPE when supplied; imported endurance sessions are shown separately from logged runs. Walking is excluded.',
+        note: 'Running, conditioning (F45/HIIT/functional/cardio) and other human-powered endurance each contribute duration and rated sRPE once when supplied. Walking and motorised sport are kept separate.',
       },
       highIntensity: {
         label: 'High-intensity exposure',
@@ -523,30 +525,34 @@ export function buildHybridTrainingLoad(state, options = {}) {
         minutes28: round1(last28.motorisedMin),
         sessions7: motorisedSessions7,
         sessions28: last28.motorisedSessions,
+        perceivedLoad7: round1(motorisedLoad7),
+        perceivedLoad28: round1(last28.motorisedLoad),
         highIntensityMinutes7: null,
         recent: externalRecent.filter((entry) => entry.category === 'motorised'),
-        note: 'Motocross, enduro and motorcycling contribute session duration and available physiological evidence only. Motorised distance never inflates running/cycling distance or performance.',
+        note: 'Motocross, enduro and motorcycling contribute session duration, session-RPE load and available physiological evidence only. Motorised distance never inflates running/cycling distance or performance.',
       },
       duration: {
         label: 'Session duration',
         strengthMinutes7: round1(last7.strengthMin),
-        nonWalkEnduranceMinutes7: round1(Math.max(0, last7.enduranceMin - last7.walkMin)),
-        walkingMinutes7: round1(last7.walkMin),
+        runningMinutes7: round1(runningMinutes7),
+        nonWalkEnduranceMinutes7: round1(runningMinutes7),
+        walkingMinutes7: round1(walkingMinutes7),
         conditioningMinutes7: round1(conditioningMinutes7),
         externalEnduranceMinutes7: round1(externalEnduranceMinutes7),
         motorisedMinutes7: round1(motorisedMinutes7),
         mindBodyMinutes7: round1(last7.mindBodyMin),
         otherExternalMinutes7: round1(last7.otherExternalMin),
+        totalRecordedMinutes7: round1(totalRecordedMinutes7),
       },
       internalEffort: {
         label: 'Internal perceived effort',
-        perceivedLoad7: round1(resistanceLoad7 + cardiovascularRatedLoad7),
+        perceivedLoad7: round1(totalPerceivedLoad7),
         coveragePct: effortCoveragePct,
         ratedSessions7: last7.ratedSessions,
         hardSessions7: last7.hardSessions,
         unratedStrengthMinutes7: round1(last7.unratedStrengthMin),
         unratedEnduranceMinutes7: round1(last7.unratedEnduranceMin),
-        unratedExternalMinutes7: round1(last7.externalUnratedMin),
+        unratedExternalMinutes7: round1(last7.unratedExternalMin),
         providerTrainingLoad7: round1(last7.providerTrainingLoad),
         providerTrainingLoadSessions7: last7.providerTrainingLoadSessions,
         note: 'sRPE = RPE × minutes only for rated sessions. Unrated sessions remain visible as minutes; provider training load (when present) is kept in its own units.',
@@ -577,16 +583,11 @@ export function buildHybridTrainingLoad(state, options = {}) {
     notes: [
       'Heart-rate, training-effect and calorie values are device estimates, not direct measurements of effort or recovery.',
       'Perceived load uses session RPE × minutes only when RPE was supplied; unrated work is never assigned a guessed RPE.',
+      'Each physical session is counted once across manual, native and imported sources; ambiguous same-day similar records are flagged for review, never auto-merged.',
       'Muscle exposure comes only from logged strength sets and the shared muscle-credit owner.',
       'Recent-vs-usual ratios are context for your own training, not injury predictions or medical advice.',
     ],
   };
-}
-
-function localDateOf(row) {
-  const date = row?.localDate;
-  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
-  return null;
 }
 
 // Keep helper available for tests/other consumers; no hidden state.

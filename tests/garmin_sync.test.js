@@ -86,7 +86,10 @@ test('post-workout expectation is durable, bounded, backup-safe and resolves whe
   // Planner-style resolution via attached Garmin provider recording.
   state.weeks['1'].attachedRecordingId = 'fit_abcdef12';
   state.activityRecordings.fit_abcdef12 = { id: 'fit_abcdef12', provider: { provider: 'garmin', activityId: '9001' }, attachedWeekKey: '1', attachedDay: 'mon' };
-  assert.equal(reconcilePendingExpectations(state, { now: NOW + 30_000, synced: true }).pending.length, 0);
+  // A different day in the same week must remain pending.
+  state.weeks['1'].dates.tue = '2026-12-22';
+  addPendingExpectation(state.garmin, { ...exp, id: 'pending:1:tue:strength:day', day: 'tue', dateISO: '2026-12-22' });
+  assert.deepEqual(reconcilePendingExpectations(state, { now: NOW + 30_000, synced: true }).pending.map(entry => entry.day), ['tue']);
 });
 
 test('staged native handoff applies bounded health data, acknowledges exact stage and updates canonical freshness', async () => {

@@ -14,8 +14,7 @@
 // The band only exists when BOTH modalities have measured work in the window:
 // a 100 %-strength split is not an insight, it is a bar with one colour.
 // =============================================================================
-import { dailyLoadBreakdownTimeline } from '../metrics/training-load.js';
-import { indexSlotsByDate } from './weekly-aggregate.js';
+import { dailyActivityAccounting } from '../activities/accounting.js';
 import { inRange } from './ranges.js';
 
 const round1 = (value) => Math.round(value * 10) / 10;
@@ -31,20 +30,21 @@ export function buildBalanceModel(state, options = /** @type {any} */ ({})) {
   const range = options.range;
   if (!range) throw new Error('buildBalanceModel: range is required');
 
-  // One slot index feeds both the timeline and the "was it trained?" question.
-  const index = indexSlotsByDate(state);
-  const timeline = dailyLoadBreakdownTimeline(state, { throughDate: range.endISO, index });
+  // One canonical accounting path feeds both the split and "was it trained?".
+  const timeline = dailyActivityAccounting(state, { throughDate: range.endISO });
   const rows = timeline.filter((row) => inRange(row.date, range));
   const previousRows = options.previous
     ? timeline.filter((row) => inRange(row.date, options.previous))
     : [];
 
-  // Walk-excluded per-modality measures, defined ONCE. The timeline reports
-  // endurance INCLUDING walks (real time on feet); the split never sees them.
-  const strengthLoadOf = (row) => row.strength || 0;
-  const strengthMinutesOf = (row) => row.strengthMin || 0;
-  const enduranceLoadOf = (row) => Math.max(0, (row.endurance || 0) - (row.walkLoad || 0));
-  const enduranceMinutesOf = (row) => Math.max(0, (row.enduranceMin || 0) - (row.walkMin || 0));
+  const enduranceCatsOf = (row) => {
+    const cats = row.categories || {};
+    return [cats.running, cats.conditioning, cats.endurance].filter(Boolean);
+  };
+  const strengthLoadOf = (row) => row.categories?.strength?.load || 0;
+  const strengthMinutesOf = (row) => row.categories?.strength?.min || 0;
+  const enduranceLoadOf = (row) => enduranceCatsOf(row).reduce((sum, cat) => sum + (cat.load || 0), 0);
+  const enduranceMinutesOf = (row) => enduranceCatsOf(row).reduce((sum, cat) => sum + (cat.min || 0), 0);
 
   // One currency has to describe BOTH sides, or the split compares two things
   // measured differently. sRPE only when both modalities were rated; otherwise
@@ -82,25 +82,16 @@ export function buildBalanceModel(state, options = /** @type {any} */ ({})) {
     ? round1(strengthSharePct - previousStrengthSharePct)
     : null;
 
-  const walkMinutes = Math.round(sumOf(rows, (row) => row.walkMin));
+  const walkMinutes = Math.round(sumOf(rows, (row) => row.categories?.walking?.min || 0));
   // Whether a modality was TRAINED is independent of the currency the split
-  // settled on: a strength-only window has no common basis, but it certainly has
-  // strength work, and the copy must say "no runs" rather than "no strength".
-  // Independent of the currency: a session with sets but no duration/RPE is
-  // still training, and a run with distance but no time is still a run. Deriving
-  // this from load/minutes made the band claim "no strength work" about real
-  // sessions — the exact sentence this audit found the first time.
+  // settled on. Counted from the same canonical sessions so manual/imported
+  // conditioning is never described as "no endurance" just because its duration
+  // or RPE is missing.
   let trainedStrength = false;
   let trainedEndurance = false;
-  for (const [dateISO, slots] of index.allByDate) {
-    if (!inRange(dateISO, range)) continue;
-    for (const slot of slots) {
-      if ((slot.stats?.workingSets || 0) > 0) trainedStrength = true;
-      for (const run of slot.runSessions || []) {
-        if (run?.type === 'walk') continue;
-        if ((parseFloat(run?.dist) || 0) > 0 || String(run?.time || '').trim()) trainedEndurance = true;
-      }
-    }
+  for (const row of rows) {
+    if ((row.categories?.strength?.sessions || 0) > 0) trainedStrength = true;
+    if (enduranceCatsOf(row).some((cat) => (cat.sessions || 0) > 0)) trainedEndurance = true;
   }
 
   const hasStrength = trainedStrength || strengthHasLoad || strengthHasMinutes;

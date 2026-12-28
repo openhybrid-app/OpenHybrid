@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-palette="midnight">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Athlete Dashboard 0.42 — Concept Gallery</title>
+  <link rel="stylesheet" href="../../../../css/tokens.css">
+  <link rel="stylesheet" href="concept.css">
+  <style>
+    .gallery { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 18px; }
+    .concept-card { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--divider); border-radius: var(--radius-xl); background: var(--surface-1); color: var(--text); text-decoration: none; }
+    .concept-card:hover { border-color: var(--accent); }
+    .concept-card h2 { font-size: 1.15rem; letter-spacing: -.02em; }
+    .preview { height: 120px; border-radius: var(--radius-md); border: 1px solid var(--divider); background: var(--surface-2); padding: 10px; display: grid; gap: 5px; align-content: start; }
+    .preview span { display: block; height: 8px; border-radius: 4px; background: var(--border-strong); }
+    .preview span:nth-child(1) { width: 42%; background: var(--accent); }
+    .preview span:nth-child(2) { width: 78%; }
+    .preview span:nth-child(3) { width: 58%; background: var(--domain-strength); }
+    .preview--deck { grid-template-columns: 1fr 1fr; }
+    .preview--week { grid-template-columns: repeat(5, 1fr); }
+    .preview--week span { height: 70px; }
+    .note { color: var(--text-2); font-size: .78rem; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand__mark" aria-hidden="true">OH</span><div><div class="brand__name">openHybrid · Athlete Dashboard 0.42</div><div class="brand__sub">Isolated design concepts · synthetic athlete · not production runtime</div></div></div>
+      <div class="tools"><button class="pill-btn" id="themeToggle" type="button">Light mode</button></div>
+    </header>
+    <span class="eyebrow">Three distinct directions, one Studio 3.0 system</span>
+    <h1 style="font-size:clamp(1.9rem,4vw,2.8rem);letter-spacing:-.045em;margin:6px 0 8px">Athlete Dashboard concepts</h1>
+    <p class="note" style="max-width:70ch">Each concept is a standalone local HTML file using <code>css/tokens.css</code>, deterministic synthetic data and no network calls. They are excluded from the shipped web root, runtime imports and service-worker precache. Open any concept directly or via a local static server.</p>
+    <div class="gallery">
+      <a class="concept-card" href="concept-a-editorial-briefing.html">
+        <div class="preview"><span></span><span></span><span></span></div>
+        <span class="chip">Concept A</span>
+        <h2>The Daily Brief</h2>
+        <p class="note">Editorial, question-led briefing. One calm decision, reasons with confidence, the week as a readable ledger, modality duration, recovery, goals and provenance.</p>
+      </a>
+      <a class="concept-card" href="concept-b-signal-deck.html">
+        <div class="preview preview--deck"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <span class="chip">Concept B</span>
+        <h2>Signal Deck</h2>
+        <p class="note">Configurable, reorderable widget deck. Fitness/fatigue trend, status strip, daily briefing dialog, source/confidence chips and local device preferences.</p>
+      </a>
+      <a class="concept-card" href="concept-c-week-canvas.html">
+        <div class="preview preview--week"><span></span><span></span><span></span><span></span><span></span></div>
+        <span class="chip">Concept C</span>
+        <h2>Week Canvas</h2>
+        <p class="note">Calendar-first week board. Every modality on one calendar with filters, selectable day detail, workload bars, recovery and goals sidecar.</p>
+      </a>
+    </div>
+    <p class="note" style="margin-top:20px">All three respond at mobile, tablet and desktop widths, support Studio dark and light tokens, use ≥44px primary controls and synthetic data only. See <code>../README.md</code> and the architecture/design documentation in the parent folder.</p>
+  </div>
+  <script>
+    document.getElementById('themeToggle').addEventListener('click', (event) => {
+      const light = document.documentElement.dataset.theme !== 'light';
+      document.documentElement.dataset.theme = light ? 'light' : 'dark';
+      event.currentTarget.textContent = light ? 'Dark mode' : 'Light mode';
+    });
+  </script>
+</body>
+</html>

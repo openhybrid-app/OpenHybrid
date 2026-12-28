@@ -652,6 +652,8 @@ html[data-studio3] body .home-today-title {
   font-weight: 770;
   letter-spacing: -0.035em;
 }
+/* Non-interactive Home titles need room for descenders across system fonts. */
+html[data-studio3] body #homeTodayTitle:not(:has(.home-today-title-btn)) { line-height: 1.35; }
 html[data-studio3] body .today-card__eyebrow,
 html[data-studio3] body .today-card__kicker {
   font-size: .68rem;

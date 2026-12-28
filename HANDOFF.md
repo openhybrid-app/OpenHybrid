@@ -2,6 +2,20 @@
 
 *Current baseline snapshot: 27 December 2026.*
 
+## Draft candidate · 0.41.2 (unreleased, review pending)
+
+Branch `opencode/training-integrity-0.41.2` starts from the 0.41.1 public
+baseline without merging, tagging, deploying or publishing. It delivers the
+Training Intelligence, Calculation Integrity & Unified Activity Accounting
+corrections: canonical activity accounting, A1/A2/A3 defect fixes,
+F45/HIIT/conditioning support and timed quick start, independent golden and
+synthetic assurance, a new real-Chromium check, and the isolated 0.42 Athlete
+Dashboard architecture/design concepts. Version mirrors are 0.41.2 / Android
+versionCode 1664; schema remains v24. Release record and verification evidence
+are in [`docs/release-0.41.2/`](docs/release-0.41.2/README.md); design concepts
+are in [`docs/design/athlete-dashboard-0.42/`](docs/design/athlete-dashboard-0.42/README.md).
+The published baseline remains 0.41.1 (1663) below until owner review/merge.
+
 ## Current baseline · 0.41.1 (versionCode 1663, schema v24) · 27 December 2026
 
 **Merged, deployed, tagged and publicly released.** Release commit

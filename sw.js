@@ -16,7 +16,7 @@
 // (a node --test), so a newly-added, offline-reachable module can never again
 // be silently omitted from the cache.
 // ==========================================
-const CACHE_NAME = 'openhybrid-v122-merge-he5aedd9fc4f7';
+const CACHE_NAME = 'openhybrid-v122-merge-h10d98212571e';
 
 // GENERATED — do not hand-edit. Run: node scripts/gen-precache.mjs
 const REQUIRED_ASSETS = [
@@ -46,12 +46,17 @@ const REQUIRED_ASSETS = [
   "./icon-maskable-512.png",
   "./index.html",
   "./js/activities.js",
+  "./js/activities/accounting.js",
   "./js/activities/activity-detail.js",
   "./js/activities/activity-physiology.js",
   "./js/activities/activity-share.js",
+  "./js/activities/attachment-scope.js",
   "./js/activities/cadence.js",
   "./js/activities/calendar.js",
   "./js/activities/classification.js",
+  "./js/activities/conditioning-draft.js",
+  "./js/activities/conditioning-timer.js",
+  "./js/activities/contribution-view.js",
   "./js/activities/garmin-ingest.js",
   "./js/activities/garmin-match.js",
   "./js/activities/import-dialog.js",
@@ -59,6 +64,7 @@ const REQUIRED_ASSETS = [
   "./js/activities/manual-activity-sheet.js",
   "./js/activities/model.js",
   "./js/activities/mutations.js",
+  "./js/activities/recording-metadata-sheet.js",
   "./js/activities/recording-reconcile.js",
   "./js/activities/recordings.js",
   "./js/activities/rename-dialog.js",
@@ -299,6 +305,7 @@ const REQUIRED_ASSETS = [
   "./js/metrics/metrics-load.js",
   "./js/metrics/metrics-running.js",
   "./js/metrics/metrics-strength.js",
+  "./js/metrics/session-rpe.js",
   "./js/metrics/streak-calendar.js",
   "./js/metrics/training-load.js",
   "./js/metrics/weight-unit.js",

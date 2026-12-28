@@ -21,7 +21,7 @@
 // would claim an endurance-only week. That case returns status
 // 'unmeasured-strength' instead of inventing a ratio.
 // =============================================================================
-import { dailyLoadBreakdownTimeline } from '../metrics/training-load.js';
+import { dailyActivityAccounting } from '../activities/accounting.js';
 import { buildCalendarWeekStrength, indexSlotsByDate, weekStartOf } from './weekly-aggregate.js';
 import { addDaysISO, daysBetween, localDayKey, todayKey } from '../dates.js';
 
@@ -150,7 +150,7 @@ export function buildHybridBalance(state, options = {}) {
   const firstWeekStart = addDaysISO(currentWeekStart, -DAYS_PER_WEEK * (windowWeeks - 1));
 
   const index = options.index || indexSlotsByDate(state, { tz });
-  const timeline = dailyLoadBreakdownTimeline(state, { throughDate: today, tz, index });
+  const timeline = dailyActivityAccounting(state, { throughDate: today, tz, index });
 
   /**
    * Track both currencies and the timed sessions missing RPE. RPE is optional
@@ -173,15 +173,17 @@ export function buildHybridBalance(state, options = {}) {
       unratedS: new Array(DAYS_PER_WEEK).fill(0),
       unratedE: new Array(DAYS_PER_WEEK).fill(0),
     };
-    bucket.loadS[offset] += row.strength;
-    // Walks are excluded from the split (§7.2): on the minutes fallback an
-    // unrated walk would count like a hard session and outvote real training.
-    // The time itself is still reported by the Endurance band.
-    bucket.loadE[offset] += Math.max(0, row.endurance - (row.walkLoad || 0));
-    bucket.minS[offset] += row.strengthMin || 0;
-    bucket.minE[offset] += Math.max(0, (row.enduranceMin || 0) - (row.walkMin || 0));
-    bucket.unratedS[offset] += row.unratedStrengthMin || 0;
-    bucket.unratedE[offset] += row.unratedEnduranceMin || 0;
+    const cats = row.categories;
+    // Walks, motorised sport and mind-body work are excluded from the split:
+    // on the minutes fallback an unrated walk or motocross ride must not outvote
+    // real strength/endurance training. Their time stays reportable elsewhere.
+    const enduranceCats = [cats.running, cats.conditioning, cats.endurance];
+    bucket.loadS[offset] += cats.strength.load || 0;
+    bucket.loadE[offset] += enduranceCats.reduce((sum, cat) => sum + (cat.load || 0), 0);
+    bucket.minS[offset] += cats.strength.min || 0;
+    bucket.minE[offset] += enduranceCats.reduce((sum, cat) => sum + (cat.min || 0), 0);
+    bucket.unratedS[offset] += cats.strength.unratedMin || 0;
+    bucket.unratedE[offset] += enduranceCats.reduce((sum, cat) => sum + (cat.unratedMin || 0), 0);
     buckets.set(start, bucket);
   }
 

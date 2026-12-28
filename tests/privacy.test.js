@@ -106,6 +106,16 @@ test('text scanner rejects synthetic personal paths, workspace paths, emails, cr
   assert.deepEqual(rulesFor('Plain docs with contact@openhybrid.app and a@b.com.'), []);
 });
 
+test('generic executor account words do not hide specific identifiers, emails or home paths', () => {
+  const role = ['ag', 'ent'].join('');
+  const exactName = 'synthetic-' + role + '-identifier';
+  assert.deepEqual(rulesFor('Coding ' + role + ' instructions', { personalTokens: [role] }), []);
+  assert.ok(rulesFor(exactName, { personalTokens: [exactName] }).includes('personal-identifier'));
+  assert.ok(rulesFor(role + '@' + 'synthetic.invalid-domain.test.au').includes('personal-email-address'));
+  assert.ok(rulesFor([SLASH, 'home', role, 'work'].join(SLASH)).includes('personal-home-path'));
+  assert.equal(isAllowedPublicationIdentity({ name: role, email: role + '@synthetic.invalid-domain.test.au' }), false);
+});
+
 test('findings never echo matched sensitive values', () => {
   const fakeHome = [SLASH, 'Users', 'synthetic-person', 'project', 'secret-note.txt'].join(SLASH);
   const findings = [

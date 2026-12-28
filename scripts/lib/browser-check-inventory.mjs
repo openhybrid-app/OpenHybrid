@@ -231,6 +231,10 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   // local mocked OSM tiles, overlays/legend, fullscreen/Escape, laps, chart
   // sync, revocation, hidden mode, blocked-provider fallback).
   { script: 'scripts/map-route-browser-check.mjs', seconds: 60 },
+  // 0.41.2: canonical activity accounting, F45/HIIT detail transparency,
+  // in-place imported activity RPE/notes/class-focus editing and timed
+  // conditioning quick-start recording without GPS.
+  { script: 'scripts/training-integrity-browser-check.mjs', seconds: 35 },
 
   // Share Studio: recap entry, six templates in the real 1080×1920/1080 canvas,
   // PNG + multi-page ZIP downloads, presets across reopen, Escape/Back focus

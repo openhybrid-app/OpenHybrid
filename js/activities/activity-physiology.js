@@ -1,4 +1,6 @@
 // @ts-check
+import { recordingMatchesSession } from './attachment-scope.js';
+import { strengthActivityKey, runActivityKey } from './titles.js';
 // =============================================================================
 // WORKOUT PHYSIOLOGICAL ENRICHMENT (js/activities/activity-physiology.js)
 //
@@ -888,7 +890,12 @@ export function buildRecapGarminSummary(state, weekKey, day, { sessionId = null,
     const run = runSessionsForDay(week, day).find((entry) => entry.sessionId === sessionId);
     recordingId = run?.recordingId || null;
   }
-  if (!recordingId) recordingId = week.attachedRecordingId || week.recordingId || null;
+  if (!recordingId) {
+    const attached = getRecording(state, week.attachedRecordingId);
+    const id = kind === 'run' ? runActivityKey(weekKey, day, sessionId) : strengthActivityKey(weekKey, day, week.sessionId);
+    if (recordingMatchesSession(attached, week, weekKey, day, id, kind || 'strength')) recordingId = attached.id;
+    else recordingId = week.recordingId || null;
+  }
   const recording = recordingId ? getRecording(state, recordingId) : null;
   if (recording) {
     const strength = kind === 'run' ? null : collectStrengthPerformance(state, weekKey, day);

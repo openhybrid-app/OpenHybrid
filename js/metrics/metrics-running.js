@@ -140,23 +140,38 @@ export function weeklyBestPaceSeries(state, days, maxWeek) {
   });
 }
 
-// Average and maximum HR per week. Returns {avgHr: number[], maxHr: number[]}.
+// Duration-weighted average and maximum HR per week. Returns {avgHr, maxHr}.
+// A 20-minute run and a 2-hour run must not contribute equally to a weekly
+// average heart rate; fall back to a simple mean only when durations are absent.
 export function weeklyHrSeries(state, days, maxWeek) {
   const avgHr = [], maxHr = [];
   for (let w = 1; w <= maxWeek; w++) {
     const wkData = (state.weeks || {})[String(w)];
-    let hrSum = 0, hrCount = 0, hrMax = 0;
+    let weightedSum = 0, weightedMinutes = 0, simpleSum = 0, simpleCount = 0, hrMax = 0;
     if (wkData) {
       days.forEach(d => {
         for (const run of runSessionsForDay(wkData, d)) {
           const avg = parseFloat(run.avgHR) || 0;
           const max = parseFloat(run.maxHR) || 0;
-          if (avg > 0) { hrSum += avg; hrCount++; }
+          const seconds = (() => {
+            const parts = String(run.time || '').split(':').map(Number);
+            if (parts.some((n) => !Number.isFinite(n)) || !parts.length) return 0;
+            if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+            if (parts.length === 2) return parts[0] * 60 + parts[1];
+            return parts[0] * 60;
+          })();
+          if (avg > 0) {
+            simpleSum += avg; simpleCount++;
+            if (seconds > 0) { weightedSum += avg * seconds; weightedMinutes += seconds; }
+          }
           if (max > hrMax) hrMax = max;
         }
       });
     }
-    avgHr.push(hrCount > 0 ? Math.round(hrSum / hrCount) : 0);
+    const average = weightedMinutes > 0
+      ? weightedSum / weightedMinutes
+      : (simpleCount > 0 ? simpleSum / simpleCount : 0);
+    avgHr.push(average > 0 ? Math.round(average) : 0);
     maxHr.push(hrMax);
   }
   return { avgHr, maxHr };

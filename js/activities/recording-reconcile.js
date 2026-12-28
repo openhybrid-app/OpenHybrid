@@ -257,6 +257,7 @@ const PROTECTED_EXISTING_KEYS = new Set([
   'attachedWeekKey', 'attachedDay', 'attachmentKind', 'supplementary',
   'legacyEnriched', 'importedLegacyEnriched', 'activityType', 'activityClass',
   'activityTypeSource', 'detectedActivityType', 'title', 'originalTitle', 'notes',
+  'sessionRpe', 'rpe', 'activitySubtype',
 ]);
 const SPECIAL_MERGE_KEYS = new Set(['streamSummary', 'device', 'hrZones', 'provenance', 'warnings', 'sessions']);
 
@@ -289,6 +290,8 @@ export function mergeRecordingMetadata(incoming, existing, options = {}) {
     title: existing.title || incoming.title || existing.originalTitle || incoming.originalTitle || '',
     originalTitle: existing.originalTitle || incoming.originalTitle || existing.title || incoming.title || '',
     notes: typeof existing.notes === 'string' && existing.notes.length ? existing.notes : (typeof incoming.notes === 'string' ? incoming.notes : ''),
+    sessionRpe: existing.sessionRpe ?? existing.rpe ?? null,
+    activitySubtype: existing.activitySubtype ?? null,
   };
   const existingHasCadence = existing?.avgCadence != null || existing?.maxCadence != null || existing?.streamSummary?.hasCadence === true;
   for (const [key, incomingValue] of Object.entries(incoming || {})) {

@@ -177,12 +177,15 @@ function moreWaysHTML(model) {
 }
 
 function quickStartHTML(actions) {
-  if (!actions?.length) return '';
+  const list = Array.isArray(actions) ? actions : [];
+  if (!list.length) return '';
+  const conditioning = { action: 'open-conditioning-timer', label: 'Conditioning', icon: 'bolt', hint: 'Start a timed HIIT, F45 or conditioning session' };
+  const items = [...list, conditioning];
   return `<section class="tl-section v7-train-tools" aria-labelledby="trainQuickStartTitle">
     <h2 id="trainQuickStartTitle" class="v7-support-title tl-section__title">Log an activity</h2>
-    <p class="tl-section__intro">Unplanned run, walk or fast — separate from your strength plan.</p>
+    <p class="tl-section__intro">Unplanned run, walk, fast or timed conditioning — separate from your strength plan.</p>
     <div class="tl-quick v7-quick-start">
-      ${actions.map((item) => `<button type="button" class="tl-quick__item v7-quick-link" data-action="${esc(item.action)}" aria-label="${esc(item.hint)}">
+      ${items.map((item) => `<button type="button" class="tl-quick__item v7-quick-link" data-action="${esc(item.action)}" aria-label="${esc(item.hint)}">
         <span class="tl-quick__icon v7-quick-link__icon">${icon(item.icon, { size: 20 })}</span>
         <span class="tl-quick__label">${esc(item.label)}</span>
       </button>`).join('')}

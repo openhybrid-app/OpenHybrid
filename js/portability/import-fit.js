@@ -26,6 +26,7 @@ import { findImportedRunSession, upsertRunSession } from '../state/run-sessions.
 import { importFitBytes, FIT_LIMITS } from '../fit/fit-engine.js';
 import { activityTypeDefinition, activityTypeOptions, normalizeActivityType, activityTypeLabel } from '../activities/classification.js';
 import { validateActivityTitle } from '../activities/titles.js';
+import { findPotentialManualDuplicates } from '../activities/accounting.js';
 import {
   ensureActivityCollections, findImportMatches, applyStandaloneRecording, applyAttachRecording,
   applyLegacyEnrichment, applyRecordingUpdate, getRecording,
@@ -365,6 +366,9 @@ export function previewFitItems(state, parsedItems) {
       recording.activityType || 'other',
     );
     const canEditTitle = !duplicate && alternateMatches.length === 0;
+    const manualMatches = findPotentialManualDuplicates(state, recording);
+    const manualWarnings = manualMatches.map((match) => `Possible duplicate manual activity: “${match.title}” on ${match.localDate}. ${match.reason} Importing creates a separate activity until you explicitly link or remove one — nothing is auto-merged.`);
+    const baseWarnings = Array.isArray(recording.warnings) ? recording.warnings : [];
     items.push({
       key, index, status: 'ready', fileName: item.fileName, fileSize: item.fileSize,
       recording, stream: item.stream,
@@ -373,13 +377,14 @@ export function previewFitItems(state, parsedItems) {
       reconciliation,
       alternateMatches,
       matches: matchOptions,
+      manualMatches,
       options,
       defaultMode: duplicate || alternateMatches.length ? 'skip' : 'new',
       selectedType,
       types: activityTypeOptions(),
       canEditTitle,
       titleValue: recording.originalTitle || recording.title || '',
-      warnings: Array.isArray(recording.warnings) ? recording.warnings : [],
+      warnings: [...baseWarnings, ...manualWarnings],
     });
   }
   return items;
