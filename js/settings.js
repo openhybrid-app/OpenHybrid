@@ -4470,6 +4470,7 @@ export async function confirmResetAllData() {
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem(STORAGE_KEY + '_backup');
   localStorage.removeItem(STORAGE_KEY + '_active_gps_session');
+  localStorage.removeItem(STORAGE_KEY + '_active_conditioning_session');
   // A pre-migration snapshot and quarantined corrupt copy both contain the
   // athlete's old training data; Reset must not leave either behind.
   localStorage.removeItem(STORAGE_KEY + '_pre_migration');

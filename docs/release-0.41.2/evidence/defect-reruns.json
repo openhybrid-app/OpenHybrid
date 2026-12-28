@@ -34,7 +34,10 @@
       "expectedAfter": {
         "timelineLoad": 360,
         "hybridLoad": 360,
-        "atlGreaterThanZero": true
+        "atlGreaterThanZero": true,
+        "ctl": 20.037,
+        "unratedImportedTimelineLoad": 0,
+        "unratedImportedConditioningMin": 45
       },
       "before": {
         "timelineLoad": 0,

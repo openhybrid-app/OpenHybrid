@@ -19,6 +19,7 @@ import { computeReadiness, readinessColor } from './scoring/readiness-scoring.js
 import { buildLoadBaselineEvidence, BUILDING_BASELINE_MESSAGE, dailyTrainingLoadTimeline } from '../metrics/training-load.js';
 import { healthSeries, latestHealthReading } from '../health/health-sources.js';
 import { buildRecoveryEvidence } from './recovery-baseline.js';
+import { λ_ATL, λ_CTL } from '../brain/load_models.js';
 
 /**
  * HRV status from the Health Connect log: latest vs a 30-day mean.
@@ -78,7 +79,7 @@ export function limitingSignal(ready) {
 
 /**
  * @param {any} state
- * @param {{ todayISO?: string }} [options]
+ * @param {{ todayISO?: string, index?:any, tz?:string }} [options]
  */
 export function buildReadinessSnapshot(state, options = {}) {
   const today = localDayKey(options.todayISO || new Date()) || todayKey();
@@ -110,7 +111,7 @@ export function buildReadinessSnapshot(state, options = {}) {
   // M1.4 — the dated load baseline is an evidence gate. Until it is sufficient
   // the ATL/CTL load component is excluded from readiness rather than producing
   // an alarming 15/100 after a beginner's first session.
-  const baseline = buildLoadBaselineEvidence(state, { throughDate: today });
+  const baseline = buildLoadBaselineEvidence(state, { throughDate: today, index: options.index, tz: options.tz });
   const loadUsable = baseline.sufficient === true;
   const effectiveAtl = loadUsable ? atl : 0;
   const effectiveCtl = loadUsable ? ctl : 0;
@@ -263,8 +264,8 @@ export function buildReadinessTrend(state, snapshot, { todayISO, days = 14 } = /
   const rolling = new Map();
   for (const row of loadRows) {
     const load = Number(row.load) || 0;
-    atl += (load - atl) / 7;
-    ctl += (load - ctl) / 28;
+    atl += (load - atl) * λ_ATL;
+    ctl += (load - ctl) * λ_CTL;
     rolling.set(row.date, { atl, ctl });
   }
   const points = [];

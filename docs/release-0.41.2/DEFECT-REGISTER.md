@@ -147,3 +147,35 @@ Synthetic fixtures only. Machine-readable reruns:
   candidate until explicitly linked.
 - **Regression coverage:** `tests/training_integrity_accounting.test.js`
   ambiguous duplicate + link tests, browser check; import preview warning path.
+
+## Independent review corrections (0.41.2, same schema)
+
+- **R1** — Editing a restored manual activity previously discarded its
+  recording link. Preserve the existing link through ordinary edits, keep
+  recorded duration and RPE authoritative, and retain a visible manual row
+  when the linked recording is absent. Regression: F45 360 sRPE once, then
+  315 sRPE with manual fallback RPE 7.
+- **R2** — A shared week attachment was incorrectly applied to every day.
+  Require exact day/session scope for supplementary physiology and pending
+  Garmin resolution; retain the older slot-key alias only when both explicit
+  slot fields agree. Regression: two workouts remain 115 min and 920 sRPE,
+  with only 10 minutes of high-intensity physiology, even after cloning state.
+- **R3/R4** — Walking does not count as a run session. Custom recording
+  titles survive canonical projection and appear in contribution evidence.
+- **R5** — Timed conditioning now persists a recovery journal on this device.
+  Reload and Escape retain active/pause state, start date, RPE and notes;
+  finishing freezes the active duration and uses a stable activity ID.
+  Confirmed discard and full device reset clear the draft. The journal is
+  not portable backup data. Failed writes leave the draft recoverable.
+  Cross-tab compare-before-write detects stale journal contents; this is
+  not an atomic distributed lock, and physical-device process-death testing
+  remains an acceptance gate.
+- **R6** — Reuse the dated slot index on Home, index duplicate candidates
+  by date and category, and invalidate load memo on attachment/identity/date
+  changes. Historical readiness uses the same EWMA coefficients as current
+  load. Program-week projections remain distinct from calendar timelines.
+- **R7** — Generated golden and mixed-week evidence now compares all declared
+  expected fields, exits nonzero on mismatch, and distinguishes rated and
+  unrated sessions. No weakened thresholds.
+- **R8** — Record the approved Today/Week/Progress dashboard reference for
+  the subsequent 0.42 review. No dashboard runtime changes.

@@ -35,6 +35,7 @@ import { manualActivities, manualActivityRow, manualActivityRowId } from './manu
 import {
   activityRecordKey, runActivityKey, strengthActivityKey, getCustomActivityTitle,
 } from './titles.js';
+import { recordingMatchesSession } from './attachment-scope.js';
 import { validSessionRpe, strengthSessionRpe } from '../metrics/session-rpe.js';
 
 export const ACTIVITY_CATEGORIES = Object.freeze([
@@ -434,7 +435,7 @@ export function buildCanonicalActivitySessions(state, options = {}) {
           const title = getCustomActivityTitle(state, id)
             || String(recording.originalTitle || recording.title || activityTypeLabel(recordType)).trim();
           addRow({
-            id, kind: 'run', week: slot.weekKey, day: slot.day, localDate: run.localDate || localDate,
+            id, title, kind: 'run', week: slot.weekKey, day: slot.day, localDate: run.localDate || localDate,
             run, activityType: recordType, recordingId: recording.id,
             source: 'fit', origin: 'imported', provenance: 'Imported from Garmin/FIT',
             timestamp: recording.startTs || run.startTs,
@@ -446,7 +447,7 @@ export function buildCanonicalActivitySessions(state, options = {}) {
           const title = getCustomActivityTitle(state, id)
             || String(recording.originalTitle || recording.title || 'Strength Workout').trim();
           addRow({
-            id, kind: 'strength', week: slot.weekKey, day: slot.day, localDate,
+            id, title, kind: 'strength', week: slot.weekKey, day: slot.day, localDate,
             activityType: 'strength', recordingId: recording.id,
             source: 'fit', origin: 'imported', provenance: 'Imported from Garmin/FIT',
             durationSeconds: Number(recording.durationSec ?? recording.elapsedSec) || 0,
@@ -457,7 +458,7 @@ export function buildCanonicalActivitySessions(state, options = {}) {
         // Other standalone recording type that happens to have slot data.
         const id = activityRecordKey(recording.id);
         addRow({
-          id, kind: 'activity', week: slot.weekKey, day: slot.day, localDate,
+          id, title: getCustomActivityTitle(state, id) || String(recording.originalTitle || recording.title || activityTypeLabel(recordType)).trim(), kind: 'activity', week: slot.weekKey, day: slot.day, localDate,
           activityType: recordType, recordingId: recording.id,
           source: 'fit', origin: 'imported', provenance: 'Imported from Garmin/FIT',
           durationSeconds: Number(recording.durationSec ?? recording.elapsedSec) || 0,
@@ -478,9 +479,9 @@ export function buildCanonicalActivitySessions(state, options = {}) {
         const offset = week.source === 'csv-import' || week.source === 'fit' || week.source === 'garmin'
           || week.source === 'fit-import' || week.source === 'fit-history';
         addRow({
-          id, kind: 'strength', week: slot.weekKey, day: slot.day, localDate,
+          id, title, kind: 'strength', week: slot.weekKey, day: slot.day, localDate,
           activityType: 'strength', source: week.source || null,
-          recordingId: attached?.id || null,
+          recordingId: recordingMatchesSession(attached, week, slot.weekKey, slot.day, id, 'strength') ? attached.id : null,
           origin: offset ? 'imported' : 'app',
           provenance: offset ? 'Imported' : '',
           timestamp: stats.startTs,
@@ -496,9 +497,9 @@ export function buildCanonicalActivitySessions(state, options = {}) {
         const source = run.source || null;
         const imported = ['fit', 'fit-import', 'fit-history', 'garmin', 'csv-import'].includes(String(source || ''));
         addRow({
-          id, kind: 'run', week: slot.weekKey, day: slot.day, localDate: runDate,
+          id, title, kind: 'run', week: slot.weekKey, day: slot.day, localDate: runDate,
           run, activityType: runType,
-          recordingId: run.recordingId || (attached && attached.linkedActivityId === id ? attached.id : null),
+          recordingId: run.recordingId || (recordingMatchesSession(attached, week, slot.weekKey, slot.day, id, 'run') ? attached.id : null),
           source, origin: imported ? 'imported' : 'app',
           provenance: imported ? 'Imported from Garmin/FIT' : '',
           timestamp: run.startTs || run.updatedTs,
@@ -516,14 +517,14 @@ export function buildCanonicalActivitySessions(state, options = {}) {
     if (!recording) continue;
     const recordType = normalizeActivityType(recording.activityType || week.activityType || 'other');
     const recordDef = activityTypeDefinition(recordType);
-    if (recordDef.kind === 'run' || recordDef.kind === 'strength') continue;
+    if (recordDef.kind === 'run' || recordDef.kind === 'strength' || seenRowIds.has(activityRecordKey(recording.id))) continue;
     const day = Object.keys(week.dates || {})[0];
     const localDate = day ? week.dates?.[day] : recording.localDate;
     const id = activityRecordKey(recording.id);
     const title = getCustomActivityTitle(state, id)
       || String(recording.originalTitle || recording.title || activityTypeLabel(recordType)).trim();
     addRow({
-      id, kind: 'activity', week: weekKey, day: day || 'mon', localDate,
+      id, title, kind: 'activity', week: weekKey, day: day || 'mon', localDate,
       activityType: recordType, recordingId: recording.id,
       source: 'fit', origin: 'imported', provenance: 'Imported from Garmin/FIT',
       durationSeconds: Number(recording.durationSec ?? recording.elapsedSec) || 0,
@@ -642,9 +643,18 @@ export function buildCanonicalActivitySessions(state, options = {}) {
 
   // Ambiguous same-day manual/imported pairs are surfaced for review only.
   const manualsSessions = afterRecordingIdentity.filter((session) => session.sourceKind === 'manual');
-  const importedSessions = afterRecordingIdentity.filter((session) => session.sourceKind !== 'manual');
+  const importedByDate = new Map();
+  if (manualsSessions.length) {
+    for (const session of afterRecordingIdentity) {
+      if (session.sourceKind === 'manual' || (!session.recordingId && session.origin !== 'imported')) continue;
+      const key = session.localDate + ':' + session.category;
+      const bucket = importedByDate.get(key) || [];
+      bucket.push(session);
+      importedByDate.set(key, bucket);
+    }
+  }
   for (const manual of manualsSessions) {
-    for (const imported of importedSessions) {
+    for (const imported of importedByDate.get(manual.localDate + ':' + manual.category) || []) {
       const candidate = ambiguousDuplicateCandidate(manual, imported);
       if (candidate) duplicates.push(candidate);
     }

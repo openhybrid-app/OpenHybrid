@@ -21,6 +21,7 @@ import {
   activityTypeDefinition, activityTypeIconName, activityTypeLabel, normalizeActivityType,
 } from './classification.js';
 import { getRecording, formatActivityDuration } from './recordings.js';
+import { recordingMatchesSession } from './attachment-scope.js';
 import { manualActivityRows } from './manual-activities.js';
 
 // Re-exported for the History title tests and any caller that reads the rule.
@@ -240,7 +241,7 @@ export function buildActivityHistory(state, options = {}) {
           programTitle: programTitle || '',
           fallbackTitle: 'Strength Workout',
         });
-        const recording = supplementary || null;
+        const recording = recordingMatchesSession(supplementary, week, weekKey, day, id, 'strength') ? supplementary : null;
         const activityType = 'strength';
         rows.push({
           id, kind: 'strength', week: weekKey, day, sessionId: week.sessionId || null,
@@ -283,7 +284,7 @@ export function buildActivityHistory(state, options = {}) {
         const fallbackBase = runTitle || runName(run);
         const custom = getCustomActivityTitle(state, id);
         const title = custom || fallbackBase;
-        const rec = supplementary && supplementary.linkedActivityId === id ? supplementary : null;
+        const rec = recordingMatchesSession(supplementary, week, weekKey, day, id, 'run') ? supplementary : null;
         // Only a run-like attached recording refines a logged run/walk row's
         // type; a non-run sensor classification never turns a logged run into
         // a different family or leaks stale running totals.
@@ -315,9 +316,11 @@ export function buildActivityHistory(state, options = {}) {
       });
     }
   }
+  const visibleRecordings = new Set(rows.map(row => row.recordingId).filter(Boolean));
   for (const row of manualActivityRows(state)) {
-    if (row.linkedRecordingId) continue;
-    rows.push(row);
+    if (row.linkedRecordingId && visibleRecordings.has(row.linkedRecordingId)) continue;
+    // A deleted/missing recording must not hide the underlying manual log.
+    rows.push({ ...row, recordingId: null });
   }
   return rows.sort((a, b) => b.timestamp - a.timestamp || b.id.localeCompare(a.id));
 }

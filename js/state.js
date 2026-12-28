@@ -974,16 +974,17 @@ let _loadSig = null;
 let _loadCache = { atl: 0, ctl: 0 };
 
 function loadMetricsSignature(state) {
-  const parts = [state.weekStartedAt || '', state.currentWeek || ''];
+  const parts = [state.weekStartedAt || '', state.currentWeek || '', localDayKey(new Date()) || ''];
   const weeks = state.weeks || {};
   for (const wk of Object.keys(weeks)) {
     const wd = weeks[wk];
     if (!wd) continue;
+    parts.push(JSON.stringify([wk, wd.sessionId, wd.activationId, wd.programId, wd.recordingId, wd.attachedRecordingId, wd.dates]));
     for (const d of DEFAULT_DAYS) {
       const gr = wd.gymRpe?.[d];
       const gt = wd.gymStats?.[d]?.time;
       const runSig = runSessionsForDay(wd, d)
-        .map(run => `${run.sessionId || ''}:${run.rpe || ''}/${run.time || ''}`)
+        .map(run => `${run.sessionId || ''}:${run.rpe || ''}/${run.time || ''}/${run.localDate || ''}/${run.recordingId || ''}/${run.activityType || run.type || ''}`)
         .join(',');
       // Session RPE can fall back to the MEAN of per-set RPE/RIR when the
       // source has no session-level number, and an unrated failed set counts as
@@ -1012,7 +1013,7 @@ function loadMetricsSignature(state) {
     ? state.activityRecordings : {};
   for (const [id, recording] of Object.entries(recordings)) {
     if (!recording || typeof recording !== 'object') continue;
-    parts.push(`r:${id}:${recording.activityType || ''}:${recording.localDate || ''}:${recording.durationSec ?? ''}:${recording.elapsedSec ?? ''}:${recording.sessionRpe ?? recording.rpe ?? ''}:${recording.attachmentKind || ''}:${recording.activitySubtype || ''}`);
+    parts.push(`r:${id}:${recording.activityType || ''}:${recording.localDate || ''}:${recording.durationSec ?? ''}:${recording.elapsedSec ?? ''}:${recording.sessionRpe ?? recording.rpe ?? ''}:${recording.attachmentKind || ''}:${recording.activitySubtype || ''}:${recording.attachedWeekKey || ''}:${recording.attachedDay || ''}:${recording.linkedActivityId || ''}`);
   }
   return parts.join('|');
 }

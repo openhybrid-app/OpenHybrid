@@ -192,6 +192,19 @@ try {
   await page.evaluate(() => { window.__integrityOffset = 60_000; });
   await page.locator('#conditioningStartPause').click();
   ok(/Resume/.test(await page.locator('#conditioningStartPause').innerText()), 'timer pauses and offers Resume');
+  // Dismissal retains the paused timer. Reload exercises real persisted
+  // journal recovery, including the user-entered fields.
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.conditioning-timer-overlay', { state: 'detached' });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => typeof window._hybridGetProgram === 'function');
+  await page.locator('.nav-item[data-target="workout"]').click();
+  await page.waitForSelector('#trainLanding');
+  await timerTrigger.click();
+  await page.waitForSelector('.conditioning-timer-overlay');
+  ok(await page.locator('#conditioningRpe').inputValue() === '8' && await page.locator('#conditioningLabel').inputValue() === 'Quick F45', 'paused timer and fields recover after reload');
+  await page.evaluate(() => { window.__integrityOffset = 60_000; const baseNow = Date.now; Date.now = () => baseNow() + window.__integrityOffset; });
+  ok(/Resume/.test(await page.locator('#conditioningStartPause').innerText()), 'paused timer stays paused across reload');
   // 60 s elapsed while active, then 60 s paused (60k → 120k), then 60 s more
   // active (120k → 180k) = 120 s active of 180 s elapsed.
   await page.evaluate(() => { window.__integrityOffset = 120_000; });

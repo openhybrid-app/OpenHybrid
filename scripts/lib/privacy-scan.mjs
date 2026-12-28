@@ -33,6 +33,8 @@ const AUTOMATION_IDENTITIES = new Set([
 ]);
 const GENERIC_PERSONAL_TOKENS = new Set([
   'openhybrid', 'github', 'dependabot', 'github-actions', 'runner', 'root',
+  // Generic executor account names, not attributable personal identifiers.
+  'agent',
   'user', 'node', 'ubuntu', 'actions', 'localhost', 'admin', 'builder',
   'build', 'test', 'tests', 'mac', 'darwin', 'linux', 'windows', 'noreply',
   'git', 'mail', 'email', 'name', 'author', 'committer', 'tagger',

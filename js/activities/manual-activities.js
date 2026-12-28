@@ -85,6 +85,8 @@ export function normalizeManualActivity(input, existing = null) {
       plannedRef: String(source.plannedRef !== undefined ? source.plannedRef : (existing?.plannedRef || '')).slice(0, 160) || null,
       createdAt: existing?.createdAt || now,
       updatedAt: now,
+      ...(typeof existing?.linkedRecordingId === 'string' && existing.linkedRecordingId.length <= 100
+        ? { linkedRecordingId: existing.linkedRecordingId } : {}),
       source: 'manual',
     },
   };

@@ -71,3 +71,13 @@ the service worker asset graph.
   flagged for review rather than auto-merged.
 - Existing schema v24 remains sufficient for dashboard reads. A future optional
   sync protocol is a separate additive contract.
+
+## Owner-approved direction
+
+The interactive [Today / Week / Progress mockup](https://openhybrid-studio-42-mx.blackbatch2.chatgpt.site)
+is the owner-approved visual reference. The three concepts in this directory
+are supplementary design research. Use Today for Home (primary workout,
+mountain art, readiness gauge, weekly activity strip, performance summaries),
+Week for History, and Progress for Analytics. Retain Train and Plans
+functionality and adopt matching styling in the separately reviewed 0.42
+implementation. No 0.42 production changes are authorised by this PR.

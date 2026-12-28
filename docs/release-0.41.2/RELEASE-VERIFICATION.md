@@ -121,3 +121,49 @@ compilation succeeded up to that Java/jlink failure.
   Connect/Health Connect validation, and store/legal review remain manual owner
   gates.
 - Exact-head GitHub Actions remote checks will be recorded on the draft PR.
+
+## Independent review correction verification (local follow-up)
+
+The entries above record the original delivery, not a fresh verification of
+the corrected tree. Corrections are based on
+`9ed9dcd4da4b1dc35df1e685afccf7923c50f72a` and leave version 0.41.2, Android
+1664 and schema v24 unchanged.
+
+- Regenerated build and precache metadata. Focused accounting, Garmin pending
+  expectations, timer journal and synthetic tests passed; golden evidence
+  regenerated with fail-closed comparisons.
+- A Linux Node 22 environment reproduces an existing privacy-scanner false
+  positive on its generic OS account name (85 findings on the untouched
+  original head). The initial correction pass left this guard unchanged. The follow-up
+  recognises the exact generic executor account word in the same way as
+  existing generic runner accounts; a new regression verifies that specific
+  identifiers, personal emails, home paths and publication identities are
+  still checked. The full privacy check and all 10 privacy tests passed.
+  Privacy hooks remain installed and mandatory.
+- Real Chromium checks passed for the revised conditioning flow, activity
+  history including legacy linked workouts, and recovery metric details.
+  The full 99-check inventory, Android builds/signing/in-place upgrade and
+  exact-head remote CI remain open. Home Today browser clipping assertions
+  require follow-up on the normal supported browser environment; no visual
+  guard was modified to obtain a pass.
+- The corrected runtime remains a draft candidate. Complete exact-head CI
+  and owner Android/release gates before considering any publication.
+
+Initial local results: **4,847/4,848** Node tests passed, with the sole
+failure the pre-existing privacy-scanner environment issue described above.
+Typecheck, version, build-id, precache, workflow, theme and evidence guards
+and smoke passed in separate runs. The two Home Today clipping assertions
+also reproduced on the untouched original head using the same Chromium
+binary. Investigation found that the 38px title line box was smaller
+than the 40px scroll height with a system font. The follow-up increases
+line height for non-interactive Home titles without relaxing the check;
+full browser verification is required. Five batches of 20
+Home calls (Node 22, concurrent local activity) yielded medians of about
+24.8 ms on 0.41.1, 34.2 ms on the original 0.41.2 head and 31.2 ms after the
+corrections. This is indicative only; the unchanged 60 ms performance
+tripwire passed and release-environment measurements remain required.
+
+Follow-up internal build: `b1447117e8fac`. Full browser and static verification
+are run on this corrected candidate; results must be reported separately
+from the original delivery. Android tooling/signing and live service gates
+remain outstanding in the local Linux environment.

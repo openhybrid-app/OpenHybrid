@@ -150,7 +150,9 @@ const expectedMixed = {
   unratedSessions: 2,
   strengthLoad: 920,
   cardioLoad: 535,
-  units: ['strength', 'running', 'walking', 'conditioning', 'endurance', 'motorised', 'mindBody', 'other'],
+  canonicalSessions: 6, totalCanonicalLoad: 1455,
+  runningSessions: 1, walkingSessions: 1, strengthSessions: 2, conditioningSessions: 1, motorisedSessions: 1,
+  unratedEffortSessions: ['Enduro', 'Recovery walk'],
 };
 const actualMixed = {
   ratedLoad: mixedTimeline.reduce((sum, row) => sum + row.total, 0),
@@ -167,23 +169,18 @@ const actualMixed = {
   cardioLoad: mixedModel.summary.cardiovascularRatedLoad7,
   canonicalSessions: mixedAccounting.sessions.length,
   totalCanonicalLoad: mixedModel.summary.totalCanonicalLoad7,
-  unratedEffortSessions: mixedAccounting.sessions.filter((session) => session.rpe == null).map((session) => session.title),
+  runningSessions: mixedModel.summary.runSessions7, walkingSessions: mixedModel.summary.walkingSessions7,
+  strengthSessions: mixedModel.summary.strengthSessions7, conditioningSessions: mixedModel.summary.conditioningSessions7,
+  motorisedSessions: mixedModel.summary.motorisedSessions7,
+  unratedEffortSessions: mixedAccounting.sessions.filter((session) => session.rpe == null).map((session) => session.title).sort(),
 };
+const mixedPass = JSON.stringify(expectedMixed) === JSON.stringify(actualMixed);
 write('mixed-week.json', {
   generatedBy: 'scripts/release-0412-evidence.mjs', syntheticDataOnly: true,
   week: { start: weekStart, end: today },
   expected: expectedMixed,
   actual: actualMixed,
-  pass: expectedMixed.ratedLoad === actualMixed.ratedLoad
-    && expectedMixed.strengthMinutes === actualMixed.strengthMinutes
-    && expectedMixed.conditioningMinutes === actualMixed.conditioningMinutes
-    && expectedMixed.runningMinutes === actualMixed.runningMinutes
-    && expectedMixed.walkingMinutes === actualMixed.walkingMinutes
-    && expectedMixed.motorisedMinutes === actualMixed.motorisedMinutes
-    && expectedMixed.totalRecordedMinutes === actualMixed.totalRecordedMinutes
-    && expectedMixed.sessions === actualMixed.sessions
-    && actualMixed.canonicalSessions === 6
-    && actualMixed.totalCanonicalLoad === 1455,
+  pass: mixedPass,
 });
 
 // ── Confirmed defect before/after reproduction ────────────────────────────────
@@ -212,7 +209,7 @@ const defects = [
   {
     id: 'A2', severity: 'high',
     title: 'Standalone imported HIIT contributed to hybrid load but zero to daily timeline',
-    expectedAfter: { timelineLoad: 360, hybridLoad: 360, atlGreaterThanZero: true },
+    expectedAfter: { timelineLoad: 360, hybridLoad: 360, atlGreaterThanZero: true, ctl: round(360 * (2 / 29) * (27 / 29) ** 3, 3), unratedImportedTimelineLoad: 0, unratedImportedConditioningMin: 45 },
     before: { timelineLoad: 0, hybridLoad: 360, atl: 0, ctl: 0, note: 'Released 0.41.1 reproduced' },
     after: {
       timelineLoad: dailyTrainingLoadTimeline(imported, { throughDate: today }).reduce((sum, row) => sum + row.load, 0),
@@ -238,12 +235,13 @@ const defects = [
   },
 ].map((entry) => ({
   ...entry,
-  pass: JSON.stringify(entry.expectedAfter) === JSON.stringify(entry.after)
-    || (entry.id === 'A2' && entry.after.timelineLoad === 360 && entry.after.hybridLoad === 360 && entry.after.atlGreaterThanZero),
+  pass: JSON.stringify(entry.expectedAfter) === JSON.stringify(entry.after),
 }));
 write('defect-reruns.json', { generatedBy: 'scripts/release-0412-evidence.mjs', syntheticDataOnly: true, defects });
 
 console.log('release 0.41.2 evidence written to docs/release-0.41.2/evidence/');
 console.log('golden pass:', golden.filter((r) => r.pass).length, '/', golden.length);
-console.log('mixed week pass:', expectedMixed.ratedLoad === actualMixed.ratedLoad);
+console.log('mixed week pass:', mixedPass);
 console.log('defect reruns pass:', defects.filter((d) => d.pass).length, '/', defects.length);
+
+if (!golden.every(row => row.pass) || !mixedPass || !defects.every(row => row.pass)) process.exitCode = 1;

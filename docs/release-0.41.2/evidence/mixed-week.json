@@ -18,15 +18,16 @@
     "unratedSessions": 2,
     "strengthLoad": 920,
     "cardioLoad": 535,
-    "units": [
-      "strength",
-      "running",
-      "walking",
-      "conditioning",
-      "endurance",
-      "motorised",
-      "mindBody",
-      "other"
+    "canonicalSessions": 6,
+    "totalCanonicalLoad": 1455,
+    "runningSessions": 1,
+    "walkingSessions": 1,
+    "strengthSessions": 2,
+    "conditioningSessions": 1,
+    "motorisedSessions": 1,
+    "unratedEffortSessions": [
+      "Enduro",
+      "Recovery walk"
     ]
   },
   "actual": {
@@ -44,6 +45,11 @@
     "cardioLoad": 535,
     "canonicalSessions": 6,
     "totalCanonicalLoad": 1455,
+    "runningSessions": 1,
+    "walkingSessions": 1,
+    "strengthSessions": 2,
+    "conditioningSessions": 1,
+    "motorisedSessions": 1,
     "unratedEffortSessions": [
       "Enduro",
       "Recovery walk"

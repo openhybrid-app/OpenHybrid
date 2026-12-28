@@ -641,3 +641,77 @@ test('hybrid balance excludes motorised sport and inserts conditioning, imported
   const readiness = buildReadinessSnapshot({ ...state, loadMetrics: recomputeLoadMetrics(state, { throughDate: WAY }) }, { todayISO: WAY });
   assert.ok(readiness.atl > 0, 'readiness reads canonical ATL including imported conditioning');
 });
+
+test('R1 restored linked F45 remains one session after note and focus edits', () => {
+  const state = baseState();
+  const rec = makeRecording(state, 'review01', { date: WAY, sessionRpe: 8 });
+  const manual = upsertManualActivity(state, { activityType: 'hiit', localDate: WAY, durationSec: 2700, rpe: 8 }).activity;
+  state.manualActivities = sanitizeManualActivities([{ ...manual, linkedRecordingId: rec.id }]);
+  for (const update of [{ notes: 'Edited' }, { activitySubtype: 'hybrid' }, { label: 'F45' }, { durationSec: 2500 }]) {
+    assert.equal(upsertManualActivity(state, update, manual.id).ok, true);
+    assert.equal(state.manualActivities[0].linkedRecordingId, rec.id);
+    const model = buildHybridTrainingLoad(state, { todayISO: WAY });
+    assert.equal(model.summary.sessions7, 1);
+    assert.equal(model.summary.conditioningMinutes7, 45);
+    assert.equal(model.summary.totalCanonicalLoad7, 360);
+    const metrics = recomputeLoadMetrics(state, { throughDate: WAY });
+    assert.equal(metrics.atl, 90);
+    assert.ok(Math.abs(metrics.ctl - 360 * 2 / 29) < 1e-9);
+  }
+  setRecordingUserFields(state, rec.id, { sessionRpe: null });
+  upsertManualActivity(state, { rpe: 7 }, manual.id);
+  assert.equal(buildHybridTrainingLoad(state, { todayISO: WAY }).summary.totalCanonicalLoad7, 315);
+  // A restored manual whose recording is missing must also remain visible.
+  delete state.activityRecordings[rec.id];
+  assert.equal(buildActivityHistory(state).filter(row => row.manualId === manual.id).length, 1);
+  assert.equal(buildHybridTrainingLoad(state, { todayISO: WAY }).summary.totalCanonicalLoad7, 291.7);
+});
+
+test('R2 week-level Garmin link enriches only its exact day, not another workout', () => {
+  const state = baseState();
+  state.weeks['1'] = {
+    dates: { mon: dayDates.mon, thu: dayDates.thu },
+    lifts: { mon: { Bench: [{ c: true, w: '105', r: '5' }] }, thu: { Squat: [{ c: true, w: '120', r: '5' }] } },
+    gymStats: { mon: { time: '60:00' }, thu: { time: '55:00' } }, gymRpe: { mon: '8', thu: '8' },
+    attachedRecordingId: 'fit_review02', runSessions: {}, runs: {},
+  };
+  state.activityRecordings.fit_review02 = {
+    id: 'fit_review02', activityType: 'strength', localDate: dayDates.mon,
+    attachedWeekKey: '1', attachedDay: 'mon', linkedActivityId: 'strength:1:mon',
+    attachmentKind: 'supplementary', durationSec: 3600,
+    hrZones: { zones: [{ zone: 4, seconds: 600 }] },
+  };
+  for (const snapshot of [state, JSON.parse(JSON.stringify(state))]) {
+    const accounting = buildActivityAccounting(snapshot, { throughDate: WAY });
+    assert.equal(accounting.sessions.length, 2);
+    assert.equal(accounting.sessions.find(s => s.day === 'thu').recordingId, null);
+    assert.equal(accounting.sessions.find(s => s.day === 'mon').recordingId, 'fit_review02');
+    const m = buildHybridTrainingLoad(snapshot, { todayISO: WAY }).summary;
+    assert.equal(m.resistanceLoad7, 920);
+    assert.equal(m.strengthMinutes7, 115);
+    assert.equal(m.highIntensityMinutes7, 10);
+    assert.equal(buildActivityHistory(snapshot).find(s => s.day === 'thu').recordingId, null);
+  }
+  state.weeks['1'].sessionId = 'legacy_alias_session';
+  // A legacy slot identity remains compatible for the exact attached day.
+  const history = buildActivityHistory(state);
+  assert.equal(history.find(s => s.day === 'mon').recordingId, 'fit_review02');
+  assert.equal(history.find(s => s.day === 'thu').recordingId, null);
+  delete state.weeks['1'].sessionId;
+  state.activityRecordings.fit_review02.linkedActivityId = 'strength:1:thu';
+  const conflict = buildActivityAccounting(state, { throughDate: WAY }).sessions;
+  assert.equal(conflict.length, 2);
+  assert.ok(conflict.every(s => s.recordingId == null));
+});
+
+test('R3 and R4 separate walking counts and preserve custom imported title', () => {
+  const state = baseState();
+  const rec = makeRecording(state, 'review03', { date: WAY, title: 'Original' });
+  state.activityTitles['activity:' + rec.id] = { title: 'F45 Hybrid' };
+  upsertManualActivity(state, { activityType: 'walking', localDate: WAY, durationSec: 1800 });
+  const model = buildHybridTrainingLoad(state, { todayISO: WAY }).summary;
+  assert.equal(model.runSessions7, 0);
+  assert.equal(model.walkingSessions7, 1);
+  assert.equal(model.runningMinutes7, 0);
+  assert.equal(buildActivityAccounting(state, { throughDate: WAY }).sessions.find(s => s.recordingId === rec.id).title, 'F45 Hybrid');
+});

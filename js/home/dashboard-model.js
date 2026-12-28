@@ -111,7 +111,8 @@ export function computeDashboardModel(state, days, program, selectedDay, opts = 
   // read the same score, confidence and limiting signal, including the dated
   // load-baseline evidence gate.
   const today = localDayKey(opts.todayISO || opts.today) || todayKey();
-  const readinessSnapshot = buildReadinessSnapshot(state, { todayISO: today });
+  const slotIndex = indexSlotsByDate(state, { tz: opts.tz });
+  const readinessSnapshot = buildReadinessSnapshot(state, { todayISO: today, index: slotIndex, tz: opts.tz });
   const { ready, readyNoLoad, baseline } = readinessSnapshot;
   const hc = state?.healthConnect || {};
   const sleepHours = readinessSnapshot.signals.sleepHours;
@@ -247,7 +248,6 @@ export function computeDashboardModel(state, days, program, selectedDay, opts = 
   // real stamped date, so an empty current calendar week reads as a true zero
   // and matches the In Focus graph + strength detail (all share this source).
   const calToday = opts.today || localDayKey(new Date(), opts.tz);
-  const slotIndex = indexSlotsByDate(state, { tz: opts.tz });
   const calCur = buildCalendarWeekStrength(state, { today: calToday, tz: opts.tz, index: slotIndex });
   const calPrev = buildCalendarWeekStrength(state, {
     weekStart: addDaysISO(calCur.weekKey, -7), today: calToday, tz: opts.tz, index: slotIndex,

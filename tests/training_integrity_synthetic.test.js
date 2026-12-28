@@ -263,7 +263,7 @@ function assertSimulationMatchesExpected(sim) {
   assert.equal(round(model.summary.conditioningMinutes7), round(exp7.conditioningMin));
   assert.equal(round(model.summary.motorisedMinutes7), round(exp7.motorisedMin));
   assert.equal(model.summary.sessions7, exp7.sessions);
-  assert.equal(model.duplicates.filter((entry) => entry.reconciled === true && entry.ambiguous === false).length >= 0, true);
+  assert.equal(model.duplicates.filter((entry) => entry.reconciled === true && entry.ambiguous === false).length, 0, 'independent synthetic sessions require no reconciliation');
   const modelAgain = buildHybridTrainingLoad(state, { todayISO: endDate });
   assert.deepEqual(modelAgain, model, 'hybrid load read is idempotent');
 

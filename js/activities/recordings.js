@@ -1,4 +1,5 @@
 // @ts-check
+import { recordingMatchesSession } from './attachment-scope.js';
 // =============================================================================
 // ACTIVITY RECORDINGS — links between FIT sensor evidence and History workouts
 //
@@ -72,8 +73,10 @@ export function recordingForActivity(state, activityId) {
 export function recordingForWeekDay(state, weekKey, day) {
   const week = state?.weeks?.[weekKey];
   if (!week) return null;
-  const id = week.recordingId || week.attachedRecordingId;
-  return id ? getRecording(state, id) : null;
+  if (week.recordingId) return getRecording(state, week.recordingId);
+  const recording = getRecording(state, week.attachedRecordingId);
+  const id = strengthActivityKey(weekKey, day, week.sessionId);
+  return recordingMatchesSession(recording, week, weekKey, day, id, 'strength') ? recording : null;
 }
 
 /** Activity id that a standalone import will produce. */

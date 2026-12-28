@@ -22,6 +22,8 @@ import {
   defaultGarminState, sanitizeGarminState,
 } from './garmin-model.js';
 import { runSessionsForDay } from '../state/run-sessions.js';
+import { recordingMatchesSession } from '../activities/attachment-scope.js';
+import { strengthActivityKey, runActivityKey } from '../activities/titles.js';
 import { moduleEnabled } from '../modules.js';
 
 export const AUTO_SYNC_STALE_MS = 15 * 60 * 1000;
@@ -251,20 +253,24 @@ export function addPendingExpectation(g, expectation) {
 function expectationResolved(state, entry) {
   const week = state?.weeks?.[entry.weekKey];
   if (!week) return true;
-  if (entry.kind === 'run') {
-    const sessions = runSessionsForDay(week, entry.day);
-    const target = entry.sessionId ? sessions.find((run) => run.sessionId === entry.sessionId) : sessions[0];
-    if (target?.recordingId) {
-      const rec = state.activityRecordings?.[target.recordingId];
-      if (rec?.provider?.provider === 'garmin') return true;
-    }
-  }
-  const attachedId = entry.kind === 'run'
-    ? (entry.sessionId ? runSessionsForDay(week, entry.day).find((run) => run.sessionId === entry.sessionId)?.recordingId : null)
-    : week.attachedRecordingId;
+  const runs = runSessionsForDay(week, entry.day);
+  const target = entry.kind === 'run'
+    ? (entry.sessionId ? runs.find(run => run.sessionId === entry.sessionId) : runs[0])
+    : null;
+  const id = entry.kind === 'run'
+    ? (target ? runActivityKey(entry.weekKey, entry.day, target.sessionId || null, runs.indexOf(target)) : null)
+    : strengthActivityKey(entry.weekKey, entry.day, week.sessionId || null);
+  const attachedId = entry.kind === 'run' ? target?.recordingId : week.attachedRecordingId;
   if (attachedId) {
     const rec = state.activityRecordings?.[attachedId];
-    if (rec?.provider?.provider === 'garmin') return true;
+    // An exact run pointer is authoritative unless the recording explicitly
+    // identifies a different session. A week pointer needs day/session scope.
+    const exactRun = entry.kind === 'run' && id && rec
+      && (!rec.attachedWeekKey || String(rec.attachedWeekKey) === String(entry.weekKey))
+      && (!rec.attachedDay || rec.attachedDay === entry.day)
+      && (!rec.linkedActivityId || rec.linkedActivityId === id);
+    if (rec?.provider?.provider === 'garmin' && (exactRun
+        || (id && recordingMatchesSession(rec, week, entry.weekKey, entry.day, id, entry.kind)))) return true;
   }
   // Any Garmin provider activity synced to this exact slot resolves the wait.
   return Object.values(state.garmin?.activities || {}).some((meta) => {
@@ -275,7 +281,8 @@ function expectationResolved(state, entry) {
     return rec?.provider?.provider === 'garmin'
       && rec.attachedWeekKey === entry.weekKey
       && rec.attachedDay === entry.day
-      && (entry.kind !== 'run' || !entry.sessionId || rec.linkedActivityId);
+      && (entry.kind === 'activity'
+        || (id && recordingMatchesSession(rec, week, entry.weekKey, entry.day, id, entry.kind)));
   });
 }
 

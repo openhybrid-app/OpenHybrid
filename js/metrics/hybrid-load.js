@@ -236,7 +236,7 @@ export function buildHybridTrainingLoad(state, options = {}) {
     day.sessions += 1;
     if (session.category === 'strength') day.strengthSessions += 1;
     else if (session.category === 'running') day.runSessions += 1;
-    else if (session.category === 'walking') { day.walkingSessions += 1; day.runSessions += 1; }
+    else if (session.category === 'walking') day.walkingSessions += 1;
     else day.externalSessions += 1;
     if (session.category === 'conditioning') day.conditioningSessions += 1;
     else if (session.category === 'motorised') day.motorisedSessions += 1;
