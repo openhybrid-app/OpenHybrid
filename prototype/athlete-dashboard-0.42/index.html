@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenHybrid • Athlete dashboard preview</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="./dashboard.css">
+</head>
+<body>
+  <div class="wb" id="workbench" aria-label="Design review controls">
+    <span class="wb__brand">0.42 preview</span>
+    <div class="wb__group" role="group" aria-label="Preview screen">
+      <span class="wb__label">Screen</span>
+      <button type="button" class="wb__btn" data-wb-screen="today" aria-pressed="true">Today</button>
+      <button type="button" class="wb__btn" data-wb-screen="week" aria-pressed="false">Week</button>
+      <button type="button" class="wb__btn" data-wb-screen="progress" aria-pressed="false">Progress</button>
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbScenario">State</label>
+      <select class="wb__select" id="wbScenario">
+        <option value="experienced">Experienced</option>
+        <option value="partial">Partial data</option>
+        <option value="empty">Empty</option>
+        <option value="stale">Stale signals</option>
+      </select>
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbTheme">Theme</label>
+      <select class="wb__select" id="wbTheme">
+        <option value="dark">Studio dark</option>
+        <option value="light">Light</option>
+        <option value="black">AMOLED black</option>
+      </select>
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbAccent">Accent</label>
+      <select class="wb__select" id="wbAccent"></select>
+      <input class="wb__input-color" id="wbCustom" type="color" value="#3dd6b4" aria-label="Custom accent colour" title="Custom accent">
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbRange">Range</label>
+      <select class="wb__select" id="wbRange">
+        <option value="7d">7 days</option>
+        <option value="30d">30 days</option>
+        <option value="3m">3 months</option>
+        <option value="1y">1 year</option>
+        <option value="all">All time</option>
+        <option value="custom">Custom…</option>
+      </select>
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbText">Text</label>
+      <select class="wb__select" id="wbText">
+        <option value="100">100%</option>
+        <option value="200">200%</option>
+      </select>
+    </div>
+    <span class="wb__spacer"></span>
+    <span class="wb__hint">Add <code>?embed=1</code> to hide these controls.</span>
+  </div>
+
+  <div id="adRoot"></div>
+  <dialog class="ad-dialog" id="adSheet" aria-labelledby="adSheetTitle"></dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

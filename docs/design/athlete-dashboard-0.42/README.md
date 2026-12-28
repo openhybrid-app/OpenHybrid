@@ -81,3 +81,43 @@ mountain art, readiness gauge, weekly activity strip, performance summaries),
 Week for History, and Progress for Analytics. Retain Train and Plans
 functionality and adopt matching styling in the separately reviewed 0.42
 implementation. No 0.42 production changes are authorised by this PR.
+
+The live mockup site requires ChatGPT sign-in (HTTP 401 from this environment);
+the owner-supplied HTML mockup is preserved for review at
+[`reference/owner-mockup.html`](reference/owner-mockup.html) (synthetic first
+name/avatar sanitised only).
+
+## Phase A delivered — implementation preview (for review, not production)
+
+Phase A architecture planning and isolated implementation previews are now
+delivered on branch `opencode/athlete-dashboard-0.42` (base: verified 0.41.2
+corrections head `915f62d0`). **No production screen, route, schema, service
+worker or precache entry was changed.**
+
+- **Phase A documents:** [`phase-a/01-audit.md`](phase-a/01-audit.md),
+  [`02-mapping.md`](phase-a/02-mapping.md),
+  [`03-dashboard-model.md`](phase-a/03-dashboard-model.md),
+  [`04-metric-inventory.md`](phase-a/04-metric-inventory.md),
+  [`05-activity-integration.md`](phase-a/05-activity-integration.md),
+  [`06-interactions.md`](phase-a/06-interactions.md),
+  [`07-navigation-preservation.md`](phase-a/07-navigation-preservation.md),
+  [`08-visual-comparison.md`](phase-a/08-visual-comparison.md),
+  [`09-verification.md`](phase-a/09-verification.md).
+- **Interactive preview:** [`prototype/athlete-dashboard-0.42/`](../../../prototype/athlete-dashboard-0.42/README.md)
+  (`node prototype/athlete-dashboard-0.42/serve.mjs`) — Today / Week / Progress
+  over the real canonical 0.41.2 owners, responsive at 320/390/412/768/1440,
+  light/dark/black, 12 accents + custom, empty/partial/stale/experienced
+  states, drill-down sheets and card/appearance personalisation.
+- **Evidence gallery:** [`previews/manifest.json`](previews/manifest.json) and
+  [`phase-a/08-visual-comparison.md`](phase-a/08-visual-comparison.md)
+  (reference captures, responsive/state/theme/200% text captures, accent
+  contact sheet and side-by-side comparison sheets).
+- **Tests:** `tests/athlete_dashboard_preview.test.js` (mixed-week 1,455 sRPE /
+  315 min / 6 sessions once, missing effort unknown not zero, F45/motorised
+  attribution, readiness states, range comparison, existing `settings.ui.home`
+  preferences, 730-day performance/immutability, precache exclusion).
+
+**Stop point:** independent visual and architectural review is required before
+replacing production Home/History/Progress screens or adding routes/settings/
+schema changes. Delivery milestones M1–M8 are scoped in
+`phase-a/03-dashboard-model.md`.
