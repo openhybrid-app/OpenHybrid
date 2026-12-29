@@ -9,14 +9,14 @@
 import {
   addDaysISO, formatWeekRange, localDayKey, daysBetween,
 } from '../../js/dates.js';
-import { buildActivityAccounting } from '../../js/activities/accounting.js';
+import { dashboardSource } from '../dashboard-core/period.js';
 import {
   activitySubtypeLabel, activityTypeLabel,
 } from '../../js/activities/classification.js';
 import {
   validateCustomRange, previousRange, inRange,
 } from '../../js/analytics/ranges.js';
-import { weekStartOf, weekdayKeyOf, indexSlotsByDate } from '../../js/analytics/weekly-aggregate.js';
+import { weekStartOf, weekdayKeyOf } from '../../js/analytics/weekly-aggregate.js';
 import { buildRangeSummary } from '../../js/analytics/range-summary.js';
 import { buildRecordIndex } from '../../js/strength/pr-index.js';
 import { buildExerciseDetailModel } from '../../js/analytics/exercise-detail.js';
@@ -48,15 +48,15 @@ import { formatFormTSB } from '../../js/metrics/metrics-load.js';
 import { buildPlanAnalytics } from '../../js/programs/plan-analytics.js';
 import { comparePeriodValues } from '../../js/analytics/period-comparison.js';
 import {
-  buildStrengthGoalModel, buildLiftOptions, buildTodayPerformanceIndicators,
-  canonicalRangeTotals, loadDisplaySummary, compareKnownLoad, formatDurationMinutes,
+  buildLiftOptions, buildTodayPerformanceIndicators,
+  loadDisplaySummary, compareKnownLoad, formatDurationMinutes,
   formatPace, formatDistanceKm, formatWeightValue, formatSleepHoursMinutes,
 } from './dashboard-model.js';
 import { MUSCLE_LABELS, MUSCLE_GROUPS } from '../../js/analytics/calculations/volume-landmarks.js';
 import { muscleCreditsForExercise, resolveExercise } from '../../js/exercises/catalog.js';
 import { formatDistance, formatDuration, isValidWorkingSet, setSummary } from '../../js/set-utils.js';
 import { fromCanonicalWeight } from '../../js/metrics/weight-unit.js';
-import { strengthSetsTotals, strengthRangeTotals } from './strength-accounting.js';
+import { strengthSetsTotals } from '../dashboard-core/strength-accounting.js';
 
 export const ANALYTICS_AREAS = Object.freeze([
   { id: 'overview', label: 'Overview', icon: 'progress', gate: null },
@@ -484,25 +484,20 @@ function point(value, fields = {}) {
 // ── Shared range context ─────────────────────────────────────────────────────
 function buildContext(state, options) {
   const { todayISO, tz, rangeSpec, anchorOffset, weekStartDay } = options;
-  const index = indexSlotsByDate(state, { tz });
-  const accounting = buildActivityAccounting(state, { throughDate: todayISO, tz, index });
+  const { index, accounting, period } = dashboardSource(state, { todayISO, tz });
   const allSessions = accounting.sessions || [];
   const earliestISO = allSessions.map((session) => session.localDate).filter(Boolean).sort()[0]
     || state?.bodyWeightLog?.map((entry) => entry?.date).filter(Boolean).sort()[0]
     || null;
   const resolved = resolveAnalyticsRange(rangeSpec, todayISO, { tz, weekStartDay, anchorOffset, earliestISO });
   const { range, previous } = resolved;
-  const totals = canonicalRangeTotals(accounting, range);
-  const prevTotals = previous ? canonicalRangeTotals(accounting, previous) : null;
+  const { totals, strengthTotals, goals } = period(range);
+  const prior = previous ? period(previous) : null;
+  const prevTotals = prior?.totals ?? null;
+  const previousStrengthTotals = prior?.strengthTotals ?? null;
   const summary = buildRangeSummary(state, { range, index });
   const previousSummary = previous ? buildRangeSummary(state, { range: previous, index }) : null;
-  // Full-precision canonical strength totals (the canonical range-summary
-  // owner rounds volume to whole kg for display; aggregates must not inherit
-  // that display rounding, e.g. 2,502.5 kg vs 2,503 kg).
-  const strengthTotals = strengthRangeTotals(index, range);
-  const previousStrengthTotals = previous ? strengthRangeTotals(index, previous) : null;
   const recordIndex = buildRecordIndex(state, { feedLimit: 60 });
-  const goals = buildStrengthGoalModel(state, range.endISO < todayISO ? range.endISO : todayISO, recordIndex, range.startISO);
   const liftOptions = buildAllLiftOptions(index, recordIndex, goals);
   const program = Array.isArray(state?.customPrograms)
     ? state.customPrograms.find((entry) => entry?.id === state?.activeProgramId) || null

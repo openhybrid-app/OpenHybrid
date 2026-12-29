@@ -13,10 +13,8 @@
 // DOM/storage. Display strings are largely left to the view; numbers keep
 // their canonical units (kg, km, seconds, sRPE pts) until the view formats them.
 // =============================================================================
-import { toCanonicalWeight, fromCanonicalWeight } from '../../js/metrics/weight-unit.js';
-import { canonicalRecordView } from '../../js/workout/canonical-set-view.js';
-import { estimatedE1rmForSet } from '../../js/strength/e1rm.js';
-import { setCalculationCohort } from '../../js/workout/set-calculator.js';
+import { dashboardSource, emptyCategoryTotals, round1, formatNumberText, loadDisplaySummary, canonicalRangeTotals } from '../dashboard-core/period.js';
+import { canonicalLiftIdentity, buildStrengthGoalModel } from '../dashboard-core/strength-model.js';
 import { addDaysISO, daysBetween, formatWeekRange, localDayKey } from '../../js/dates.js';
 import {
   ACTIVITY_CATEGORIES, buildActivityAccounting, buildActivityContributionModel,
@@ -36,7 +34,7 @@ import { resolveRange, previousRange, inRange } from '../../js/analytics/ranges.
 import { comparePeriodValues } from '../../js/analytics/period-comparison.js';
 import { planOverviewBuckets } from '../../js/analytics/progress-overview.js';
 import { buildRangeSummary } from '../../js/analytics/range-summary.js';
-import { strengthRangeTotals } from './strength-accounting.js';
+import { strengthRangeTotals } from '../dashboard-core/strength-accounting.js';
 import { buildEnduranceModel } from '../../js/analytics/endurance.js';
 import { buildExerciseDetailModel } from '../../js/analytics/exercise-detail.js';
 import {
@@ -44,14 +42,11 @@ import {
 } from '../../js/analytics/best-efforts.js';
 import { collectRunningHistory } from '../../js/analytics/running-detail.js';
 import { buildRecordIndex } from '../../js/strength/pr-index.js';
-import { exercisePerformanceHistory } from '../../js/workout/exercise-history.js';
-import { activeSetupContext } from '../../js/analytics/comparability.js';
 import { buildRecoveryMetricDetail } from '../../js/analytics/recovery-detail.js';
 import { buildBodyMetricsModel } from '../../js/analytics/body-metrics.js';
 import { buildPlanAnalytics } from '../../js/programs/plan-analytics.js';
 import { recomputeLoadMetrics } from '../../js/brain/load_models.js';
 import { formatFormTSB, streakView } from '../../js/metrics/metrics-load.js';
-import { resolveExercise } from '../../js/exercises/catalog.js';
 import { resolveEffectiveDay } from '../../js/coaching/effective-day.js';
 import { buildTodayCardModel } from '../../js/home/today-card.js';
 import { buildHomeTodayDetails } from '../../js/home/home-model.js';
@@ -92,10 +87,6 @@ const CATEGORY_LABELS = Object.freeze({
   mindBody: 'Mind-body',
   other: 'Other',
 });
-
-function round1(value) {
-  return Math.round((Number(value) || 0) * 10) / 10;
-}
 
 function round0(value) {
   return Math.round(Number(value) || 0);
@@ -161,10 +152,6 @@ function sessionSourceLabel(session) {
   if (session.provenance && /csv/i.test(session.provenance)) return 'CSV import';
   if (session.provenance && /gps/i.test(session.provenance)) return 'GPS activity';
   return session.origin === 'imported' ? 'Imported' : 'OpenHybrid';
-}
-
-function formatNumberText(value) {
-  return Math.round(Number(value) || 0).toLocaleString('en-AU');
 }
 
 function formatVolumeText(value) {
@@ -235,64 +222,6 @@ function decorateRecoveryRow(row) {
     }
   }
   return row;
-}
-
-function loadDisplaySummary({ knownLoad, sessionCount, loadKnownSessions, ratedSessions, unratedSessions }) {
-  const total = Math.max(0, Number(sessionCount) || 0);
-  const known = Math.max(0, Number(loadKnownSessions) || 0);
-  const rated = Math.max(0, Number(ratedSessions) || 0);
-  const unknown = Math.max(0, total - known);
-  const knownValue = round1(knownLoad);
-  const unrated = Math.max(0, Number(unratedSessions) || 0);
-  const ratedWording = known === rated
-    ? `${known} of ${total} session${total === 1 ? '' : 's'} rated`
-    : `${known} of ${total} sessions with known load`;
-  let state = 'complete';
-  if (total === 0) state = 'empty';
-  else if (known === 0) state = 'unknown';
-  else if (unknown > 0) state = 'partial';
-  const coverageText = total === 0
-    ? 'No sessions recorded'
-    : `${ratedWording}${unknown > 0 ? ` · ${unknown} unrated (effort unknown)` : ''}`;
-  if (state === 'empty') {
-    return {
-      state, hasKnownLoad: false, knownLoad: knownValue, sessionCount: total,
-      loadKnownSessions: known, ratedSessions: rated, unratedSessions: unrated,
-      unknownSessions: 0, coverageText, headline: 'No sessions',
-      valueText: '—', unit: '', detail: 'Nothing logged in this window.',
-      tooltip: 'No sessions recorded. Missing effort is not zero load.',
-    };
-  }
-  if (state === 'unknown') {
-    const parts = [];
-    if (unrated > 0) parts.push(`${unrated} unrated`);
-    if (unknown > unrated) parts.push(`${unknown - unrated} missing duration`);
-    return {
-      state, hasKnownLoad: false, knownLoad: knownValue, sessionCount: total,
-      loadKnownSessions: known, ratedSessions: rated, unratedSessions: unrated,
-      unknownSessions: unknown, coverageText, headline: 'Load unknown',
-      valueText: 'Unknown', unit: '', detail: `Effort unknown — ${parts.join(', ') || 'no rated sessions'}.`,
-      tooltip: `Load is unknown, not zero: 0 of ${total} sessions have both RPE and duration.`,
-    };
-  }
-  if (state === 'partial') {
-    return {
-      state, hasKnownLoad: true, knownLoad: knownValue, sessionCount: total,
-      loadKnownSessions: known, ratedSessions: rated, unratedSessions: unrated,
-      unknownSessions: unknown, coverageText, headline: formatNumberText(knownValue),
-      valueText: formatNumberText(knownValue), unit: 'pts known',
-      detail: `Partially known total — ${unknown} session${unknown === 1 ? '' : 's'} still unrated (effort unknown).`,
-      tooltip: `Known sRPE load from ${known} of ${total} sessions; missing effort is unknown, not zero.`,
-    };
-  }
-  return {
-    state, hasKnownLoad: true, knownLoad: knownValue, sessionCount: total,
-    loadKnownSessions: known, ratedSessions: rated, unratedSessions: unrated,
-    unknownSessions: 0, coverageText, headline: formatNumberText(knownValue),
-    valueText: formatNumberText(knownValue), unit: 'pts',
-    detail: 'Every session has duration and RPE; load total is complete.',
-    tooltip: `Complete sRPE load from ${known} of ${total} rated sessions.`,
-  };
 }
 
 function dayLoadSummary(daySessions) {
@@ -449,81 +378,6 @@ function sessionToView(session) {
     recordingId: session.recordingId || null,
     completeness: { ...session.completeness },
     eligibility: { ...session.eligibility },
-  };
-}
-
-function emptyCategoryTotals() {
-  return Object.fromEntries(ACTIVITY_CATEGORIES.map((category) => [category, {
-    minutes: 0, load: 0, sessions: 0, ratedMinutes: 0, unratedMinutes: 0,
-  }]));
-}
-
-/** Sum canonical daily output and canonical sessions for one inclusive window. */
-function canonicalRangeTotals(accounting, range) {
-  const categories = emptyCategoryTotals();
-  let totalLoad = 0;
-  let totalMinutes = 0;
-  for (const row of accounting.daily) {
-    if (!inRange(row.date, range)) continue;
-    totalLoad += Number(row.total) || 0;
-    for (const category of ACTIVITY_CATEGORIES) {
-      const source = row.categories?.[category];
-      if (!source) continue;
-      const bucket = categories[category];
-      bucket.minutes += Number(source.min) || 0;
-      bucket.load += Number(source.load) || 0;
-      bucket.sessions += Number(source.sessions) || 0;
-      bucket.ratedMinutes += Number(source.ratedMin) || 0;
-      bucket.unratedMinutes += Number(source.unratedMin) || 0;
-    }
-  }
-  const sessions = accounting.sessions
-    .filter((session) => inRange(session.localDate, range))
-    .sort((a, b) => String(b.localDate).localeCompare(String(a.localDate))
-      || Number(b.startTs || 0) - Number(a.startTs || 0)
-      || String(a.id).localeCompare(String(b.id)));
-  for (const category of ACTIVITY_CATEGORIES) totalMinutes += categories[category].minutes;
-  let highIntensityMinutes = null;
-  let zoneSessions = 0;
-  let recordedMotorisedDistanceM = 0;
-  for (const session of sessions) {
-    if (session.physiology?.highIntensityMin != null) {
-      highIntensityMinutes = (highIntensityMinutes || 0) + Number(session.physiology.highIntensityMin);
-      zoneSessions += 1;
-    }
-    if (session.category === 'motorised' && session.recordedDistanceM != null) {
-      recordedMotorisedDistanceM += Number(session.recordedDistanceM) || 0;
-    }
-  }
-  const registeredSessions = sessions.filter((session) => session.registered !== true);
-  const activeDaySet = new Set(sessions.map((session) => session.localDate).filter(Boolean));
-  const ratedSessions = sessions.filter((session) => session.rpe != null).length;
-  const unratedSessions = sessions.filter((session) => session.rpe == null).length;
-  const loadKnownSessions = sessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0).length;
-  const loadUnknownSessions = sessions.length - loadKnownSessions;
-  const loadDisplay = loadDisplaySummary({
-    knownLoad: totalLoad,
-    sessionCount: sessions.length,
-    loadKnownSessions,
-    ratedSessions,
-    unratedSessions,
-  });
-  return {
-    range,
-    sessions,
-    sessionCount: sessions.length,
-    activeDays: activeDaySet.size,
-    ratedSessions,
-    unratedSessions,
-    loadKnownSessions,
-    loadUnknownSessions,
-    loadDisplay,
-    totalLoad: round1(totalLoad),
-    totalMinutes: round1(totalMinutes),
-    categories,
-    highIntensityMinutes: highIntensityMinutes == null ? null : round1(highIntensityMinutes),
-    zoneSessions,
-    recordedMotorisedDistanceM: recordedMotorisedDistanceM > 0 ? recordedMotorisedDistanceM : null,
   };
 }
 
@@ -712,90 +566,6 @@ function buildHomeWindow(state, accounting, index, runningHistory, todayISO, tz)
     },
     balance,
   };
-}
-
-function canonicalLiftIdentity(name) {
-  const canonical = resolveExercise(name);
-  return {
-    canonicalName: canonical?.name || String(name || ''),
-    identity: canonical?.id || `custom:${String(name || '').trim()}`,
-  };
-}
-
-// Targets are kg in storage. Compare original evidence, then convert only the
-// projection. No dates of goal creation are inferred from today's target list.
-function buildStrengthGoalModel(state, throughISO, _recordIndex, startISO = null) {
-  const unit = unitLabel(state);
-  const display = kg => kg == null ? null : Number(fromCanonicalWeight(kg, unit).toFixed(unit === 'lbs' ? 1 : 2));
-  const historyByLift = new Map();
-  const goals = [];
-  function add(descriptor, index, legacy = false) {
-    if (!descriptor || typeof descriptor !== 'object') return;
-    const rawLift = String(descriptor.exercise || descriptor.lift || '').trim();
-    if (!rawLift) return;
-    const { canonicalName, identity } = canonicalLiftIdentity(rawLift);
-    const actual = ['actual', 'rep', 'reps'].includes(String(descriptor.type || descriptor.kind || '').toLowerCase());
-    const goalType = actual ? 'actual' : 'estimated_1rm';
-    const reps = actual ? Number(descriptor.reps ?? descriptor.targetReps) : null;
-    if (actual && (!Number.isInteger(reps) || reps < 1)) return;
-    const targetKg = descriptor.weightKg != null ? Number(descriptor.weightKg)
-      : toCanonicalWeight(descriptor.weight ?? descriptor.targetWeight ?? descriptor.targetE1rm ?? descriptor.target, descriptor.unit || 'kg');
-    if (!Number.isFinite(targetKg) || !(targetKg > 0)) return;
-    const setup = activeSetupContext(state, canonicalName);
-    if (!historyByLift.has(identity)) {
-      const sessions = exercisePerformanceHistory(state, canonicalName, {
-        setupId: setup.setupId, beforeDate: throughISO,
-      });
-      const entries = sessions.flatMap(session => session.workingSets.map(set => {
-        const piece = canonicalRecordView(set);
-        return { date: session.date, weight: Number(piece?.w), reps: Number(piece?.r),
-          estimate: estimatedE1rmForSet(canonicalName, set), cohort: setCalculationCohort(set) };
-      }));
-      // As in exercise detail, never pool unlike load conventions.
-      const latest = entries.reduce((a, b) => !a || b.date > a.date ? b : a, null);
-      historyByLift.set(identity, entries.filter(x => x.cohort === latest?.cohort));
-    }
-    const evidence = historyByLift.get(identity);
-    const candidates = actual ? evidence.filter(e => Number.isFinite(e.weight) && e.weight > 0 && Number.isInteger(e.reps) && e.reps >= reps) : evidence;
-    const best = (list, field) => list.reduce((a, b) => b[field] > 0 && (!a || b[field] > a[field]
-      || (b[field] === a[field] && b.date < a.date)) ? b : a, null);
-    const field = actual ? 'weight' : 'estimate';
-    const record = best(candidates, field);
-    const estimate = best(evidence, 'estimate');
-    const before = startISO ? best(candidates.filter(e => e.date < startISO), field) : null;
-    const inRange = startISO ? best(candidates.filter(e => e.date >= startISO), field) : null;
-    const currentKg = record?.[field] ?? null;
-    const achieved = currentKg != null && currentKg >= targetKg;
-    const pct = achieved ? 100 : Math.min(99.9, Math.round(1000 * (currentKg ?? 0) / targetKg) / 10);
-    const targetWeight = display(targetKg);
-    const currentE1rm = display(estimate?.estimate);
-    const currentActual = actual && record ? { date: record.date, weight: display(record.weight), reps: record.reps } : null;
-    const name = String(descriptor.label || '').trim() || canonicalName;
-    const targetText = actual ? `${targetWeight} ${unit} × ${reps}` : `${targetWeight} ${unit} estimated 1RM`;
-    const actualNote = !actual ? '' : currentActual
-      ? `${achieved ? 'Observed' : 'Best observed at ' + reps + '+ reps:'} ${currentActual.weight} ${unit} × ${record.reps} on ${record.date}`
-      : `No observed ${reps}-rep working set yet`;
-    const periodNote = !startISO ? '' : !inRange ? 'No qualifying sets in period'
-      : !before ? 'First qualifying evidence in period'
-      : inRange[field] > before[field] ? `Improved by ${display(inRange[field] - before[field])} ${unit} in period` : 'No new best in period';
-    goals.push({
-      id: String(descriptor.id || `goal-${goalType}-${identity}-${index}`),
-      lift: name, canonicalLift: canonicalName, rawLift, identity, goalType, type: goalType, legacy,
-      label: `${name} ${targetText}`, targetWeight, targetReps: reps, targetE1rm: actual ? null : targetWeight,
-      targetText, unit, currentE1rm, bestDate: record?.date || null, hasData: !!record,
-      currentActual, achievedEvidence: achieved ? currentActual : null, achieved, pct, throughISO, periodNote,
-      status: achieved ? 'achieved' : record ? 'in_progress' : 'no_evidence',
-      statusLabel: achieved ? 'Achieved' : 'Not achieved', actualNote,
-      e1rmNote: actual ? (estimate ? `Best est. 1RM ${currentE1rm} ${unit} (estimate only)` : '')
-        : legacy ? 'Existing prGoals target: estimated 1RM.' : 'Estimated 1RM from comparable working sets.',
-      setupLabel: setup.label || setup.displayLabel || '', source: actual ? 'workout/exercise-history.js' : 'strength/e1rm.js',
-    });
-  }
-  if (Array.isArray(state?.strengthGoals)) state.strengthGoals.forEach((goal, i) => add(goal, i));
-  for (const [exercise, weightKg] of Object.entries(state?.prGoals || {})) {
-    add({ id: 'legacy-prgoal-' + canonicalLiftIdentity(exercise).identity, exercise, weightKg }, 0, true);
-  }
-  return goals;
 }
 
 function buildLiftOptions(recordIndex, goals) {
@@ -2648,8 +2418,7 @@ export function buildAthleteDashboard(state, options = {}) {
   const todayISO = localDayKey(options.todayISO || new Date()) || localDayKey(new Date());
   const tz = options.tz;
   const now = options.now || new Date(`${todayISO}T12:00:00Z`);
-  const index = indexSlotsByDate(state, { tz });
-  const accounting = buildActivityAccounting(state, { throughDate: todayISO, tz, index });
+  const { index, accounting } = dashboardSource(state, { todayISO, tz });
   const program = Array.isArray(state?.customPrograms)
     ? state.customPrograms.find((entry) => entry?.id === state?.activeProgramId) || null
     : null;
