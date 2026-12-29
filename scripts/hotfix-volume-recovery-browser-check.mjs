@@ -508,6 +508,11 @@ try {
         localStorage.setItem(txKey, journal.raw);
       }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY]);
       await page.reload({ waitUntil: 'networkidle' });
+      // Reload reconcilers run during async boot; wait for the pending journal
+      // to clear (bounded) before reading the authoritative post-reload state.
+      await page.waitForFunction(([backupKey, txKey]) => (
+        localStorage.getItem(backupKey) === null && localStorage.getItem(txKey) === null
+      ), [BACKUP_KEY_DEFAULT, TX_KEY], { timeout: 10000 }).catch(() => {});
       const afterPendingRollback = await page.evaluate(([backupKey, txKey]) => ({
         backup: localStorage.getItem(backupKey), journal: localStorage.getItem(txKey),
       }), [BACKUP_KEY_DEFAULT, TX_KEY]);

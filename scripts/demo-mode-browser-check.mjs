@@ -459,6 +459,13 @@ try {
   ok(/Maya/.test(await greetingText(demoPage)), 'Back re-enters a fresh isolated demo');
   await demoPage.goForward({ waitUntil: 'load' });
   await demoPage.waitForFunction(() => document.getElementById('view-home')?.classList.contains('active'), null, { timeout: 20000 });
+  // Forward can restore the view shell before the real profile greeting has
+  // re-rendered; wait for the hydrated greeting rather than sampling mid-boot.
+  await demoPage.waitForFunction(() => {
+    const next = document.querySelector('.dsh-home h1');
+    const greeting = next ? next.textContent : document.getElementById('homeGreeting')?.textContent;
+    return /Real/.test(greeting || '');
+  }, null, { timeout: 20000 });
   ok(/Real/.test(await greetingText(demoPage)), 'Forward returns to the real profile');
   ok(await demoPage.locator('#demoModeChip').count() === 0, 'Demo indicator does not appear after Forward to real app');
   const afterForward = await snapshotReal(realPage);

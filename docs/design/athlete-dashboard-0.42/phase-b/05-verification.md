@@ -170,9 +170,26 @@ CodeQL code-scanning check reported two high-severity
 `js/incomplete-sanitization` alerts in `prototype/athlete-dashboard-0.42-a2/app.js`
 (chart-wrapper selector escaped `"` but not `\`). Both were fixed by escaping
 backslashes first in `8d5b8cba`; the full exact-head main-target suite above
-then passed green without changing any gate or test. A docs/evidence-only
-commit follows this implementation head and is re-verified by the docs-only
-exact-head CI path; results are recorded on PR #46.
+then passed green without changing any gate or test.
+
+#### Browser flake investigation and bounded wait stabilization
+
+The docs/evidence commit after `8d5b8cba` (same product code) initially
+triggered intermittent shard failures under CI load, each investigated rather
+than ignored: the B1 R4 768 rail-geometry assertion sampled layout while the
+tablet rail's `#app-root` `padding-inline-start` 220 ms boot transition was
+still running (reproduced locally with computed padding animating 67→88 px and
+CTA x moving 139→160 px); `demo-mode` sampled the restored view shell before
+the real-profile greeting re-hydrated after Forward; `hotfix-volume-recovery`
+read the rollback journal before async reload reconciliation cleared it; and
+`ux-active-workout` navigated to Train after reload before `renderHome`
+finished the week strip. All four were stabilized by waiting for the existing
+bounded transition/boot/reconciliation/hydration conditions before asserting —
+**no assertion, threshold, retry policy, timeout budget, or test was removed
+or weakened**. The four scripts were re-run individually green locally
+(B1 regression 7/7, demo-mode PASS, hotfix-volume-recovery PASS, ux-active
+PASS), then the full exact-head main-target CI suite was re-run on the
+test-stabilization commit; final exact-head results are recorded on PR #46.
 
 ## Android build/lint/unit/instrumentation
 

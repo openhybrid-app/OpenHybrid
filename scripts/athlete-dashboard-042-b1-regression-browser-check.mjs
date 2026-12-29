@@ -150,6 +150,15 @@ async function main() {
     page.on('request', (request) => { const url = new URL(request.url()); if (!['127.0.0.1', 'localhost'].includes(url.hostname) && !['data:', 'blob:'].includes(url.protocol)) external.push(request.url()); });
     await page.goto(demo ? `${BASE}demo` : BASE, { waitUntil: 'networkidle' });
     await page.waitForTimeout(420);
+    // Boot applies data-theme after load and the tablet rail transitions
+    // #app-root padding over 220ms. Wait for that transition to finish so
+    // geometry assertions never measure a mid-transition layout under load.
+    await page.waitForFunction(() => {
+      if (!document.documentElement.dataset.theme) return false;
+      const root = document.getElementById('app-root');
+      const animations = typeof root?.getAnimations === 'function' ? root.getAnimations() : [];
+      return animations.every((animation) => animation.playState !== 'running');
+    }, null, { timeout: 10000 });
     return { context, page, errors, external };
   }
   const txt = async (page, selector) => ((await page.locator(selector).first().innerText()) || '').replace(/\s+/g, ' ').trim();

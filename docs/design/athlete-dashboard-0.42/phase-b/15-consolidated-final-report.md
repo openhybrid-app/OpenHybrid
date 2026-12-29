@@ -32,10 +32,15 @@ review branches was performed.
   preceding `831830b6` run exposed two CodeQL high-severity escaping alerts in
   `prototype/athlete-dashboard-0.42-a2/app.js`; both were fixed in `8d5b8cba`
   (escape backslashes before quotes) without touching product gates/tests, and
-  the complete suite re-ran green. The final evidence commit is docs-only and
-  is verified by the docs-only exact-head CI path; results are recorded on
-  PR #46. No merge/approval permission blocker prevented candidate preparation
-  or verification; owner approval remains the owner decision.
+  the complete suite re-ran green. A subsequent docs/evidence commit exposed
+  intermittent CI-load flakes in four browser checks (tablet rail padding
+  transition, reload reconciliation, Back/Forward greeting hydration and
+  post-reload home hydration); each was investigated, stabilized with bounded
+  precondition waits while preserving every assertion, re-run locally, and the
+  final test-stabilization commit's exact-head main-target CI suite passed in
+  full (recorded on PR #46 and in [`05-verification.md`](05-verification.md)).
+  No merge/approval permission blocker prevented candidate preparation or
+  verification; owner approval remains the owner decision.
 
 ## 2. R10 — `strengthGoals` persistence correction
 
