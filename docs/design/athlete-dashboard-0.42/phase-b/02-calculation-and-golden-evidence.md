@@ -16,6 +16,39 @@
 | Muscle exposure credits and licensed anatomy owner | `js/analytics/strength-volume-detail.js`, `js/exercises/catalog.js`, `js/analytics/anatomy.js` |
 | Garmin/Health Connect physiology (read models only) | existing provider/health owners |
 
+## B.1 strength metric integrity (R1)
+
+`js/dashboard/strength-metrics.js` extracts comparable observed working-set
+observations from canonical accounting/canonical-set-view/set-calculator
+owners: warm-ups, incomplete rows and partial-side work are excluded;
+structured rows contribute only their primary contiguous piece; paired
+per-side rows use per-side repetitions; independent sides remain side-specific
+(or one equal-side observation when both sides completed identically); entered
+load drives observed weight display/comparison while canonical volume/e1RM
+owners keep total-load accounting.
+
+`js/dashboard/analytics-model.js` builds one selected-metric model for
+Strength (`actual_reps`, `e1rm`, `top_set`, `volume`, `sets`, `reps`,
+`sessions`, plus time/distance for non-rep shapes; `metricOptions` and
+`selectedMetric`). When an actual rep goal is selected, **Actual observed reps**
+leads headline, first comparison, chart series, legend, readout and drilldown;
+estimated 1RM remains a separately labelled estimate/panel and never
+substitutes or satisfies an actual goal. Actual-goal observations are filtered
+to completed comparable working sets at the target rep threshold or above in
+the active exercise setup/convention bucket, capped through the selected
+through-date (no future evidence), compared in canonical kilograms before
+display rounding, and labelled exact vs qualifying (`5 reps · 3+ qualifying`).
+Display labels use canonical kg → active lb/kg unit everywhere (goals, hero,
+observed rows, comparison, chart/readout); no hardcoded kg leaks. Multiple
+actual/estimated goals are all selectable; rep target selection shows
+`No N-rep observed set` / `No qualifying N-rep observed performance` with an
+honest empty chart when no evidence exists. Load uses TSB, Consistency uses
+active days when no plan, and Body uses aligned comparison units.
+
+All nine Analytics areas retain aligned headline, primary comparison, primary
+chart series/points and readout/detail metric assertions (no stale e1RM or
+cross-metric substitution).
+
 ## Required golden results (production tests)
 
 `tests/athlete_dashboard_b_production.test.js` (13 tests) runs directly against
@@ -41,6 +74,16 @@
   bounded performance assertion.
 - Supplied B1 patch tests remain green: `tests/athlete_dashboard_b1.test.js`
   (mixed/read-only, archived structured volume/date, invalid period rejection).
+- B.1 R1 suite `tests/athlete_dashboard_b1_strength_integrity.test.js` (11
+  tests) locks: 105×5 actual lead vs 92.5×5 previous; exact/qualifying labels;
+  122.5 estimated 1RM not satisfying 120×5 actual; 120×5 and 80×30 multiple
+  goals; 30-rep no-evidence; 3-rep qualifying display; lb unit conversion;
+  historical cutoff; setup/convention isolation; warm-up/partial/structured/
+  independent-side extraction; all-nine-area consistency audit.
+- B.1 R2/R3 suite `tests/athlete_dashboard_b1_persistence.test.js` (8 tests)
+  locks fail-closed restore/merge, explicit empty-goal confirmation, structured
+  transfer result/truthful layout feedback, rollback on save false/throw,
+  legacy prGoals, split storage and Android mirror round-trip.
 
 ## Existing preview/owner goldens retained
 
@@ -60,8 +103,9 @@ assertion.
   preserving the canonical owner contract.
 - Actual rep goal headline leads with observed performance; estimated 1RM stays
   a separate supporting metric, panel and chart over relevant ranges.
-- Bounded content-fingerprinted caches avoid redundant expensive projections
-  without stale reads.
+- Bounded dependency/revision caches (managed WeakMap revision for live state,
+  dependency-scoped signature for detached state, lazy inactive Analytics)
+  avoid redundant expensive projections without stale reads (R5).
 
 
 ## Resolved production owner observations (A.1–A.3.1)
@@ -75,3 +119,22 @@ assertion.
 | Module-global week start | Production boot and `week-start` changes synchronize `setCalendarWeekStart`; dashboard projections pass explicit `weekStartDay` from state to range/grouping owners | Production range boundary test (Monday vs Sunday complete weeks); existing week-start tests |
 | `hybrid-load.js` mixed overall high-intensity summary | Conditioning/Motorsport projections filter canonical sessions by modality at call sites so motorised physiology never enters conditioning zone minutes | Existing hybrid-load/training-integrity goldens; production mixed-week/motorsport test |
 | `load-calcs.js` real-clock `todayKey` | `computeLoadAnalytics` accepts injected `throughDate`/`tz` and forwards them to timeline/baseline/recompute owners | Production owner test shows through-date changes ATL deterministically; existing load current-week/baseline suites |
+
+## B.1 R2/R3 persistence and rollback evidence
+
+- `importAdditivePayload` / `importDashboardTransfer` validate contract,
+  schema, goals array, each goal's exercise/type/load/reps/units, layout shape
+  and values before mutation. Malformed/quarantined target data fails closed
+  with structured reasons; a restore with empty goals requires
+  `confirmClearGoals:true` when local goals would be removed; future versions
+  and invalid layouts are rejected while preserving unrelated local state.
+- `applyDashboardTransfer` changes only additive goal/preference fields and
+  never overwrites unrelated UI settings; `commitDashboardTransfer` snapshots
+  the additive state before save, calls the supplied save, and restores both
+  in-memory and persisted bytes on `false`/throw, reporting
+  `rollbackPerformed`/`saveFailed` explicitly. Goals-only payloads with layout
+  opt-in report `layout-not-in-payload` / preserved layout truthfully.
+- General backup/export strips device-local layout and map consent; imports
+  without additive goals keep local goals; explicit reserved IDs, malformed
+  rows, legacy prGoals and device-local preferences remain separated (see
+  [`01-architecture-and-persistence.md`](01-architecture-and-persistence.md)).

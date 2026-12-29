@@ -1,79 +1,100 @@
-# Phase B — visual review, comparisons and gallery
+# Phase B — visual review, comparisons and gallery (B.1 updated)
 
 ## Render review
 
-Real production renders were captured with Playwright from the shipped
+Real production renders were captured with Playwright from shipped
 `index.html`/`js/app.js` using synthetic fixtures only
-(`scripts/athlete-dashboard-042-production-capture.mjs`). The screenshots in
-[`previews/`](previews/) were opened and inspected:
+(`scripts/athlete-dashboard-042-production-capture.mjs`). Final B.1 capture:
+**60 indexed entries (51 production screenshots + 9 comparison/contact
+sheets) + 12 accent renders**, with [`previews/index.html`](previews/index.html) and
+[`previews/manifest.json`](previews/manifest.json) (60 capture entries across
+38 groups covering all 37 required evidence areas). Screenshots were opened and
+inspected with image review, not just generated.
 
-- **Cross-platform first-view fit:** after Linux CI font-metric evidence, mobile padding/gaps and non-interactive line boxes were tightened slightly (information and 44 px controls unchanged) so first-view assertions pass on both macOS and Linux Chromium. Captures were regenerated after the change.
-- **Mobile Today (390×844, Studio dark):** compact contextual barbell hero,
-  compact Training Brief with Why link, Readiness ring + Today/28-day columns,
-  seven-day strip with modality icons and compact Done/Rec states; all above
-  the fixed five-item nav in the first view. Font sizes remain legible; no
-  engineering terms in visible copy.
-- **Mobile Today (412×915, Light):** Light tokens adapt surfaces/text; same
-  hierarchy with no horizontal overflow.
-- **Mobile Today (390×844, AMOLED black):** true-black surfaces keep contrast;
-  no hardcoded palette introduced.
-- **Desktop Today (1440×900, Studio dark):** five-item left rail; hero + Brief
-  side by side, Readiness + seven-day strip, three indicator cards, Upcoming +
-  Recovery/load context; no card nesting or clipped labels.
-- **Mobile Analytics (390×844):** all nine areas exposed together; hero metric
-  + comparison change; chart plot appears in the first view above fixed nav;
-  previous-period dashed series; action buttons moved below the plot on phones;
-  series chips scroll locally where a label is long.
-- **Mobile Strength (390×844):** actual rep goal leads with `105 kg × 5`,
-  remaining-to-target explanation and target; separate estimated-1RM chart and
-  goal panel follow; observed rep target selector and accessible front/back
-  muscle map exist below.
-- **Desktop Load Analytics (1440×900, Light):** ATL/CTL overlays, TSB hero,
-  range controls, previous-period series and readable axes.
-- **Personalise sheet (1440×900):** navigation, style/artwork, indicators,
-  Today cards, goals (with legacy read-only targets), portable transfer,
-  appearance link, reset and reversible experience switch are all reachable.
-- **Empty state (390×844):** honest no-data/no-plan content, no fabricated
-  recommendation or physiology.
-- **200% text (390×844):** Today and Analytics reflow without page horizontal
-  overflow; charts/controls remain operable.
+### Inspected and corrected in B.1
 
-## A.3.1 before → Phase B after comparisons
+- **Branded contextual artwork:** hero uses a ported A.3.1 vector weight-plate /
+  activity plate with brand mark and six activity topics; layout keeps copy
+  readable, CTA in theme accent and artwork subordinate to decision data. Accent
+  contact sheet (`sheets/accents-contact-sheet.png`) inspected: all 12 accents
+  resolve legible CTA fill/ink without overflow.
+- **Training Brief:** concise decision context with prescription, comparable
+  previous performance, target/next session, return/reduced notes, readiness and
+  load context; Why dialog carries reasons, provenance and limitations. Fixed
+  duplicated/engineering-heavy visible prose.
+- **Today first view:** phone hierarchy (compact hero < 260 px, brief, readiness
+  Today vs 28-day columns, last-seven-days strip) fits above the fixed five-item
+  nav at 390×844 and 412×915. Fixed strip clipping at 360/390 and light-theme
+  contrast/CTA accent defects after visual inspection. Tablet 768/1024 and
+  desktop 1440 layouts inspected; no horizontal overflow.
+- **Analytics hierarchy:** compact toolbar, hero metric + unit-aware comparison,
+  chart-first phone view all nine areas. Chart SVG viewBox is re-rendered from
+  measured stage width so axis labels render at ~11–12 px on phones; x-label
+  collision filtering avoids overlaps on long history; default selection picks
+  the latest non-gap point. Fixed axis label overlap/clipping and nav overlap
+  defects.
+- **Strength metric integrity:** actual observed performance screenshot shows
+  `105 kg × 5`, exact/qualifying labels, observed panel, separate estimated
+  1RM context, volume/sets and goals; e1RM metric screenshot shows all elements
+  switching together. Dark/light/AMOLED strength captures inspected.
+- **Personalise & appearance:** full Personalise dialog, goals panel, portable
+  transfer panel, and Settings → Appearance & Personalisation (with Classic/New
+  dashboard switch, themes/accents) at desktop/phone. Appearance capture now
+  scrolls to show the dashboard switch; fixed hidden/offscreen clipping.
+- **Introduction:** existing-install one-time dialog at 390 and 1440 inspected:
+  clear title/copy, Try New / Keep Classic actions, Escape/Close dismissal,
+  safe-area and 44 px targets. Fresh installs skip it and land on New.
+- **Comparison/contact sheets:** `today-a31-vs-production-390.png`,
+  `strength-a31-vs-production-390.png`, `today-mobile-tablet-desktop-sheet.png`,
+  `analytics-mobile-tablet-desktop-sheet.png`,
+  `analytics-nine-areas-mobile-contact-sheet.png`,
+  `accents-contact-sheet.png`, `themes-light-dark-amoled-sheet.png` plus the
+  saved reference comparison sheets (R0 archive unavailable → reference column
+  labelled directional preview-31, not parity).
+- **Accessibility/responsive breadth:** the 51 production screenshots include 320/360/390/412
+  phone, 768/1024 tablet, 1440 desktop, landscape 844×390, Light/Studio
+  dark/AMOLED, 12 accents, 200% text, long names, large values, reduced motion,
+  empty/active/rest/stale/reduced states, nine Analytics areas, comparison
+  off/table/custom range, actual/e1RM goals, muscle map/contribution, goals,
+  transfer, appearance, intro and History calendar/day detail.
 
-The A.3.1 preview baseline (`../phase-a3/preview-31/`) was the approved visual
-direction. The Phase B production screens keep the same restrained Studio 3.0
-language while moving from read-only preview data to real production state,
-dialogs, persistence and navigation. Key differences reviewed:
+## Gallery manifest coverage (37 required evidence areas)
 
-| Aspect | A.3.1 preview | Phase B production |
-|---|---|---|
-| Shell/nav | Preview shell with five items | Production Studio 3 shell; five items in next mode, classic four-tab fallback |
-| Today data | Preview fixture | Production read model over `appState` with content-keyed cache |
-| Personalisation | In-memory preview state | Persisted device-local prefs, goals, explicit layout transfer, reset/rollback |
-| Analytics | Preview model/widgets | Nine production areas with real toolbars/tables/dialogs and deep-link compatibility |
-| Strength goal hero | Preview example | Actual rep goal leads observed set; e1RM separate and never completes actual goal |
-| Phone first view | Compact hero/Brief/readiness/strip; chart-first nine areas | Preserved: hero <260 px, Brief <280 px, strip above nav at 390×844; all nine chart plots above nav at 390×844 and 412×915 |
-
-Open [`previews/index.html`](previews/index.html) for the paired gallery
-(production captures alongside A.3.1 reference screenshots).
+The manifest tags each capture with requirements; coverage includes: Classic
+Home vs New Today (1), context artwork/hierarchy (2), responsive composition
+(3), Today experienced (4), Today new user (5), active resume
+(6), rest/recovery (7), reduced-training (8), stale/missing data (9), Training
+Brief/Why (10), readiness detail (11), History calendar/day (12), Analytics
+Overview (13), Strength (14), actual rep progression (15), estimated 1RM
+progression (16), muscle map front/back (17), muscle contribution drilldown
+(18), Load (19), F45/conditioning (20), Running (21), Recovery (22), Body
+composition (23), Motorsport (24), Consistency (25), comparison enabled (26),
+comparison disabled (26), all-values tables (27), custom ranges (28),
+personalisation (29), goal management (30), appearance settings (31), transfer
+and restore (32), upgrade introduction (33), mobile/tablet/desktop layouts
+(34/35), themes dark/light/AMOLED (36), large-text accessibility (37), plus
+long programme names, large metric values and landscape phone.
 
 ## Reference status (R0)
 
-`OpenHybrid-042-Reference.zip` remains unavailable locally and the live
-preview URL returns HTTP 401. **Visual parity against that external reference
-is unverified (blocked)**; no reference asset was fabricated or substituted.
-The A.3.1 comparisons and this production gallery establish visual direction
-and regression evidence only.
+`OpenHybrid-042-Reference.zip` remains unavailable locally and the live preview
+URL returns HTTP 401. **Visual parity against that external reference is
+unverified (blocked)**; no reference asset was fabricated or substituted. The
+A.3.1 preview comparisons and this production gallery establish visual
+direction and regression evidence only. The reference comparison sheets use
+saved A.3.1 preview-31 screenshots as directional reference and label that
+status explicitly.
 
-## Accessibility/responsive evidence
+## Accessibility/responsive evidence (browser checks)
 
-- Browser check #2: widths 320/360/390/412/768/1024/1440, no overflow, five
-  visible primary items, interactive `.dsh` buttons/summaries/nav ≥44 px high.
-- Browser check #4: all nine areas at 390×844 and 412×915 have hero starts,
-  chart plot inside first view (`plotBottom <= navTop + 2`) and plotted points
-  inside plot bounds; no overflow.
-- Browser check #6: active/empty/no-plan/unrated/planning/reduced/stale/missed/
-  rest states render honestly; Escape closes day dialog; no errors.
-- Browser check #7: Light/Studio dark/AMOLED surfaces differ with readable
-  text; 200% text has no horizontal overflow on Today/Analytics/Strength;
-  reduced-motion media disables transitions/animations.
+- Production dashboard check: 320/360/390/412/768/1024/1440 no overflow, five
+  visible primary items, interactive `.dsh` controls ≥44 px, all nine mobile
+  Analytics plots fit above fixed nav, themes/200%/reduced motion.
+- B.1 regression check R4: for each of 390/412/448/768/1440 × nine areas,
+  rendered SVG label font ≥10.8 px, no overlapping/outside labels, markers
+  inside SVG, no horizontal overflow, 44 px interactive targets, mobile chart
+  above nav. Also 320–1440 Today, long names, large values, light/dark/black,
+  all accents, 200% text reflow, reduced motion and 1040-day chart labels.
+- B.1 next-dashboard workflows: next shell usable at phone/desktop with zero
+  console/page errors and zero external requests across workout, History,
+  Plans, Settings/backup/connections, Personalise.

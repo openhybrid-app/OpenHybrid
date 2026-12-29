@@ -11,6 +11,10 @@ them.
       `androidVersionCode` 1665 upgrades in place without data loss.
 - [ ] Confirm schema v24 state, legacy `prGoals`, archived weeks, routes,
       streams, photos and Garmin/Health Connect settings survive first launch.
+- [ ] Existing installation without dashboard preference: confirm Classic
+      stays active and the one-time introduction appears; Try New, Keep Classic
+      and Escape/Close each behave and persist; explicit preference skips intro;
+      fresh install defaults to New with no intro; demo opens New.
 - [ ] Switch Classic → New dashboard, background/kill/relaunch, confirm five
       navigation items, History overlay, Analytics and persistence of goals,
       indicators/cards and presentation.
@@ -26,8 +30,13 @@ them.
       unexpected network requests; map tiles only after explicit consent;
       GPS route/lap/split/map consent stays device-local.
 - [ ] Verify backup export excludes device-local dashboard layout; explicit
-      goals/layout text transfer works offline; import merge/restore/rollback
-      behaves as documented; corrupt/future payloads fail closed.
+      goals/layout text transfer works offline; malformed/future payloads fail
+      closed; empty goal replacement requires explicit confirmation; layout
+      claims are truthful; save failure rolls back; corrupt/malformed incoming
+      goals/layout reject without partial writes.
+- [ ] Verify strength Analytics on device: actual goal leads observed reps,
+      exact/qualifying labels, e1RM separate, multiple goals/units, no
+      e1RM substitution and chart labels readable at phone/tablet sizes.
 - [ ] Verify Android app-private mirror round-trip includes additive fields.
 - [ ] Confirm no signing identity, package id, permissions or targetSdk change.
 

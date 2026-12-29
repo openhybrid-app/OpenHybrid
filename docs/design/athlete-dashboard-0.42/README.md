@@ -238,11 +238,14 @@ Docs/evidence: [`phase-a3/README.md`](phase-a3/README.md),
 any Phase B production integration; no merge/deploy/tag/publication.
 
 
-## Phase B — production implementation review candidate (0.42.0 / 1665)
+## Phase B — production implementation review candidate (0.42.0 / 1665, B.1 corrections)
 
 Phase B promotes the accepted A.3.1 direction and supplied B1 core into
-production `js/dashboard/` modules and a reversible experience switch in
-Settings → Appearance (default remains Classic). Highlights:
+production `js/dashboard/` modules with a reversible experience switch in
+Settings → Appearance. Fresh installs default to New dashboard; existing
+installations stay Classic until the clear once-only dismissible introduction
+(explicit preferences always win; Classic remains lossless/reversible).
+Highlights:
 
 - **Production implementation:** Today, nine-area Analytics, History
   navigation via the existing exact-record overlay, configurable indicators and
@@ -255,11 +258,21 @@ Settings → Appearance (default remains Classic). Highlights:
   keeps local prefs and reports conflicts; Android mirror/split storage retain
   additive fields. No destructive migration; see
   [`phase-b/01-architecture-and-persistence.md`](phase-b/01-architecture-and-persistence.md).
-- **Verification:** production goldens + 3-year synthetic history, persistence
-  contract tests, new permanent production browser check added to the
-  authoritative inventory (100 checks: 99 preserved + 1 new), build-id/precache
-  regeneration and full gate results recorded in
-  [`phase-b/05-verification.md`](phase-b/05-verification.md).
+- **B.1 corrections R1–R9:** strength metric integrity (actual observed reps
+  lead, no e1RM substitution, multiple goals/units/history/setup scope,
+  all-nine audit); fail-closed/atomic portable persistence with explicit empty
+  goal confirmation and truthful rollback feedback; approved contextual
+  artwork/Brief/Analytics hierarchy and readable measured chart labels;
+  dependency/revision caching with lazy Analytics (10-year initial ~47%
+  faster, cached repeats <0.01 ms); 766-capability register (731 + 35 new;
+  144/144 Critical meaningful evidence); new-dashboard-enabled critical
+  workflows; fresh-install defaults/existing intro; 60-entry indexed gallery (51 screenshots + 9 comparison/contact sheets) + 12 accents; full verification evidence.
+- **Verification:** production goldens + 3-year/10-year synthetic history,
+  persistence/cache/intro/integrity tests, three permanent production browser
+  checks added to the authoritative inventory (**102 checks**: 99 preserved +
+  3 new), build-id/precache regeneration and gate results recorded in
+  [`phase-b/05-verification.md`](phase-b/05-verification.md); correction
+  register [`phase-b/11-b1-correction-register.md`](phase-b/11-b1-correction-register.md).
 - **Visual evidence:** real production renders + A.3.1 paired gallery at
   [`phase-b/previews/index.html`](phase-b/previews/index.html); R0 external
   reference archive remains missing/HTTP 401 and parity is explicitly blocked.

@@ -1,4 +1,4 @@
-# Phase B — rollback procedure
+# Phase B — rollback procedure (B.1 updated)
 
 ## 1. Experience rollback (no data migration required)
 
@@ -7,36 +7,54 @@
 - Sets `settings.ui.dashboard.experience = 'classic'`, saves through the state
   owner, restores the classic four-item navigation/Home/Progress renderers and
   leaves all training records, goals, legacy `prGoals` and backups untouched.
-- The classic experience is the default when `settings.ui.dashboard` is absent or
-  invalid. Classic and next read the same `appState`; switching is lossless.
+- The classic experience remains the default for existing installations until
+  the user explicitly chooses New (or accepts the introduction). Fresh
+  installations default to New (seeded explicit `experience:'next'`) and can
+  switch to Classic without losing data.
+- Existing installations without a dashboard preference see one-time
+  non-destructive introduction; Escape/Close/Keep Classic stays on Classic and
+  remembers the choice locally. Nothing is deleted or rewritten by the intro.
+  Existing state is not given an explicit `experience` preference during boot;
+  only an explicit user choice/Try New persists an experience value.
 
 ## 2. Build/code rollback
 
-- Phase B production changes are isolated on branch
-  `opencode/athlete-dashboard-0.42-b` and are additive to the accepted A.3.1
-  preview/base (`d7d271b6`). Reverting the Phase B commit(s) or deploying the
+- Phase B/B.1 production changes are isolated on branch
+  `opencode/athlete-dashboard-0.42-b` and additive to the accepted A.3.1
+  preview/base (`d7d271b6`). Reverting the Phase B commits or deploying the
   previous verified 0.41.2/0.42 build returns the classic UI.
 - No schema bump occurred; older/pre-0.42 builds ignore unknown
   `state.strengthGoals` and `settings.ui.dashboard` fields. Backups from this
   candidate remain readable by older v24 builds; legacy `prGoals` never
   rewritten.
-- Build/precache identities are regenerated with `npm run build-id:gen` and
-  `npm run precache:gen`; never hand-edit generated asset lists.
+- R5 cache (`js/dashboard/cache-keys.js`, lazy adapters) is in-memory only and
+  has no persistence. Reverting those modules/state hooks returns the previous
+  model cache with no stored-data impact; `sw.js`/build-id are regenerated with
+  `npm run build-id:gen`/`npm run precache:gen` (never hand-edited).
 
 ## 3. Additive persistence rollback
 
-- **Goals:** remove individual goals in Personalise or restore a pre-change
-  backup. A replace restore from an older backup that lacks `strengthGoals`
-  preserves local goals; a restore with an additive goals array replaces them.
-- **Layout:** `Reset dashboard layout & indicators` (keeps experience `next`,
-  goals and legacy targets) or switch to Classic. Device-local layout is not in
-  general backups; explicit portable transfer can be re-imported under the
-  user's control.
-- **Save failure:** preference/goal/transfer mutations roll back the in-memory
-  change and show an error if `saveStateToLocalStorage` fails.
-- **Android mirror/split storage:** state remains v24; corrupt mirror restore
-  fails closed to the caller's fallback state; split slices carry root additive
-  fields unchanged.
+- **Goals:** remove individual goals in Personalise, restore a pre-change
+  backup, or explicitly confirm an empty-goal replacement. A replace restore
+  from an older backup lacking `strengthGoals` preserves local goals; malformed/
+  invalid/incoming goal arrays are rejected fail-closed without partial writes.
+- **Layout:** `Reset dashboard layout & indicators` clears custom preferences
+  while keeping experience `next`, training, goals and legacy targets; or
+  switch to Classic. Device-local layout is excluded from general backups;
+  explicit portable transfer can re-import under the user's control. Malformed
+  layout fails closed; restore applies layout only with explicit opt-in and
+  reports when layout was absent/preserved.
+- **Save failure:** `commitDashboardTransfer` snapshots only additive fields
+  and rolls back both in-memory and persisted additive state on save `false`/
+  throw, reporting `rollbackPerformed`/`saveFailed`; unrelated UI prefs stay
+  untouched. Preference/goal mutations roll back and show an error if save
+  fails.
+- **Empty goals confirmation:** restore with empty `strengthGoals` over existing
+  local goals requires an explicit confirmation action (`confirmClearGoals`);
+  cancel or any validation failure leaves goals/layout unchanged.
+- **Android mirror/split storage:** state remains v24; corrupt/malformed
+  additive mirror content fails closed to the caller's fallback state; split
+  slices carry root additive fields unchanged; round-trip verified.
 - **Rollback snapshot:** `createRollbackSnapshot`/`restoreRollbackSnapshot` in
   `js/dashboard/persistence-contract.js` validate JSON/schema; malformed or
   wrong-schema snapshots fail closed.

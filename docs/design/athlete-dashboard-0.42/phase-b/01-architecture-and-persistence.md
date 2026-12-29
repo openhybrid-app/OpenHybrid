@@ -1,4 +1,4 @@
-# Phase B — production architecture and additive persistence
+# Phase B — production architecture and additive persistence (B.1 updated)
 
 ## 1. Production module map
 
@@ -6,26 +6,35 @@
 js/dashboard/
   period.js                 canonical read-only period/modality projections
   strength-accounting.js    structured/ordinary/drop/partial working-set totals
-  strength-model.js         setup/convention-scoped strength performance + goals
+  strength-metrics.js       observed working-set extraction (R1)
+  strength-model.js         setup/convention-scoped performance + actual/e1RM goals
   dashboard-model.js        Today/Home read model over canonical owners
-  analytics-model.js        nine Analytics area projections, ranges, charts
-  athlete-model.js          composed Today + Analytics model with bounded cache
-  persistence-contract.js   schema-v24 additive goals/preferences contract
-  layout-transfer.js        explicit portable goals/layout export/import apply/rollback
-  state.js                  production adapter + reversible experience switch
-  view.js                   Today + Analytics + Personalise DOM/interaction
+  analytics-model.js        nine Analytics area projections, selected-metric model, ranges, charts
+  athlete-model.js          composed Today + Analytics model with lazy areas + bounded cache
+  cache-keys.js             managed revision WeakMap + dependency-scoped detached signature (R5)
+  persistence-contract.js   schema-v24 additive usualizer, fail-closed import/restore result
+  layout-transfer.js        explicit portable export/import apply + atomic commit/rollback
+  state.js                  production adapter + reversible experience switch + only-build adapters
+  view.js                   Today + Analytics + Personalise DOM/interaction (charts, intro, transfer UI)
 
-css/dashboard-next.css      Studio 3 token-based responsive dashboard styles
-js/ui/customize.js          additive normalizeUi dashboard prefs + experience switch
+css/dashboard-next.css      Studio 3 token-based responsive dashboard styles + artwork
+js/ui/customize.js          additive normalizeUi dashboard prefs + fresh/existing/intro helpers
 js/state/import-validate.js import validation/quarantine for goals + prefs
 js/state/import-merge.js    ID merge for goals; device-local prefs keep local
-js/settings.js              replace restore keeps local layout + older-backup goals
+js/settings.js              replace restore guard for malformed strengthGoals; reset/export/import hooks
 js/portability/export-sanitize.js  strips device-local dashboard/map prefs on export
 js/studio3/appearance-page.js      Settings Appearance Classic/New switch
-js/state.js                 baseDefaults strengthGoals + boot normalisation
-scripts/athlete-dashboard-042-production-browser-check.mjs permanent regression
-tests/athlete_dashboard_b_production.test.js              production goldens/persistence
-tests/athlete_dashboard_b1.test.js                         supplied B1 core goldens
+js/state.js                 baseDefaults strengthGoals + fresh-install next default + revision hooks
+scripts/athlete-dashboard-042-production-browser-check.mjs permanent dashboard regression (8 groups)
+scripts/athlete-dashboard-042-b1-regression-browser-check.mjs  B.1 R1/R2/R4/R7 next-mode regression (5 groups)
+scripts/athlete-dashboard-042-b1-new-dashboard-workflows.mjs   B.1 next-mode critical workflows (5 groups)
+tests/athlete_dashboard_b_production.test.js      production goldens/persistence
+tests/athlete_dashboard_b1.test.js                supplied B1 core goldens
+tests/athlete_dashboard_b1_strength_integrity.test.js  11 R1 tests
+tests/athlete_dashboard_b1_persistence.test.js          8 R2/R3 tests
+tests/athlete_dashboard_b1_performance_cache.test.js    4 R5 tests
+tests/athlete_dashboard_b1_default_intro.test.js         5 R7 tests
+tests/athlete_dashboard_b1_critical_actions.test.js      2 focused owner tests
 ```
 
 All models are pure/read-only over the existing `appState` and canonical owners
@@ -35,47 +44,62 @@ training load, muscle credits, Garmin/Health Connect read models). No model
 compares raw stored arrays with a second formula, and no prototype fixture or
 preview-only module is imported by production.
 
-### Cache and invalidation
+### Cache and invalidation (R5)
 
-`athlete-model.js` keeps bounded caches (4 entries each) for the base Today
-dashboard and Analytics projection. Every key includes a full JSON fingerprint
-of the caller's state plus all explicit options (date, timezone, range,
-anchor offset, area, exercise, muscle, recovery metric). Any edit, import,
-unit/theme preference, split-storage materialisation or date change changes
-the fingerprint and invalidates immediately. Returned models are treated as
-immutable read models; cache clearing is available for tests (`clearDashboardCache`).
-Measurements on the synthetic 780-day / 145-week fixture: first full model
-~0.6 s in Node, cached repeat ~0.01 s; a 3-year synthetic history completes in
-the unit suite under the recorded bound.
+`cache-keys.js` replaces full-state `JSON.stringify` cache keys:
 
-## 2. Reversible experience switch
+- **Managed live state:** a `WeakMap` stores a monotonic revision token;
+  central persistence/adopt hooks synchronously call
+  `markDashboardStateChanged(state)`. Repeated reads on unchanged app state are
+  O(1) with no state traversal/serialisation.
+- **Detached state** (tests, previews, restored snapshots not yet adopted):
+  dependency-scoped two-accumulator hash that skips huge unrelated fields
+  (`progressPhotos`, `avatarDataUrl`, streams/route/GPS points, shareStudio,
+  planRevisions, etc.) while hashing dashboard inputs.
+- **Bounded cache:** base Today ≤2 entries, Analytics ≤4 entries; existing
+  `dashboardCacheStats()` exposes counts. `analytics.areas` uses lazy getters
+  and `todayOnly`/`analyticsOnly` adapters avoid evaluating inactive areas.
+  Today Brief enrichment is cached per base model with a WeakMap.
+- Returned models are immutable read models; `clearDashboardCache()` remains a
+  test seam. See [`12-b1-performance-and-cache.md`](12-b1-performance-and-cache.md)
+  for benchmark before/after (10-year initial 2101.85 → 1103.76 ms; cached
+  repeat/large-GPS repeat <0.01 ms) and invalidation matrix.
 
-- Stored at `settings.ui.dashboard.experience` (`'classic' | 'next'`), default
-  `'classic'`. Missing/invalid values fall back to classic.
-- Classic keeps the existing four-item navigation, DOM contracts and 99
+## 2. Reversible experience switch and R7 defaults
+
+- Stored at `settings.ui.dashboard.experience` (`'classic' | 'next'`).
+- **Fresh installs** (`isFreshDashboardInstallation`: no prior stored blob and
+  no training data, or setup just completed) default to **New dashboard**
+  (`js/state.js` fresh boot seeds explicit `experience:'next'`; onboarding
+  finish/quick start writes explicit `next`). No introduction is shown.
+- **Existing installations** without an explicit dashboard preference resolve
+  **Classic** and show the one-time non-destructive introduction unless:
+  preference is explicit; introduction is already `accepted|declined|dismissed`;
+  onboarding is incomplete; a workout is active/recording; or the session is a
+  restored backup (not a fresh install). “Try the new dashboard” sets
+  `experience:'next'` + `introduction:'accepted'`; “Keep Classic” sets
+  `experience:'classic'` + `introduction:'declined'`; Escape/Close dismisses
+  (`introduction:'dismissed'`) and stays Classic. Explicit prefs always win and
+  are never overwritten by intro resolution.
+- **Classic** keeps the existing four-item navigation, DOM contracts and 99
   original browser checks. Nothing is deleted when switching.
-- Settings → Appearance → Personalise further renders Classic / New dashboard.
-  The new dashboard's Personalise dialog also offers “Switch back to classic
-  dashboard”. Switching calls the same state owner, saves, syncs navigation and
-  restores classic markup / re-renders.
-- The new experience uses five primary items: `Home · Train · History ·
-  Analytics · Plans` (`presentation.nav: 'five'`). Selecting the four-tab
-  alternative (`'four'`) hides History from the bottom bar, shows a History
-  action in the Today header, and retains the Analytics label. Internal
-  Progress IDs/deep links remain unchanged; mapped `open-analytics` contexts
-  route to the matching Analytics area and unmapped legacy contexts fall back to
-  the classic Analytics renderer.
-- `js/home.js` and `js/analytics.js` delegate direct refreshes/event handlers to
-  the new renderer when the switch is next, so background saves cannot paint
-  classic markup over the active experience.
+- **New experience** uses five primary items: `Home · Train · History ·
+  Analytics · Plans` (`presentation.nav:'five'`). The `'four'` alternative
+  hides History from the bottom bar, shows a History action in the Today
+  header, and retains the Analytics label. Internal Progress IDs/deep links are
+  preserved; mapped `open-analytics` contexts route to the matching Analytics
+  area and unmapped legacy contexts fall back to the classic Analytics renderer.
+- Settings → Appearance → Personalise further exposes Classic / New dashboard;
+  Personalise also offers “Switch back to classic dashboard”. Both call the
+  same state owner, save, sync navigation and restore classic markup.
+- `/demo` sets `experience:'next'` in its isolated demo dataset.
 
 ## 3. Additive persistence (schema remains v24)
 
-**Why no schema bump/migration:** all new data is optional and additive on the
-existing v24 document. Old builds ignore unknown root fields and nested
-settings properties; boot/import normalises and bounds them without rewriting
-training history or legacy targets. A destructive migration would add risk
-without changing stored meaning, so `schemaVersion` stays **24**.
+**Why no schema bump/migration:** all new data is optional/additive on the
+existing v24 document. Old builds ignore unknown fields; boot/import
+normalises/bounds them without rewriting training history or legacy targets.
+`schemaVersion` stays **24**.
 
 ### `state.strengthGoals` (root array, bounded to 200)
 
@@ -84,57 +108,62 @@ Normalised shape:
 { id, exercise, label, type: 'actual' | 'estimated_1rm', weightKg, unit: 'kg', reps? }
 ```
 - Canonical exercise name and canonical kg storage; pound inputs convert via
-  the existing weight-unit owner; actual goals require integer reps; estimated
-  goals must not carry reps; malformed entries are quarantined with reasons.
-- Legacy numeric `state.prGoals` is preserved verbatim and remains read-only
-  estimated-1RM targets; it is never re-typed as actual goals.
-- **Goal evaluation:** actual rep goals require observed completed working sets
-  at/above target load for the required reps within the comparable setup/
-  convention bucket, compared at full precision (104.96 kg fails 105 kg;
-  105 kg satisfies 230 lb). Estimated 1RM is supporting context and never
-  satisfies an actual goal. Evidence is scoped through the selected end date
-  capped at today (no future evidence).
+  the existing weight-unit owner; actual goals require positive integer reps;
+  estimated goals must not carry reps; malformed entries are quarantined with
+  reasons. Legacy numeric `state.prGoals` is preserved verbatim and read-only
+  estimated-1RM targets.
+- **Evaluation:** actual rep goals require observed completed comparable
+  working sets at/above target load for the required reps within the active
+  setup/convention bucket, compared in canonical kg at full precision (104.96 kg
+  fails 105 kg; 105 kg satisfies 230 lb × 5). Observed evidence excludes
+  warm-ups, partial/incomplete rows and double-counted structured parents;
+  structured rows use their primary contiguous piece, independent sides stay
+  side-specific, and entered load is displayed/compared while canonical volume/
+  e1RM owners keep their total-load accounting. Evidence is scoped through the
+  selected end date capped at today (no future evidence). Estimated 1RM is
+  separate supporting context and never satisfies an actual goal.
 
 ### `settings.ui.dashboard` (device-local presentation)
 
 ```js
 {
   experience: 'classic' | 'next',
+  introduction: 'pending' | 'accepted' | 'declined' | 'dismissed',
   presentation: { nav: 'five' | 'four', todayStyle: 'performance' | 'athletic' | 'overview', artwork: boolean },
   performance: { indicators: [{ id, kind, hidden, lift?, goalId? }] }, // <= 16, allowlisted kinds
   cards: { order: [Today card ids], hidden: [ids] }                    // optional Today card layout
 }
 ```
-- Allowed card ids: `brief, readiness, weekStrip, indicators, upcoming, context`.
-- Indicator kinds: `load, lift, goal, running, conditioning, cycling,
-  bodyweight, recovery, consistency, motorsport`.
-- Unknown/invalid entries are dropped/quarantined; a missing lift/goal ref
-  remains safe or shows unavailable; empty indicator list is valid.
-- `settings.ui.dashboard.performance.indicators` is the production source read
-  by the read model (the legacy synthetic `settings.dashboardPerformance` is
-  only a read fallback).
+Allowed Today cards: `brief, readiness, weekStrip, indicators, upcoming,
+context`. Indicator kinds: `load, lift, goal, running, conditioning, cycling,
+bodyweight, recovery, consistency, motorsport`. Unknown/invalid entries are
+dropped/quarantined; missing lift/goal references stay safe/unavailable; an
+empty indicator list is valid. `settings.ui.dashboard.performance.indicators`
+is read by the model (legacy synthetic `settings.dashboardPerformance` only as
+read fallback).
 
-### Operation semantics
+### Operation semantics (R2/R3 updated)
 
 | Operation | Rule |
 |---|---|
-| Boot normalise | `normalizeStrengthGoals`; `normalizeDashboardUi`; invalid entries repaired without blocking boot; no schema bump |
-| Import validate | Valid goals/prefs survive; malformed entries quarantined and reported in import drops; missing `strengthGoals` stays absent for replace handling; invalid dashboard prefs repaired |
-| Merge (`mergeStates`) | Goals merge by stable id (local wins conflicts; unique incoming appended up to cap; reported in counts/dropped); device-local dashboard prefs stay local (incoming never adopted); legacy `prGoals` local keys win and missing incoming keys fill |
-| Replace/restore backup | Validated incoming goals replace when supplied; backups lacking `strengthGoals` keep local additive goals; device-local dashboard layout keeps the destination device's preferences (never adopted implicitly); map tile consent likewise device-local |
-| General backup/export | `stripDeviceLocalForExport` removes `settings.ui.dashboard` (and clears map tile consent) without mutating live state; complete/auto/remote/route/import-backup exports all use it |
-| Android mirror / split storage | Full state JSON mirror and compact-root + slices preserve schema v24, strengths goals and dashboard prefs; corrupt mirror fails closed to fallback |
-| Explicit portable layout transfer | `exportDashboardTransfer(..., {includeLayout})` omits layout by default; `importDashboardTransfer` validates contract/schema; merge keeps local layout; restore applies incoming layout only with explicit `restoreLayout` opt-in; malformed/future payloads fail closed; `applyDashboardTransfer`/`rollbackDashboardTransfer` allow save-failure rollback |
-
-General backups remain offline JSON; no credentials/network/sync introduced.
+| Boot normalise | `normalizeStrengthGoals`; `normalizeDashboardUi`; invalid entries repaired/quarantined without blocking boot or changing schema |
+| Import validate | valid goals/prefs survive; malformed entries quarantined and reported; missing additive keys stay absent so replace handling preserves local data |
+| Merge (`mergeStates`) | goals merge by stable id (local wins conflicts; unique incoming appended up to cap; reported); device-local dashboard prefs stay local; legacy `prGoals` local keys win and missing incoming keys fill |
+| Replace/restore backup | validated incoming goals replace only when supplied; backups lacking `strengthGoals` keep local goals; malformed incoming `strengthGoals` are rejected before mutation; device-local layout and map tile consent stay local |
+| General backup/export | `stripDeviceLocalForExport` removes `settings.ui.dashboard` and map tile consent without mutating live state |
+| Android mirror / split storage | full state JSON and compact slices preserve schema v24/goals/prefs; malformed additive mirror content fails closed to fallback state; restore round-trips deterministically |
+| Portable goals/layout transfer | `exportDashboardTransfer` omits layout by default; `importDashboardTransfer` validates contract/schema/shape/values, rejects invalid or quarantined target data fail-closed, reports structured status, preserves local goals on empty replacement unless `confirmClearGoals:true`, applies layout only with restore+opt-in, reports layout-not-included honestly; `applyDashboardTransfer` touches only additive fields and preserves unrelated UI; `commitDashboardTransfer` rolls back atomically on save `false`/throw |
+| Reset device-local preferences | clears only dashboard presentation/indicators/preferences, keeps `experience:'next'`, training, goals, legacy `prGoals` |
 
 ## 4. Privacy and device-local boundaries
 
 - All calculations and storage stay on-device. No analytics, remote fonts,
-  remote exercise media or network calls are added.
-- Device-local presentation (dashboard layout, map tile consent) is excluded
-  from general backups and never silently moved between devices. Portable
-  layout transfer is an explicit user-initiated text export/import with a
-  separate layout opt-in on restore.
+  remote exercise media or network calls are added. Browser/tests assert zero
+  external requests and no console/page errors.
+- Device-local presentation is excluded from general backups and never silently
+  moved between devices. Portable layout transfer is explicit user-initiated
+  text export/import with a separate restore opt-in.
+- Malformed/untrusted payloads/quarantined fields fail closed without partial
+  writes; rollback is verified on persistence failure.
 - No real athlete data, credentials or private migration evidence is added to
   tests, fixtures, docs or screenshots; synthetic fixtures only.

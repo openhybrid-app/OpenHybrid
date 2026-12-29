@@ -1,13 +1,18 @@
-# Athlete Dashboard 0.42 — Phase B production implementation review candidate
+# Athlete Dashboard 0.42 — Phase B production implementation review candidate (B.1 corrections)
 
 *Version 0.42.0 · Android `androidVersionCode` 1665 · schema v24 (unchanged) ·
 local implementation branch `opencode/athlete-dashboard-0.42-b`.*
 
 This directory records the Phase B production implementation of the
 owner-approved Athlete Dashboard 0.42 direction, built on the accepted A.3.1
-preview head (`d7d271b6`) and the supplied B1 core patch (`7be53d00`). It is a
-review candidate only: nothing is merged to `main`, deployed, tagged,
-published or submitted to a store.
+preview head (`d7d271b6`) and the supplied B1 core patch (`7be53d00`), including
+the independent-review **B.1 corrections R1–R9** (strength metric integrity,
+fail-closed/atomic transfer persistence, approved visual quality and readable
+charts, dependency/revision caching, all-capability register + next-mode
+workflow tests, fresh-install New default with existing-install introduction,
+indexed production gallery and final verification). It is a review candidate
+only: nothing is merged to `main`, deployed, tagged, published or submitted to
+a store.
 
 ## What is implemented
 
@@ -18,9 +23,12 @@ published or submitted to a store.
   strength, readiness, plan, running, body and provider owners without writing
   to state or inventing a second formula. Content-addressed in-memory cache
   entries invalidate on any state/options change.
-- **B2 — reversible navigation.** Classic Home/Progress remain the default and
-  unchanged. Settings → Appearance → Personalise further exposes a reversible
-  **Classic / New dashboard** switch (`settings.ui.dashboard.experience`).
+- **B2 — reversible navigation.** Fresh installs default to the New dashboard;
+  existing installs stay Classic until an explicit once-only dismissible
+  introduction choice (R7), and Settings → Appearance → Personalise further
+  exposes a reversible **Classic / New dashboard** switch
+  (`settings.ui.dashboard.experience`) with explicit preferences always
+  winning. Classic Home/Progress remain unchanged and lossless.
   The new experience uses `Home · Train · History · Analytics · Plans`; the
   four-tab alternative with a History action remains available. Internal
   Progress destination IDs/deep links are preserved and mapped or fall back to
@@ -44,10 +52,13 @@ published or submitted to a store.
   weeks and custom inclusive dates; previous/next/latest; selectable series,
   interactive points, aligned dashed previous series, exact dates, absolute +
   optional percentage change, gaps, coverage/freshness, expandable method,
-  accessible tables, point drilldown, and back/focus restoration. Strength
-  leads with observed performance at the selected rep target when an actual
-  rep goal exists; estimated 1RM remains separate supporting context and never
-  completes an actual goal.
+  accessible tables, point drilldown, and back/focus restoration. R1 selected-
+  metric integrity keeps headline/comparison/chart/legend/readout/drilldown
+  aligned; observed working reps lead when an actual goal is selected, exact
+  vs qualifying is labelled, types/units/history/setup scope are enforced, and
+  estimated 1RM remains separate supporting context that never completes or
+  substitutes for an actual goal. Chart viewBox re-renders from measured width
+  so labels stay readable (11–12 px rendered) with collision filtering.
 - **B6 — Personalisation and additive persistence.** Add/remove/hide/replace/
   reorder indicators; hide/reorder Today cards; actual and estimated strength
   goals (legacy numeric `prGoals` remains read-only estimated-1RM targets);
@@ -68,13 +79,17 @@ published or submitted to a store.
   motion and 44 px controls are verified. Screenshots and the paired
   A.3.1 comparison gallery are in [`previews/index.html`](previews/index.html)
   and [`04-visual-review-and-gallery.md`](04-visual-review-and-gallery.md).
-- **B8 — Review candidate evidence.** Production unit/model goldens, additive
-  persistence tests, the permanent real-Chromium production dashboard check
-  (`scripts/athlete-dashboard-042-production-browser-check.mjs`, added to the
-  authoritative browser inventory), build-id/precache regeneration and the
-  verification record are in [`05-verification.md`](05-verification.md).
-  Limitations, manual physical/provider/signing gates, rollback steps and
-  release notes are recorded alongside.
+- **B8 — Review candidate evidence (B.1).** Production unit/model goldens,
+  additive persistence/rollback tests, R5 cache tests + benchmark, 766-entry
+  capability register (144/144 Critical meaningful evidence), and three
+  permanent real-Chromium dashboard checks (production dashboard 8 groups,
+  B.1 regression 5 groups, new-dashboard critical workflows 5 groups — inventory
+  **102**) are recorded in [`05-verification.md`](05-verification.md). B.1
+  correction status: [`11-b1-correction-register.md`](11-b1-correction-register.md);
+  performance: [`12-b1-performance-and-cache.md`](12-b1-performance-and-cache.md);
+  register: [`capability-register.md`](capability-register.md) /
+  `.json`. Limitations, manual physical/provider/signing gates, rollback steps
+  and release notes are recorded alongside.
 
 ## Documents
 
@@ -89,7 +104,10 @@ published or submitted to a store.
 | [07-rollback.md](07-rollback.md) | Feature switch, build, backup and release rollback |
 | [08-physical-device-checklist.md](08-physical-device-checklist.md) | Manual Pixel 8 Pro / Android / provider gates |
 | [09-limitations-register.md](09-limitations-register.md) | Honest blocked/deferred/limitation register |
-| [10-interactive-synthetic-demo.md](10-interactive-synthetic-demo.md) | Isolated `/demo`, A.3.1 preview workbench and automated synthetic paths |
+| [10-interactive-synthetic-demo.md](10-interactive-synthetic-demo.md) | Isolated `/demo` (now New dashboard), A.3.1 preview workbench and automated synthetic paths |
+| [11-b1-correction-register.md](11-b1-correction-register.md) | R1–R9 correction register, defect reproductions and hard boundaries |
+| [12-b1-performance-and-cache.md](12-b1-performance-and-cache.md) | R5 dependency/revision cache design, before/after benchmark and invalidation matrix |
+| [capability-register.md](capability-register.md) / [capability-register.json](capability-register.json) | Machine-readable 766-capability register (731 baseline + 35 Phase B; all 144 Critical meaningful evidence) |
 
 ## Hard stops preserved
 
