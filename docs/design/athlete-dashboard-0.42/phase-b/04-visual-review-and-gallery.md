@@ -7,6 +7,7 @@ Real production renders were captured with Playwright from the shipped
 (`scripts/athlete-dashboard-042-production-capture.mjs`). The screenshots in
 [`previews/`](previews/) were opened and inspected:
 
+- **Cross-platform first-view fit:** after Linux CI font-metric evidence, mobile padding/gaps and non-interactive line boxes were tightened slightly (information and 44 px controls unchanged) so first-view assertions pass on both macOS and Linux Chromium. Captures were regenerated after the change.
 - **Mobile Today (390×844, Studio dark):** compact contextual barbell hero,
   compact Training Brief with Why link, Readiness ring + Today/28-day columns,
   seven-day strip with modality icons and compact Done/Rec states; all above

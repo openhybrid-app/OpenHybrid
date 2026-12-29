@@ -328,3 +328,55 @@ html[data-dashboard-experience="next"] .bottom-nav .nav-item > span:last-child {
   .dsh-controls .dsh-select-label { flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; font-size: .64rem; min-height: 44px; }
   .dsh-controls .dsh-select { width: 100%; max-width: 100%; min-width: 0; }
 }
+
+/* Phone first-view spacing: compact rhythm balanced for cross-platform fonts.
+   Keeps every piece of information and all 44px controls; reduces only padding,
+   gaps and non-interactive line boxes so decision + Brief + readiness + strip
+   (and all nine Analytics plots) fit above the fixed nav on Linux and macOS. */
+@media (max-width: 750px) {
+  .dsh { padding: 6px 10px 88px; }
+  .dsh-header { margin-bottom: 2px; gap: 8px; }
+  .dsh-header h1 { font-size: 1.28rem; line-height: 1.08; }
+  .dsh-eyebrow { font-size: .6rem; margin-bottom: 2px; }
+  .dsh-home-grid, .dsh-cards-grid { gap: 7px; margin-bottom: 7px; }
+  .dsh-hero { min-height: 132px; padding: 8px 10px; border-radius: 16px; }
+  .dsh-hero h2 { font-size: clamp(1.35rem, 6.2vw, 1.65rem); }
+  .dsh-hero p { font-size: .68rem; margin-top: 2px; }
+  .dsh-hero__actions { margin-top: 6px; }
+  .dsh-pill { padding: 3px 8px; font-size: .64rem; }
+  .dsh-panel { padding: 8px 10px; border-radius: 13px; }
+  .dsh-panel h2 { font-size: .9rem; }
+  .dsh-panel .dsh-small { font-size: .68rem; }
+  .dsh-brief { gap: 2px; }
+  .dsh-brief h2 { font-size: .95rem; line-height: 1.15; }
+  .dsh-brief > p { font-size: .7rem; line-height: 1.3; }
+  .dsh-brief .dsh-link { font-size: .72rem; padding: 0 2px; }
+  .dsh-brief .dsh-ghost { font-size: .74rem; padding: 0 8px; }
+  .dsh-ready { gap: 8px; margin-top: 2px; }
+  .dsh-ring { width: 58px; }
+  .dsh-signal-head, .dsh-signal-row { grid-template-columns: minmax(0, 1fr) 55px 65px; padding: .14rem 0; font-size: .68rem; }
+  .dsh-strip { gap: 3px; margin-top: 3px; }
+  .dsh-day { min-height: 70px; padding: 5px 2px; gap: 1px; }
+  .dsh-day__icon .ic { inline-size: 15px; block-size: 15px; }
+  .dsh-day__name { font-size: .57rem; }
+  .dsh-day__meta { font-size: .58rem; }
+  .dsh-day__state { font-size: .46rem; }
+  .dsh-analytics-head { margin-bottom: 2px; }
+  .dsh-analytics-head h1 { font-size: 1.3rem; }
+  .dsh-range-title { font-size: .66rem; }
+  .dsh-area-tabs { margin: 4px 0; gap: 3px; }
+  .dsh-area-tab { padding: 2px; font-size: .65rem; min-height: 44px; }
+  .dsh-area-hero { padding: 0 2px 2px; margin-bottom: 3px; }
+  .dsh-area-hero .dsh-eyebrow { margin-bottom: 1px; }
+  .dsh-hero-value { font-size: clamp(1.45rem, 6.2vw, 1.8rem); }
+  .dsh-area-hero > .dsh-muted { font-size: .72rem; line-height: 1.3; }
+  .dsh-change { margin-top: 2px; font-size: .72rem; }
+  .dsh-controls { margin-top: 2px; gap: 4px; }
+  .dsh-controls .dsh-select-label { min-height: 44px; gap: 4px; font-size: .6rem; }
+  .dsh-chart { padding: 7px 9px; }
+  .dsh-chart > .dsh-chart-title { font-size: .8rem; line-height: 1.15; }
+  .dsh-chart > .dsh-chart-series { margin-top: 3px; }
+  .dsh-chart > .dsh-chart-legend { margin-top: 2px; font-size: .64rem; gap: 2px 9px; }
+  .dsh-chart > .dsh-chart-stage { margin-top: 2px; padding: 1px 1px 0; }
+  .dsh-chart > .dsh-chart-actions { margin-top: 3px; }
+}
