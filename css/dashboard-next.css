@@ -171,6 +171,7 @@ html[data-dashboard-experience="next"] .bottom-nav .nav-item > span:last-child {
 .dsh-reason { border-bottom: 1px solid var(--divider); padding: 7px 0; }
 .dsh-reason p { color: var(--text-2); font-size: .8rem; }
 .dsh-error { color: var(--danger); font-size: .8rem; }
+.dsh-summary-line { font-size: .78rem; font-weight: 650; color: var(--text-2); }
 @media (max-width: 900px) {
   .dsh-home-grid, .dsh-mid, .dsh-bottom-grid { grid-template-columns: 1fr; }
   .dsh-area-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -499,12 +500,34 @@ html[data-dashboard-experience="next"] .bottom-nav .nav-item > span:last-child {
   transition: border-color .15s ease, transform .15s ease;
 }
 .dsh-day:hover, .dsh-day:focus-visible { border-color: var(--border-strong); }
+.dsh-day:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dsh-day:active { transform: translateY(1px); }
 .dsh-day.is-today { border-color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+.dsh-day.has-multiple { border-color: color-mix(in srgb, var(--accent) 48%, var(--divider)); }
 .dsh-day__icon {
+  position: relative;
   width: 24px; height: 24px; border-radius: 99px;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--accent-subtle); color: var(--accent-text);
 }
+.dsh-day__count {
+  position: absolute;
+  top: -6px; right: -9px;
+  min-width: 16px; height: 14px;
+  padding: 0 3px;
+  border-radius: 99px;
+  border: 1px solid var(--surface-1);
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-size: .43rem;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.dsh-day__meta { display: inline-flex; align-items: center; justify-content: center; gap: 2px; flex-wrap: wrap; line-height: 1.1; text-align: center; }
+.dsh-day__state { color: var(--text-2); }
 .dsh-day[data-modality="running"] .dsh-day__icon { background: var(--info-subtle); color: var(--info-text); }
 .dsh-day[data-modality="conditioning"] .dsh-day__icon { background: var(--warning-subtle); color: var(--warning-text); }
 .dsh-day[data-modality="motorised"] .dsh-day__icon { background: var(--danger-subtle); color: var(--danger-text); }
@@ -537,24 +560,35 @@ html[data-dashboard-experience="next"] .bottom-nav .nav-item > span:last-child {
 .dsh-range-chips { gap: 4px; margin: 2px 0 1px; }
 .dsh-range-chips .dsh-chip { min-height: 44px; padding: 0 11px; font-size: .7rem; }
 .dsh-area-tabs {
-  display: flex;
-  flex-wrap: nowrap;
-  grid-template-columns: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
-  overflow-x: auto;
-  padding: 1px 0 5px;
-  margin: 3px 0 5px;
-  scrollbar-width: thin;
-  scroll-snap-type: x proximity;
+  overflow: visible;
+  padding: 0;
+  margin: 6px 0 8px;
+  scroll-snap-type: none;
 }
 .dsh-area-tab {
-  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: 999px;
-  white-space: nowrap;
-  font-size: .72rem;
-  scroll-snap-align: start;
+  height: auto;
+  padding: 5px 6px;
+  border-radius: 12px;
+  white-space: normal;
+  font-size: .69rem;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+  scroll-snap-align: unset;
+}
+.dsh-area-tab.is-active {
+  font-weight: 780;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-inverse) 22%, transparent);
+}
+.dsh-area-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .dsh-area-hero {
   padding: 4px 2px 6px;
@@ -571,6 +605,18 @@ html[data-dashboard-experience="next"] .bottom-nav .nav-item > span:last-child {
 .dsh-controls .dsh-select-label { font-size: .58rem; gap: 2px; }
 .dsh-controls .dsh-select { width: 100%; }
 .dsh-controls > .dsh-muted { align-self: center; }
+
+/* Strength controls: one labelled, bounded group for Exercise / Goal / Metric. */
+.dsh-controls.dsh-strength-controls {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px 7px;
+  padding: 6px 8px;
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.dsh-strength-controls .dsh-select-label { gap: 1px; }
+.dsh-strength-controls .dsh-select { padding: 0 8px; }
 
 /* Chart panel: plot leads; notes/table/method live in disclosures. */
 .dsh-chart {
@@ -646,6 +692,7 @@ html[data-dashboard-experience="next"] .bottom-nav .nav-item > span:last-child {
   .dsh-analytics-head h1 { font-size: 1.8rem; }
   .dsh-area-hero { padding: 6px 2px 8px; }
   .dsh-controls { grid-template-columns: repeat(auto-fit, minmax(170px, 220px)); }
+  .dsh-controls.dsh-strength-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dsh-chart { padding: 13px 16px; }
   .dsh-chart-svg { max-width: none; }
 }
@@ -699,12 +746,14 @@ html[data-dashboard-experience="next"] .bottom-nav .nav-item > span:last-child {
   .dsh-indicator strong { font-size: 1.05rem; }
 
   .dsh-analytics { padding-top: 6px; }
-  .dsh-analytics-head { margin-bottom: 2px; gap: 4px; align-items: center; }
+  .dsh-analytics-head { margin-bottom: 2px; gap: 6px; align-items: flex-start; flex-wrap: nowrap; }
+  .dsh-analytics-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+  .dsh-range-nav { flex: 0 0 auto; }
   .dsh-analytics-head h1 { font-size: 1.32rem; }
   .dsh-range-title { font-size: .66rem; margin-top: 0; gap: 4px; }
   .dsh-range-chips .dsh-chip { padding: 0 9px; font-size: .67rem; }
-  .dsh-area-tabs { margin: 2px 0 4px; gap: 3px; padding-bottom: 4px; }
-  .dsh-area-tab { padding: 0 11px; font-size: .68rem; border-radius: 999px; }
+  .dsh-area-tabs { margin: 4px 0; gap: 4px; padding-bottom: 0; }
+  .dsh-area-tab { padding: 4px 5px; font-size: .66rem; border-radius: 12px; line-height: 1.12; }
   .dsh-area-hero { padding: 1px 2px 4px; margin-bottom: 4px; }
   .dsh-area-hero .dsh-eyebrow { margin-bottom: 0; }
   .dsh-hero-value { font-size: clamp(1.55rem, 7vw, 1.9rem); }
@@ -713,6 +762,13 @@ html[data-dashboard-experience="next"] .bottom-nav .nav-item > span:last-child {
   .dsh-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; margin-top: 4px; }
   .dsh-controls .dsh-select-label { display: flex; flex-direction: column; min-height: 0; gap: 1px; font-size: .54rem; letter-spacing: .04em; text-transform: uppercase; }
   .dsh-controls .dsh-select { min-height: 44px; padding: 0 7px; font-size: .72rem; width: 100%; }
+  .dsh-controls.dsh-strength-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 5px; padding: 4px 6px; margin-top: 3px; }
+  .dsh-strength-controls .dsh-select-label { min-height: 0; font-size: .52rem; letter-spacing: .03em; overflow-wrap: anywhere; }
+  .dsh-strength-controls .dsh-select { padding: 0 4px; font-size: .61rem; }
+  .dsh-strength-controls .dsh-strength-control--exercise { grid-column: 1 / -1; }
+  .dsh-strength-controls .dsh-strength-control--goal,
+  .dsh-strength-controls .dsh-strength-control--metric,
+  .dsh-strength-controls .dsh-strength-control--reps { grid-column: span 1; }
   .dsh-controls > .dsh-muted { grid-column: 1 / -1; font-size: .64rem; }
   .dsh-chart { padding: 8px 9px; }
   .dsh-chart-head { gap: 4px; align-items: flex-start; }
@@ -743,10 +799,11 @@ html[data-dashboard-experience="next"] .bottom-nav .nav-item > span:last-child {
 }
 @media (max-width: 360px) {
   .dsh { padding-left: 8px; padding-right: 8px; }
+  .dsh-strength-controls .dsh-select { padding: 0 3px; font-size: .57rem; }
   .dsh-header h1 { font-size: 1.2rem; }
   .dsh-hero { min-height: 140px; padding: 10px; }
   .dsh-hero.has-art .dsh-hero__copy, .dsh-hero__copy { max-width: 72%; }
-  .dsh-day__title { display: none; }
+  .dsh-day__title { display: -webkit-box; font-size: .5rem; line-height: 1.08; }
   .dsh-day { min-height: 72px; }
   .dsh-indicators { grid-template-columns: 1fr; }
   .dsh-controls { grid-template-columns: 1fr; }

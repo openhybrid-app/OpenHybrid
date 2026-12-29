@@ -32,6 +32,19 @@
       "syntheticDataOnly": true
     },
     {
+      "file": "previews/b1-weekly-strip-multisession-390.png",
+      "name": "b1-weekly-strip-multisession-390",
+      "group": "12 · History",
+      "width": 390,
+      "height": 844,
+      "description": "Today seven-day strip · multi-session day shows 2× count badge, total duration, clear Logged state and full accessible label; day sheet lists both sessions.",
+      "requirements": [
+        "12 History calendar and day detail",
+        "4 Today experienced athlete"
+      ],
+      "syntheticDataOnly": true
+    },
+    {
       "file": "previews/next-home-412-light.png",
       "name": "next-home-412-light",
       "group": "36 · Themes",
@@ -545,6 +558,20 @@
       "description": "Strength Analytics at 200% text — reflow and vertical scrolling, controls remain 44px.",
       "requirements": [
         "37 Large-text accessibility"
+      ],
+      "syntheticDataOnly": true
+    },
+    {
+      "file": "previews/b1-analytics-strength-320.png",
+      "name": "b1-analytics-strength-320",
+      "group": "strength · Analytics",
+      "width": 320,
+      "height": 720,
+      "description": "Strength Analytics at 320px — 3×3 full-name category grid, grouped Exercise/Goal/Metric controls and 44px targets without horizontal overflow.",
+      "requirements": [
+        "14 Analytics Strength",
+        "34 Mobile",
+        "35 Desktop layouts"
       ],
       "syntheticDataOnly": true
     },

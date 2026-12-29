@@ -17,13 +17,13 @@ test('B1 R8 gallery manifest is ranked/indexed and covers all 37 evidence areas 
   assert.equal(manifest.syntheticDataOnly, true);
   assert.match(manifest.referenceStatus, /R0 archive missing \/ live URL HTTP 401/i);
   assert.match(manifest.referenceStatus, /no parity claim/i);
-  assert.equal(manifest.captures.length, 60, '60 indexed entries (51 production screenshots + 9 sheets)');
+  assert.equal(manifest.captures.length, 62, '62 indexed entries (53 production screenshots + 9 sheets)');
   const sheets = manifest.captures.filter((entry) => entry.sheet === true);
   assert.equal(sheets.length, 9, '9 comparison/contact sheets indexed');
   const screenshots = manifest.captures.filter((entry) => entry.sheet !== true);
-  assert.equal(screenshots.length, 51, '51 production screenshots indexed');
+  assert.equal(screenshots.length, 53, '53 production screenshots indexed');
   assert.equal(manifest.accents.length, 12, '12 accent renders');
-  assert.equal(new Set(manifest.captures.map((entry) => entry.name)).size, 60, 'capture names unique');
+  assert.equal(new Set(manifest.captures.map((entry) => entry.name)).size, 62, 'capture names unique');
   assert.equal(new Set(manifest.accents.map((entry) => entry.id)).size, 12, 'accent ids unique');
   const groups = [...new Set(manifest.captures.map((entry) => entry.group))];
   assert.equal(groups.length, 38, '38 gallery groups');

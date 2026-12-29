@@ -133,6 +133,19 @@ const addLongNames = (state) => {
   const week = Object.values(state.weeks).find((w) => w?.dates?.mon === '2026-12-28') || Object.values(state.weeks).find((w) => w?.sessionTitle);
   if (week) week.sessionTitle = 'Upper A · Heavy Press, Rows & Shoulder Accessories';
 };
+const addMultiSessionStrip = (state) => {
+  state.manualActivities = Array.isArray(state.manualActivities) ? state.manualActivities : [];
+  for (const [id, activityType, label, durationSec, startTime] of [
+    ['manual_capture_morning', 'walking', 'Morning Walk', 1200, '07:00'],
+    ['manual_capture_mobility', 'functional', 'Evening Mobility', 600, '18:00'],
+  ]) {
+    state.manualActivities.push({
+      id, activityType, localDate: '2026-12-27', startTime, durationSec, distanceM: null, rpe: 4,
+      intensity: null, notes: '', label, plannedRef: null,
+      createdAt: '2026-12-27T07:00:00.000Z', updatedAt: '2026-12-27T07:00:00.000Z', source: 'manual',
+    });
+  }
+};
 const addLargeValues = (state) => {
   for (const week of Object.values(state.weeks || {})) {
     for (const day of Object.keys(week?.lifts || {})) {
@@ -150,6 +163,7 @@ try {
   // ── 1–9: Classic reference, Today, states, themes, layouts ────────────────
   await capture('classic-home-390', { experience: 'classic', width: 390, height: 844 }, null, { group: '1 · Classic vs New', description: 'Classic Home at 390px (explicit Classic preference).', requirements: ['1 Classic Home vs New Today'] });
   await capture('next-home-390-dark', { width: 390, height: 844 }, null, { group: '1 · Classic vs New', description: 'New Today · experienced athlete · Studio dark · 390px first view with branded weight-plate artwork, useful Training Brief, readiness baseline and seven-day strip.', requirements: ['1 Classic Home vs New Today', '2 Today context artwork and hierarchy', '4 Today experienced athlete', '34 Mobile', '36 Dark'] });
+  await capture('b1-weekly-strip-multisession-390', { width: 390, height: 844, mutate: addMultiSessionStrip }, null, { group: '12 · History', description: 'Today seven-day strip · multi-session day shows 2× count badge, total duration, clear Logged state and full accessible label; day sheet lists both sessions.', requirements: ['12 History calendar and day detail', '4 Today experienced athlete'] });
   await capture('next-home-412-light', { width: 412, height: 915, mode: 'light' }, null, { group: '36 · Themes', description: 'New Today · Light theme · 412px.', requirements: ['1 Classic Home vs New Today', '4 Today experienced athlete', '36 Light theme'] });
   await capture('next-home-390-black', { width: 390, height: 844, mode: 'black' }, null, { group: '36 · Themes', description: 'New Today · AMOLED black theme · 390px.', requirements: ['36 AMOLED black theme'] });
   await capture('next-home-1440-dark', { width: 1440, height: 900 }, null, { group: '35 · Desktop', description: 'New Today · desktop 1440px · cohesive editorial hierarchy, artwork subordinate to content.', requirements: ['1 Classic Home vs New Today', '3 Today responsive composition', '35 Desktop layouts'] });
@@ -210,6 +224,7 @@ try {
   await capture('b1-analytics-overview-768', { width: 768, height: 1024 }, async (page) => { await clickAnalytics(page); }, { group: '34 · Tablet', description: 'Analytics Overview · tablet 768px with readable chart labels.', requirements: ['34 Tablet layouts', '13 Analytics Overview'] });
   await capture('b1-analytics-overview-1440', { width: 1440, height: 900 }, async (page) => { await clickAnalytics(page); }, { group: '35 · Desktop', description: 'Analytics Overview · desktop 1440px with full-history chart and disclosures.', requirements: ['35 Desktop layouts', '13 Analytics Overview'] });
   await capture('b1-analytics-strength-200text-390', { width: 390, height: 844 }, async (page) => { await clickAnalytics(page); await openArea(page, 'strength'); await page.addStyleTag({ content: 'html { font-size: 200% !important; }' }); await page.waitForTimeout(250); }, { group: '37 · Large text', description: 'Strength Analytics at 200% text — reflow and vertical scrolling, controls remain 44px.', requirements: ['37 Large-text accessibility'] });
+  await capture('b1-analytics-strength-320', { width: 320, height: 720 }, async (page) => { await clickAnalytics(page); await openArea(page, 'strength'); }, { group: 'strength · Analytics', description: 'Strength Analytics at 320px — 3×3 full-name category grid, grouped Exercise/Goal/Metric controls and 44px targets without horizontal overflow.', requirements: ['14 Analytics Strength', '34 Mobile', '35 Desktop layouts'] });
 
   // ── 29–32: Personalisation, goals, appearance, transfer ───────────────────
   await capture('next-personalise-1440', { width: 1440, height: 900 }, openCustomise, { group: '29 · Personalisation', description: 'Personalise dialog: navigation, Today composition, artwork, indicators, cards, goals, portable transfer and reset/experience.', requirements: ['29 Personalisation'] });
@@ -285,7 +300,7 @@ try {
     const uri = area === 'overview' ? await previewUri('b1-analytics-overview-390.png') : area === 'strength' ? await previewUri('next-analytics-strength-390.png') : await previewUri(`b1-analytics-${area}-390.png`);
     areaCards.push(`<div class="card"><img src="${uri}" style="width:100%"><div class="cap">${area}</div></div>`);
   }
-  await makeSheet('analytics-nine-areas-mobile-contact-sheet.png', `<h1>All nine Analytics areas — 390×844 production renders</h1><p>Every area preserves its selected metric, comparison, chart, selected point and scrollable area tabs; no horizontal document overflow.</p><div class="grid" style="grid-template-columns:repeat(3,1fr)">${areaCards.join('')}</div>`, { width: 1280, height: 1000 });
+  await makeSheet('analytics-nine-areas-mobile-contact-sheet.png', `<h1>All nine Analytics areas — 390×844 production renders</h1><p>Every area preserves its selected metric, comparison, chart, selected point and the 3×3 full-name category grid; no horizontal document overflow.</p><div class="grid" style="grid-template-columns:repeat(3,1fr)">${areaCards.join('')}</div>`, { width: 1280, height: 1000 });
   const accentCards = [];
   for (const accent of accentFiles) {
     const uri = await readPng(`docs/design/athlete-dashboard-0.42/phase-b/previews/${accent.file}`);

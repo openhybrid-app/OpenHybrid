@@ -256,6 +256,14 @@ async function main() {
         assert.equal(state.strengthGoals.length, 3);
         assert.equal(state.strengthGoals[0].weightKg, 120);
         assert.equal(state.settings.ui.dashboard.experience, 'next');
+        // Null goal field is malformed, never an empty list; rejected before mutation.
+        const nullList = JSON.stringify({ contract: CONTRACT_ID, schemaVersion: 24, strengthGoals: null, legacyPrGoals: {} });
+        await page.locator('#dshTransferPayload').fill(nullList);
+        await page.locator('#dshTransferMode').selectOption('restore');
+        await page.locator('[data-dsh-action="transfer-import"]').click();
+        await wait(300);
+        assert.match(await txt(page, '#dshTransferStatus'), /malformed or incomplete.*Nothing changed/i);
+        assert.deepEqual((await stored(page)).strengthGoals.map((g) => g.id), initial.strengthGoals.map((g) => g.id));
         // Empty valid goal list -> explicit confirmation, no change until confirmed.
         const empty = JSON.stringify({ contract: CONTRACT_ID, schemaVersion: 24, strengthGoals: [], legacyPrGoals: {} });
         await page.locator('#dshTransferPayload').fill(empty);
@@ -318,6 +326,192 @@ async function main() {
         afterFail = await stored(ctx2.page);
         assert.deepEqual(afterFail.strengthGoals.map((g) => g.id), ['goal-remote']);
       } finally { await ctx2.context.close(); }
+    });
+
+    // ── 2b. R10 general JSON import/restore strength-goal boundary matrix ────
+    await check('R10 general backup restore: null/malformed goals fail closed with reasons, missing field preserves local, empty list needs confirm, quota rollback and reload preserve data', async () => {
+      const initial = baseNext('experienced', (s) => {
+        s.strengthGoals = [
+          { id: 'goal-bench-120x5', exercise: 'Barbell Bench Press', type: 'actual', weightKg: 120, reps: 5 },
+          { id: 'goal-squat-150x3', exercise: 'Barbell Back Squat', type: 'actual', weightKg: 150, reps: 3 },
+        ];
+        s.prGoals = { ...(s.prGoals || {}), 'Legacy Odd': 'preserve-me', 'Barbell Bench Press': 140 };
+        s.settings.map = { mode: 'interactive', tileConsent: true, overlay: 'standard', tileTemplate: '' };
+      });
+      const backup = (mutate) => { const copy = clone(initial); mutate(copy); return copy; };
+      const { context, page, errors, external } = await openState({ state: initial, width: 1440, height: 900 });
+      const openBackupPage = async () => {
+        if (!(await page.locator('#settingsOverlay').evaluate((el) => el.classList.contains('active')).catch(() => false))) {
+          await page.locator('.bottom-nav [data-action="open-settings"]').first().click();
+          await page.waitForSelector('#settingsOverlay.active');
+          await wait(200);
+        }
+        await page.evaluate(() => {
+          const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.closest('[inert]'); };
+          const back = [...document.querySelectorAll('#settingsOverlay [data-action="back-to-settings"]')].find(visible);
+          if (back) back.click();
+        });
+        await wait(220);
+        const category = page.locator('#settingsOverlay [data-action="open-settings-category"][data-context="data-storage"]');
+        if (await category.count()) { await category.first().click(); await wait(240); }
+        await page.locator('#settingsOverlay [data-action="open-settings-page"][data-context="data.backup"]').first().click();
+        await page.waitForSelector('#settingsPageHost .s-page');
+        await wait(240);
+      };
+      const uploadBackup = async (object, name) => {
+        await page.setInputFiles('#settingsImportFile', {
+          name: name || 'r10-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(object)),
+        });
+        await page.waitForSelector('#importSheet.active', { timeout: 10000 });
+      };
+      const chooseReplace = async () => {
+        await page.locator('[data-imp-mode="replace"]').click();
+        await page.locator('#importConfirmInput').fill('REPLACE');
+        await page.locator('#importSheetPrimary').click();
+      };
+      const loggedSets = (weeks) => Object.fromEntries(Object.entries(weeks && typeof weeks === 'object' ? weeks : {}).map(([weekKey, week]) => [
+        weekKey,
+        Object.fromEntries(Object.entries(week?.lifts && typeof week.lifts === 'object' ? week.lifts : {}).map(([day, lifts]) => [
+          day,
+          Object.fromEntries(Object.entries(lifts && typeof lifts === 'object' ? lifts : {}).map(([lift, sets]) => [
+            lift,
+            Array.isArray(sets) ? sets.filter((set) => set && (set.c === true || String(set.w ?? '').trim() || String(set.r ?? '').trim())) : [],
+          ]).filter(([, sets]) => sets.length)),
+        ]).filter(([, lifts]) => Object.keys(lifts).length)),
+      ]).filter(([, lifts]) => Object.keys(lifts).length));
+      const programSummary = (programs) => (Array.isArray(programs) ? programs.map((program) => ({
+        id: program?.id, name: program?.name, totalWeeks: program?.totalWeeks, days: Object.keys(program?.days || {}),
+      })) : programs);
+      const assertRichPreserved = (after, before, expectedGoals, { exactWeeks = true } = {}) => {
+        assert.deepEqual(after.strengthGoals, expectedGoals, 'strength goals preserved');
+        assert.deepEqual(after.prGoals, before.prGoals, 'legacy prGoals preserved');
+        if (exactWeeks) assert.deepEqual(after.weeks, before.weeks, 'training history/draft preserved');
+        else assert.deepEqual(loggedSets(after.weeks), loggedSets(before.weeks), 'logged training history preserved');
+        if (exactWeeks) assert.deepEqual(after.customPrograms, before.customPrograms, 'programmes preserved');
+        else assert.deepEqual(programSummary(after.customPrograms), programSummary(before.customPrograms), 'programmes preserved');
+        assert.deepEqual(after.activityRecordings, before.activityRecordings, 'recordings preserved');
+        assert.equal(after.settings.name, before.settings.name, 'unrelated settings preserved');
+        assert.equal(after.settings.map.tileConsent, true, 'map consent preserved');
+      };
+      try {
+        await openBackupPage();
+        const before = await stored(page);
+        assert.equal(before.strengthGoals.length, 2);
+        // Null top-level goal field -> reject with accurate reason; nothing mutated.
+        await uploadBackup(backup((copy) => { copy.strengthGoals = null; }), 'null-goals.json');
+        await chooseReplace();
+        await page.waitForFunction(() => /malformed strength-goal data.*goals-null/i.test(document.getElementById('sysToast')?.innerText || ''), null, { timeout: 10000 });
+        await wait(300);
+        assert.equal(await page.locator('#importSheet.active').count(), 0, 'rejected replace closes the sheet');
+        assertRichPreserved(await stored(page), before, before.strengthGoals);
+
+        // Wrong type / malformed object -> reject with goals-not-array, nothing mutated.
+        await uploadBackup(backup((copy) => { copy.strengthGoals = { bad: true }; }), 'wrong-type-goals.json');
+        await chooseReplace();
+        await page.waitForFunction(() => /malformed strength-goal data.*goals-not-array/i.test(document.getElementById('sysToast')?.innerText || ''), null, { timeout: 10000 });
+        await wait(250);
+        assertRichPreserved(await stored(page), before, before.strengthGoals);
+
+        // Mixed valid + invalid array -> replace rejects whole file and reports invalid-weight.
+        await uploadBackup(backup((copy) => {
+          copy.strengthGoals = [...copy.strengthGoals, { id: 'bad-weight', exercise: 'Barbell Bench Press', type: 'actual', weightKg: -1, reps: 5 }];
+        }), 'mixed-goals.json');
+        await chooseReplace();
+        await page.waitForFunction(() => /malformed strength-goal data.*invalid-weight/i.test(document.getElementById('sysToast')?.innerText || ''), null, { timeout: 10000 });
+        await wait(250);
+        assertRichPreserved(await stored(page), before, before.strengthGoals);
+
+        // Older v24 backup with no strengthGoals field preserves local goals; reload keeps them.
+        await page.waitForSelector('#settingsPageHost');
+        await uploadBackup(backup((copy) => { delete copy.strengthGoals; }), 'older-missing-goals.json');
+        await chooseReplace();
+        await page.waitForSelector('#importResultSummary', { timeout: 20000 });
+        assertRichPreserved(await stored(page), before, before.strengthGoals, { exactWeeks: false });
+        await Promise.all([
+          page.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => null),
+          page.locator('#importReloadBtn').click().catch(() => null),
+        ]);
+        await page.waitForTimeout(500);
+        await page.goto(BASE, { waitUntil: 'networkidle' });
+        await page.waitForSelector('.dsh-home', { timeout: 15000 });
+        const baseline = await stored(page);
+        assertRichPreserved(baseline, before, before.strengthGoals, { exactWeeks: false });
+
+        // Explicit [] requires dedicated confirmation; cancel leaves state untouched.
+        await openBackupPage();
+        await uploadBackup(backup((copy) => { copy.strengthGoals = []; }), 'empty-goals.json');
+        await chooseReplace();
+        await page.waitForSelector('.cmodal-overlay [data-cm="cancel"]', { timeout: 10000 });
+        assert.match(await txt(page, '.cmodal-overlay'), /Clear strength goals/i);
+        await page.locator('.cmodal-overlay [data-cm="cancel"]').click();
+        await wait(350);
+        assert.match(await txt(page, '#sysToast'), /cancelled|left unchanged/i);
+        assertRichPreserved(await stored(page), baseline, baseline.strengthGoals);
+
+        // Confirming [] explicitly clears goals while preserving unrelated state; reload keeps the explicit empty list.
+        await uploadBackup(backup((copy) => { copy.strengthGoals = []; }), 'empty-goals.json');
+        await chooseReplace();
+        await page.waitForSelector('.cmodal-overlay [data-cm="ok"]', { timeout: 10000 });
+        await page.locator('.cmodal-overlay [data-cm="ok"]').click();
+        await page.waitForSelector('#importResultSummary', { timeout: 20000 });
+        const afterClear = await stored(page);
+        assertRichPreserved(afterClear, baseline, []);
+        assert.equal(afterClear.settings.ui.dashboard.experience, 'next', 'device-local layout preserved');
+        await Promise.all([
+          page.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => null),
+          page.locator('#importReloadBtn').click().catch(() => null),
+        ]);
+        await page.waitForTimeout(500);
+        await page.goto(BASE, { waitUntil: 'networkidle' });
+        await page.waitForSelector('.dsh-home', { timeout: 15000 });
+        assert.deepEqual((await stored(page)).strengthGoals, [], 'explicit clear survives reload');
+        assert.deepEqual(errors, []);
+        assert.deepEqual(external, []);
+      } finally { await context.close(); }
+
+      // General JSON replace under a storage quota failure leaves memory + persisted state unchanged.
+      const quotaCtx = await openState({ state: initial, width: 1440, height: 900 });
+      try {
+        const q = quotaCtx.page;
+        await q.locator('.bottom-nav [data-action="open-settings"]').first().click();
+        await q.waitForSelector('#settingsOverlay.active');
+        await wait(200);
+        await q.evaluate(() => {
+          const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.closest('[inert]'); };
+          const back = [...document.querySelectorAll('#settingsOverlay [data-action="back-to-settings"]')].find(visible);
+          if (back) back.click();
+        });
+        await wait(220);
+        const qCategory = q.locator('#settingsOverlay [data-action="open-settings-category"][data-context="data-storage"]');
+        if (await qCategory.count()) { await qCategory.first().click(); await wait(240); }
+        await q.locator('#settingsOverlay [data-action="open-settings-page"][data-context="data.backup"]').first().click();
+        await q.waitForSelector('#settingsPageHost .s-page');
+        await wait(240);
+        const qBefore = await stored(q);
+        await q.evaluate(() => { window.__origSetItem = Storage.prototype.setItem; Storage.prototype.setItem = function setItem() { throw new Error('QuotaExceededError'); }; });
+        const validReplacement = backup((copy) => {
+          copy.strengthGoals = [{ id: 'goal-quota-new', exercise: 'Barbell Bench Press', type: 'actual', weightKg: 140, reps: 5 }];
+        });
+        await q.setInputFiles('#settingsImportFile', {
+          name: 'quota-replace.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(validReplacement)),
+        });
+        await q.waitForSelector('#importSheet.active', { timeout: 10000 });
+        await q.locator('[data-imp-mode="replace"]').click();
+        await q.locator('#importConfirmInput').fill('REPLACE');
+        await q.locator('#importSheetPrimary').click();
+        await q.waitForFunction(() => /Import failed while saving|unchanged/i.test(document.getElementById('sysToast')?.innerText || ''), null, { timeout: 10000 });
+        await wait(350);
+        await q.evaluate(() => { Storage.prototype.setItem = window.__origSetItem; delete window.__origSetItem; });
+        const qAfter = await stored(q);
+        assert.deepEqual(qAfter.strengthGoals, qBefore.strengthGoals, 'quota failure keeps existing goals');
+        assert.deepEqual(qAfter.prGoals, qBefore.prGoals);
+        assert.deepEqual(qAfter.weeks, qBefore.weeks);
+        await q.reload({ waitUntil: 'networkidle' });
+        await q.goto(BASE, { waitUntil: 'networkidle' });
+        await q.waitForSelector('.dsh-home', { timeout: 15000 });
+        assert.deepEqual((await stored(q)).strengthGoals, qBefore.strengthGoals, 'quota-rejected replace leaves persisted bytes unchanged');
+        assert.deepEqual(quotaCtx.errors, []);
+      } finally { await quotaCtx.context.close(); }
     });
 
     // ── 3. R7 introduction, defaults, explicit preference, dismissal, demo ──
@@ -588,6 +782,149 @@ async function main() {
         assert.equal(info.overflow, 0);
         assert.deepEqual(info.overlaps, []);
       } finally { await longCtx.context.close(); }
+    });
+
+    // ── 7. R12 targeted visual polish regressions ───────────────────────────
+    await check('R12 visual polish: 3×3 mobile Analytics categories with accessible current state, tablet/desktop layouts, chart-first, grouped Strength controls and informative multi-session weekly strip', async () => {
+      // Mobile 3×3, tablet 3×3, desktop 9-column category layouts.
+      for (const [width, height, cols, rows] of [[390, 844, 3, 3], [768, 1024, 3, 3], [1440, 900, 9, 1]]) {
+        const { context, page } = await openState({ state: baseNext('experienced'), width, height });
+        try {
+          await page.locator('.bottom-nav [data-target="analytics"]').click();
+          await page.waitForSelector('.dsh-analytics'); await wait(240);
+          const tabs = await page.evaluate(() => {
+            const buttons = [...document.querySelectorAll('.dsh-area-tabs .dsh-area-tab')];
+            const rects = buttons.map((button) => { const r = button.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: r.width, h: r.height, label: button.getAttribute('aria-label') || '', current: button.getAttribute('aria-current'), text: button.textContent.trim(), sw: button.scrollWidth, cw: button.clientWidth }; });
+            const xs = [...new Set(rects.map((r) => r.x))];
+            const ys = [...new Set(rects.map((r) => r.y))];
+            const nav = document.querySelector('.bottom-nav')?.getBoundingClientRect();
+            const stage = document.querySelector('.dsh-chart-stage')?.getBoundingClientRect();
+            const support = document.querySelector('.dsh-support-grid')?.getBoundingClientRect();
+            return { count: buttons.length, xs: xs.length, ys: ys.length, rects, navTop: nav?.top || 0, stageBottom: stage?.bottom || 0, stageTop: stage?.top || 0, supportTop: support?.top || 0, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+          });
+          assert.equal(tabs.count, 9, `${width}: nine categories`);
+          assert.equal(tabs.xs, cols, `${width}: ${cols} columns`);
+          assert.equal(tabs.ys, rows, `${width}: ${rows} rows`);
+          assert.equal(tabs.overflow, 0, `${width}: no horizontal overflow`);
+          for (const tab of tabs.rects) {
+            assert.ok(tab.h >= 43.5, `${width}: ${tab.text} is 44px tall`);
+            assert.ok(tab.w >= 43.5, `${width}: ${tab.text} is 44px wide`);
+            assert.match(tab.label, new RegExp(`${tab.text} analytics`), `${width}: full accessible name for ${tab.text}`);
+            assert.ok(tab.sw <= tab.cw + 2, `${width}: ${tab.text} label not clipped`);
+          }
+          const current = tabs.rects.filter((tab) => tab.current === 'page');
+          assert.equal(current.length, 1, `${width}: one current category`);
+          assert.match(current[0].label, /current category/i);
+          if (width <= 448) assert.ok(tabs.stageTop >= 0 && tabs.stageBottom <= tabs.navTop + 2, `${width}: chart remains in first view above nav (${tabs.stageBottom} <= ${tabs.navTop})`);
+          else assert.ok(tabs.stageTop >= 0 && tabs.stageTop < height, `${width}: chart stage remains in the viewport flow`);
+          assert.ok(tabs.stageTop < tabs.supportTop, `${width}: chart precedes supporting cards`);
+          await openArea(page, 'strength');
+          const active = await page.evaluate(() => {
+            const element = document.querySelector('.dsh-area-tab.is-active');
+            return { area: element?.getAttribute('data-area'), current: element?.getAttribute('aria-current'), label: element?.getAttribute('aria-label'), controls: document.querySelectorAll('.dsh-strength-controls').length, order: [...document.querySelectorAll('.dsh-strength-controls select')].map((select) => select.getAttribute('data-dsh-change')), groupLabel: document.querySelector('.dsh-strength-controls')?.getAttribute('aria-label'), cols: getComputedStyle(document.querySelector('.dsh-strength-controls')).gridTemplateColumns.split(' ').length };
+          });
+          assert.deepEqual(active, { area: 'strength', current: 'page', label: 'Strength analytics, current category', controls: 1, order: ['exercise', 'strength-goal', 'strength-metric'], groupLabel: 'Strength exercise, goal and metric controls', cols: width <= 750 ? 2 : 3 });
+          const short = await page.evaluate(() => [...document.querySelectorAll('.dsh-strength-controls select')].filter((el) => el.getBoundingClientRect().height < 43.5).length);
+          assert.equal(short, 0, `${width}: strength selects 44px`);
+        } finally { await context.close(); }
+      }
+
+      // Weekly strip labels/icon/duration/state/multi-session/tap/accessibility + 320px targets.
+      const multiState = baseNext('experienced', (state) => {
+        state.manualActivities = state.manualActivities || [];
+        for (const [id, activityType, label, durationSec, startTime] of [
+          ['manual_r12_morning', 'walking', 'Morning Walk', 1200, '07:00'],
+          ['manual_r12_mobility', 'functional', 'Evening Mobility', 600, '18:00'],
+        ]) {
+          state.manualActivities.push({
+            id, activityType, localDate: '2026-12-27', startTime, durationSec, distanceM: null, rpe: 4,
+            intensity: null, notes: '', label, plannedRef: null,
+            createdAt: '2026-12-27T07:00:00.000Z', updatedAt: '2026-12-27T07:00:00.000Z', source: 'manual',
+          });
+        }
+      });
+      for (const [width, height] of [[320, 720], [390, 844]]) {
+        const { context, page } = await openState({ state: multiState, width, height });
+        try {
+          assert.equal(await overflow(page), 0, `${width}: Today/overflow`);
+          const strip = await page.evaluate(() => {
+            const buttons = [...document.querySelectorAll('.dsh-strip .dsh-day')];
+            const multi = document.querySelector('.dsh-day[data-date="2026-12-27"]');
+            const rect = multi?.getBoundingClientRect();
+            return {
+              count: buttons.length,
+              shortTargets: buttons.filter((el) => { const r = el.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5; }).length,
+              sessionCount: multi?.getAttribute('data-session-count'),
+              outcome: multi?.getAttribute('data-outcome'),
+              hasMultiple: multi?.classList.contains('has-multiple'),
+              title: multi?.querySelector('.dsh-day__title')?.textContent?.trim(),
+              meta: multi?.querySelector('.dsh-day__meta')?.textContent?.replace(/\s+/g, ' ').trim(),
+              state: multi?.querySelector('.dsh-day__state')?.textContent?.trim(),
+              badge: multi?.querySelector('.dsh-day__count')?.textContent?.trim(),
+              aria: multi?.getAttribute('aria-label') || '',
+              titleAttr: multi?.getAttribute('title') || '',
+              haspopup: multi?.getAttribute('aria-haspopup'),
+              icon: multi?.querySelector('.dsh-day__icon .ic, .dsh-day__icon svg')?.getAttribute('data-icon') || '',
+              width: rect?.width || 0, height: rect?.height || 0,
+            };
+          });
+          assert.equal(strip.count, 7, `${width}: seven days`);
+          assert.equal(strip.shortTargets, 0, `${width}: every day target at least 44px`);
+          assert.equal(strip.sessionCount, '2');
+          assert.equal(strip.outcome, 'Recorded');
+          assert.equal(strip.hasMultiple, true);
+          assert.match(strip.title, /(?:Morning Walk|Evening Mobility) \+1/);
+          assert.match(strip.meta, /30m · 2×/);
+          assert.equal(strip.state, 'Logged');
+          assert.equal(strip.badge, '2×');
+          assert.match(strip.aria, /2 sessions: (?:Morning Walk, Evening Mobility|Evening Mobility, Morning Walk)/);
+          assert.match(strip.aria, /30 minutes recorded/);
+          assert.match(strip.aria, /Open day details/);
+          assert.equal(strip.haspopup, 'dialog');
+          assert.match(strip.titleAttr, /Recorded · 30m · (?:Morning Walk|Evening Mobility) \+1/);
+          await page.locator('.dsh-day[data-date="2026-12-27"]').click();
+          await page.waitForSelector('#dshDialog[open]');
+          const dialog = await txt(page, '#dshDialog');
+          assert.match(dialog, /Recorded · 2 sessions on this day · 30m/);
+          assert.match(dialog, /Recorded sessions \(2 · 30 min total\)/);
+          assert.match(dialog, /Morning Walk/);
+          assert.match(dialog, /Evening Mobility/);
+          await page.locator('#dshDialog [data-dsh-action="close-dialog"]').click();
+          await wait(160);
+        } finally { await context.close(); }
+      }
+
+      // 200% text reflow for the 3×3 category grid and grouped strength controls.
+      const zoomCtx = await openState({ state: baseNext('experienced'), width: 390, height: 844, reducedMotion: 'reduce' });
+      try {
+        await zoomCtx.page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+        await wait(250);
+        await zoomCtx.page.locator('.bottom-nav [data-target="analytics"]').click();
+        await zoomCtx.page.waitForSelector('.dsh-analytics'); await wait(250);
+        await openArea(zoomCtx.page, 'strength');
+        const zoomed = await zoomCtx.page.evaluate(() => {
+          const tabs = [...document.querySelectorAll('.dsh-area-tabs .dsh-area-tab')].map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), h: r.height, w: r.width }; });
+          const controls = document.querySelector('.dsh-strength-controls');
+          const selects = [...document.querySelectorAll('.dsh-strength-controls select')];
+          return {
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            tabCols: new Set(tabs.map((r) => r.x)).size,
+            tabRows: new Set(tabs.map((r) => r.y)).size,
+            tabShort: tabs.filter((r) => r.h < 43.5).length,
+            controlsRight: controls?.getBoundingClientRect().right || 0,
+            innerWidth,
+            selectShort: selects.filter((el) => el.getBoundingClientRect().height < 43.5).length,
+            chart: !!document.querySelector('.dsh-chart-svg'),
+          };
+        });
+        assert.equal(zoomed.overflow, 0, '200%: no horizontal overflow');
+        assert.equal(zoomed.tabCols, 3, '200%: category grid retains 3 columns');
+        assert.equal(zoomed.tabRows, 3, '200%: category grid keeps all 3 rows');
+        assert.equal(zoomed.tabShort, 0, '200%: category targets >=44px');
+        assert.ok(zoomed.controlsRight <= zoomed.innerWidth + 1, '200%: strength controls stay in viewport');
+        assert.equal(zoomed.selectShort, 0, '200%: strength selects >=44px');
+        assert.equal(zoomed.chart, true);
+      } finally { await zoomCtx.context.close(); }
     });
   } finally {
     await browser.close();

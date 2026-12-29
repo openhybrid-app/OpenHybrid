@@ -247,9 +247,43 @@ function readinessRing(readiness) {
 
 function shortOutcomeLabel(outcome) {
   if (outcome === 'Completed') return 'Done';
-  if (outcome === 'Recorded') return 'Rec';
-  if (outcome === 'Planned') return 'Plan';
+  if (outcome === 'Recorded') return 'Logged';
+  if (outcome === 'Planned') return 'Planned';
+  if (outcome === 'In progress') return 'Active';
+  if (outcome === 'Unfinished') return 'Open';
+  if (outcome === 'Skipped') return 'Skipped';
+  if (outcome === 'Moved') return 'Moved';
+  if (outcome === 'Missed') return 'Missed';
+  if (outcome === 'Rest') return 'Rest';
   return outcome || '';
+}
+
+function dayModalityIcon(modality, title = '', outcome = '') {
+  if (modality === 'running') return 'run';
+  if (modality === 'walking') return 'walk';
+  if (modality === 'conditioning') return 'activity';
+  if (modality === 'motorised') return 'mountain';
+  if (modality === 'cycling' || modality === 'endurance') return 'bolt';
+  if (modality === 'mindBody') return 'heart';
+  if (modality === 'rest') {
+    if (outcome && outcome !== 'Rest') {
+      const lower = String(title || '').toLowerCase();
+      if (/run|jog|walk|ride|cycle|bike/.test(lower)) {
+        if (/walk/.test(lower)) return 'walk';
+        if (/ride|cycle|bike/.test(lower)) return 'bolt';
+        return 'run';
+      }
+      return 'dumbbell';
+    }
+    return 'moon';
+  }
+  return 'dumbbell';
+}
+
+function dayMinutesLabel(minutes) {
+  const value = Number(minutes) || 0;
+  if (value <= 0) return '';
+  return value < 1 ? '<1m' : `${Math.round(value)}m`;
 }
 
 function primaryActionButton(decision, today) {
@@ -304,16 +338,31 @@ function renderToday(stateObj, model) {
       <span role="rowheader">${esc(row.label)}</span><strong role="cell">${esc(row.todayText || '—')}</strong><span role="cell" class="dsh-muted">${esc(row.baselineText || '—')}</span>
     </div>`).join('');
   const days = (today.last7.days || []).map((day) => {
-    const recorded = (day.sessions || []).length > 0;
+    const sessions = Array.isArray(day.sessions) ? day.sessions : [];
+    const recorded = sessions.length > 0;
+    const sessionCount = sessions.length;
     const outcome = day.outcomeLabel || (recorded ? 'Recorded' : (day.pendingItems?.length ? 'Planned' : 'Rest'));
-    const title = recorded ? day.sessions[0].title : (day.pendingItems?.[0]?.title || (outcome === 'Rest' ? 'Rest' : 'Planned'));
-    const mod = day.modality || (recorded ? day.sessions[0].category : 'rest');
-    const iconName = mod === 'running' ? 'run' : mod === 'walking' ? 'walk' : mod === 'conditioning' ? 'activity' : mod === 'motorised' ? 'mountain' : mod === 'rest' ? 'moon' : 'dumbbell';
-    return `<button type="button" class="dsh-day${day.dateISO === todayKey() ? ' is-today' : ''}${outcome === 'Missed' ? ' is-missed' : ''}" data-dsh-action="day" data-modality="${esc(mod)}" data-date="${esc(day.dateISO)}" aria-label="${esc(`${day.weekday} ${day.dayNumber} ${day.monthShort}: ${outcome}. ${title}`)}">
+    const title = recorded
+      ? (sessions[0].title || sessions[0].activityTypeLabel || 'Recorded session')
+      : (day.pendingItems?.[0]?.title || (outcome === 'Rest' ? 'Rest' : 'Planned'));
+    const displayTitle = recorded && sessionCount > 1 ? `${title} +${sessionCount - 1}` : title;
+    const mod = day.modality || (recorded ? sessions[0].category : 'rest');
+    const iconName = dayModalityIcon(mod, title, outcome);
+    const minutesText = dayMinutesLabel(day.minutes);
+    const sessionSummary = recorded
+      ? `${sessionCount} session${sessionCount === 1 ? '' : 's'}: ${sessions.map((session) => session.title || session.activityTypeLabel || 'Session').join(', ')}`
+      : (day.pendingItems?.length
+        ? `Planned: ${day.pendingItems.map((item) => item.title || 'Planned session').join(', ')}`
+        : 'No recorded or planned session');
+    const plannedNote = recorded && day.pendingItems?.length
+      ? ` Planned: ${day.pendingItems.map((item) => item.title || 'Planned session').join(', ')}.`
+      : '';
+    const ariaLabel = `${day.weekday} ${day.dayNumber} ${day.monthShort}: ${outcome}. ${sessionSummary}. ${minutesText ? `${Math.round(Number(day.minutes) || 0)} minutes recorded.` : 'No recorded duration.'}${plannedNote} Open day details.`;
+    return `<button type="button" class="dsh-day${day.dateISO === todayKey() ? ' is-today' : ''}${outcome === 'Missed' ? ' is-missed' : ''}${sessionCount > 1 ? ' has-multiple' : ''}" data-dsh-action="day" data-modality="${esc(mod)}" data-date="${esc(day.dateISO)}" data-session-count="${sessionCount}" data-outcome="${esc(outcome)}" aria-haspopup="dialog" aria-label="${esc(ariaLabel)}" title="${esc(`${outcome}${minutesText ? ` · ${minutesText}` : ''} · ${displayTitle}`)}">
       <span class="dsh-day__name">${esc(day.weekday)} <b>${esc(day.dayNumber)}</b></span>
-      <span class="dsh-day__icon">${svgIcon(iconName, 18)}</span>
-      <span class="dsh-day__title">${esc(title)}</span>
-      <span class="dsh-day__meta">${day.minutes ? `${Math.round(day.minutes)}m` : ''}</span>
+      <span class="dsh-day__icon">${svgIcon(iconName, 18)}${sessionCount > 1 ? `<span class="dsh-day__count" aria-hidden="true">${sessionCount}×</span>` : ''}</span>
+      <span class="dsh-day__title">${esc(displayTitle)}</span>
+      <span class="dsh-day__meta">${minutesText}${sessionCount > 1 ? `${minutesText ? ' · ' : ''}${sessionCount}×` : ''}</span>
       <span class="dsh-day__state" title="${esc(outcome)}">${esc(shortOutcomeLabel(outcome))}</span>
     </button>`;
   }).join('');
@@ -495,7 +544,7 @@ function renderChartSvg(chart, activeIndex, compare) {
   const all = [...primary, ...secondary, ...previous].filter((v) => v != null);
   if (!points.length || !all.length) return `<div class="dsh-empty"><strong>${esc(chart.emptyHeadline || 'No data in this range')}</strong></div>`;
   const { W, compact } = chartDimensions();
-  const H = compact ? 146 : 220;
+  const H = compact ? 116 : 220;
   // Real rendered pixels match viewBox user units closely at both phone and
   // desktop widths, so a 12-unit label is approximately 12 CSS pixels.
   const fontSize = compact ? 11.5 : 12;
@@ -674,18 +723,18 @@ function renderArea(area, model) {
   let goalsPanel = '';
   if (area.id === 'strength') {
     const options = (area.exerciseOptions || []).map((option) => `<option value="${esc(option.name)}"${option.name === area.selectedExercise ? ' selected' : ''}>${esc(option.name)}</option>`).join('');
-    controls.push(`<label class="dsh-select-label">Exercise<select class="dsh-select" data-dsh-change="exercise" aria-label="Strength exercise">${options}</select></label>`);
+    controls.push(`<label class="dsh-select-label dsh-strength-control--exercise">Exercise<select class="dsh-select" data-dsh-change="exercise" aria-label="Strength exercise">${options}</select></label>`);
     const goalOptions = area.goalOptions || [];
     if (goalOptions.length) {
       const selectedGoalId = area.selectedGoalId || 'none';
-      controls.push(`<label class="dsh-select-label">Goal<select class="dsh-select" data-dsh-change="strength-goal" aria-label="Strength goal">`
+      controls.push(`<label class="dsh-select-label dsh-strength-control--goal">Goal<select class="dsh-select" data-dsh-change="strength-goal" aria-label="Strength goal">`
         + `<option value="none"${selectedGoalId === 'none' ? ' selected' : ''}>No goal selected</option>`
         + goalOptions.map((goal) => `<option value="${esc(goal.id)}"${goal.id === selectedGoalId ? ' selected' : ''}>${esc(goal.label)}${goal.legacy ? ' (legacy)' : ''}</option>`).join('')
         + `</select></label>`);
     }
     const metricOptions = area.metricOptions || [];
     if (metricOptions.length) {
-      controls.push(`<label class="dsh-select-label">Metric<select class="dsh-select" data-dsh-change="strength-metric" aria-label="Strength metric">`
+      controls.push(`<label class="dsh-select-label dsh-strength-control--metric">Metric<select class="dsh-select" data-dsh-change="strength-metric" aria-label="Strength metric">`
         + metricOptions.map((option) => `<option value="${esc(option.id)}"${option.id === area.selectedMetric ? ' selected' : ''}>${esc(option.label)}</option>`).join('')
         + `</select></label>`);
     }
@@ -700,7 +749,7 @@ function renderArea(area, model) {
           ...goalOptions.filter((goal) => goal.goalType === 'actual').map((goal) => Number(goal.targetReps)),
           ...(observed.rows || []).map((row) => Number(row.reps)),
         ].filter((value) => Number.isInteger(value) && value > 0))].sort((a, b) => a - b);
-        const repSelect = `<label class="dsh-select-label">Observed target<select class="dsh-select" data-dsh-change="strength-reps" aria-label="Observed repetition target">`
+        const repSelect = `<label class="dsh-select-label dsh-strength-control--reps">Observed target<select class="dsh-select" data-dsh-change="strength-reps" aria-label="Observed repetition target">`
           + targets.map((target) => `<option value="${target}"${Number(observed.targetReps) === target ? ' selected' : ''}>${target}+ reps</option>`).join('')
           + `</select></label>`;
         controls.push(repSelect);
@@ -765,7 +814,10 @@ function renderArea(area, model) {
     ${(disclosure.limitations || []).length ? `<p><b>Limitations:</b></p><ul>${disclosure.limitations.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>` : ''}
     ${(disclosure.missing || []).length ? `<p><b>Missing:</b></p><ul>${disclosure.missing.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>` : ''}
   </div></details>`;
-  const areaTabs = (analytics.areaList || []).map((entry) => `<button type="button" class="dsh-area-tab${entry.id === area.id ? ' is-active' : ''}${entry.disabled ? ' is-disabled' : ''}" data-dsh-action="area" data-area="${esc(entry.id)}" aria-pressed="${entry.id === area.id}"${entry.disabled ? ' disabled' : ''}>${esc(entry.label)}</button>`).join('');
+  const areaTabs = (analytics.areaList || []).map((entry) => {
+    const current = entry.id === area.id;
+    return `<button type="button" class="dsh-area-tab${current ? ' is-active' : ''}${entry.disabled ? ' is-disabled' : ''}" data-dsh-action="area" data-area="${esc(entry.id)}" data-current="${current ? 'true' : 'false'}" aria-pressed="${current}" aria-current="${current ? 'page' : 'false'}" aria-label="${esc(`${entry.label} analytics${current ? ', current category' : ''}${entry.disabled ? ', unavailable' : ''}`)}"${entry.disabled ? ' disabled' : ''}>${esc(entry.label)}</button>`;
+  }).join('');
   const rangeButtons = (analytics.rangeOptions || []).map((option) => `<button type="button" class="dsh-chip${analytics.range.id === option.id ? ' is-active' : ''}" data-dsh-action="range" data-range="${esc(option.id)}" aria-pressed="${analytics.range.id === option.id}">${esc(option.label)}</button>`).join('');
   const partial = analytics.partial || analytics.range?.isPartial;
   return `<div class="dsh dsh-analytics" data-selected-area="${esc(area.id)}" data-range-id="${esc(analytics.range.id)}">
@@ -781,7 +833,7 @@ function renderArea(area, model) {
       <strong class="dsh-hero-value">${esc(heroValue)}</strong>
       ${heroLabel ? `<div class="dsh-muted">${esc(heroLabel)}</div>` : ''}
       ${heroChange ? `<div class="dsh-change">${esc(heroChange)}</div>` : ''}
-      ${controls.length ? `<div class="dsh-controls">${controls.join('')}</div>` : ''}
+      ${controls.length ? `<div class="${area.id === 'strength' ? `dsh-controls dsh-strength-controls${(area.goalOptions || []).length ? ' has-goal' : ''}` : 'dsh-controls'}"${area.id === 'strength' ? ' role="group" aria-label="Strength exercise, goal and metric controls"' : ''}>${controls.join('')}</div>` : ''}
     </section>
     ${area.empty ? `<div class="dsh-panel dsh-empty"><strong>No data in this range</strong>Try another range. Missing data is never replaced with zero.</div>` : ''}
     ${primaryChart ? renderChart(primaryChart) : ''}
@@ -1028,10 +1080,17 @@ function openDayDialog(date) {
   const model = buildProductionToday(appState, analyticsViewOptions());
   const day = model.today.last7.days.find((entry) => entry.dateISO === date);
   if (!day) return;
-  const sessions = (day.sessions || []).map((session) => `<div class="dsh-kv"><span>${esc(session.title)}</span><strong>${esc(Math.round(session.minutes || 0))} min</strong></div>`).join('');
-  const planned = (day.plannedItems || []).map((item) => `<div class="dsh-kv"><span>${esc(item.title)}</span><strong>${esc(item.statusLabel)}</strong></div>`).join('');
+  const recorded = Array.isArray(day.sessions) ? day.sessions : [];
+  const sessions = recorded.map((session) => `<div class="dsh-kv"><span>${esc(session.title)}${session.categoryLabel ? ` <small class="dsh-muted">${esc(session.categoryLabel)}</small>` : ''}</span><strong>${esc(Math.round(Number(session.minutes) || 0))} min</strong></div>`).join('');
+  const plannedItems = Array.isArray(day.plannedItems) ? day.plannedItems : [];
+  const planned = plannedItems.map((item) => `<div class="dsh-kv"><span>${esc(item.title)}</span><strong>${esc(item.statusLabel)}</strong></div>`).join('');
+  const totalMinutes = Math.round(Number(day.minutes) || 0);
+  const recordedHeading = recorded.length
+    ? `Recorded sessions (${recorded.length}${totalMinutes ? ` · ${totalMinutes} min total` : ''})`
+    : 'Recorded sessions';
   openDialog(`${day.weekdayLong || day.weekday} ${day.dayNumber} ${day.monthShort}`, `
-    <h3>Recorded sessions</h3>${sessions || '<p class="dsh-muted">No recorded activity on this day.</p>'}
+    <div class="dsh-summary-line" role="status">${esc(day.outcomeLabel || 'Day')}${recorded.length > 1 ? ` · ${recorded.length} sessions on this day` : ''}${dayMinutesLabel(day.minutes) ? ` · ${esc(dayMinutesLabel(day.minutes))}` : ''}</div>
+    <h3>${esc(recordedHeading)}</h3>${sessions || '<p class="dsh-muted">No recorded activity on this day.</p>'}
     <h3>Planned sessions</h3>${planned || '<p class="dsh-muted">No planned session on this day.</p>'}
     <div class="dsh-actions"><button type="button" class="dsh-ghost" data-dsh-action="open-history-day" data-date="${esc(date)}">Open in History</button></div>
   `, esc(day.outcomeLabel || ''));
