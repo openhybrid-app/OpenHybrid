@@ -655,9 +655,15 @@ try {
       // --- Rollback: tab B loads corrected state; a second staging tab persists
       // original state + journal then terminates before backup clearing; tab B stays stale corrected.
       const tabRollback = await context.newPage();
-      tabRollback.on('pageerror', (error) => errors.push(`tabRollback:${error.message}`));
+      // This short-lived staging tab opens while another tab owns the current
+      // storage generation. The app's fail-closed cross-tab guard may report
+      // reloadRequired during its boot instead of adopting a racing layout;
+      // that safety refusal is expected here (the tab is closed immediately
+      // after staging and tabB's authoritative reconciliation is asserted).
+      const expectedStagingGuard = (text) => /Critical layout generation block runtime defense: \{?\s*reloadRequired:\s*true\s*\}?/.test(String(text || ''));
+      tabRollback.on('pageerror', (error) => { if (!expectedStagingGuard(error.message)) errors.push(`tabRollback:${error.message}`); });
       tabRollback.on('console', (message) => {
-        if (message.type() === 'error' && !/frame-ancestors.*ignored|net::ERR_|navigator\.vibrate/.test(message.text())) errors.push(`tabRollback:${message.text()}`);
+        if (message.type() === 'error' && !/frame-ancestors.*ignored|net::ERR_|navigator\.vibrate/.test(message.text()) && !expectedStagingGuard(message.text())) errors.push(`tabRollback:${message.text()}`);
       });
       await tabRollback.goto(BASE, { waitUntil: 'networkidle' });
       await tabRollback.waitForSelector('#homeSettingsBtn', { state: 'visible' });

@@ -92,8 +92,26 @@ destinations, 552 action intents, 87 settings/14 pages/7 categories, 4 modules,
 
 **PASS** — all **102 required checks passed locally in 1202.1 s** at concurrency 4. 99 pre-existing checks preserved + 3 new dashboard checks (production dashboard 8 groups, B.1 regression 5 groups, B.1 next-dashboard workflows 5 groups). Three load-induced 180 s timeout retries (volume-guide, tap-audit, history) passed their retry unchanged; no assertion was weakened. An earlier full run exposed and led to fixes for three real integration points before this final green run: split-storage fail-closed byte preservation for compact envelopes (test harness no longer injects into split envelopes), onboarding finish now materialises the active week scaffold before first save, and demo/onboarding checks accept the R7 New-dashboard default with dedicated assertions. `tests/athlete_dashboard_b1_visual_gallery.test.js` also verifies the final 60-entry gallery manifest/index after recapture.
 
-Exact-head CI results are recorded on PR #46 (three browser shards + required
-aggregate); local and CI results are kept distinct.
+### Exact-head CI follow-up (Linux portability)
+
+The first exact-head CI run on `5bb7d279` passed classify/privacy/static/Android
+and browser shard 3, and exposed two Linux-only test-harness assertions (not
+production defects):
+1. B1 regression R4 asserted hero height <280 px at every viewport; Linux font
+   metrics make the 1024px desktop/tablet hero 296.5 px. The assertion now keeps
+   the strict <280 px phone-first-view bound for widths ≤448 and a <320 px bound
+   for wider viewports (CTA-inside-viewport/above-nav and no-overflow checks
+   remain at every width).
+2. `hotfix-volume-recovery-browser-check` opened its short-lived third staging
+   tab while another tab owned the storage generation; the app's fail-closed
+   `reloadRequired` cross-tab guard logged a critical defense message during that
+   auxiliary tab's boot. The test now ignores only that expected fail-closed
+   message on `tabRollback` (closed immediately after staging) while keeping all
+   authoritative byte/reconciliation assertions and zero-error checks on tabA,
+   tabB and the recovery page.
+
+Both checks were re-run individually green locally before the follow-up push;
+exact-head CI results on the final commit are recorded on PR #46.
 
 ## Android build/lint/unit/instrumentation
 

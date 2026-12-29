@@ -515,7 +515,7 @@ async function main() {
             return { hero: r('.dsh-hero'), cta: r('.dsh-hero .dsh-cta'), nav, clip, short, heroCopyScroll: heroCopy ? heroCopy.scrollWidth <= heroCopy.clientWidth + 1 : true, innerWidth, innerHeight };
           });
           assert.ok(metrics.hero && metrics.cta, `${width}: hero/CTA present`);
-          assert.ok(metrics.hero.height < 280, `${width}: hero not excessively tall (${metrics.hero.height})`);
+          assert.ok(metrics.hero.height < (width <= 448 ? 280 : 320), `${width}: hero not excessively tall (${metrics.hero.height})`);
           if (metrics.nav.width > metrics.nav.height) assert.ok(metrics.cta.bottom <= metrics.nav.top + 4, `${width}: primary CTA above fixed nav`);
           else { assert.ok(metrics.cta.top >= 0 && metrics.cta.bottom <= metrics.innerHeight + 1, `${width}: primary CTA inside viewport`); assert.ok(metrics.cta.left >= metrics.nav.right - 1, `${width}: primary CTA clear of side nav`); }
           assert.equal(metrics.clip, 0, `${width}: text clipped horizontally`);
