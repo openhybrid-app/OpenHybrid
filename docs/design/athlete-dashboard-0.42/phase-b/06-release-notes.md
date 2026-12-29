@@ -1,4 +1,4 @@
-# OpenHybrid 0.42.0 — Athlete Dashboard review candidate (B.1.1 hardening)
+# OpenHybrid 0.42.0 — Athlete Dashboard review candidate (B.1.2 hardening)
 
 *Draft release notes for independent review. Version 0.42.0 · Android
 versionCode 1665 · schema v24 (unchanged). Not merged, tagged, deployed or
@@ -85,6 +85,20 @@ Home/Progress remain available as the lossless rollback path.
   weekly strip explicit state/icon/total duration/`2×` multi-session badge,
   richer day sheet and accessible labels; chart remains in phone first view;
   gallery regenerated to **62 entries (53 screenshots + 9 sheets)**, 12 accents.
+- **B.1.2 strict goal validation + test audit (R16/R17):** `normalizeStrengthGoals`
+  type-checks primitive fields before `Number()`/`String()`/text cleaning.
+  Booleans, arrays, objects, blank strings and malformed numeric inputs are
+  quarantined with accurate reasons across general JSON replace/merge,
+  portable restore/merge, archive/snapshot recovery, Android mirror/bridge,
+  split storage, quota rollback and boot normalisation. Missing semantics
+  (`weightKg` null/absent falling back to `weight`, estimated goals without
+  reps, optional label/unit) and valid numeric strings remain supported; legacy
+  `prGoals` stays read-only and byte-preserved. R17 corrected the R10 test's
+  comma-operator tuples and audited all new dashboard tests for ineffective/
+  tautological assertions (additional fixes in A.2/A.3/B1 persistence tests);
+  corrected tests were proven to fail on `ec6a9c96` before the production fix
+  and pass after, with full-state preservation assertions and a new browser
+  malformed-primitive regression group.
 
 ## Compatibility
 

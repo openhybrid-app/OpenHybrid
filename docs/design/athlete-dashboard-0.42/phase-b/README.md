@@ -117,6 +117,7 @@ a store.
 | [13-b11-correction-register.md](13-b11-correction-register.md) | B.1.1 hardening correction register (R10–R15), null-goal reproduction and complete restore/transfer matrix |
 | [14-android-candidate-and-upgrades.md](14-android-candidate-and-upgrades.md) | Private Android 0.42.0/1665 candidate artifacts, signing identity and upgrade/WebView evidence |
 | [15-consolidated-final-report.md](15-consolidated-final-report.md) | Consolidated B.1.1 final report: identity, R10–R15 evidence, release sequence, rollback and stop boundary |
+| [16-b12-strength-goal-validation-and-final-verification.md](16-b12-strength-goal-validation-and-final-verification.md) | B.1.2 R16–R18 strict goal validation, false-positive test audit, final verification and stop boundary |
 | [capability-register.md](capability-register.md) / [capability-register.json](capability-register.json) | Machine-readable 766-capability register (731 baseline + 35 Phase B; all 153 Critical verified with metadata) |
 
 ## Hard stops preserved

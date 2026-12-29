@@ -112,6 +112,15 @@ Normalised shape:
   estimated goals must not carry reps; malformed entries are quarantined with
   reasons. Legacy numeric `state.prGoals` is preserved verbatim and read-only
   estimated-1RM targets.
+- **Strict primitive validation (B.1.2 R16):** `normalizeStrengthGoals` checks
+  field types before conversion: `id`/`exercise`/`type` require strings
+  (`invalid-id`/`invalid-exercise`/`missing-exercise`/`invalid-type`), optional
+  `label`/`unit` reject booleans/arrays/objects (`invalid-label`/`invalid-unit`),
+  and `weightKg`/`weight`/`reps` accept only finite numbers or strict decimal
+  numeric strings within documented bounds (`invalid-weight`/`invalid-reps`).
+  Booleans, arrays, objects, blanks, hex/Infinity/NaN and malformed strings are
+  never coerced; missing/optional semantics and legacy `prGoals` remain
+  unchanged.
 - **Evaluation:** actual rep goals require observed completed comparable
   working sets at/above target load for the required reps within the active
   setup/convention bucket, compared in canonical kg at full precision (104.96 kg

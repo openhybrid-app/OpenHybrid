@@ -1,5 +1,10 @@
 # Phase B.1.1 — consolidated 0.42.0 release-candidate final report
 
+> **B.1.2 update:** this B.1.1 report is followed by the R16–R18 strict
+> strength-goal validation and final-verification pass in
+> [`16-b12-strength-goal-validation-and-final-verification.md`](16-b12-strength-goal-validation-and-final-verification.md).
+
+
 *Review candidate only. Branch `opencode/athlete-dashboard-0.42-b` · draft
 PR #46 base `main` (`fb284d36`) · version 0.42.0 · Android versionCode 1665 ·
 schema v24 · shipped build-id `bad6c1ba508c1`.*

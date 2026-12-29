@@ -1,5 +1,13 @@
 # Android 0.42.0 (1665) — private release-candidate evidence (R13)
 
+> **B.1.2 update (R16–R18):** strict strength-goal validation changed the
+> shipped web bundle and therefore the signed Android artifacts were rebuilt
+> and re-verified from the corrected source. Updated hashes, signing
+> fingerprint and upgrade/instrumentation evidence are recorded in
+> [`16-b12-strength-goal-validation-and-final-verification.md`](16-b12-strength-goal-validation-and-final-verification.md);
+> the B.1.1 entries below remain historical evidence preserved unchanged.
+
+
 *Private review candidate only — outside Git, never published. Existing
 signing identity preserved; no key, password or credential committed.*
 Artifact directory: `OpenHybrid-Private-Migration/candidate-0.42.0-1665/`
@@ -96,3 +104,29 @@ Gradle debug/release/connected logs, `instrumentation.xml`,
 `signed-upgrade-final.log`, `release-verification.txt`, WebView dashboard
 check script/log/JSON/screenshots, and the 0.41.2 base build log. No credentials
 or real athlete data are present; fixtures are synthetic.
+
+## B.1.2 rebuilt artifacts (R16–R18 corrected source)
+
+Strict strength-goal validation changed the shipped JS/CSS bundle
+(build-id `b55954c7f0338` after regeneration), so the signed Android artifacts
+were rebuilt and re-verified from the corrected source. Private directory:
+`OpenHybrid-Private-Migration/candidate-0.42.0-1665-r16/` (prior B.1.1
+candidate directory preserved unchanged).
+
+| Artifact | Bytes | SHA-256 |
+|---|---:|---|
+| `OpenHybrid-0.42.0.apk` | 5,134,827 | `38ca64e493d11453e3c03ea116bee484a92967e4da93677638345ff8f684df4a` |
+| `openhybrid-0.42.0-build1665.aab` | 6,138,454 | `b84dc74881e60e82b5f58e7a33521a9e60035ac3399f5adbb1bbb673a0fe47ac` |
+| `OpenHybrid-0.41.2-private-base.apk` (upgrade base) | 4,971,684 | `447aa86f4e102844b9e9cad1beed737bd5b00145c90f15d0041953ed4d20ecba` |
+
+Certificate unchanged: `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
+Package `app.openhybrid.android`, 0.42.0/1665, minSdk 26/targetSdk 36,
+non-debuggable release, Garmin Personal API compiled. Verification: debug
+unit **99/99**, lint **0 errors/88 warnings**, instrumentation **29 tests, 0
+failed, 3 skipped** (seed/restart gates then **5/5** restart/upgrade PASS),
+signed in-place upgrades public 0.41.1/1663 and private 0.41.2/1664 →
+0.42.0/1665 PASS (same cert/firstInstallTime), debug upgrade seed/verify PASS,
+WebView dashboard/nav/Resume/Back PASS (zero external requests/exceptions),
+`verify-android-release.mjs --require-garmin-personal` PASS, `r16-before-fix.log`
+proof preserved. Full B.1.2 evidence:
+[`16-b12-strength-goal-validation-and-final-verification.md`](16-b12-strength-goal-validation-and-final-verification.md).

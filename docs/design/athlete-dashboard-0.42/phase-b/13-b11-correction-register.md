@@ -6,7 +6,9 @@ deployment, tag, publication, signing identity change or branch-protection
 change is performed by this candidate.*
 
 This register records the second independent-review hardening pass (R10–R15)
-on top of the accepted B.1 baseline (`f9a0a2c5`). B.1 R1–R9 remain recorded in
+on top of the accepted B.1 baseline (`f9a0a2c5`). The subsequent B.1.2
+hardening pass (R16–R18) is recorded in
+[`16-b12-strength-goal-validation-and-final-verification.md`](16-b12-strength-goal-validation-and-final-verification.md). B.1 R1–R9 remain recorded in
 [`11-b1-correction-register.md`](11-b1-correction-register.md).
 
 | ID | Requirement | Status | Implementation / evidence |

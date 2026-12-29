@@ -1,10 +1,43 @@
-# Phase B — verification record (B.1.1 updated)
+# Phase B — verification record (B.1.2 updated)
 
 *Branch `opencode/athlete-dashboard-0.42-b` (review candidate only; not merged,
 tagged, deployed or published). Environment: macOS arm64, Node 22.23.5,
 Playwright Chromium; Android JDK 21 used for Gradle (project targets JDK 17).
 Final B.1.1 state: build-id `bad6c1ba508c1`, precache regenerated, inventory
 103, 153/153 Critical verified, Android 0.42.0/1665 private candidate verified.*
+
+## B.1.2 final verification (R16–R18)
+
+- **Canonical validation fix:** `js/dashboard/persistence-contract.js`
+  strictly type-checks primitive goal fields before conversion; 4 new
+  independent tests in `tests/athlete_dashboard_b1_r16_strength_goal_validation.test.js`
+  proved **4/4 fail on `ec6a9c96`** before the fix (pre-fix log preserved in
+  private candidate `evidence/r16-before-fix.log`) and **4/4 pass after**.
+- **R17 test audit:** corrected R10 comma-operator tuples and additional
+  ineffective/tautological assertions in A.2/A.3/B1 production tests (see
+  [`16-b12-strength-goal-validation-and-final-verification.md`](16-b12-strength-goal-validation-and-final-verification.md));
+  AST audit reports no remaining comma-operator/always-true assertion patterns.
+- **`npm run verify` — PASS:** privacy 0 findings; typecheck; version
+  0.42.0/1665; build-id **`b55954c7f0338`**; precache `sw.js`; workflow/theme/
+  register/Studio guards; **5,000 Node tests passed, 0 failed**; `SMOKE OK`.
+  Phase A.2 baseline regenerated for the changed shipped asset.
+- **Full Chromium inventory — 103/103 PASS** in 1172.5 s at concurrency 4
+  (2 bounded timeout retries passed unchanged; B1 regression 7/7 groups incl.
+  new R16 malformed-primitive browser cases).
+- **Android private candidate rebuilt/verified (R18):** unit **99/99**, lint
+  **0 errors/88 warnings**, instrumentation **29 tests, 0 failed, 3 skipped**
+  (then restart/upgrade **5/5** PASS), signed upgrades public 0.41.1/1663 and
+  private 0.41.2/1664 → 0.42.0/1665 PASS, WebView dashboard/nav/Resume/Back
+  PASS, `verify-android-release --require-garmin-personal` PASS. New hashes:
+  APK `38ca64e493d11453e3c03ea116bee484a92967e4da93677638345ff8f684df4a`
+  (5,134,827 B); AAB `b84dc74881e60e82b5f58e7a33521a9e60035ac3399f5adbb1bbb673a0fe47ac`
+  (6,138,454 B); certificate unchanged `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
+- **Exact-head main-target CI:** final corrected head pushed to PR #46; check
+  results recorded on PR #46 (Required verification, Compute/CodeQL, Semgrep,
+  dependency-review, privacy/static/Android/browser shards 1–3).
+- Manual gates (R0 reference archive, physical Pixel 8 Pro, physical signed
+  upgrade, live Garmin/Health Connect, store/publication) remain open and
+  unclaimed; no merge/deploy/tag/publication/signing/branch-protection change.
 
 ## Static / Node / build guards
 

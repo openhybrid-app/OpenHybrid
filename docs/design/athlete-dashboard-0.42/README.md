@@ -282,6 +282,15 @@ Highlights:
   correction registers
   [`phase-b/11-b1-correction-register.md`](phase-b/11-b1-correction-register.md)
   and [`phase-b/13-b11-correction-register.md`](phase-b/13-b11-correction-register.md);
+- **B.1.2 strict validation R16–R18:** primitive type validation before
+  conversion in `normalizeStrengthGoals` (booleans/arrays/objects/blanks and
+  malformed numeric inputs rejected with accurate reasons across replace,
+  merge, portable transfer, archive/snapshot, Android mirror/bridge, split
+  storage, rollback and boot; valid numeric strings and missing/optional
+  semantics preserved); R17 false-positive test audit (comma-operator tuples
+  and tautological assertions corrected); final verification, rebuilt private
+  Android artifacts and exact-head CI evidence in
+  [`phase-b/16-b12-strength-goal-validation-and-final-verification.md`](phase-b/16-b12-strength-goal-validation-and-final-verification.md).
   Android evidence [`phase-b/14-android-candidate-and-upgrades.md`](phase-b/14-android-candidate-and-upgrades.md).
 - **Visual evidence:** real production renders + A.3.1 paired gallery at
   [`phase-b/previews/index.html`](phase-b/previews/index.html); R0 external

@@ -1,4 +1,4 @@
-# Phase B — rollback procedure (B.1.1 updated)
+# Phase B — rollback procedure (B.1.2 updated)
 
 ## 1. Experience rollback (no data migration required)
 
@@ -59,6 +59,14 @@
   snapshot restore and Android mirror/bridge recovery. Explicit `[]` over
   local goals requires dedicated confirmation; cancel leaves all bytes
   unchanged. Legacy `prGoals` is never rewritten.
+- **Strict primitive validation (R16):** booleans, arrays, objects, blank or
+  malformed numeric strings in `weightKg`/`weight`/`reps` and non-string
+  `id`/`exercise`/`type`/`label`/`unit` are quarantined with accurate reasons
+  (`invalid-weight`, `invalid-reps`, `invalid-id`, `invalid-exercise`,
+  `missing-exercise`, `invalid-type`, `invalid-label`, `invalid-unit`) before
+  any conversion; malformed replacement preserves local state, merge reports
+  rejects, and legitimate numeric strings/optional missing semantics remain
+  compatible.
 - **Android mirror/split storage:** state remains v24; missing additive fields
   are accepted as legacy, malformed additive mirror content fails closed to the
   caller's fallback state without overwriting a raw invalid mirror during
