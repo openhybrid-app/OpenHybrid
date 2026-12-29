@@ -28,6 +28,20 @@ preview renderers (prototype/athlete-dashboard-0.42/app.js)
 production Home / History / Progress in Studio 3.0 tokens and navigation registry
 ```
 
+**Phase A.1 amendments (review corrections R1–R7):** the preview model now
+also exposes `model.calendar` (`rolling7Completed`, `currentWeek`,
+`previousWeek`), date-derived weekday labels on every day, `totals.loadDisplay`
+and per-day `loadSummary` (unknown/partial/complete/empty coverage — canonical
+accounting totals are unchanged), independent actual/estimated
+`progress.strength.goals`, configurable `performance` indicators driving
+`today.metrics` and dynamic `progress.chartMetrics`/`chartMetricOrder` (no
+fixed bench/5K), `week.days[].plannedItems`/`outcome` separating recorded
+sessions from planned/missed/moved/skipped/substituted states, and nine
+expandable `progress.modules` built from canonical owners with disclosures and
+previous-period comparisons. Full requirement mapping is in
+[`10-correction-register.md`](10-correction-register.md); additive persistence
+proposals are in [`11-remaining-limitations.md`](11-remaining-limitations.md).
+
 **No production screen is replaced by this Phase A deliverable.** The implemented preview model and UI live under `prototype/athlete-dashboard-0.42/` (excluded from the staged web root/precache) and are exercised by `tests/athlete_dashboard_preview.test.js`.
 
 ## 2. Implemented preview model contract
@@ -50,12 +64,14 @@ production Home / History / Progress in Studio 3.0 tokens and navigation registr
 | --- | --- |
 | `meta` | `todayISO`, `tz`, read-only/local-only flags, `cardLayout` (visible ordered `HOME_CARDS` ids) |
 | `athlete` | name/greeting, goal, level, program name, week number/total weeks, phase label, display units |
-| `today` | `dateISO`, `dateLabel`, `weekday`, `greeting`; `decision` (state/tone/eyebrow/title/subtitle/meta/guidance/primary/secondary/preview/program/week/duration); `card` (raw Today card), `details`, `effectiveDay`; `readiness` (hasScore, score, rawScore, status, tone, confidence, inputCount, limiting, baseline states, updatedText, sentence, summaryLine, changes, rows, signals, trend, dataAvailability, recommendation, evidence, snapshot, brief); `briefing`; `last7`; `metrics[3]`; flattened optional card data; `hybridLoad` |
-| `week` | `startISO`, `endISO`, `range`, `label`, `shortLabel`, `isCurrentWeek`, `containsToday`, previous/next starts, `days[7]` (sessions, planned titles, status, minutes, load, category maps, modality, effective-day summary), `sessions` (session views), `totals`, `metrics`, `summary`, `balance`, `duplicates`, `selectedDate`, `title` |
-| `progress` | `range`, `rangeLabel`, `previousRange`, `previousRangeLabel`, `summary`, `previousSummary`, `comparisons`, `totals`, `balance`, `endurance`, `buckets`, `chartMetrics { load, bench, fiveK }`, `strength { goals, benchDetail, benchSessionSeries, records, recentEvents }`, `running { ...endurance, paceSecPerKm, bestEfforts, best5k, best5kPoints, totalSessionsAllTime }`, `conditioning`, `motorsport`, `muscle { ...buildMuscleLoadModel, topMuscles, label }`, `bodyweight`, `provenance` |
+| `today` | `dateISO`, `dateLabel`, `weekday`, `greeting`; `decision` (state/tone/eyebrow/title/subtitle/meta/guidance/primary/secondary/preview/program/week/duration); `card` (raw Today card), `details`, `effectiveDay`; `readiness` (hasScore, score, rawScore, status, tone, confidence, inputCount, limiting, baseline states, updatedText, sentence, summaryLine, changes, rows, signals, trend, dataAvailability, recommendation, evidence, snapshot, brief — sleep rows formatted `Xh Ym`); `briefing`; `last7` (rolling completed days, `range.semantics`, date-derived weekdays, per-day `loadSummary`); `metrics` (configured performance indicators, each with `kind`, `value`, `valueText`, `unit`, `sub`, sparkline values, goal/provenance notes, `chartId`); `performance` (config/catalog/options); flattened optional card data; `hybridLoad` |
+| `week` | `startISO`, `endISO`, `kind` (`current/previous/historical-calendar-week`), `isCurrentWeek`, `isPreviousWeek`, `containsToday`, `currentWeekStart`, `calendarPreviousWeekStart`, previous/next starts, `days[7]` (date-derived weekday/day labels, canonical `sessions`, separate `plannedItems` with derived `status`, `outcome`, `hasRecorded`, `hasPendingPlanned`, `loadSummary`, category maps), `sessions`, `totals`, `metrics` (with `loadDisplay`), `summary`, `balance`, `duplicates`, `selectedDate`, `title` |
+| `progress` | `range`, `rangeLabel`, `periodNote`, `isPartial`, `previousRange`, `previousRangeLabel`, `summary`/`previousSummary` (with `loadDisplay`/coverage), `comparisons` (unknown/partial-aware load comparison), `totals`, `balance`, `endurance`, `buckets` (with per-bucket `loadSummary`, rating counts, cycling/conditioning/active-day series), dynamic `chartMetrics` + `chartMetricOrder` + `defaultChartMetric` (always `load` plus charts for configured indicators; no fixed `bench`/`fiveK`), `strength { goals (actual + estimated), records, recentEvents, liftDetails }`, `running { ...endurance, paceSecPerKm, bestEfforts, totalSessionsAllTime }`, `cycling`, `conditioning`, `motorsport`, `muscle`, `bodyweight`, `modules[9]` (expandable analytical modules with metrics/comparisons/details/partial notes/disclosure), `provenance` |
 | `accounting` | canonical `sessions`, `duplicates`, `excluded`, `daily` snapshot returned by the single accounting pass |
 | `hybridLoad` | canonical 7/28/90 summary, dimensions, windows, series, duplicates/excluded |
 | `dataQuality` | schema, local/read-only flags, duplicate/excluded counts/details, missing wearable/bodyweight/baseline flags, load baseline evidence, update date, honesty notes |
+| `calendar` | `todayISO`, `weekStartDay`, `rolling7Completed` (today−7…today−1, completed days), `currentWeek`, `previousWeek` — explicit semantics distinct from rolling Progress ranges |
+| `performance` | Normalized preview indicator config, catalog with availability, lift/goal options, Today indicator models |
 
 Every number keeps its canonical unit until a renderer formats it: **kg** for weight/volume/e1RM, **km** for human distance, **seconds** for duration/pace internals, **sRPE points** for session load, provider units for Garmin training load/TE/VO₂max, minutes for conditioning/HR-zone exposure, **credits** for heuristic muscle exposure.
 
@@ -76,7 +92,10 @@ Every number keeps its canonical unit until a renderer formats it: **kg** for we
 | Bodyweight | `buildBodyweightModel` | Latest, 7-day average, 21-day least-squares rate, corridor/status, target, range points. Values stay canonical; no body-fat/ETA estimation. |
 | Muscle exposure | `buildMuscleLoadModel` (`analytics/muscle-load.js` → `analytics/volume-guide.js`) | Last completed week's weighted set credits, priorities, status, recovery elapsed days. No HR-derived muscle volume. |
 | Activity detail | `buildActivityDetail` + `buildActivityContributionModel` | Exact contribution metrics/missing evidence/limitations only. |
-| 5 km/load/bench sparklines | Re-bucketed owner outputs | Weekly load sums canonical daily rows; Bench sparkline uses exercise-detail series; 5 km uses `bestEffortForRun` per week. No smoothing across gaps. |
+| Configurable indicators | `exercise-detail`/`exercise-history`, `pr-index`, `endurance`/running history, canonical accounting sessions/daily rows, `bodyweight`, readiness, `recomputeLoadMetrics`, `accounting` | Indicator builders read canonical owner outputs only; charts and cards use the same normalized indicator config; unavailable values stay empty; no fixed bench/5K calculation path. |
+| Strength goals | `pr-index` (`buildRecordIndex`), `workflow/exercise-history` (`exercisePerformanceHistory`), `analytics/comparability` active setup | Numeric `prGoals` remains estimated-1RM targets; actual rep goals check observed working sets (weight/reps) and never use e1RM to satisfy a rep goal. |
+| Analytical modules | `range-summary`, `exercise-detail`, `muscle-load`, `endurance`, `best-efforts`, accounting sessions, `recovery-detail`, `load_models`+`formatFormTSB`, `hybrid-load`, `body-metrics`/`bodyweight`/`measurements`, `plan-analytics`, `metrics-load.streakView` | Modules compose canonical owner outputs with equal-length comparisons via `period-comparison`; no model re-implements Epley, EWMA, best-effort interpolation or plan adherence. |
+| Load coverage | canonical accounting sessions/daily rows | Read totals remain canonical; presentation helper labels unknown/partial/complete coverage and never displays unrated load as measured zero. |
 
 **Read-model sums are allowed only over canonical output rows** (e.g. totaling `daily[row].categories[category].minutes`, counting canonical sessions, distinct dates). No dashboard code calculates sRPE, e1RM, readiness weights, pace, bodyweight rate, muscle credits, best-effort interpolation or duplicate resolution.
 
@@ -92,14 +111,14 @@ Every number keeps its canonical unit until a renderer formats it: **kg** for we
 
 - **Home card layout:** reuses `settings.ui.home { order, hidden, previewDensity? }` through the real `js/ui/customize.js` functions (`normalizeUi`, `orderedCards`, `isCardVisible`, `moveCard`, `setCardVisible`, `resetSurface`). `weekStrip` stays pinned first. Today decision + Readiness are protected and not part of the hideable catalogue. The preview's Personalise sheet toggles/reorders the actual `HOME_CARDS` ids; `model.meta.cardLayout` reflects visible order. Hiding a card never deletes data or blocks a deep link.
 - **Appearance:** reuses `settings.studio3` appearance model (`js/theme/tokens.studio3.js`) — 12 accents + custom HEX, light/dark/AMOLED black, neutral/tinted surfaces. The preview calls `applyStudio3Tokens`; no palette duplication.
-- **No schema migration:** dashboard reads existing schema v24 fields only. A future optional additive preference (e.g. persisted dashboard layout beyond current Home ids) must follow the settings registry + sanitizer + merge/round-trip tests; none is added in Phase A.
+- **No schema migration:** dashboard reads existing schema v24 fields only. Phase A.1 preview reads optional synthetic `settings.dashboardPerformance` and `state.strengthGoals` only inside the prototype fixtures; future production persistence for indicator preferences and actual/estimated goals is proposed separately in [`11-remaining-limitations.md`](11-remaining-limitations.md) §2 and requires settings/schema registry, migration, backup, merge/restore and round-trip tests; none is added or activated in Phase A.1.
 - **Device-local:** preview uses in-memory state only and never writes localStorage; no network/analytics/remote fonts/images. Production layout values remain device-local presentation preferences.
 
 ## 5. Performance model
 
 - One `buildActivityAccounting` pass shares `indexSlotsByDate` with readiness/baseline and range summaries; dates are injected (`todayISO`, `tz`) for deterministic results.
 - The preview caches the model per `(scenario, range, selectedWeekStart, settings.ui)` key and rebuilds only when those change; screen switches, sheet opens, day selection and chart metric switches do not recompute (all three progress series are built once).
-- Node verification on this machine: 26-week/143-session experienced fixture builds in roughly **65–110 ms**; the 730-day/553-session long-history fixture builds in roughly **180–210 ms** and passes a bounded `< 3000 ms` regression test with no state mutation. (`tests/athlete_dashboard_preview.test.js`).
+- Node verification after Phase A.1: the 26-week experienced fixture builds in roughly **80–120 ms**; the 730-day/553-session long-history fixture builds in roughly **240–270 ms** and passes a bounded `< 3000 ms` regression test with no state mutation (`tests/athlete_dashboard_preview.test.js`).
 - Production promotion should additionally profile on low-end Android and split optional below-fold widgets lazily if needed; the read-model is pure so it is cacheable by the existing state revision/signature pattern.
 
 ## 6. Optional future sync boundary (not implemented)
@@ -119,4 +138,4 @@ Consistent with the existing architecture boundary: no central OpenHybrid servic
 | **M7** Personalisation/configurable layouts | Studio 3 appearance + existing `settings.ui.home` toggles/reorder | Preview reuses real appearance/customise functions; production promotion/possibly new layout ids deferred |
 | **M8** Comprehensive verification & release readiness | Real-browser production checks, Android/live provider gates, owner review | Phase A preview checks only; production/Android/Garmin live gates not run/claimed |
 
-**Stopping rule:** Phase A + implementation previews are complete; independent visual and architectural review is required before any production screen replacement, route declaration, version bump, schema change or deployment.
+**Stopping rule after Phase A.1:** the review corrections R1–R8 are implemented and evidenced in the isolated preview (see [`10-correction-register.md`](10-correction-register.md)); independent visual, architectural and persistence-contract review is required before any Phase B production screen replacement, additive schema/settings change, route declaration, version bump or deployment.

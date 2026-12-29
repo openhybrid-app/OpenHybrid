@@ -20,7 +20,7 @@ import { readinessBand, READINESS_BANDS } from '../../js/analytics/recovery-over
 import { formatEffortPace } from '../../js/analytics/best-efforts.js';
 import { rateStatusLabel } from '../../js/metrics/bodyweight.js';
 import {
-  buildPreviewState, PREVIEW_TODAY, PREVIEW_TIMEZONE,
+  buildPreviewState, PREVIEW_TODAY, PREVIEW_TIMEZONE, PREVIEW_SCENARIOS,
 } from './fixtures.js';
 import {
   buildAthleteDashboard, buildActivityDetail, formatDurationMinutes, formatPace,
@@ -126,9 +126,8 @@ function modalityFor(category) { return MODALITY[category] || MODALITY.other; }
    ───────────────────────────────────────────────────────────────────────────── */
 const params = new URLSearchParams(window.location.search);
 const validScreens = ['today', 'week', 'progress'];
-const validScenarios = ['experienced', 'partial', 'empty', 'stale'];
+const validScenarios = [...PREVIEW_SCENARIOS];
 const validRanges = ['7d', '30d', '3m', '1y', 'all'];
-const validMetrics = ['load', 'bench', 'fiveK'];
 
 let screen = validScreens.includes(params.get('screen')) ? /** @type {any} */ (params.get('screen')) : 'today';
 let scenario = validScenarios.includes(params.get('scenario')) ? /** @type {any} */ (params.get('scenario')) : 'experienced';
@@ -145,7 +144,9 @@ let appearance = {
 };
 let rangeSelection = validRanges.includes(params.get('range')) ? /** @type {any} */ (params.get('range')) : '30d';
 let selectedWeekStart = /^\d{4}-\d{2}-\d{2}$/.test(params.get('week') || '') ? params.get('week') : null;
-let selectedMetric = validMetrics.includes(params.get('metric')) ? /** @type {any} */ (params.get('metric')) : 'load';
+let selectedMetric = typeof params.get('metric') === 'string' && params.get('metric').trim()
+  ? String(params.get('metric')).trim()
+  : 'load';
 let selectedDayDate = null;
 let selectedDate = null;
 let weekFilter = 'all';
@@ -157,11 +158,18 @@ let sheetTrigger = null;
 let sheetTriggerLookup = null;
 
 function homeUiSignature() {
-  return JSON.stringify(previewState.settings?.ui || {});
+  return JSON.stringify({
+    ui: previewState.settings?.ui || {},
+    performance: previewState.settings?.dashboardPerformance || null,
+  });
 }
 function currentModelKey() {
   const rangeKey = typeof rangeSelection === 'string' ? rangeSelection : JSON.stringify(rangeSelection);
   return [scenario, rangeKey, selectedWeekStart || '', homeUiSignature()].join('|');
+}
+function ensureSelectedMetric(model) {
+  const order = model?.progress?.chartMetricOrder || [];
+  if (!order.includes(selectedMetric)) selectedMetric = model?.progress?.defaultChartMetric || order[0] || 'load';
 }
 function getModel() {
   const key = currentModelKey();
@@ -257,7 +265,10 @@ function mountainArt() {
 
 let chartUid = 0;
 function areaSpark(values, color) {
-  const nums = (Array.isArray(values) ? values : []).map(Number).filter(Number.isFinite);
+  const nums = (Array.isArray(values) ? values : [])
+    .filter((value) => value != null && value !== '')
+    .map(Number)
+    .filter(Number.isFinite);
   if (nums.length < 2) return '<div class="ad-metric__plot ad-metric__plot--empty" aria-hidden="true"></div>';
   const min = Math.min(...nums);
   const max = Math.max(...nums);
@@ -272,7 +283,11 @@ function areaSpark(values, color) {
 }
 
 function miniSpark(values, color) {
-  const nums = (Array.isArray(values) ? values : []).map(Number).filter(Number.isFinite).slice(-14);
+  const nums = (Array.isArray(values) ? values : [])
+    .filter((value) => value != null && value !== '')
+    .map(Number)
+    .filter(Number.isFinite)
+    .slice(-14);
   if (nums.length < 2) return '';
   const min = Math.min(...nums);
   const max = Math.max(...nums);
@@ -368,6 +383,7 @@ function renderHeader(model) {
     </nav>
     <div class="ad-head-right">
       <small>Synthetic data</small>
+      <button type="button" class="ad-history-btn${screen === 'week' ? ' is-active' : ''}" data-action="open-week" aria-label="Open training history"${screen === 'week' ? ' aria-current="page"' : ''}>${ic('history')}<span>History</span></button>
       <button type="button" class="ad-avatar" data-action="open-customise" aria-label="Personalise preview and appearance">${esc(initial)}</button>
     </div>
   </div></header>`;
@@ -380,11 +396,17 @@ function renderIntro(model) {
     dateHtml = `<div class="ad-tag">${esc(model.today.dateLabel)}</div>`;
     title = model.today.greeting;
   } else if (screen === 'week') {
+    const weekKindLabel = model.week.kind === 'current-calendar-week'
+      ? 'Current calendar week'
+      : model.week.kind === 'previous-calendar-week'
+        ? 'Previous calendar week'
+        : 'Historical calendar week';
     dateHtml = `<div class="ad-date-nav">
       <button type="button" class="ad-iconbtn" data-action="week-prev" aria-label="Previous week">${ic('prev')}</button>
       <span class="ad-tag">${esc(model.week.label)}</span>
       <button type="button" class="ad-iconbtn" data-action="week-next" aria-label="Next week">${ic('next')}</button>
       ${!model.week.isCurrentWeek ? `<button type="button" class="ad-link" data-action="week-current">This week</button>` : ''}
+      <span class="ad-chip">${esc(weekKindLabel)}</span>
     </div>`;
     title = model.week.title;
   } else {
@@ -395,7 +417,7 @@ function renderIntro(model) {
   return `<div class="ad-intro">
     <div>${dateHtml}<h1 class="ad-title">${esc(title)}</h1></div>
     <div class="ad-switch" role="group" aria-label="Dashboard screens">
-      ${tab('today', 'A · Today')}${tab('week', 'B · Week')}${tab('progress', 'C · Progress')}
+      ${tab('today', 'Today')}${tab('week', 'Week')}${tab('progress', 'Progress')}
     </div>
   </div>`;
 }
@@ -478,14 +500,14 @@ function renderReadinessPanel(model, { titleId = 'adReadinessTitle' } = {}) {
         ? `${r.status} · ${r.confidence || 'no'} confidence`
         : 'No score yet';
   const missing = !r.hasScore && !r.baselineBuilding;
-  return `<section class="ad-panel" aria-labelledby="${titleId}">
+  return `<section class="ad-panel ad-panel--readiness" aria-labelledby="${titleId}" data-readiness-panel>
     <div class="ad-row"><h2 id="${titleId}">Readiness</h2><button type="button" class="ad-link" data-action="open-readiness">${esc(why)}</button></div>
     <div class="ad-ready">
       ${readinessRing(r)}
       <div class="ad-signal">${rows}</div>
     </div>
     <p class="ad-foot">${esc(foot)}</p>
-    <p class="ad-tiny" style="margin-top:.35rem">${esc(provenance)}${missing ? ' · missing stays missing, never zero' : ''}</p>
+    <p class="ad-tiny ad-ready__provenance">${esc(provenance)}${missing ? ' · missing stays missing, never zero' : ''}</p>
   </section>`;
 }
 
@@ -508,30 +530,59 @@ function renderStrip(model) {
     </button>`;
   }).join('');
   return `<section class="ad-panel" aria-labelledby="adLast7Title">
-    <div class="ad-row"><h2 id="adLast7Title">Last 7 days</h2><button type="button" class="ad-link" data-action="open-week">View week →</button></div>
+    <div class="ad-row"><h2 id="adLast7Title">Last 7 completed days</h2><button type="button" class="ad-link" data-action="open-week">View week →</button></div>
     <div class="ad-week-strip">${dayButtons}</div>
   </section>`;
 }
 
+const METRIC_STYLE = Object.freeze({
+  load: { color: 'var(--ad-accent)', icon: 'pulse' },
+  lift: { color: 'var(--ad-running)', icon: 'train' },
+  goal: { color: 'var(--ad-record)', icon: 'plans' },
+  running: { color: 'var(--ad-conditioning)', icon: 'run' },
+  conditioning: { color: 'var(--ad-conditioning)', icon: 'pulse' },
+  cycling: { color: 'var(--ad-running)', icon: 'bike' },
+  bodyweight: { color: 'var(--ad-recovery)', icon: 'pulse' },
+  recovery: { color: 'var(--ad-accent)', icon: 'rest' },
+  consistency: { color: 'var(--ad-accent)', icon: 'progress' },
+  motorsport: { color: 'var(--ad-motorised)', icon: 'bike' },
+});
+
 function renderMetrics(model) {
-  const cards = model.today.metrics.map((metric) => {
-    const config = metric.id === 'load'
-      ? { color: 'var(--ad-accent)', iconName: 'pulse' }
-      : metric.id === 'bench'
-        ? { color: 'var(--ad-running)', iconName: 'train' }
-        : { color: 'var(--ad-conditioning)', iconName: 'run' };
-    const plot = metric.hasSpark ? areaSpark(metric.sparkValues, config.color) : '<div class="ad-metric__plot ad-metric__plot--empty" aria-hidden="true"></div>';
+  const indicators = model.today.metrics || [];
+  if (!indicators.length) {
+    return `<section class="ad-panel ad-empty-metrics" aria-label="Performance indicators">
+      <div class="ad-empty"><strong>No performance indicators selected</strong>Choose, reorder or hide indicators in Personalise to shape this dashboard. No data is deleted.</div>
+      <button type="button" class="ad-btn ad-btn--quiet" data-action="open-customise">Personalise indicators</button>
+    </section>`;
+  }
+  const cards = indicators.map((metric) => {
+    const config = METRIC_STYLE[metric.kind] || { color: 'var(--ad-accent)', icon: 'pulse' };
+    const hasSpark = metric.hasSpark && Array.isArray(metric.sparkValues) && metric.sparkValues.filter((value) => value != null).length > 1;
+    const plot = hasSpark ? areaSpark(metric.sparkValues, config.color) : '<div class="ad-metric__plot ad-metric__plot--empty" aria-hidden="true"></div>';
     const valueLine = `${esc(metric.valueText)}${metric.unit ? ` <small>${esc(metric.unit)}</small>` : ''}`;
-    const aria = `${metric.label}: ${metric.valueText} ${metric.unit || ''}. ${metric.sub}. Open progress detail.`;
-    return `<button type="button" class="ad-panel ad-metric" data-action="open-progress" data-metric="${metric.id}" aria-label="${esc(aria)}">
-      <div class="ad-metric__label"><span>${esc(metric.label)}</span>${ic('arrowUpRight')}</div>
+    const extra = [metric.goalLabel, metric.detail, metric.estimatedNote].filter(Boolean).join(' · ');
+    const aria = `${metric.label}: ${metric.valueText} ${metric.unit || ''}. ${metric.sub}${extra ? `. ${extra}` : ''}${metric.chartId ? ' Open progress detail.' : ''}`;
+    return `<button type="button" class="ad-panel ad-metric${metric.kind === 'load' && metric.loadSummary && !metric.loadSummary.hasKnownLoad ? ' ad-metric--unknown' : ''}" data-action="open-progress" data-metric="${esc(metric.chartId || '')}" aria-label="${esc(aria)}">
+      <div class="ad-metric__label"><span>${ic(config.icon)}${esc(metric.label)}</span>${ic('arrowUpRight')}</div>
       <span class="ad-num">${valueLine}</span>
       <small class="ad-metric__sub">${esc(metric.sub)}</small>
+      ${metric.goalLabel ? `<span class="ad-metric__goal">${esc(metric.goalLabel)}</span>` : ''}
+      ${metric.detail && !metric.goalLabel ? `<span class="ad-metric__note">${esc(metric.detail)}</span>` : ''}
       ${plot}
       ${metric.estimatedNote ? `<span class="ad-metric__note">${esc(metric.estimatedNote)}</span>` : ''}
     </button>`;
   }).join('');
-  return `<div class="ad-metrics">${cards}</div>`;
+  return `<div class="ad-metrics" data-indicator-count="${indicators.length}">${cards}</div>`;
+}
+
+function sessionLoadLabel(session) {
+  const known = session.loadKnown != null
+    ? session.loadKnown
+    : (session.rpe != null && Number(session.durationSec) > 0);
+  if (known) return `${Math.round(Number(session.load) || 0)} pts`;
+  if (session.rpe != null) return 'Effort known · no duration';
+  return (Number(session.minutes) > 0 || Number(session.durationSec) > 0) ? 'Unrated' : 'Effort unknown';
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -571,7 +622,7 @@ function renderHomeModule(id, model) {
         return `<button type="button" class="ad-list__row" data-action="open-activity" data-id="${esc(session.id)}" style="--ad-row-color:${meta.color}">
           <span class="ad-list__icon">${ic(meta.icon)}</span>
           <span class="ad-list__copy"><b>${esc(session.title)}</b><small>${esc(shortDate(session.localDate))} · ${esc(formatDurationMinutes(session.minutes))} · ${esc(session.sourceLabel)}</small></span>
-          <span class="ad-list__meta">${session.rated ? `${Math.round(session.load)} pts` : (session.minutes > 0 ? 'Unrated' : '')}</span>
+          <span class="ad-list__meta">${esc(sessionLoadLabel(session))}</span>
           <span class="ad-list__chevron">${ic('chevron')}</span>
         </button>`;
       }).join('')}</div>`
@@ -638,9 +689,11 @@ function renderHomeModule(id, model) {
     return `<section class="ad-panel ad-module" data-module="hybridBalance" aria-labelledby="adBalanceTitle">
       <div class="ad-module__head"><div><div class="ad-eyebrow">Training balance${balance.basisLabel ? ` · ${esc(balance.basisLabel)}` : ''}</div><h2 id="adBalanceTitle">Strength vs endurance</h2></div><button type="button" class="ad-link" data-action="open-more" data-kind="balance">Details ↗</button></div>
       ${bar}
-      <div class="ad-kv" style="margin-top:.75rem"><span>Strength</span><strong>${esc(formatDurationMinutes(totals.strengthMinutes))} · ${esc(Math.round(totals.totalLoad ? (today.hybridBalance.balance.strengthValue || 0) : 0))} ${today.hybridBalance.balance.basis === 'srpe' ? 'sRPE' : 'min'}</strong></div>
+      <div class="ad-kv" style="margin-top:.75rem"><span>Strength</span><strong>${today.hybridBalance.balance.basis === 'srpe'
+        ? `${esc(formatNumber(today.hybridBalance.balance.strengthValue || 0))} sRPE pts`
+        : `${esc(formatDurationMinutes(today.hybridBalance.balance.strengthValue || totals.strengthMinutes))} on a minutes basis`}</strong></div>
       <div class="ad-kv"><span>Running + conditioning + endurance</span><strong>${esc(formatDurationMinutes(totals.runningMinutes + totals.conditioningMinutes + totals.enduranceMinutes))}</strong></div>
-      <p class="ad-note">Split excludes walking and motorised sport; those minutes are reported separately.</p>
+      <p class="ad-note">Split excludes walking and motorised sport; those minutes are reported separately.${today.hybridBalance.balance.basis !== 'srpe' ? ' Minutes are used because rated load is incomplete on at least one side; unrated effort stays unknown.' : ''}</p>
     </section>`;
   }
   if (id === 'bodyweight') {
@@ -711,11 +764,14 @@ function renderWeekScreen(model) {
   const week = model.week;
   const maxMinutes = Math.max(...week.days.map((day) => day.minutes), 1);
   const bars = week.days.map((day) => {
-    const meta = day.sessions.length ? modalityFor(day.modality) : (day.status === 'planned' ? MODALITY.planned : MODALITY.rest);
-    const height = day.minutes > 0 ? Math.max(4, Math.round((day.minutes / maxMinutes) * 140)) : 3;
-    const color = day.minutes > 0 ? meta.color : 'var(--ad-line-strong)';
+    const hasRecorded = day.sessions.length > 0;
+    const pendingish = ['planned', 'in_progress', 'missed', 'skipped', 'moved', 'partial', 'substituted'].includes(day.status);
+    const meta = hasRecorded ? modalityFor(day.modality) : (pendingish ? MODALITY.planned : MODALITY.rest);
+    const height = day.minutes > 0 ? Math.max(4, Math.round((day.minutes / maxMinutes) * 140)) : (pendingish ? 8 : 3);
+    const color = day.minutes > 0 ? meta.color : (pendingish ? 'var(--ad-accent)' : 'var(--ad-line-strong)');
     const selected = day.dateISO === selectedDate;
-    return `<button type="button" class="ad-bar${selected ? ' is-selected' : ''}" data-action="open-day" data-date="${day.dateISO}" style="--ad-bar-color:${color}" aria-label="${esc(`${day.weekdayLong} ${day.dayNumber} ${day.monthShort}: ${day.title || 'No activity'}, ${Math.round(day.minutes)} minutes`)}" aria-pressed="${selected}">
+    const statusText = day.outcome?.label || day.status || '';
+    return `<button type="button" class="ad-bar${selected ? ' is-selected' : ''}" data-action="open-day" data-date="${day.dateISO}" style="--ad-bar-color:${color}" aria-label="${esc(`${day.weekdayLong} ${day.dayNumber} ${day.monthShort}: ${day.title || 'No activity'}, ${statusText}, ${Math.round(day.minutes)} minutes`)}" aria-pressed="${selected}">
       <b>${Math.round(day.minutes)}</b>
       <i style="height:${height}px"></i>
       <span>${esc(day.weekday)}</span>
@@ -733,25 +789,40 @@ function renderWeekScreen(model) {
 
   const dayRows = [];
   for (const day of week.days) {
-    if (day.sessions.length) {
-      const sessions = day.sessions.slice().sort((a, b) => (a.startTs || 0) - (b.startTs || 0) || a.title.localeCompare(b.title));
-      for (const session of sessions) {
-        const meta = modalityFor(session.category);
-        dayRows.push(`<button type="button" class="ad-line" data-action="open-activity" data-id="${esc(session.id)}">
-          <span class="ad-list__icon" style="--ad-row-color:${meta.color}">${ic(meta.icon)}</span>
-          <span class="ad-line__copy"><b>${esc(session.title)}</b><small>${esc(`${day.weekday} ${day.dayNumber} ${day.monthShort} · ${sessionDurationLabel(session.minutes)}`)}${session.activitySubtypeLabel ? ` · ${esc(session.activitySubtypeLabel)}` : ''}</small></span>
-          <span class="ad-line__meta">${session.rated ? `${Math.round(session.load)} pts` : (session.minutes > 0 ? 'Unrated' : '')}</span>
-          <span class="ad-list__chevron">${ic('next')}</span>
-        </button>`);
+    const sessions = day.sessions.slice().sort((a, b) => (a.startTs || 0) - (b.startTs || 0) || a.title.localeCompare(b.title));
+    for (const session of sessions) {
+      const meta = modalityFor(session.category);
+      dayRows.push(`<button type="button" class="ad-line" data-action="open-activity" data-id="${esc(session.id)}">
+        <span class="ad-list__icon" style="--ad-row-color:${meta.color}">${ic(meta.icon)}</span>
+        <span class="ad-line__copy"><b>${esc(session.title)}</b><small>${esc(`${day.weekday} ${day.dayNumber} ${day.monthShort} · ${sessionDurationLabel(session.minutes)}`)}${session.activitySubtypeLabel ? ` · ${esc(session.activitySubtypeLabel)}` : ''}</small></span>
+        <span class="ad-line__meta">${esc(sessionLoadLabel(session))}</span>
+        <span class="ad-list__chevron">${ic('next')}</span>
+      </button>`);
+    }
+    const plannedRows = (day.plannedItems || []).filter((item) => item.status !== 'completed' || !sessions.length);
+    for (const item of plannedRows) {
+      const pendingish = item.status === 'planned' || item.status === 'in_progress' || item.status === 'unfinished';
+      const color = item.status === 'missed' ? 'var(--ad-warning)'
+        : (item.status === 'skipped' || item.status === 'moved') ? 'var(--ad-faint)'
+          : pendingish ? 'var(--ad-accent)' : 'var(--ad-running)';
+      const subParts = [`${day.weekday} ${day.dayNumber} ${day.monthShort}`, item.kindLabel || 'Planned session', item.statusLabel];
+      if (item.status === 'substituted' && item.substitutions.length) {
+        subParts.push(item.substitutions.map((sub) => `${sub.replacement} for ${sub.replaced}`).join(', '));
       }
-    } else {
-      const planned = day.status === 'planned' && day.title && day.title !== 'Rest';
-      const meta = planned ? MODALITY.planned : MODALITY.rest;
-      const label = planned ? day.title : (day.title || 'Rest');
-      const sub = planned ? `${day.weekday} ${day.dayNumber} ${day.monthShort} · Planned` : `${day.weekday} ${day.dayNumber} ${day.monthShort} · Rest day`;
+      if (item.status === 'moved' && item.movedTo) subParts.push(`moved to ${shortDate(item.movedTo)}`);
+      dayRows.push(`<button type="button" class="ad-line${pendingish ? ' ad-line--planned' : ''}" data-action="open-day" data-date="${day.dateISO}">
+        <span class="ad-list__icon" style="--ad-row-color:${color}">${ic('plans')}</span>
+        <span class="ad-line__copy"><b>${esc(item.title)}</b><small>${esc(subParts.join(' · '))}</small></span>
+        <span class="ad-line__meta">${esc(item.statusLabel)}</span>
+        <span class="ad-list__chevron">${ic('next')}</span>
+      </button>`);
+    }
+    if (!sessions.length && !plannedRows.length) {
+      const meta = MODALITY.rest;
+      const label = day.title || 'Rest';
       dayRows.push(`<button type="button" class="ad-line" data-action="open-day" data-date="${day.dateISO}">
         <span class="ad-list__icon" style="--ad-row-color:${meta.color}">${ic(meta.icon)}</span>
-        <span class="ad-line__copy"><b>${esc(label)}</b><small>${esc(sub)}</small></span>
+        <span class="ad-line__copy"><b>${esc(label)}</b><small>${esc(`${day.weekday} ${day.dayNumber} ${day.monthShort} · Rest day`)}</small></span>
         <span class="ad-line__meta"></span>
         <span class="ad-list__chevron">${ic('next')}</span>
       </button>`);
@@ -777,7 +848,7 @@ function renderWeekScreen(model) {
       return `<button type="button" class="ad-list__row" data-action="open-activity" data-id="${esc(session.id)}" style="--ad-row-color:${meta.color}">
         <span class="ad-list__icon">${ic(meta.icon)}</span>
         <span class="ad-list__copy"><b>${esc(session.title)}</b><small>${esc(shortDate(session.localDate))} · ${esc(session.categoryLabel)}${session.activitySubtypeLabel ? ` · ${esc(session.activitySubtypeLabel)}` : ''} · ${esc(formatDurationMinutes(session.minutes))} · ${esc(session.sourceLabel)}${esc(distance)}</small></span>
-        <span class="ad-list__meta">${session.rated ? `${Math.round(session.load)} pts` : (session.minutes > 0 ? 'Unrated' : '')}</span>
+        <span class="ad-list__meta">${esc(sessionLoadLabel(session))}</span>
         <span class="ad-list__chevron">${ic('next')}</span>
       </button>`;
     }).join('')}</div>`
@@ -807,7 +878,11 @@ function renderWeekScreen(model) {
       </div>
       <section class="ad-panel" aria-labelledby="adSessionLoadTitle">
         <div class="ad-row"><h2 id="adSessionLoadTitle">Session load</h2><button type="button" class="ad-link" data-action="open-load" data-scope="week">How it adds up ↗</button></div>
-        <span class="ad-num">${esc(formatNumber(week.metrics.totalLoad))} <small>pts · ${esc(week.metrics.ratedSessions)} rated</small></span>
+        ${(() => {
+          const ld = week.metrics.loadDisplay || week.totals.loadDisplay;
+          return `<span class="ad-num">${esc(ld.valueText)}${ld.unit ? ` <small>${esc(ld.unit)}</small>` : ''}</span>
+            <p class="ad-load-coverage">${esc(ld.coverageText)}${ld.detail ? ` · ${esc(ld.detail)}` : ''}</p>`;
+        })()}
         ${dayRows.join('')}
         ${week.sessions.length ? '' : '<p class="ad-note">No sessions logged in this week. Use the arrows above to look at another week.</p>'}
       </section>
@@ -830,61 +905,137 @@ function renderWeekScreen(model) {
 /* ─────────────────────────────────────────────────────────────────────────────
    Progress screen
    ───────────────────────────────────────────────────────────────────────────── */
-function chartMetricColor(id) {
-  if (id === 'bench') return 'var(--ad-running)';
-  if (id === 'fiveK') return 'var(--ad-conditioning)';
+function chartMetricColor(metric) {
+  if (!metric) return 'var(--ad-accent)';
+  if (metric.kind === 'lift') return 'var(--ad-running)';
+  if (metric.kind === 'running' || metric.kind === 'bodyweight' || metric.kind === 'cycling') return 'var(--ad-conditioning)';
+  if (metric.kind === 'motorsport') return 'var(--ad-motorised)';
+  if (metric.kind === 'goal') return 'var(--ad-record)';
+  if (metric.kind === 'consistency') return 'var(--ad-recovery)';
   return 'var(--ad-accent)';
 }
-function chartTickText(metricId, value) {
-  if (value == null || !Number.isFinite(Number(value))) return '—';
-  if (metricId === 'fiveK') return clockFromSeconds(value);
-  if (metricId === 'load') return formatNumber(value);
-  return String(Math.round(Number(value) * 10) / 10);
+function chartPointDisplay(point) {
+  if (!point) return '—';
+  if (point.display != null) return String(point.display);
+  if (point.value == null || !Number.isFinite(Number(point.value))) return '—';
+  return String(point.value);
 }
-function chartPointLabel(metricId, point) {
-  if (metricId === 'fiveK') return point.dateLabel || point.label || '';
-  if (metricId === 'bench') return point.label || '';
-  return point.label || '';
+function chartPointLabel(point) {
+  return point?.label || point?.dateLabel || point?.date || '';
+}
+
+function renderAnalyticalModule(module) {
+  const disclosure = module.disclosure || {};
+  const metricRows = (module.metrics || []).map((row) => `<div class="ad-module-metric"><small>${esc(row.label)}</small><b>${esc(row.value)}</b>${row.note ? `<span>${esc(row.note)}</span>` : ''}</div>`).join('');
+  const comparisonRows = (module.comparisons || []).map((row) => `<div class="ad-kv ad-kv--wrap">
+      <span>${esc(row.label)}${row.isComparable === false ? ' <span class="ad-chip">Not comparable</span>' : ''}</span>
+      <strong>${esc(row.current ?? '—')}${row.previous != null ? ` <small class="ad-muted">← ${esc(row.previous)}</small>` : ''} · <span class="ad-trend__change--${esc(row.direction || 'none')}">${esc(row.text || '—')}</span></strong>
+    </div>`).join('');
+  const detailRows = (module.details || []).map((row) => `<div class="ad-kv ad-kv--wrap"><span>${esc(row.label)}</span><strong>${esc(row.value)}${row.note ? ` <small class="ad-muted">· ${esc(row.note)}</small>` : ''}</strong></div>`).join('');
+  const limitations = (disclosure.limitations || []).length
+    ? `<ul class="ad-ul">${disclosure.limitations.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>`
+    : '<p class="ad-tiny">No additional limitations flagged for this module.</p>';
+  const missing = (disclosure.missing || []).length
+    ? `<ul class="ad-ul">${disclosure.missing.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>`
+    : '<p class="ad-tiny">No missing-data flags for this range.</p>';
+  return `<details class="ad-accordion__item${module.partial ? ' is-partial' : ''}" data-module="${esc(module.id)}">
+    <summary>
+      <span class="ad-accordion__copy">
+        <span class="ad-eyebrow">${esc(module.eyebrow)}${module.partial ? ' · Partial period' : ''}</span>
+        <b>${esc(module.title)}</b>
+        <small>${esc(module.summary)}</small>
+      </span>
+      <span class="ad-accordion__value"><strong>${esc(module.headline)}</strong><small>${esc(module.headlineLabel)}</small></span>
+      <span class="ad-accordion__chev">${ic('chevron')}</span>
+    </summary>
+    <div class="ad-accordion__body">
+      <p class="ad-tiny"><b>Range:</b> ${esc(module.rangeLabel || '—')}${module.previousLabel ? ` · <b>Previous:</b> ${esc(module.previousLabel)}` : ''}</p>
+      ${module.partial ? `<p class="ad-tiny ad-partial-note"><b>Partial period:</b> ${esc(module.partialNote || 'Period is incomplete or includes today.')}</p>` : ''}
+      ${module.empty
+        ? `<div class="ad-empty"><strong>${esc(module.emptyHeadline || 'No data in this range')}</strong>${esc(module.summary)}</div>`
+        : `${metricRows ? `<div class="ad-module-metrics">${metricRows}</div>` : ''}
+           ${comparisonRows ? `<div class="ad-module-block"><h3>Previous-period comparison</h3>${comparisonRows}</div>` : ''}
+           ${detailRows ? `<div class="ad-module-block"><h3>Details</h3>${detailRows}</div>` : ''}`}
+      ${(module.notes || []).length ? `<div class="ad-module-block">${module.notes.map((line) => `<p class="ad-note">${esc(line)}</p>`).join('')}</div>` : ''}
+      <div class="ad-disclosure">
+        <h3>Calculation &amp; disclosure</h3>
+        <p><b>Source owners:</b> ${esc(disclosure.source || 'Not stated')}</p>
+        <p><b>Calculation:</b> ${esc(disclosure.calculation || 'Not stated')}</p>
+        <p><b>Freshness:</b> ${esc(disclosure.freshness || 'Not recorded')}</p>
+        <p><b>Coverage:</b> ${esc(disclosure.coverage || 'Not available')}</p>
+        <div><b>Limitations:</b>${limitations}</div>
+        <div><b>Missing data:</b>${missing}</div>
+      </div>
+    </div>
+  </details>`;
+}
+
+function renderAnalyticalModules(modules) {
+  if (!modules || !modules.length) return '';
+  return `<section class="ad-panel ad-explore" aria-labelledby="adExploreTitle">
+    <div class="ad-row ad-row--wrap"><div><div class="ad-eyebrow">Analytical depth</div><h2 id="adExploreTitle">Explore your data</h2></div><span class="ad-tiny">${modules.length} expandable modules</span></div>
+    <p class="ad-note">Each module uses the same selected range and previous-period comparison, states partial periods, and discloses its canonical owner, calculation, freshness, coverage, limitations and missing data.</p>
+    <div class="ad-accordion">${modules.map(renderAnalyticalModule).join('')}</div>
+  </section>`;
 }
 
 function renderProgressScreen(model) {
   const progress = model.progress;
-  const chart = progress.chartMetrics[selectedMetric] || progress.chartMetrics.load;
-  const color = chartMetricColor(selectedMetric);
+  const chart = progress.chartMetrics[selectedMetric]
+    || progress.chartMetrics[progress.defaultChartMetric]
+    || progress.chartMetrics[progress.chartMetricOrder[0]]
+    || progress.chartMetrics.load;
+  const activeMetric = chart.id;
+  const color = chartMetricColor(chart);
   const rangeId = typeof rangeSelection === 'string' ? rangeSelection : rangeSelection?.id || '30d';
   const presetButtons = [['7d', '7D'], ['30d', '30D'], ['3m', '3M'], ['1y', '1Y'], ['all', 'All']]
     .map(([id, label]) => `<button type="button" class="ad-switch__btn${rangeId === id ? ' is-on' : ''}" data-action="set-range" data-range="${id}" aria-pressed="${rangeId === id}">${label}</button>`).join('');
-  const metricButtons = [['load', 'Rated load'], ['bench', 'Bench'], ['fiveK', '5 km']]
-    .map(([id, label]) => `<button type="button" class="ad-switch__btn${selectedMetric === id ? ' is-on' : ''}" data-action="set-metric" data-metric="${id}" aria-pressed="${selectedMetric === id}">${label}</button>`).join('');
+  const metricButtons = (progress.chartMetricOrder || []).map((id) => progress.chartMetrics[id])
+    .filter(Boolean)
+    .map((metric) => `<button type="button" class="ad-switch__btn${activeMetric === metric.id ? ' is-on' : ''}" data-action="set-metric" data-metric="${esc(metric.id)}" aria-pressed="${activeMetric === metric.id}">${esc(metric.switchLabel || metric.label)}</button>`).join('');
   const points = chart.points || [];
-  const hasChart = chart.hasData && points.some((point) => point.value != null);
+  const hasChart = chart.hasData && points.some((point) => point.value != null && Number.isFinite(Number(point.value)));
   const chartSvg = hasChart
     ? lineChart(points, color, {
       lowerIsBetter: chart.lowerIsBetter,
-      label: `${chart.label} over ${progress.rangeLabel}: ${chart.valueText} ${chart.unit || ''}. ${chart.change.text}.`,
+      label: `${chart.label} over ${progress.rangeLabel}: ${chart.valueText} ${chart.unit || ''}. ${chart.change?.text || ''}.`,
     })
     : '';
-  const valueTicks = points.length && points.length <= 8
-    ? points.map((point) => `<span>${esc(chartTickText(selectedMetric, point.value))}</span>`).join('')
-    : (points.length > 8 ? [0, Math.floor((points.length - 1) / 2), points.length - 1]
-      .map((index) => `<span>${esc(chartTickText(selectedMetric, points[index]?.value))}</span>`).join('') : '');
-  const dataTableRows = points.map((point) => `<tr><td>${esc(chartPointLabel(selectedMetric, point))}</td><td>${esc(chartTickText(selectedMetric, point.value))}</td>${selectedMetric === 'bench' && point.actual != null ? `<td>${esc(point.actual)} kg × ${esc(point.reps ?? '—')}</td>` : ''}</tr>`).join('');
+  const valueTicks = points.length && points.length <= 7
+    ? points.map((point) => `<span>${esc(chartPointDisplay(point))}</span>`).join('')
+    : (points.length > 7 ? [0, Math.floor((points.length - 1) / 2), points.length - 1]
+      .map((index) => `<span>${esc(chartPointDisplay(points[index]))}</span>`).join('') : '');
+  const hasTopSetColumn = (chart.kind === 'lift' || chart.kind === 'goal') && points.some((point) => point.actual != null);
+  const dataTableRows = points.map((point) => `<tr><td>${esc(chartPointLabel(point))}</td><td>${esc(chartPointDisplay(point))}</td>${hasTopSetColumn ? `<td>${point.actual != null ? esc(`${point.actual} ${model.athlete.units.weight} × ${point.reps ?? '—'}`) : '—'}</td>` : ''}</tr>`).join('');
   const chartContent = hasChart
     ? `${chartSvg}
        <div class="ad-ticks">${valueTicks}</div>
-       <div class="ad-period-labels"><span>${esc(shortDate(progress.range.startISO) || 'Start')}</span><span>Selected period</span><span>${esc(shortDate(progress.range.endISO) || 'Today')}</span></div>
+       <div class="ad-period-labels"><span>${esc(shortDate(progress.range.startISO) || 'Start')}</span><span>${progress.isPartial ? 'Selected partial period' : 'Selected period'}</span><span>${esc(shortDate(progress.range.endISO) || 'Today')}</span></div>
+       ${chart.sub ? `<p class="ad-chart-sub">${esc(chart.sub)}</p>` : ''}
+       ${chart.detail ? `<p class="ad-note">${esc(chart.detail)}</p>` : ''}
        <details class="ad-details"><summary>Table &amp; how it is calculated</summary><div class="ad-details__body">
          <p class="ad-note">${esc(chart.note)}</p>
-         <div class="ad-scroll-x"><table class="ad-table"><thead><tr><th>Period</th><th>Value</th>${selectedMetric === 'bench' ? '<th>Latest set</th>' : ''}</tr></thead><tbody>${dataTableRows}</tbody></table></div>
+         ${progress.isPartial ? `<p class="ad-tiny ad-partial-note"><b>Partial period:</b> ${esc(progress.periodNote)}</p>` : ''}
+         <div class="ad-scroll-x"><table class="ad-table"><thead><tr><th>Period</th><th>Value</th>${hasTopSetColumn ? '<th>Latest top set</th>' : ''}</tr></thead><tbody>${dataTableRows}</tbody></table></div>
        </div></details>`
-    : `<div class="ad-empty" style="margin-top:1rem"><strong>No data for ${esc(chart.label.toLowerCase())} in this range</strong>${esc(chart.note)}</div>`;
+    : `<div class="ad-empty" style="margin-top:1rem"><strong>${esc(chart.emptyHeadline || `No data for ${chart.label.toLowerCase()} in this range`)}</strong>${chart.sub ? `<span>${esc(chart.sub)}</span><br>` : ''}${esc(chart.note)}</div>`;
 
   const goalsHtml = progress.strength.goals.length
-    ? progress.strength.goals.map((goal) => `<button type="button" class="ad-goal" data-action="open-lift" data-lift="${esc(goal.rawLift)}" aria-label="${esc(`${goal.lift}: ${goal.hasData ? `${goal.currentE1rm} of ${goal.targetE1rm}` : 'no sets logged'}, target ${goal.targetE1rm} ${goal.unit} estimated 1RM`)}">
-        <span class="ad-goal__row"><b>${esc(goal.lift)}</b><small>${goal.hasData ? `${esc(Math.round(goal.currentE1rm * 10) / 10)} / ${esc(goal.targetE1rm)} ${esc(goal.unit)}` : `— / ${esc(goal.targetE1rm)} ${esc(goal.unit)}`}</small></span>
+    ? progress.strength.goals.map((goal) => {
+      const isActual = goal.goalType === 'actual';
+      const current = isActual
+        ? (goal.currentActual ? `${goal.currentActual.weight} ${goal.unit} × ${goal.currentActual.reps}` : '—')
+        : (goal.currentE1rm != null ? `${Math.round(goal.currentE1rm * 10) / 10} ${goal.unit} est. 1RM` : '—');
+      const meta = isActual
+        ? `${goal.statusLabel} · target ${goal.targetWeight} ${goal.unit} × ${goal.targetReps}${goal.currentE1rm != null ? ` · est. 1RM ${Math.round(goal.currentE1rm * 10) / 10} ${goal.unit} is context only` : ''}`
+        : `${goal.statusLabel} · target ${goal.targetE1rm} ${goal.unit} est. 1RM`;
+      return `<button type="button" class="ad-goal" data-action="open-lift" data-goal-id="${esc(goal.id)}" aria-label="${esc(`${goal.label}: ${current}, ${meta}`)}">
+        <span class="ad-goal__row"><b>${esc(goal.label)}</b><small>${esc(isActual ? 'Actual rep goal' : 'Estimated 1RM goal')}</small></span>
         <span class="ad-bar-track"><span class="ad-bar-fill" style="width:${Math.max(0, Math.min(100, goal.pct))}%"></span></span>
-      </button>`).join('')
-    : '<div class="ad-empty"><strong>No lift targets set</strong>Add target e1RMs in Profile to see progress bars here.</div>';
+        <small class="ad-goal__meta">${esc(current)} · ${esc(meta)}</small>
+      </button>`;
+    }).join('')
+    : '<div class="ad-empty"><strong>No strength goals set</strong>Add actual rep-specific goals or estimated 1RM targets when the additive goal editor is approved; existing numeric prGoals are still read as estimated 1RM targets.</div>';
 
   const summary = progress.summary;
   const unit = model.athlete.units.weight;
@@ -898,6 +1049,7 @@ function renderProgressScreen(model) {
     [String(summary.activeDays), 'Active days'],
   ].map(([value, label]) => `<div class="ad-more-cell"><b>${esc(value)}</b><span>${esc(label)}</span></div>`).join('');
 
+  const last7Load = model.today.last7.totals.loadDisplay;
   const moreRows = [
     {
       kind: 'running',
@@ -937,7 +1089,7 @@ function renderProgressScreen(model) {
       color: 'var(--ad-accent)',
       title: 'Recovery & load',
       meta: model.today.readiness.hasScore ? `${model.today.readiness.score}/100` : (model.today.readiness.baselineBuilding ? 'Baseline' : 'No score'),
-      sub: `${model.today.readiness.status || 'No readiness'} · 7-day load ${formatNumber(model.today.last7.totals.totalLoad)} pts (${model.today.last7.totals.ratedSessions} rated)`,
+      sub: `${model.today.readiness.status || 'No readiness'} · last 7 completed days load ${last7Load.valueText}${last7Load.unit ? ` ${last7Load.unit}` : ''} (${last7Load.coverageText})`,
     },
     {
       kind: 'balance',
@@ -974,14 +1126,16 @@ function renderProgressScreen(model) {
       <div class="ad-trend">
         <div class="ad-row"><h2 id="adTrendTitle">${esc(chart.label)}</h2><button type="button" class="ad-link" data-action="open-all-values">All values ↗</button></div>
         <span class="ad-value-xl">${esc(chart.valueText)} ${chart.unit ? `<small style="font-size:.42em;letter-spacing:0;font-weight:500;color:var(--ad-muted)">${esc(chart.unit)}</small>` : ''}</span>
-        <span class="ad-trend__change ad-trend__change--${esc(chart.change.direction)}" style="display:block">${esc(chart.change.text)}</span>
+        <span class="ad-trend__change ad-trend__change--${esc(chart.change?.direction || 'none')}" style="display:block">${esc(chart.change?.text || '')}</span>
+        ${chart.sub ? `<p class="ad-chart-sub">${esc(chart.sub)}</p>` : ''}
         ${chartContent}
       </div>
     </section>
     <div class="ad-grid">
       <section class="ad-panel" aria-labelledby="adGoalsTitle">
-        <div class="ad-row"><h2 id="adGoalsTitle">Strength goals</h2><span class="ad-tiny">est. 1RM targets (kg)</span></div>
+        <div class="ad-row"><h2 id="adGoalsTitle">Strength goals</h2><span class="ad-tiny">actual &amp; estimated 1RM (${esc(unit)})</span></div>
         <div class="ad-goals">${goalsHtml}</div>
+        <p class="ad-note">Actual rep goals require an observed working set at or above the target load and reps; estimated 1RM never marks an actual goal achieved.</p>
       </section>
       ${renderReadinessPanel(model, { titleId: 'adReadinessProgressTitle' })}
     </div>
@@ -990,8 +1144,9 @@ function renderProgressScreen(model) {
       <div class="ad-row"><h2 id="adMoreTitle">More from your training</h2><button type="button" class="ad-link" data-action="open-more" data-kind="summary">Range summary ↗</button></div>
       <div class="ad-more-grid">${moreCells}</div>
       <div class="ad-list">${moreRows}</div>
-      <p class="ad-note">${esc(progress.rangeLabel)} · previous period: ${progress.previousRangeLabel ? esc(progress.previousRangeLabel) : 'none (all-time range)'} · every comparison uses an equal-length window.</p>
+      <p class="ad-note">${esc(progress.rangeLabel)} · previous period: ${progress.previousRangeLabel ? esc(progress.previousRangeLabel) : 'none (all-time range)'} · every comparison uses an equal-length window.${progress.isPartial ? ' This selected period is partial.' : ''}</p>
     </section>
+    ${renderAnalyticalModules(progress.modules)}
   `;
 }
 
@@ -1039,7 +1194,7 @@ function restoreSheetFocus() {
 function lookupFromElement(el) {
   if (!el || !el.dataset || !el.dataset.action) return null;
   const lookup = { action: el.dataset.action };
-  for (const key of ['date', 'id', 'metric', 'kind', 'lift', 'surface', 'range', 'filter']) {
+  for (const key of ['date', 'id', 'metric', 'kind', 'lift', 'goalId', 'indicatorId', 'dir', 'surface', 'range', 'filter']) {
     if (el.dataset[key] != null) lookup[key] = el.dataset[key];
   }
   return lookup;
@@ -1145,26 +1300,49 @@ function openDaySheet(dateISO, trigger) {
   const day = model.week.days.find((entry) => entry.dateISO === dateISO)
     || model.today.last7.days.find((entry) => entry.dateISO === dateISO);
   if (!day) return;
-  const sessions = (day.sessions || []).length
-    ? `<div class="ad-list">${day.sessions.map((session) => {
+  const sessions = day.sessions || [];
+  const planned = day.plannedItems || [];
+  const ld = day.loadSummary || day.totals?.loadDisplay || null;
+  const statusLabel = day.outcome?.label || (day.status === 'completed' ? 'Completed' : day.status === 'recorded' ? 'Recorded' : day.status === 'rest' ? 'Rest' : day.status === 'planned' ? 'Planned' : day.status || '');
+  const recordedHtml = sessions.length
+    ? `<div class="ad-dialog__section"><h3>Recorded sessions</h3><div class="ad-list">${sessions.slice().sort((a, b) => (a.startTs || 0) - (b.startTs || 0) || a.title.localeCompare(b.title)).map((session) => {
       const meta = modalityFor(session.category);
       return `<button type="button" class="ad-list__row" data-action="open-activity" data-id="${esc(session.id)}" style="--ad-row-color:${meta.color}">
         <span class="ad-list__icon">${ic(meta.icon)}</span>
-        <span class="ad-list__copy"><b>${esc(session.title)}</b><small>${esc(formatDurationMinutes(session.minutes))} · ${session.rated ? `${Math.round(session.load)} pts (RPE ${session.rpe})` : 'Unrated · effort unknown'} · ${esc(session.sourceLabel)}</small></span>
+        <span class="ad-list__copy"><b>${esc(session.title)}</b><small>${esc(formatDurationMinutes(session.minutes))} · ${esc(sessionLoadLabel(session))}${session.rpe != null ? ` · RPE ${session.rpe}` : ' · effort unknown'} · ${esc(session.sourceLabel)}</small></span>
         <span class="ad-list__chevron">${ic('next')}</span>
       </button>`;
+    }).join('')}</div></div>`
+    : '';
+  const plannedHtml = planned.length
+    ? `<div class="ad-dialog__section"><h3>Planned sessions</h3>${planned.map((item) => {
+      const notes = [];
+      if (item.kindLabel) notes.push(item.kindLabel);
+      if (item.status === 'substituted' && item.substitutions.length) {
+        notes.push(item.substitutions.map((sub) => `${sub.replacement} for ${sub.replaced}`).join(', '));
+      }
+      if (item.status === 'moved' && item.movedTo) notes.push(`moved to ${shortDate(item.movedTo)}`);
+      if (item.carryover) notes.push('carried over');
+      return `<div class="ad-kv ad-kv--wrap"><span>${esc(item.title)} <span class="ad-chip">${esc(item.statusLabel)}</span></span><strong>${esc(notes.join(' · ') || 'Planned session')}</strong></div>`;
     }).join('')}</div>`
-    : `<div class="ad-empty"><strong>${day.status === 'planned' ? 'Planned session' : 'No activity logged'}</strong>${esc(day.plannedTitles?.length ? day.plannedTitles.join(' · ') : (model.today.decision.state === 'rest' && day.isToday ? 'Planned rest day.' : 'Nothing was logged on this date.'))}</div>`;
+    : '';
+  const emptyHtml = !sessions.length && !planned.length
+    ? `<div class="ad-empty"><strong>No activity logged</strong>${esc(model.today.decision.state === 'rest' && day.isToday ? 'Planned rest day.' : 'Nothing was logged on this date.')}</div>`
+    : '';
   const facts = [
     ['Date', `${day.weekdayLong || day.weekday} ${day.dayNumber} ${day.monthShort}`],
+    ['Day state', statusLabel || '—'],
     ['Recorded time', day.minutes > 0 ? formatDurationMinutes(day.minutes) : '—'],
-    ['Rated load', day.sessions?.length ? `${formatNumber(day.load)} pts` : '—'],
-    ['Sessions', String((day.sessions || []).length)],
+    ['Load', ld && ld.state !== 'empty' ? `${ld.valueText}${ld.unit ? ` ${ld.unit}` : ''}` : '—'],
+    ['Rated coverage', ld && ld.state !== 'empty' ? ld.coverageText : 'No sessions'],
+    ['Recorded / planned', `${sessions.length} recorded · ${planned.filter((item) => item.isPending).length} outstanding`],
   ];
-  showSheet(sheetBody(day.sessions?.[0]?.title || day.title || 'Day detail', `
-    ${factGrid(facts)}
-    ${sessions}
-    <p class="ad-tiny">Day detail reflects the canonical accounting session list (one physical session counted once). Planned/rest state comes from the existing EffectiveDay owner.</p>
+  showSheet(sheetBody(day.title || sessions[0]?.title || 'Day detail', `
+    <div class="ad-dialog__section"><h3>Planned vs recorded</h3>${factGrid(facts)}</div>
+    ${recordedHtml}
+    ${plannedHtml}
+    ${emptyHtml}
+    <p class="ad-tiny">Recorded sessions come from canonical activity accounting (one physical session counted once). Planned, missed, skipped, moved and substituted states come from the EffectiveDay owner and explicit substitution metadata; an unrelated recorded activity never hides an outstanding planned session.</p>
   `, { eyebrow: `${day.weekdayLong || day.weekday} · ${shortDate(dateISO)}`, actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger });
 }
 
@@ -1186,7 +1364,7 @@ function openActivitySheet(sessionId, trigger) {
   const facts = [
     ['Duration', session.minutes > 0 ? formatDurationMinutes(session.minutes) : 'Not recorded'],
     ['Session RPE', session.rpe != null ? `${session.rpe} / 10` : 'Not recorded'],
-    ['sRPE load', session.rated && session.minutes > 0 ? `${Math.round(session.load)} pts` : 'Not calculated'],
+    ['sRPE load', session.loadKnown ? `${Math.round(session.load)} pts` : 'Not calculated · effort unknown'],
     ['Source', session.sourceLabel],
     [session.category === 'motorised' ? 'Recorded distance' : 'Distance', distanceFact],
     ['Avg HR', session.avgHR != null ? `${Math.round(session.avgHR)} bpm` : '—'],
@@ -1241,18 +1419,31 @@ function openActivitySheet(sessionId, trigger) {
 function openLoadSheet(scope, trigger) {
   const model = getModel();
   const week = model.week;
-  const sessions = scope === 'range' ? model.progress.totals.sessions : week.sessions;
-  const rated = sessions.filter((session) => session.rated && session.minutes > 0);
-  const unrated = sessions.filter((session) => !session.rated && session.minutes > 0);
-  const rows = rated.map((session) => kvRows([[`${session.title} · ${shortDate(session.localDate)}`, `${Math.round(session.minutes)} min × RPE ${session.rpe} = ${Math.round(session.load)} pts`]])).join('');
-  const unratedRows = unrated.map((session) => kvRows([[`${session.title} · ${shortDate(session.localDate)}`, `${Math.round(session.minutes)} min · Unrated (effort unknown, not zero)`]])).join('');
-  const total = sessions.reduce((sum, session) => sum + (session.rated ? session.load : 0), 0);
+  const isRange = scope === 'range';
+  const rawSessions = isRange ? model.progress.totals.sessions : week.sessions;
+  const sessions = rawSessions.map((session) => ({
+    title: session.title || 'Session',
+    localDate: session.localDate || '',
+    rpe: session.rpe,
+    load: Number(session.load) || 0,
+    minutes: session.minutes != null ? Number(session.minutes) : (Number(session.durationSec) || 0) / 60,
+    loadKnown: session.loadKnown != null ? session.loadKnown : (session.rpe != null && Number(session.durationSec) > 0),
+  }));
+  const rated = sessions.filter((session) => session.loadKnown);
+  const unknown = sessions.filter((session) => !session.loadKnown);
+  const rows = rated.map((session) => kvRows([[`${session.title} · ${shortDate(session.localDate)}`, `${Math.round(session.minutes * 10) / 10} min × RPE ${session.rpe} = ${Math.round(session.load)} pts`]])).join('');
+  const unknownRows = unknown.map((session) => kvRows([[`${session.title} · ${shortDate(session.localDate)}`, session.rpe != null
+    ? `${Math.round(session.minutes * 10) / 10} min · RPE ${session.rpe} but duration missing — load not calculated`
+    : `${Math.round(session.minutes * 10) / 10} min · Unrated (effort unknown, not zero)`]])).join('');
+  const ld = isRange ? model.progress.totals.loadDisplay : week.metrics.loadDisplay;
+  const total = rated.reduce((sum, session) => sum + session.load, 0);
   showSheet(sheetBody('How load adds up', `
-    <span class="ad-value-xl">${esc(formatNumber(total))} <small style="font-size:.42em;letter-spacing:0;color:var(--ad-muted)">pts · ${rated.length} rated</small></span>
-    ${rows || '<div class="ad-empty"><strong>No rated sessions</strong>No session has both duration and RPE in this window.</div>'}
-    ${unratedRows ? `<div class="ad-dialog__section"><h3>Duration only · effort unknown</h3>${unratedRows}</div>` : ''}
-    <p class="ad-tiny">Session-RPE load = RPE × minutes. One physical session counts once across manual, native and imported sources; missing RPE stays unknown, not zero. Provider training load and HR-zone minutes are kept in their own units.</p>
-  `, { eyebrow: scope === 'range' ? model.progress.rangeLabel : week.label, actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger });
+    <span class="ad-value-xl">${esc(ld.state === 'empty' ? '—' : ld.valueText)} ${ld.unit ? `<small style="font-size:.42em;letter-spacing:0;color:var(--ad-muted)">${esc(ld.unit)}</small>` : ''}</span>
+    <p>${esc(ld.coverageText)}${ld.detail ? ` · ${esc(ld.detail)}` : ''}</p>
+    ${rows || `<div class="ad-empty"><strong>${ld.state === 'unknown' ? 'Load unknown' : 'No rated sessions'}</strong>${ld.state === 'unknown' ? 'No session in this window has both duration and RPE, so load stays unknown rather than zero.' : 'No session has both duration and RPE in this window.'}</div>`}
+    ${unknownRows ? `<div class="ad-dialog__section"><h3>Duration only · effort unknown</h3>${unknownRows}</div>` : ''}
+    <p class="ad-tiny">Session-RPE load = RPE × minutes, known total ${esc(formatNumber(total))} pts. One physical session counts once across manual, native and imported sources; missing RPE or duration stays unknown, not zero. Provider training load and HR-zone minutes are kept in their own units.</p>
+  `, { eyebrow: isRange ? model.progress.rangeLabel : week.label, actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger });
 }
 
 function openMixSheet(trigger) {
@@ -1279,6 +1470,7 @@ function openWeekReviewSheet(trigger) {
   const model = getModel();
   const week = model.week;
   const m = week.metrics;
+  const ld = m.loadDisplay || week.totals.loadDisplay;
   const balance = week.balance;
   const sourceRows = Object.entries(week.sessions.reduce((acc, session) => {
     acc[session.sourceLabel] = (acc[session.sourceLabel] || 0) + 1;
@@ -1286,14 +1478,24 @@ function openWeekReviewSheet(trigger) {
   }, {})).map(([label, count]) => [label, `${count} ${count === 1 ? 'session' : 'sessions'}`]);
   const categoryRows = MIX_ORDER.filter((category) => (m[`${category}Minutes`] || 0) > 0)
     .map((category) => [CATEGORY_LABELS[category], `${Math.round(m[`${category}Minutes`])} min · ${m[`${category}Sessions`] || 0} session${(m[`${category}Sessions`] || 0) === 1 ? '' : 's'}`]);
+  const plannedPending = week.days.flatMap((day) => day.plannedItems || []).filter((item) => item.isPending);
+  const missed = week.days.flatMap((day) => (day.plannedItems || []).filter((item) => item.status === 'missed').map((item) => `${item.title} (${day.weekday} ${day.dayNumber})`));
   showSheet(sheetBody('Week review', `
     <p><strong>${esc(week.label)}</strong> · ${esc(plural(m.sessions, 'session'))} logged across ${esc(plural(m.activeDays, 'active day'))}.</p>
     ${factGrid([
-      ['Rated load', `${formatNumber(m.totalLoad)} pts`],
+      ['Rated load', ld.state === 'empty' ? '—' : `${ld.valueText}${ld.unit ? ` ${ld.unit}` : ''}`],
+      ['Load coverage', ld.coverageText],
       ['Recorded time', formatDurationMinutes(m.totalMinutes)],
-      ['Rated sessions', String(m.ratedSessions)],
-      ['Unrated sessions', String(m.unratedSessions)],
+      ['Rated / unrated sessions', `${m.ratedSessions} rated · ${m.unratedSessions} unrated`],
     ])}
+    <div class="ad-dialog__section"><h3>Planned vs recorded</h3>
+      ${plannedPending.length || missed.length
+        ? kvRows([
+          ['Outstanding planned', plannedPending.length ? plannedPending.map((item) => `${item.title} (${item.statusLabel.toLowerCase()})`).join(' · ') : 'None'],
+          ['Missed planned sessions', missed.length ? missed.join(' · ') : 'None'],
+        ])
+        : '<p>All due planned sessions in this week are complete or rest days; recorded activities remain listed separately.</p>'}
+    </div>
     <div class="ad-dialog__section"><h3>Modality breakdown</h3>${categoryRows.length ? kvRows(categoryRows) : '<p>Nothing logged in this week.</p>'}</div>
     <div class="ad-dialog__section"><h3>Training balance</h3><p>${balance.hasData ? `${balance.strengthSharePct}% strength / ${balance.enduranceSharePct}% endurance (${esc(balance.basisLabel)}).` : 'No split: both strength and endurance need measured work in this window.'}</p><p class="ad-tiny">Walking and motorised sport are excluded from the split and reported separately.</p></div>
     <div class="ad-dialog__section"><h3>Sources</h3>${sourceRows.length ? kvRows(sourceRows) : '<p>No sources yet.</p>'}</div>
@@ -1304,42 +1506,66 @@ function openWeekReviewSheet(trigger) {
 function openAllValuesSheet(trigger) {
   const model = getModel();
   const progress = model.progress;
-  const chart = progress.chartMetrics[selectedMetric] || progress.chartMetrics.load;
-  const rows = (chart.points || []).map((point) => `<tr>
-    <td>${esc(chartPointLabel(selectedMetric, point))}</td>
-    <td>${esc(chartTickText(selectedMetric, point.value))}</td>
-    ${selectedMetric === 'bench' && point.actual != null ? `<td>${esc(point.actual)} kg × ${esc(point.reps ?? '—')}</td>` : ''}
+  const chart = progress.chartMetrics[selectedMetric]
+    || progress.chartMetrics[progress.defaultChartMetric]
+    || progress.chartMetrics.load;
+  const points = chart.points || [];
+  const hasTopSetColumn = (chart.kind === 'lift' || chart.kind === 'goal') && points.some((point) => point.actual != null);
+  const rows = points.map((point) => `<tr>
+    <td>${esc(chartPointLabel(point))}</td>
+    <td>${esc(chartPointDisplay(point))}</td>
+    ${hasTopSetColumn ? `<td>${point.actual != null ? esc(`${point.actual} ${model.athlete.units.weight} × ${point.reps ?? '—'}`) : '—'}</td>` : ''}
   </tr>`).join('');
   showSheet(sheetBody('All values', `
     <p><strong>${esc(chart.label)}</strong> · ${esc(progress.rangeLabel)}</p>
     <span class="ad-value-xl">${esc(chart.valueText)} ${chart.unit ? `<small style="font-size:.42em;letter-spacing:0;color:var(--ad-muted)">${esc(chart.unit)}</small>` : ''}</span>
-    <p>${esc(chart.change.text)}</p>
+    <p>${esc(chart.change?.text || '')}</p>
+    ${chart.sub ? `<p>${esc(chart.sub)}</p>` : ''}
+    ${progress.isPartial ? `<p class="ad-tiny ad-partial-note"><b>Partial period:</b> ${esc(progress.periodNote)}</p>` : ''}
     <div class="ad-dialog__section"><h3>Values</h3>
-      ${rows ? `<div class="ad-scroll-x"><table class="ad-table"><thead><tr><th>Period / date</th><th>Value</th>${selectedMetric === 'bench' ? '<th>Top set</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="ad-empty"><strong>No values</strong>Nothing recorded for this metric in the selected range.</div>'}
+      ${rows ? `<div class="ad-scroll-x"><table class="ad-table"><thead><tr><th>Period / date</th><th>Value</th>${hasTopSetColumn ? '<th>Latest top set</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="ad-empty"><strong>${esc(chart.emptyHeadline || 'No values')}</strong>Nothing recorded for this metric in the selected range.</div>`}
     </div>
-    <div class="ad-dialog__section"><h3>Method &amp; provenance</h3><p>${esc(chart.note)}</p><p class="ad-tiny">${selectedMetric === 'load' ? 'Canonical session accounting: sRPE load per session counted once; missing RPE excluded, not zero. Equal-length previous period comparison.' : selectedMetric === 'bench' ? 'Comparable-set e1RM from the exercise-detail owner (same setup/convention bucket). Epley estimate, not a tested maximum; first-ever sets set the baseline.' : 'Best contiguous 5 km from recorded run splits, lap-aligned with final partial lap interpolated. Walks excluded; runs without splits produce no effort.'}</p></div>
+    <div class="ad-dialog__section"><h3>Method &amp; provenance</h3><p>${esc(chart.note)}</p><p class="ad-tiny">${esc(chart.disclosure || 'Canonical owner only; no competing formula is calculated in the preview.')}${chart.kind === 'load' ? ' Missing RPE or duration keeps load unknown, never zero.' : ''}</p></div>
   `, { eyebrow: 'Progress', actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger });
 }
 
-function openLiftSheet(rawLift, trigger) {
+function openLiftSheet(goalId, legacyLift, trigger) {
   const model = getModel();
   const progress = model.progress;
-  const goal = progress.strength.goals.find((entry) => entry.rawLift === rawLift || entry.lift === rawLift);
+  const goal = progress.strength.goals.find((entry) => entry.id === goalId
+    || (!goalId && (entry.rawLift === legacyLift || entry.lift === legacyLift)));
   if (!goal) return;
-  const row = (progress.strength.records.rows || []).find((entry) => entry.lift === goal.lift || entry.lift === rawLift);
-  const events = (progress.strength.records.allEvents || []).filter((event) => event.lift === goal.lift || event.lift === rawLift).slice(-5).reverse();
-  showSheet(sheetBody(goal.lift, `
-    <p><strong>${goal.hasData ? `${Math.round(goal.currentE1rm * 10) / 10} ${goal.unit}` : '—'}</strong> estimated best e1RM / target <strong>${goal.targetE1rm} ${goal.unit}</strong>${goal.hasData ? ` · ${goal.pct}% of target` : ''}</p>
-    <div class="ad-bar-track" style="margin:.75rem 0"><span class="ad-bar-fill" style="width:${Math.max(0, Math.min(100, goal.pct))}%"></span></div>
-    ${goal.hasData ? factGrid([
-      ['Best e1RM', `${Math.round(goal.currentE1rm * 10) / 10} ${goal.unit}`],
+  const events = (progress.strength.records.allEvents || []).filter((event) => (
+    event.lift === goal.rawLift || event.lift === goal.canonicalLift
+    || event.lift === goal.lift
+  )).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 5);
+  const isActual = goal.goalType === 'actual';
+  const current = isActual
+    ? (goal.currentActual ? `${goal.currentActual.weight} ${goal.unit} × ${goal.currentActual.reps}` : '—')
+    : (goal.currentE1rm != null ? `${Math.round(goal.currentE1rm * 10) / 10} ${goal.unit}` : '—');
+  const facts = isActual
+    ? [
+      ['Goal type', 'Actual rep-specific performance'],
+      ['Target', `${goal.targetWeight} ${goal.unit} × ${goal.targetReps}`],
+      ['Observed best at reps', current],
+      ['Status', goal.statusLabel],
+      ['Best est. 1RM (context)', goal.currentE1rm != null ? `${Math.round(goal.currentE1rm * 10) / 10} ${goal.unit}` : '—'],
+      ['Latest goal lift date', goal.bestDate ? shortDate(goal.bestDate) : '—'],
+    ]
+    : [
+      ['Goal type', goal.legacy ? 'Legacy numeric target · estimated 1RM' : 'Estimated-strength goal'],
+      ['Target', `${goal.targetE1rm} ${goal.unit} estimated 1RM`],
+      ['Current best est. 1RM', current],
+      ['Status', goal.statusLabel],
       ['Best date', goal.bestDate ? shortDate(goal.bestDate) : '—'],
-      ['Target', `${goal.targetE1rm} ${goal.unit}`],
-      ['Source', row?.conventionLabel || 'comparable sets'],
-    ]) : '<div class="ad-empty"><strong>No comparable sets logged yet</strong>This target stays empty until valid working sets exist.</div>'}
-    ${events.length ? `<div class="ad-dialog__section"><h3>Recent record events</h3>${kvRows(events.map((event) => [`${shortDate(event.date)} · previous ${event.previousBest ?? '—'} ${goal.unit}`, `${event.e1rm} ${goal.unit} est.`]))}</div>` : ''}
-    <p class="ad-tiny">Epley e1RM is estimated from valid working sets in a comparable setup/convention bucket; it is not a tested 1RM. First-ever performances are baseline, not records.</p>
-  `, { eyebrow: 'Strength goal', actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger });
+    ];
+  showSheet(sheetBody(goal.label, `
+    <p><strong>${esc(current)}</strong>${isActual ? ` observed actual performance · target <strong>${esc(goal.targetWeight)} ${esc(goal.unit)} × ${esc(goal.targetReps)}</strong>` : ` estimated best / target <strong>${esc(goal.targetE1rm)} ${esc(goal.unit)} estimated 1RM</strong>`}${goal.hasData ? ` · ${esc(goal.pct)}% of target` : ''}</p>
+    <div class="ad-bar-track" style="margin:.75rem 0"><span class="ad-bar-fill" style="width:${Math.max(0, Math.min(100, goal.pct))}%"></span></div>
+    ${goal.hasData ? factGrid(facts) : `<div class="ad-empty"><strong>No comparable evidence yet</strong>${isActual ? `No observed working set at ${goal.targetReps} reps has been logged for this lift yet.` : 'This target stays empty until valid comparable working sets exist.'}</div>`}
+    ${isActual ? `<div class="ad-dialog__section"><h3>Actual vs estimated</h3><p>${esc(goal.actualNote)}</p>${goal.e1rmNote ? `<p class="ad-tiny">${esc(goal.e1rmNote)}</p>` : ''}<p class="ad-tiny">Observed working sets are compared only within the active comparable setup bucket; estimated 1RM is shown as context and can never satisfy a rep-specific goal.</p></div>` : '<p class="ad-tiny">Epley e1RM is estimated from valid comparable working sets in one setup/convention bucket; it is not a tested 1RM. First-ever performances are baseline, not records.</p>'}
+    ${events.length ? `<div class="ad-dialog__section"><h3>Recent record events (estimated 1RM)</h3>${kvRows(events.map((event) => [`${shortDate(event.date)} · previous ${event.previousBest ?? '—'} ${esc(goal.unit)}`, `${event.e1rm} ${esc(goal.unit)} est.`]))}</div>` : ''}
+  `, { eyebrow: isActual ? 'Strength goal · actual' : 'Strength goal · estimated', actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger });
 }
 
 function openMoreSheet(kind, trigger) {
@@ -1359,7 +1585,8 @@ function openMoreSheet(kind, trigger) {
         ['Volume lifted', `${formatNumber(s.volumeKg)} ${model.athlete.units.weight}`],
         ['Working sets', formatNumber(s.workingSets)],
         ['Active days', String(s.activeDays)],
-        ['Rated load', `${formatNumber(s.totalLoad)} pts`],
+        ['Rated load', `${s.loadDisplay ? `${s.loadDisplay.valueText}${s.loadDisplay.unit ? ` ${s.loadDisplay.unit}` : ''}` : '—'}`],
+        ['Load coverage', s.loadDisplay ? s.loadDisplay.coverageText : '—'],
         ['Run distance', formatDistanceKm(s.runKm, unit)],
       ])}
       <div class="ad-dialog__section"><h3>By modality</h3>${cats.length ? kvRows(cats) : '<p>No recorded activity in this range.</p>'}</div>
@@ -1390,7 +1617,7 @@ function openMoreSheet(kind, trigger) {
     title = 'Motorsport · separate';
     const m = progress.motorsport;
     body = `<p><strong>${esc(formatDurationMinutes(m.minutes))}</strong> across ${esc(plural(m.sessions, 'session'))}${m.recordedDistanceM ? ` · ${esc((m.recordedDistanceM / 1000).toFixed(1))} km recorded distance` : ''}.</p>
-      ${m.sessionsInRange.length ? `<div class="ad-list">${m.sessionsInRange.map((session) => `<button type="button" class="ad-list__row" data-action="open-activity" data-id="${esc(session.id)}" style="--ad-row-color:var(--ad-motorised)"><span class="ad-list__icon">${ic('bike')}</span><span class="ad-list__copy"><b>${esc(session.title)}</b><small>${esc(shortDate(session.localDate))} · ${esc(formatDurationMinutes(session.minutes))}${session.recordedDistanceKm != null ? ` · ${session.recordedDistanceKm.toFixed(1)} km recorded` : ''}${session.avgHR != null ? ` · ${Math.round(session.avgHR)} bpm avg` : ''}</small></span><span class="ad-list__meta">${session.rated ? `${Math.round(session.load)} pts` : 'Unrated'}</span></button>`).join('')}</div>` : '<div class="ad-empty"><strong>No motorised sessions in this range</strong>Motocross, motorcycling and enduro stay separate when recorded.</div>'}
+      ${m.sessionsInRange.length ? `<div class="ad-list">${m.sessionsInRange.map((session) => `<button type="button" class="ad-list__row" data-action="open-activity" data-id="${esc(session.id)}" style="--ad-row-color:var(--ad-motorised)"><span class="ad-list__icon">${ic('bike')}</span><span class="ad-list__copy"><b>${esc(session.title)}</b><small>${esc(shortDate(session.localDate))} · ${esc(formatDurationMinutes(session.minutes))}${session.recordedDistanceKm != null ? ` · ${session.recordedDistanceKm.toFixed(1)} km recorded` : ''}${session.avgHR != null ? ` · ${Math.round(session.avgHR)} bpm avg` : ''}</small></span><span class="ad-list__meta">${esc(sessionLoadLabel(session))}</span></button>`).join('')}</div>` : '<div class="ad-empty"><strong>No motorised sessions in this range</strong>Motocross, motorcycling and enduro stay separate when recorded.</div>'}
       <p class="ad-tiny">Motorised duration, sRPE (when supplied) and physiology are retained. Recorded distance is shown only as motorised evidence and never inflates running, walking or cycling distance or pace.</p>`;
   } else if (kind === 'muscle') {
     title = 'Muscle exposure';
@@ -1426,13 +1653,14 @@ function openMoreSheet(kind, trigger) {
     body = `<p><strong>${r.hasScore ? `${r.score}/100 · ${esc(r.status)}` : esc(r.status || 'No readiness score')}</strong> · ${esc(r.confidence || 'none')} confidence${r.updatedText ? ` · ${esc(r.updatedText)}` : ''}</p>
       <p>${esc(r.sentence || '')}</p>
       <div class="ad-dialog__section"><h3>Signals &amp; usual range</h3>${r.rows.length ? kvRows(r.rows.map((row) => [`${row.label} · ${row.stateText}`, row.valueText || row.stateText || '—'])) : '<p>No recovery readings yet.</p>'}</div>
-      <div class="ad-dialog__section"><h3>Training load context · last 7 days</h3>
+      <div class="ad-dialog__section"><h3>Training load context · last 7 completed days</h3>
         ${kvRows([
-          ['Rated load (sRPE)', `${formatNumber(hl.totalCanonicalLoad7)} pts`],
-          ['Resistance load', `${formatNumber(hl.resistanceLoad7)} pts`],
-          ['Cardiovascular & conditioning', `${formatNumber(hl.cardiovascularRatedLoad7)} pts`],
-          ['Recorded time', formatDurationMinutes(hl.totalRecordedMinutes7)],
-          ['Sessions', `${hl.sessions7} · ${hl.ratedSessions7} rated`],
+          ['Rated load (sRPE)', `${model.today.last7.totals.loadDisplay.valueText}${model.today.last7.totals.loadDisplay.unit ? ` ${model.today.last7.totals.loadDisplay.unit}` : ''}`],
+          ['Load coverage', model.today.last7.totals.loadDisplay.coverageText],
+          ['Resistance load (7 days incl. today)', `${formatNumber(hl.resistanceLoad7)} pts`],
+          ['Cardiovascular & conditioning (7 days incl. today)', `${formatNumber(hl.cardiovascularRatedLoad7)} pts`],
+          ['Recorded time (last 7 completed days)', formatDurationMinutes(model.today.last7.totals.totalMinutes)],
+          ['Sessions', `${model.today.last7.totals.sessionCount} · ${model.today.last7.totals.ratedSessions} rated · ${model.today.last7.totals.unratedSessions} unrated`],
           ['High-intensity zones 4–5', hl.highIntensityAvailable ? `${hl.highIntensityMinutes7} min` : 'Not available (no HR zones)'],
           ['Load baseline', baseline.sufficient ? 'Established' : (baseline.label || 'Building baseline')],
         ])}
@@ -1481,6 +1709,73 @@ function openMoreSheet(kind, trigger) {
 }
 
 /* ── Customise / appearance sheet ─────────────────────────────────────────── */
+function clonePerformanceConfig() {
+  const model = getModel();
+  return JSON.parse(JSON.stringify(model.performance?.config || { indicators: [] }));
+}
+function defaultPerformanceConfig() {
+  const model = getModel();
+  const liftOptions = model.performance?.liftOptions || [];
+  const preferred = liftOptions[0] || null;
+  return {
+    indicators: [
+      { id: 'ind-load', kind: 'load', hidden: false },
+      ...(preferred ? [{ id: 'ind-lift-bench', kind: 'lift', lift: preferred.name, hidden: false }] : []),
+      { id: 'ind-running', kind: 'running', hidden: false },
+    ],
+  };
+}
+function updatePerformanceConfig(mutator, focusSelector = null) {
+  const config = clonePerformanceConfig();
+  mutator(config);
+  previewState.settings.dashboardPerformance = config;
+  renderCurrent();
+  openCustomiseSheet(null, focusSelector);
+}
+function buildPerformanceIndicatorRows() {
+  const model = getModel();
+  const perf = model.performance || { config: { indicators: [] }, catalog: [], liftOptions: [], goalOptions: [] };
+  const config = perf.config || { indicators: [] };
+  const catalogById = new Map((perf.catalog || []).map((entry) => [entry.kind, entry]));
+  const rows = (config.indicators || []).map((indicator, index) => {
+    const kindLabel = catalogById.get(indicator.kind)?.label || indicator.kind;
+    let detail = '';
+    if (indicator.kind === 'lift') detail = indicator.lift || 'No eligible lift logged yet';
+    else if (indicator.kind === 'goal') detail = (perf.goalOptions || []).find((goal) => goal.id === indicator.goalId)?.label || 'No strength goal set';
+    else detail = 'Uses the canonical owner for this metric';
+    const total = config.indicators.length;
+    const control = indicator.kind === 'lift'
+      ? `<label class="ad-field ad-field--inline"><span>Lift</span><select class="ad-select ad-select--small" data-action="set-indicator-lift" data-id="${esc(indicator.id)}" aria-label="Lift for ${esc(kindLabel)} indicator">${(perf.liftOptions || []).map((option) => `<option value="${esc(option.name)}" ${option.name === indicator.lift ? 'selected' : ''}>${esc(option.name)}</option>`).join('')}</select></label>`
+      : indicator.kind === 'goal'
+        ? `<label class="ad-field ad-field--inline"><span>Goal</span><select class="ad-select ad-select--small" data-action="set-indicator-goal" data-id="${esc(indicator.id)}" aria-label="Goal for ${esc(kindLabel)} indicator">${(perf.goalOptions || []).map((goal) => `<option value="${esc(goal.id)}" ${goal.id === indicator.goalId ? 'selected' : ''}>${esc(goal.label)}</option>`).join('')}</select></label>`
+        : '';
+    return `<div class="ad-customise-row ad-indicator-row${indicator.hidden ? ' is-hidden-indicator' : ''}" data-indicator-id="${esc(indicator.id)}">
+      <div class="ad-customise-row__copy">
+        <b>${esc(kindLabel)}${indicator.hidden ? ' · hidden' : ''}</b>
+        <small>${esc(detail)}</small>
+        ${control}
+      </div>
+      <div class="ad-customise-row__actions">
+        <button type="button" class="ad-mini-btn" data-action="move-indicator" data-id="${esc(indicator.id)}" data-dir="up" aria-label="Move ${esc(kindLabel)} indicator up" ${index === 0 ? 'disabled' : ''}>${ic('up')}</button>
+        <button type="button" class="ad-mini-btn" data-action="move-indicator" data-id="${esc(indicator.id)}" data-dir="down" aria-label="Move ${esc(kindLabel)} indicator down" ${index === total - 1 ? 'disabled' : ''}>${ic('down')}</button>
+        <label class="ad-check" title="${indicator.hidden ? 'Show' : 'Hide'} ${esc(kindLabel)} indicator"><input type="checkbox" data-action="toggle-indicator" data-id="${esc(indicator.id)}" ${indicator.hidden ? '' : 'checked'} aria-label="Show ${esc(kindLabel)} indicator"></label>
+        <button type="button" class="ad-mini-btn" data-action="remove-indicator" data-id="${esc(indicator.id)}" aria-label="Remove ${esc(kindLabel)} indicator">${ic('close')}</button>
+      </div>
+    </div>`;
+  }).join('');
+  const addOptions = (perf.catalog || []).map((entry) => `<option value="${esc(entry.kind)}" ${entry.available ? '' : 'disabled'}>${esc(entry.label)}${entry.available ? '' : ' (unavailable)'}</option>`).join('');
+  return `<div class="ad-dialog__section">
+    <h3>Performance indicators</h3>
+    <p class="ad-tiny">Choose, replace, reorder or hide individual indicators. Today cards and the Progress chart follow this list (no fixed bench-press or 5 km slot). This preview stores the layout in memory only; production persistence needs a separate additive settings/schema approval.</p>
+    <div class="ad-customise-list">${rows || '<div class="ad-empty"><strong>No indicators selected</strong>Add one below or restore the default set.</div>'}</div>
+    <div class="ad-inline-controls" style="margin-top:.75rem">
+      <label class="ad-field" for="adIndicatorAdd"><span>Add indicator</span><select class="ad-select" id="adIndicatorAdd" aria-label="Performance indicator type to add">${addOptions}</select></label>
+      <button type="button" class="ad-btn ad-btn--quiet" data-action="add-indicator">Add indicator</button>
+      <button type="button" class="ad-btn ad-btn--quiet" data-action="reset-performance">Restore defaults</button>
+    </div>
+  </div>`;
+}
+
 function buildCustomiseBody() {
   const prefs = appearance;
   const themeBtns = [['dark', 'Studio dark'], ['light', 'Light'], ['black', 'AMOLED black']]
@@ -1521,6 +1816,7 @@ function buildCustomiseBody() {
         <button type="button" class="ad-btn ad-btn--quiet" data-action="apply-custom-accent">Apply colour</button>
       </div>
     </div>
+    ${buildPerformanceIndicatorRows()}
     <div class="ad-dialog__section">
       <h3>Today cards · device-local layout</h3>
       <p class="ad-tiny">Reuses the shipped <code>settings.ui.home</code> order + hidden lists. Today’s decision and Readiness stay protected; weekStrip is pinned first. Hiding a card never deletes data.</p>
@@ -1601,9 +1897,19 @@ function syncWorkbench() {
   if (textSelect) textSelect.value = String(textScale);
 }
 
+function scenarioLabel(value) {
+  return value === 'empty' ? 'empty'
+    : value === 'partial' ? 'partial-data'
+      : value === 'stale' ? 'stale-signal'
+        : value === 'planning' ? 'mixed-plan'
+          : value === 'unrated' ? 'unrated-week'
+            : 'experienced';
+}
+
 function renderCurrent({ restoreSearchFocus = false } = {}) {
   const model = getModel();
   ensureSelections(model);
+  ensureSelectedMetric(model);
   applyAppearance();
   const root = document.getElementById('adRoot');
   if (!root) return;
@@ -1612,7 +1918,7 @@ function renderCurrent({ restoreSearchFocus = false } = {}) {
     <main class="ad-main">
       ${renderIntro(model)}
       <div id="adContent">${renderContent(model)}</div>
-      <p class="ad-demo">Athlete Dashboard 0.42 preview · ${esc(scenario === 'empty' ? 'empty' : scenario === 'partial' ? 'partial-data' : scenario === 'stale' ? 'stale-signal' : 'experienced')} synthetic athlete · read-only · <button type="button" data-action="reset-preview">Reset preview</button></p>
+      <p class="ad-demo">Athlete Dashboard 0.42 preview · ${esc(scenarioLabel(scenario))} synthetic athlete · read-only · <button type="button" data-action="reset-preview">Reset preview</button></p>
     </main>
   </div>`;
   syncWorkbench();
@@ -1678,7 +1984,9 @@ function handleActionClick(event) {
     case 'open-progress': {
       screen = 'progress';
       const metric = target.getAttribute('data-metric');
-      if (validMetrics.includes(metric)) selectedMetric = metric;
+      const current = getModel();
+      if (metric && current.progress.chartMetrics[metric]) selectedMetric = metric;
+      else selectedMetric = current.progress.defaultChartMetric || 'load';
       selectedWeekStart = selectedWeekStart || null;
       renderCurrent();
       scrollTop();
@@ -1712,7 +2020,8 @@ function handleActionClick(event) {
     }
     case 'set-metric': {
       const metric = target.getAttribute('data-metric');
-      if (!validMetrics.includes(metric)) return;
+      const current = getModel();
+      if (!metric || !current.progress.chartMetrics[metric]) return;
       selectedMetric = metric;
       renderCurrent();
       return;
@@ -1747,11 +2056,62 @@ function handleActionClick(event) {
     case 'open-week-review': openWeekReviewSheet(target); return;
     case 'open-all-values': openAllValuesSheet(target); return;
     case 'open-lift': {
+      const goalId = target.getAttribute('data-goal-id');
       const lift = target.getAttribute('data-lift');
-      if (lift) openLiftSheet(lift, target);
+      if (goalId || lift) openLiftSheet(goalId, lift, target);
       return;
     }
     case 'open-more': openMoreSheet(target.getAttribute('data-kind') || 'summary', target); return;
+    case 'add-indicator': {
+      const select = /** @type {HTMLSelectElement|null} */ (document.getElementById('adIndicatorAdd'));
+      const kind = select?.value || '';
+      const catalogEntry = (getModel().performance.catalog || []).find((entry) => entry.kind === kind);
+      if (!catalogEntry || !catalogEntry.available) return;
+      updatePerformanceConfig((config) => {
+        const existing = new Set(config.indicators.map((entry) => entry.id));
+        let id = `ind-${kind}-${config.indicators.length + 1}`;
+        while (existing.has(id)) id = `${id}-x`;
+        config.indicators.push({ id, kind, hidden: false });
+      }, '[data-action="add-indicator"]');
+      return;
+    }
+    case 'remove-indicator': {
+      const id = target.getAttribute('data-id');
+      if (!id) return;
+      updatePerformanceConfig((config) => {
+        config.indicators = config.indicators.filter((entry) => entry.id !== id);
+      }, '[data-action="add-indicator"]');
+      return;
+    }
+    case 'toggle-indicator': {
+      const id = target.getAttribute('data-id');
+      if (!id) return;
+      const visible = /** @type {HTMLInputElement} */ (target).checked;
+      updatePerformanceConfig((config) => {
+        const entry = config.indicators.find((item) => item.id === id);
+        if (entry) entry.hidden = !visible;
+      }, `[data-action="toggle-indicator"][data-id="${id}"]`);
+      return;
+    }
+    case 'move-indicator': {
+      const id = target.getAttribute('data-id');
+      const dir = target.getAttribute('data-dir') === 'up' ? -1 : 1;
+      if (!id) return;
+      updatePerformanceConfig((config) => {
+        const index = config.indicators.findIndex((entry) => entry.id === id);
+        const next = index + dir;
+        if (index < 0 || next < 0 || next >= config.indicators.length) return;
+        const [entry] = config.indicators.splice(index, 1);
+        config.indicators.splice(next, 0, entry);
+      }, `[data-action="move-indicator"][data-id="${id}"][data-dir="${dir < 0 ? 'up' : 'down'}"]`);
+      return;
+    }
+    case 'reset-performance': {
+      previewState.settings.dashboardPerformance = defaultPerformanceConfig();
+      renderCurrent();
+      openCustomiseSheet(null, '[data-action="reset-performance"]');
+      return;
+    }
     case 'open-customise': openCustomiseSheet(target); return;
     case 'open-custom-range': openCustomRangeSheet(target); return;
     case 'close-sheet': closeSheet(); return;
@@ -1853,6 +2213,27 @@ function handleActionClick(event) {
 }
 
 document.addEventListener('click', handleActionClick);
+
+function handleIndicatorChange(event) {
+  const target = event.target;
+  if (!(target instanceof HTMLSelectElement)) return;
+  const action = target.getAttribute('data-action');
+  if (!action) return;
+  const id = target.getAttribute('data-id');
+  if (!id) return;
+  if (action === 'set-indicator-lift') {
+    updatePerformanceConfig((config) => {
+      const entry = config.indicators.find((item) => item.id === id);
+      if (entry) entry.lift = target.value;
+    }, `[data-action="set-indicator-lift"][data-id="${id}"]`);
+  } else if (action === 'set-indicator-goal') {
+    updatePerformanceConfig((config) => {
+      const entry = config.indicators.find((item) => item.id === id);
+      if (entry) entry.goalId = target.value;
+    }, `[data-action="set-indicator-goal"][data-id="${id}"]`);
+  }
+}
+document.addEventListener('change', handleIndicatorChange);
 
 document.addEventListener('input', (event) => {
   const target = event.target;

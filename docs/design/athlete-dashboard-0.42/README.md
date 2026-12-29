@@ -87,16 +87,25 @@ the owner-supplied HTML mockup is preserved for review at
 [`reference/owner-mockup.html`](reference/owner-mockup.html) (synthetic first
 name/avatar sanitised only).
 
-## Phase A delivered — implementation preview (for review, not production)
+## Phase A.1 corrections delivered — isolated preview (review gate, not production)
 
-Phase A architecture planning and isolated implementation previews are now
-delivered on branch `opencode/athlete-dashboard-0.42` (base: verified 0.41.2
-corrections head `915f62d0`). **No production screen, route, schema, service
-worker or precache entry was changed.**
+Phase A.1 corrects the independent review findings R1–R8 on top of public
+`main` `fb284d36` (OpenHybrid 0.41.2 — Training Integrity PR #43, squashed;
+the branch diff therefore excludes already-merged 0.41.2 changes). **No
+production screen, route, schema, service-worker or precache entry was
+changed, and nothing was merged, deployed, tagged or published.**
 
-- **Phase A documents:** [`phase-a/01-audit.md`](phase-a/01-audit.md),
-  [`02-mapping.md`](phase-a/02-mapping.md),
-  [`03-dashboard-model.md`](phase-a/03-dashboard-model.md),
+- **Correction register (R1–R8):** [`phase-a/10-correction-register.md`](phase-a/10-correction-register.md)
+  maps every review requirement to the correction, tests, browser checks and
+  visual evidence.
+- **Remaining limitations + additive persistence proposals:** [`phase-a/11-remaining-limitations.md`](phase-a/11-remaining-limitations.md)
+  documents unavailable metrics and the separately-approved future schema/
+  settings work for actual/estimated goals and indicator preferences.
+- **Proposed production sequence:** [`phase-a/12-production-sequence.md`](phase-a/12-production-sequence.md)
+  stages review, contracts, pure model, Studio components, Home/History/
+  Progress integration, full verification and release approval.
+- **Phase A documents (updated for A.1):** [`phase-a/01-audit.md`](phase-a/01-audit.md),
+  [`02-mapping.md`](phase-a/02-mapping.md), [`03-dashboard-model.md`](phase-a/03-dashboard-model.md),
   [`04-metric-inventory.md`](phase-a/04-metric-inventory.md),
   [`05-activity-integration.md`](phase-a/05-activity-integration.md),
   [`06-interactions.md`](phase-a/06-interactions.md),
@@ -105,19 +114,27 @@ worker or precache entry was changed.**
   [`09-verification.md`](phase-a/09-verification.md).
 - **Interactive preview:** [`prototype/athlete-dashboard-0.42/`](../../../prototype/athlete-dashboard-0.42/README.md)
   (`node prototype/athlete-dashboard-0.42/serve.mjs`) — Today / Week / Progress
-  over the real canonical 0.41.2 owners, responsive at 320/390/412/768/1440,
-  light/dark/black, 12 accents + custom, empty/partial/stale/experienced
-  states, drill-down sheets and card/appearance personalisation.
-- **Evidence gallery:** [`previews/manifest.json`](previews/manifest.json) and
-  [`phase-a/08-visual-comparison.md`](phase-a/08-visual-comparison.md)
-  (reference captures, responsive/state/theme/200% text captures, accent
-  contact sheet and side-by-side comparison sheets).
-- **Tests:** `tests/athlete_dashboard_preview.test.js` (mixed-week 1,455 sRPE /
-  315 min / 6 sessions once, missing effort unknown not zero, F45/motorised
-  attribution, readiness states, range comparison, existing `settings.ui.home`
-  preferences, 730-day performance/immutability, precache exclusion).
+  over canonical 0.41.2 owners, date-derived weekdays and explicit rolling/
+  completed/calendar-week semantics, unknown-load coverage (never measured
+  zero), independent actual and estimated strength goals, configurable
+  performance indicators (no fixed bench/5K), planned vs recorded days, nine
+  expandable Progress analytical modules, compact mobile readiness (~223px
+  at 390px vs reference ~230px), sleep in `Xh Ym`, prominent History access,
+  dark/light/AMOLED + 12 accents, and `experienced / partial / empty / stale /
+  planning / unrated` states. Personalisation remains in memory only.
+- **Visual evidence + indexed gallery:** [`previews/index.html`](previews/index.html)
+  (indexed gallery), [`previews/manifest.json`](previews/manifest.json) and
+  [`phase-a/08-visual-comparison.md`](phase-a/08-visual-comparison.md) — 64
+  regenerated captures including reference, responsive, themes/accents,
+  planning/unrated states, expanded analytical module and side-by-side
+  comparison sheets.
+- **Tests:** `tests/athlete_dashboard_preview.test.js` (12) +
+  `tests/athlete_dashboard_corrections.test.js` (20) = 32 focused preview
+  tests; `scripts/athlete-dashboard-042-browser-check.mjs` = 10 real-Chromium
+  check groups covering visible values, weekday labels, unknown load, goal
+  semantics, mixed planned/recorded days, configurable metrics, modules,
+  responsiveness/200% text, zero external requests and zero storage writes.
 
-**Stop point:** independent visual and architectural review is required before
-replacing production Home/History/Progress screens or adding routes/settings/
-schema changes. Delivery milestones M1–M8 are scoped in
-`phase-a/03-dashboard-model.md`.
+**Stop point:** independent review of Phase A.1 is required before any Phase B
+production work. Start with `10-correction-register.md`,
+`11-remaining-limitations.md` and `12-production-sequence.md`.

@@ -177,6 +177,18 @@
       "fullPage": false
     },
     {
+      "file": "docs/design/athlete-dashboard-0.42/previews/planning-day-sheet-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/planning-week-1440.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": false
+    },
+    {
       "file": "docs/design/athlete-dashboard-0.42/previews/progress-1440-full.png",
       "width": 1440,
       "height": 900,
@@ -210,6 +222,12 @@
       "file": "docs/design/athlete-dashboard-0.42/previews/progress-768.png",
       "width": 768,
       "height": 1024,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/progress-module-open-390.png",
+      "width": 390,
+      "height": 844,
       "fullPage": false
     },
     {
@@ -306,6 +324,30 @@
       "file": "docs/design/athlete-dashboard-0.42/previews/today-768.png",
       "width": 768,
       "height": 1024,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/unrated-progress-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/unrated-today-1440-full.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": true
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/unrated-today-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/unrated-week-1440.png",
+      "width": 1440,
+      "height": 900,
       "fullPage": false
     },
     {

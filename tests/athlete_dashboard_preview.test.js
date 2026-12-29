@@ -53,8 +53,12 @@ test('Today decision comes from EffectiveDay/Today card; planned Upper A has rea
   assert.match(model.today.decision.subtitle, /60 min/);
   assert.equal(model.today.decision.primary.action, 'start-today-workout');
   assert.equal(model.today.decision.preview.length, 6);
-  assert.equal(model.today.metrics.find((metric) => metric.id === 'bench').valueText, '105');
-  assert.equal(model.today.metrics.find((metric) => metric.id === 'fiveK').valueText, '29:10');
+  const lift = model.today.metrics.find((metric) => metric.kind === 'lift');
+  const running = model.today.metrics.find((metric) => metric.kind === 'running');
+  assert.equal(lift.valueText, '105');
+  assert.equal(lift.unit, 'kg × 5');
+  assert.equal(running.valueText, '6.0 km');
+  assert.equal(model.today.metrics.some((metric) => metric.id === 'fiveK'), false);
 });
 
 test('missing effort is unknown, not zero: WALK and Enduro carry duration but no load', () => {
@@ -152,12 +156,15 @@ test('progress range + equal-length previous comparison + metric switches', () =
   assert.equal(p.previousRange.endISO, '2026-11-28');
   assert.equal(p.range.startISO, '2026-11-29');
   assert.equal(p.chartMetrics.load.hasData, true);
-  assert.equal(p.chartMetrics.bench.hasData, true);
-  assert.equal(p.chartMetrics.fiveK.hasData, true);
-  assert.equal(p.chartMetrics.fiveK.valueText, '29:10');
-  assert.ok(p.chartMetrics.fiveK.points.length >= 1);
-  assert.equal(p.strength.goals.length, 3);
-  assert.ok(p.strength.goals.every((goal) => goal.targetE1rm > 0));
+  assert.deepEqual(p.chartMetricOrder, ['load', 'lift:barbell_bench_press', 'running']);
+  assert.equal(p.chartMetrics['lift:barbell_bench_press'].hasData, true);
+  assert.equal(p.chartMetrics.running.hasData, true);
+  assert.equal(p.chartMetrics.running.valueText, '24.0 km');
+  assert.equal(p.chartMetrics.bench, undefined);
+  assert.equal(p.chartMetrics.fiveK, undefined);
+  assert.equal(p.strength.goals.length, 6);
+  assert.ok(p.strength.goals.some((goal) => goal.goalType === 'actual' && goal.targetReps === 5));
+  assert.ok(p.strength.goals.some((goal) => goal.goalType === 'estimated_1rm' && goal.targetE1rm > 0));
   assert.equal(p.balance.hasData, true);
   assert.equal(p.muscle.topMuscles.length > 0, true);
   assert.ok(p.provenance.sources['Manual log'] >= 1);

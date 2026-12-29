@@ -228,6 +228,20 @@ function addWeekActivities(state, weekStart, weeksBehind, { programWeek = null, 
     rpe: null,
     label: 'Recovery walk',
   });
+  if (weeksBehind > 0 && weeksBehind % 5 === 2) {
+    const sun = dayFor(weekStart, 'sun');
+    manualActivity(state, {
+      id: `manual_preview_cycle_${sun}`,
+      activityType: 'indoor_cycling',
+      localDate: sun,
+      startTime: '09:00',
+      durationSec: 2700,
+      distanceM: 18000,
+      rpe: 6,
+      label: 'Indoor cycling',
+      notes: 'Steady endurance ride.',
+    });
+  }
 
   if (withMoto && weeksBehind % 2 === 0) {
     const idNumber = (0x00e0e0e0 + weeksBehind * 2 + (programWeek == null ? 100 : 0))
@@ -403,10 +417,13 @@ function addBodyweight(state, curve = true) {
 }
 
 export function buildPreviewState(scenario = 'experienced') {
-  const experienced = scenario !== 'partial' && scenario !== 'empty';
   const partial = scenario === 'partial';
+  const isEmpty = scenario === 'empty';
   const isStale = scenario === 'stale';
-  const weeksToBuild = experienced || isStale ? 26 : (partial ? 3 : 0);
+  const isUnrated = scenario === 'unrated';
+  const isPlanning = scenario === 'planning';
+  const experienced = !partial && !isEmpty;
+  const weeksToBuild = experienced ? 26 : (partial ? 3 : 0);
   const today = PREVIEW_TODAY;
   const state = {
     schemaVersion: 24,
@@ -439,11 +456,20 @@ export function buildPreviewState(scenario = 'experienced') {
     },
     garmin: { configured: false, connected: false, daily: {}, activities: {}, fieldStatus: {} },
     loadMetrics: { atl: 0, ctl: 0 },
-    prGoals: {
+    prGoals: (partial || isEmpty) ? (isEmpty ? {} : {
+      'Barbell Bench Press': 130,
+      'Barbell Back Squat': 170,
+      'Overhead Press': 70,
+    }) : {
       'Barbell Bench Press': 130,
       'Barbell Back Squat': 170,
       'Overhead Press': 70,
     },
+    strengthGoals: isEmpty ? [] : [
+      { id: 'goal-bench-actual-120x5', exercise: 'Barbell Bench Press', label: 'Bench press', type: 'actual', weight: 120, reps: 5 },
+      { id: 'goal-squat-actual-140x5', exercise: 'Barbell Back Squat', label: 'Squat', type: 'actual', weight: 140, reps: 5 },
+      { id: 'goal-bench-est-140', exercise: 'Barbell Bench Press', label: 'Bench press', type: 'estimated_1rm', weight: 140 },
+    ],
     weekSchedule: {},
     weekScheduleMeta: {},
     weekScheduleExtras: {},
@@ -474,6 +500,17 @@ export function buildPreviewState(scenario = 'experienced') {
       hybridTraining: true,
       studio3: defaultStudio3Prefs(),
       ui: normalizeUi({}),
+      // Preview-only in-memory proposal for configurable indicators. Production
+      // persistence is intentionally not added in Phase A.1.
+      ...(isEmpty ? {} : {
+        dashboardPerformance: {
+          indicators: [
+            { id: 'ind-load', kind: 'load' },
+            { id: 'ind-lift-bench', kind: 'lift', lift: 'Barbell Bench Press' },
+            { id: 'ind-running', kind: 'running' },
+          ],
+        },
+      }),
     },
   };
 
@@ -528,6 +565,39 @@ export function buildPreviewState(scenario = 'experienced') {
     }
   }
 
+  if (isUnrated) {
+    for (const week of Object.values(state.weeks)) {
+      if (!week || !Object.values(week.dates || {}).includes(PREVIEW_LAST_WEEK_START)) continue;
+      week.gymRpe = {};
+      for (const dayLifts of Object.values(week.lifts || {})) {
+        for (const sets of Object.values(dayLifts || {})) {
+          for (const set of Array.isArray(sets) ? sets : []) {
+            delete set.rir;
+            delete set.rpe;
+          }
+        }
+      }
+      for (const list of Object.values(week.runSessions || {})) {
+        for (const session of Array.isArray(list) ? list : []) session.rpe = null;
+      }
+    }
+    for (const activity of state.manualActivities) {
+      if (['2026-12-22', '2026-12-23'].includes(activity.localDate)) activity.rpe = null;
+    }
+  }
+  if (isPlanning) {
+    manualActivity(state, {
+      id: `manual_preview_morning_walk_${today}`,
+      activityType: 'walking',
+      localDate: today,
+      startTime: '07:00',
+      durationSec: 1800,
+      rpe: null,
+      label: 'Morning walk',
+      notes: 'Easy morning walk before the evening planned session.',
+    });
+  }
+
   if (experienced || isStale) {
     addHealthSignals(state, {
       days: 60,
@@ -546,7 +616,7 @@ export function buildPreviewState(scenario = 'experienced') {
   return state;
 }
 
-export const PREVIEW_SCENARIOS = Object.freeze(['experienced', 'partial', 'empty', 'stale']);
+export const PREVIEW_SCENARIOS = Object.freeze(['experienced', 'partial', 'empty', 'stale', 'planning', 'unrated']);
 
 /** Build a deterministic synthetic state for tests/performance runs. */
 export function buildLongHistoryState(days = 730) {
