@@ -1453,7 +1453,7 @@ function setChartPoint(chartId, index) {
   if (!count) return;
   const clamped = Math.max(0, Math.min(count - 1, Math.round(Number(index) || 0)));
   chartSelections.set(chartId, clamped);
-  const wrapper = document.querySelector(`[data-chart-wrap][data-chart-id="${String(chartId).replace(/"/g, '\\"')}"]`);
+  const wrapper = document.querySelector(`[data-chart-wrap][data-chart-id="${String(chartId).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
   if (wrapper) updateChartSelectionDom(wrapper, chart, clamped);
 }
 
@@ -2469,7 +2469,7 @@ function areaForMoreKind(kind) {
 function refreshChartWrapper(chartId, focusSelector = '') {
   const chart = findCurrentChart(chartId);
   if (!chart) return;
-  const wrapper = document.querySelector(`[data-chart-wrap][data-chart-id="${String(chartId).replace(/"/g, '\\"')}"]`);
+  const wrapper = document.querySelector(`[data-chart-wrap][data-chart-id="${String(chartId).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
   if (!wrapper) return;
   const html = renderInteractiveChart(chart);
   const temp = document.createElement('div');
