@@ -225,6 +225,7 @@ export function setHomePreviewDensity(settings, value) {
 
 /** Coerce persisted UI settings into the current card catalogue. */
 const DASHBOARD_EXPERIENCES = new Set(['classic', 'next']);
+const DASHBOARD_INTRO_STATES = new Set(['pending', 'accepted', 'declined', 'dismissed']);
 const DASHBOARD_NAV_OPTIONS = new Set(['five', 'four']);
 const DASHBOARD_TODAY_STYLES = new Set(['performance', 'athletic', 'overview']);
 const DASHBOARD_INDICATOR_KINDS = new Set([
@@ -244,6 +245,7 @@ export function normalizeDashboardUi(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const out = {};
   if (DASHBOARD_EXPERIENCES.has(value.experience)) out.experience = value.experience;
+  if (DASHBOARD_INTRO_STATES.has(value.introduction)) out.introduction = value.introduction;
   const presentation = value.presentation && typeof value.presentation === 'object' && !Array.isArray(value.presentation)
     ? value.presentation : null;
   if (presentation) {
@@ -313,9 +315,112 @@ export function normalizeDashboardUi(value) {
   return Object.keys(out).length ? out : null;
 }
 
-/** Resolve the dashboard experience flag. Classic is the rollback default. */
-export function dashboardExperience(settings) {
-  return normalizeDashboardUi(settings?.ui?.dashboard)?.experience === 'next' ? 'next' : 'classic';
+function hasDashboardTrainingEvidence(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (Array.isArray(state.manualActivities) && state.manualActivities.length) return true;
+  if (Array.isArray(state.bodyWeightLog) && state.bodyWeightLog.length) return true;
+  if (Array.isArray(state.wellnessLog) && state.wellnessLog.length) return true;
+  if (Array.isArray(state.strengthGoals) && state.strengthGoals.length) return true;
+  if (state.prGoals && typeof state.prGoals === 'object' && Object.keys(state.prGoals).length) return true;
+  const weeks = state.weeks && typeof state.weeks === 'object' ? state.weeks : {};
+  for (const week of Object.values(weeks)) {
+    if (!week || typeof week !== 'object') continue;
+    for (const dayLifts of Object.values(week.lifts || {})) {
+      if (dayLifts && Object.values(dayLifts).some((sets) => Array.isArray(sets) && sets.length)) return true;
+    }
+    for (const sessions of Object.values(week.runSessions || {})) {
+      if (Array.isArray(sessions) && sessions.length) return true;
+    }
+    for (const run of Object.values(week.runs || {})) {
+      if (run && typeof run === 'object' && Object.keys(run).length) return true;
+    }
+    for (const status of Object.values(week.sessionStatus || {})) {
+      if (status === 'finished' || status === 'in_progress') return true;
+    }
+    for (const stats of Object.values(week.gymStats || {})) {
+      if (stats && typeof stats === 'object' && Object.keys(stats).length) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * A truly fresh installation has no prior stored blob and no training data.
+ * Existing profiles (including restored backups on a new device) are not fresh
+ * even when an old backup omitted the additive dashboard preference.
+ * @param {any} state
+ */
+export function isFreshDashboardInstallation(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (state._hadStoredState === true) return false;
+  if (state._freshInstall === true) return true;
+  if (hasDashboardTrainingEvidence(state)) return false;
+  // A fresh profile is onboarding-incomplete, or a just-onboarded empty profile
+  // with no historical data at all. A restored/older profile with any evidence
+  // above is treated as existing.
+  return state.settings?.onboardingComplete !== true || Object.keys(state.weeks || {}).length === 0;
+}
+
+function activeWorkoutOrRecording(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (state.activeStrengthSessionKey) return true;
+  for (const week of Object.values(state.weeks || {})) {
+    if (week && Object.values(week.sessionStatus || {}).some((status) => status === 'in_progress')) return true;
+  }
+  if (typeof localStorage !== 'undefined') {
+    try {
+      if (localStorage.getItem('hybrid_engine_v2_state_active_gps_session')) return true;
+    } catch { /* storage unavailable */ }
+  }
+  return false;
+}
+
+/**
+ * Resolve the effective dashboard experience.
+ * - An explicit saved `experience` always wins.
+ * - Accepted/declined/dismissed introduction choices are remembered.
+ * - A fresh installation defaults to New dashboard.
+ * - Existing installations without a choice stay on Classic until introduced.
+ * @param {any} settings
+ * @param {any} [state]
+ */
+export function dashboardExperience(settings, state = null) {
+  const dashboard = normalizeDashboardUi(settings?.ui?.dashboard);
+  if (dashboard?.experience === 'next') return 'next';
+  if (dashboard?.experience === 'classic') return 'classic';
+  if (dashboard?.introduction === 'accepted') return 'next';
+  if (dashboard?.introduction === 'declined' || dashboard?.introduction === 'dismissed' || dashboard?.introduction === 'pending') return 'classic';
+  if (state) return isFreshDashboardInstallation(state) ? 'next' : 'classic';
+  if (settings?.onboardingComplete !== true) return 'next';
+  return 'classic';
+}
+
+/**
+ * Show the one-time non-destructive introduction only for an existing
+ * installation without an explicit choice, and never during onboarding,
+ * an active workout or a live recording.
+ * @param {any} state
+ */
+export function shouldShowDashboardIntroduction(state) {
+  if (!state || typeof state !== 'object') return false;
+  const dashboard = normalizeDashboardUi(state.settings?.ui?.dashboard);
+  if (dashboard?.experience === 'classic' || dashboard?.experience === 'next') return false;
+  if (['accepted', 'declined', 'dismissed'].includes(dashboard?.introduction)) return false;
+  if (isFreshDashboardInstallation(state)) return false;
+  if (state.settings?.onboardingComplete !== true) return false;
+  if (activeWorkoutOrRecording(state)) return false;
+  return true;
+}
+
+/** Persist the introduction response (device-local). */
+export function setDashboardIntroduction(settings, status) {
+  if (!settings || typeof settings !== 'object' || !DASHBOARD_INTRO_STATES.has(status)) return null;
+  const ui = normalizeUi(settings.ui);
+  const current = normalizeDashboardUi(settings.ui?.dashboard) || {};
+  const dashboard = normalizeDashboardUi({ ...current, introduction: status });
+  ui.dashboard = dashboard || { introduction: status };
+  settings.ui = ui;
+  return settings.ui;
 }
 
 /** Persist the optional reversible experience switch on settings.ui. */

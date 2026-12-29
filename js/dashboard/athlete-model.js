@@ -12,6 +12,13 @@ import { indexSlotsByDate } from '../../js/analytics/weekly-aggregate.js';
 import { buildAthleteDashboard as buildBaseDashboard, formatSleepHoursMinutes } from './dashboard-model.js';
 import { buildPersonalBaseline } from '../../js/analytics/recovery-baseline.js';
 import { buildAnalyticsModel } from './analytics-model.js';
+import { dashboardStateToken } from './cache-keys.js';
+import { fromCanonicalWeight } from '../metrics/weight-unit.js';
+import { activeSetupContext } from '../analytics/comparability.js';
+import { exercisePerformanceHistory } from '../workout/exercise-history.js';
+import { setCalculationCohort } from '../workout/set-calculator.js';
+import { extractStrengthObservations } from './strength-metrics.js';
+
 
 function formatSyncTime(ms) {
   const n = Number(ms);
@@ -53,58 +60,226 @@ function artworkTopicFor(decision, reduced) {
  *   area?: string, exercise?: string, muscle?: string, recoveryMetric?: string,
  * }} [options]
  */
-// Read-only composition caches. Every key includes a full content fingerprint
-// of the caller's state plus the explicit options, so any recorded edit, unit
-// preference, import or date change invalidates the projection immediately.
-// Bounded (2 base / 4 analytics entries) so multi-year history cannot grow memory
-// without limit; returned models are treated as immutable read models.
+// Read-only composition caches. Live app state uses a monotonic revision token
+// bumped by central persistence/adopt hooks; detached state uses a dependency-
+// scoped signature that excludes large unrelated GPS/photo fields. Neither path
+// serialises the whole state on repeated UI interactions. Bounded (2 base / 4
+// analytics entries) so multi-year history cannot grow memory without limit;
+// returned models are treated as immutable read models.
 const BASE_CACHE = new Map();
 const ANALYTICS_CACHE = new Map();
-const CACHE_LIMIT = 4;
+const TODAY_ENRICHMENT_CACHE = new WeakMap();
+const BASE_CACHE_LIMIT = 2;
+const ANALYTICS_CACHE_LIMIT = 4;
 function cacheGet(cache, key) { return key && cache.has(key) ? cache.get(key) : undefined; }
-function cacheSet(cache, key, value) {
+function cacheSet(cache, key, value, limit) {
   if (!key) return value;
   cache.set(key, value);
-  while (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value);
+  while (cache.size > limit) cache.delete(cache.keys().next().value);
   return value;
 }
-function stateFingerprint(state) {
-  try { return JSON.stringify(state); } catch { return null; }
+
+function briefSessionCohort(row) {
+  const cohorts = new Set((Array.isArray(row?.workingSets) ? row.workingSets : []).map((set) => setCalculationCohort(set)));
+  return cohorts.size === 1 ? [...cohorts][0] : null;
+}
+
+function formatBriefWeight(kg, unit) {
+  const value = fromCanonicalWeight(Number(kg), unit);
+  if (!Number.isFinite(value)) return '';
+  const rounded = Number(value.toFixed(unit === 'lbs' ? 1 : 2));
+  return `${rounded.toLocaleString('en-AU')} ${unit}`;
+}
+
+/**
+ * Derive concise, useful Training Brief evidence from the real plan
+ * prescription and comparable recorded history. Never invents targets,
+ * future sessions or advice; unsupported examples are simply omitted.
+ */
+function buildTrainingBriefFocus(state, base, { todayISO, nextSession, reduced, returnPlan }) {
+  const decision = base.today?.decision || {};
+  const preview = Array.isArray(decision.preview) ? decision.preview : [];
+  const primary = preview.find((row) => row && row.name) || null;
+  const unit = state?.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg';
+  const focus = {
+    exercise: null,
+    prescription: null,
+    targetText: null,
+    previousPerformanceText: null,
+    repDeltaText: null,
+    nextHighlight: null,
+    reducedNote: null,
+    interruptionNote: null,
+    title: '',
+    summary: '',
+  };
+  let previousSummary = '';
+  let interruptionDays = null;
+
+  if (primary) {
+    focus.exercise = primary.name;
+    const sets = Number(primary.sets) || null;
+    const reps = String(primary.reps ?? '').trim();
+    if (sets && reps) {
+      focus.prescription = `${sets} × ${reps}`;
+      focus.title = `${primary.name} · ${sets} × ${reps}`;
+    } else {
+      focus.title = primary.name;
+    }
+    const prescribedWeight = Number(primary.weight);
+    const suggestionWeight = Number(primary.suggestion?.weight);
+    const targetWeight = Number.isFinite(prescribedWeight) && prescribedWeight > 0 ? prescribedWeight
+      : (Number.isFinite(suggestionWeight) && suggestionWeight > 0 ? suggestionWeight : null);
+    if (targetWeight != null && reps) focus.targetText = `${formatBriefWeight(targetWeight, unit)} × ${reps}`;
+
+    // Comparable previous performances for this exercise (current active setup,
+    // latest calculation convention). This is a read-only view of history.
+    try {
+      const setup = activeSetupContext(state, primary.name);
+      const rows = exercisePerformanceHistory(state, primary.name, { setupId: setup.setupId, beforeDate: todayISO });
+      const latestCohort = rows.find((row) => briefSessionCohort(row) != null);
+      const cohort = latestCohort ? briefSessionCohort(latestCohort) : null;
+      const comparable = cohort == null ? [] : rows.filter((row) => briefSessionCohort(row) === cohort);
+      const sessions = [];
+      for (const row of comparable) {
+        const session = { date: row.date, activityId: row.activityId, rawRow: row };
+        const observations = extractStrengthObservations([session], primary.name)
+          .filter((entry) => entry.shape === 'reps' && entry.reps > 0 && entry.weightKg > 0);
+        if (!observations.length) continue;
+        const totalReps = observations.reduce((sum, entry) => sum + entry.reps, 0);
+        sessions.push({ date: row.date, activityId: row.activityId || null, observations, totalReps });
+      }
+      sessions.sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.activityId || '').localeCompare(String(a.activityId || '')));
+      // Deduplicate same-date/session duplicate rows while preserving entries.
+      const uniqueSessions = [];
+      const seen = new Set();
+      for (const session of sessions) {
+        const key = `${session.date}|${session.activityId || ''}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        uniqueSessions.push(session);
+      }
+      const latest = uniqueSessions[0] || null;
+      const prior = uniqueSessions[1] || null;
+      if (latest) {
+        const sets = latest.observations.slice().sort((a, b) => (a.setIndex || 0) - (b.setIndex || 0));
+        const sameWeight = sets.every((entry) => Math.abs(entry.weightKg - sets[0].weightKg) < 0.001);
+        let formatted;
+        if (sameWeight) {
+          const repsList = sets.slice(0, 6).map((entry) => entry.reps).join(', ');
+          const remaining = sets.length > 6 ? `, +${sets.length - 6} more` : '';
+          formatted = `${formatBriefWeight(sets[0].weightKg, unit)} × ${repsList}${remaining}`;
+        } else {
+          formatted = sets.slice(0, 4).map((entry) => `${formatBriefWeight(entry.weightKg, unit)} × ${entry.reps}`).join(', ');
+          if (sets.length > 4) formatted += `, +${sets.length - 4} more`;
+        }
+        previousSummary = formatted;
+        focus.previousPerformanceText = formatted;
+      }
+      if (latest && prior) {
+        const delta = latest.totalReps - prior.totalReps;
+        if (delta === 1) focus.repDeltaText = 'One additional rep compared with your previous session';
+        else if (delta > 1) focus.repDeltaText = `${delta} additional reps compared with your previous session`;
+        else if (delta === -1) focus.repDeltaText = 'One fewer rep than your previous session';
+        else if (delta < -1) focus.repDeltaText = `${Math.abs(delta)} fewer reps than your previous session`;
+      }
+      if (latest?.date) {
+        const days = Math.floor((Date.parse(`${todayISO}T12:00:00Z`) - Date.parse(`${latest.date}T12:00:00Z`)) / 86400000);
+        if (Number.isFinite(days) && days >= 14) interruptionDays = days;
+      }
+    } catch { /* keep brief usable if history read fails */ }
+  }
+
+  const tomorrow = addDaysISO(todayISO, 1);
+  if (nextSession && nextSession.dateISO === tomorrow) {
+    const nextTitle = String(nextSession.title || '');
+    if (/f45/i.test(nextTitle)) focus.nextHighlight = 'F45 tomorrow';
+    else if (/functional|conditioning|hiit|circuit/i.test(nextTitle)) focus.nextHighlight = `${nextTitle} tomorrow`;
+  }
+  if (reduced) {
+    if (returnPlan) {
+      focus.reducedNote = 'Returning after a training interruption';
+      focus.interruptionNote = 'Reduced load or volume is active in your existing return plan';
+    } else {
+      focus.reducedNote = 'Reduced training week';
+    }
+  } else if (interruptionDays != null) {
+    focus.reducedNote = 'Returning after a training interruption';
+    focus.interruptionNote = `Last recorded session for this lift was ${interruptionDays} days ago`;
+  }
+
+  if (!focus.title) {
+    if (decision.state === 'in_progress' || decision.state === 'unresolved') focus.title = `Resume ${decision.title || 'your workout'}`;
+    else if (decision.state === 'rest') focus.title = 'Recovery day';
+    else if (decision.state === 'no_plan') focus.title = 'Choose a session to start';
+    else focus.title = decision.title || 'Today’s training';
+  }
+  const parts = [];
+  if (focus.reducedNote) parts.push(focus.interruptionNote ? `${focus.reducedNote} — ${focus.interruptionNote}` : focus.reducedNote);
+  if (focus.nextHighlight) parts.push(focus.nextHighlight);
+  if (focus.targetText) parts.push(`Target ${focus.targetText}`);
+  if (focus.previousPerformanceText) parts.push(`Previous performance: ${focus.previousPerformanceText}`);
+  if (focus.repDeltaText) parts.push(focus.repDeltaText);
+  if (!parts.length && primary && focus.prescription) parts.push(`${primary.name} is first in today’s plan.`);
+  if (!parts.length) parts.push(base.today?.briefing?.summary || decision.guidance || decision.subtitle || 'No training brief is available yet.');
+  focus.summary = parts.join(' · ');
+  return focus;
 }
 
 export function clearDashboardCache() { BASE_CACHE.clear(); ANALYTICS_CACHE.clear(); }
+export function dashboardCacheStats() { return { baseEntries: BASE_CACHE.size, analyticsEntries: ANALYTICS_CACHE.size, baseLimit: BASE_CACHE_LIMIT, analyticsLimit: ANALYTICS_CACHE_LIMIT }; }
 
 export function buildAthleteDashboard(state, options = {}) {
   const todayISO = localDayKey(options.todayISO || new Date()) || localDayKey(new Date());
   const tz = options.tz;
-  const fingerprint = stateFingerprint(state);
+  const token = dashboardStateToken(state);
+  const wantsToday = options.analyticsOnly !== true;
+  const wantsAnalytics = options.todayOnly !== true;
+  const analyticsRange = options.analyticsRange || options.range || '30d';
+  let analytics = null;
+  if (wantsAnalytics) {
+    const analyticsKey = token ? JSON.stringify([
+      token, todayISO, tz || null, analyticsRange,
+      options.anchorOffset ?? null, options.area || null, options.exercise || null,
+      options.muscle || null, options.recoveryMetric || null, options.metric || null,
+      options.reps ?? null, options.goalId ?? null,
+    ]) : null;
+    analytics = cacheGet(ANALYTICS_CACHE, analyticsKey);
+    if (!analytics) {
+      analytics = buildAnalyticsModel(state, {
+        todayISO, tz,
+        range: analyticsRange,
+        anchorOffset: options.anchorOffset,
+        area: options.area,
+        exercise: options.exercise,
+        muscle: options.muscle,
+        recoveryMetric: options.recoveryMetric,
+        metric: options.metric,
+        reps: options.reps,
+        goalId: options.goalId,
+      });
+      cacheSet(ANALYTICS_CACHE, analyticsKey, analytics, ANALYTICS_CACHE_LIMIT);
+    }
+  }
+  if (options.analyticsOnly === true) {
+    return { analytics, meta: { todayISO, tz: tz || null, analyticsOnly: true } };
+  }
   const nowMs = options.now instanceof Date ? options.now.getTime() : (Number.isFinite(Number(options.now)) && options.now != null ? Number(options.now) : null);
-  const baseRange = options.range || state?.settings?.ui?.progress?.range || '30d';
-  const baseKey = fingerprint ? JSON.stringify([fingerprint, todayISO, tz || null, nowMs, baseRange, options.selectedWeekStart || null, options.selectedDate || null]) : null;
+  const baseRange = options.baseRange || options.range || state?.settings?.ui?.progress?.range || '30d';
+  const baseKey = token ? JSON.stringify([token, todayISO, tz || null, nowMs, baseRange, options.selectedWeekStart || null, options.selectedDate || null]) : null;
   let base = cacheGet(BASE_CACHE, baseKey);
   if (!base) {
     base = buildBaseDashboard(state, {
       todayISO, tz, now: options.now, range: baseRange,
       selectedWeekStart: options.selectedWeekStart, selectedDate: options.selectedDate,
     });
-    cacheSet(BASE_CACHE, baseKey, base);
+    cacheSet(BASE_CACHE, baseKey, base, BASE_CACHE_LIMIT);
+  }
+  if (options.todayOnly === true) {
+    const cachedToday = TODAY_ENRICHMENT_CACHE.get(base);
+    if (cachedToday) return { ...base, today: cachedToday, analytics: null };
   }
   const slotIndex = indexSlotsByDate(state, { tz });
-  const analyticsRange = options.analyticsRange || options.range || '30d';
-  const analyticsKey = fingerprint ? JSON.stringify([fingerprint, todayISO, tz || null, analyticsRange, options.anchorOffset ?? null, options.area || null, options.exercise || null, options.muscle || null, options.recoveryMetric || null]) : null;
-  let analytics = cacheGet(ANALYTICS_CACHE, analyticsKey);
-  if (!analytics) {
-    analytics = buildAnalyticsModel(state, {
-      todayISO, tz,
-      range: analyticsRange,
-      anchorOffset: options.anchorOffset,
-      area: options.area,
-      exercise: options.exercise,
-      muscle: options.muscle,
-      recoveryMetric: options.recoveryMetric,
-    });
-    cacheSet(ANALYTICS_CACHE, analyticsKey, analytics);
-  }
   const program = Array.isArray(state?.customPrograms)
     ? state.customPrograms.find((entry) => entry?.id === state?.activeProgramId) || null
     : null;
@@ -200,11 +375,13 @@ export function buildAthleteDashboard(state, options = {}) {
     evidenceKind: reason.provenance || 'derived',
     sourceLabel: friendlyBriefSource(reason),
   }));
+  const briefFocus = buildTrainingBriefFocus(state, base, { todayISO, nextSession, reduced, returnPlan });
   const brief = {
     eyebrow: 'Training Brief',
-    title: decision.state === 'ready' ? `${decision.title} is today’s session` : decision.title,
+    title: briefFocus.title,
     state: decision.state,
-    summary: base.today.briefing?.summary || decision.guidance || decision.subtitle || 'No training brief is available yet.',
+    summary: briefFocus.summary,
+    focus: briefFocus,
     reasons: briefReasons,
     programmeTarget: {
       programName: program?.name || 'No active plan',
@@ -261,19 +438,21 @@ export function buildAthleteDashboard(state, options = {}) {
     recovery: state?.settings?.modules?.recovery !== false,
     hybridTraining: state?.settings?.hybridTraining !== false,
   };
+  const enrichedToday = {
+    ...base.today,
+    last7,
+    readiness,
+    brief,
+    activeResume,
+    trainingMode,
+    artworkTopic,
+    modules,
+  };
+  if (options.todayOnly === true) TODAY_ENRICHMENT_CACHE.set(base, enrichedToday);
   return {
     ...base,
-    today: {
-      ...base.today,
-      last7,
-      readiness,
-      brief,
-      activeResume,
-      trainingMode,
-      artworkTopic,
-      modules,
-    },
-    analytics,
+    today: enrichedToday,
+    analytics: options.todayOnly === true ? null : analytics,
   };
 }
 

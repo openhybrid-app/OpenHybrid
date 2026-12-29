@@ -59,7 +59,7 @@ import { applyWorkoutPresentation } from './workout/presentation.js';
 
 import { initEngine, paceSecondsPerKm } from './engine.js';
 import { initHome, renderHome, openFastingDetail, answerCoachOnHome, closeHomeWorkoutOptions } from './home.js';
-import { initDashboardExperience, renderDashboardHome, renderDashboardAnalytics, syncDashboardNavigation } from './dashboard/view.js';
+import { initDashboardExperience, renderDashboardHome, renderDashboardAnalytics, syncDashboardNavigation, maybeShowDashboardIntroduction } from './dashboard/view.js';
 import { computeDashboardModel } from './home/dashboard-model.js';
 import { scheduledDayForDate } from './schedule/week.js';
 import { resolveEffectiveDay, selectFocusSession } from './coaching/effective-day.js';
@@ -2061,6 +2061,7 @@ export function hydrateCurrentView({ deferTrainDetail = false } = {}) {
     renderLibrary();
   }
   syncWorkoutResume();
+  if (typeof setTimeout === 'function') setTimeout(() => { try { maybeShowDashboardIntroduction(); } catch { /* non-blocking */ } }, 360);
 }
 
 function safeRenderExecution(renderFn, viewLabel, options = {}) {
@@ -4025,6 +4026,7 @@ async function bootstrapApp() {
     }, e.detail?.trigger || null));
     determineDefaultCalendarDay();
     await pullEngineDataFromStorage();
+    try { syncDashboardNavigation(); } catch { /* navigation sync is non-blocking */ }
     // Reconcile any interrupted historical recovery transaction before views
     // render or new recovery writes can start (preserves prior backup/journal).
     try {

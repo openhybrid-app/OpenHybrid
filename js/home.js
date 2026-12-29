@@ -697,7 +697,8 @@ function applyHomeCardVisibility(appState) {
 export function renderHome() {
   // Reversible 0.42 dashboard experience: any direct production refresh keeps
   // the active experience instead of painting the classic Home over it.
-  if (dashboardExperience(_getState?.()?.settings) === 'next' && renderDashboardHome()) return;
+  const experienceState = _getState?.();
+  if (dashboardExperience(experienceState?.settings, experienceState) === 'next' && renderDashboardHome()) return;
   const appState = _getState();
   const renderDay = todayKey();
   // Home is a calendar-today surface. The cockpit's selected day is navigation

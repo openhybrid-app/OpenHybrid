@@ -17,7 +17,7 @@ export const DASHBOARD_AREAS = Object.freeze([
 
 /** @param {any} state */
 export function isNextDashboard(state = appState) {
-  return dashboardExperience(state?.settings) === 'next';
+  return dashboardExperience(state?.settings, state) === 'next';
 }
 
 /**
@@ -36,19 +36,37 @@ export async function setDashboardMode(value) {
   return { ok: true };
 }
 
-/** Build one read-only production dashboard snapshot for the current state. */
-export function buildProductionDashboard(state, view = {}) {
+function productionModelOptions(state, view = {}) {
   const todayISO = view.todayISO || todayKey();
-  return buildAthleteDashboard(state, {
+  return {
     todayISO,
     tz: view.tz,
+    baseRange: view.baseRange || state?.settings?.ui?.progress?.range || '30d',
     analyticsRange: view.range || '30d',
     anchorOffset: Number(view.anchorOffset) || 0,
     area: view.area || 'overview',
     exercise: view.exercise || '',
     muscle: view.muscle || '',
     recoveryMetric: view.recoveryMetric || 'sleepHours',
-  });
+    metric: view.metric || view.strengthMetric || '',
+    reps: view.reps ?? view.strengthRepTarget ?? null,
+    goalId: view.goalId ?? view.strengthGoalId ?? null,
+  };
+}
+
+/** Build one read-only production dashboard snapshot for the current state. */
+export function buildProductionDashboard(state, view = {}) {
+  return buildAthleteDashboard(state, productionModelOptions(state, view));
+}
+
+/** Today-only projection: skips inactive Analytics evaluation. */
+export function buildProductionToday(state, view = {}) {
+  return buildAthleteDashboard(state, { ...productionModelOptions(state, view), todayOnly: true });
+}
+
+/** Analytics-only projection: skips inactive Today/base evaluation. */
+export function buildProductionAnalytics(state, view = {}) {
+  return buildAthleteDashboard(state, { ...productionModelOptions(state, view), analyticsOnly: true });
 }
 
 export { buildAthleteDashboard };

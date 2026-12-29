@@ -147,7 +147,7 @@ function appearanceHtml(state, prefs) {
       ${recent.length ? `<div class="s3-recent" aria-label="Recent custom colours"><span>Recent</span>${recent.map((hex) => `<button type="button" class="s3-recent__chip" data-s3-recent="${escapeHtml(hex)}" aria-label="Use recent colour ${escapeHtml(hex)}" style="background:${escapeHtml(hex)}"></button>`).join('')}</div>` : ''}
       <div class="s3-actions"><button type="button" class="s3-btn s3-btn--quiet" data-s3-custom-reset="1">Reset to Teal</button><button type="button" class="s3-btn s3-btn--quiet" data-s3-custom-cancel="1">Cancel</button><button type="button" class="s3-btn s3-btn--primary" data-s3-custom-apply="1" ${normalizeHexColor(ui.hexDraft || customHex) ? '' : 'disabled'}>Apply colour</button></div>
     </div>` : '';
-  const dashExperience = dashboardExperience(state?.settings);
+  const dashExperience = dashboardExperience(state?.settings, state);
   const dashControls = segButtons('Dashboard experience', [
     { id: 'classic', label: 'Classic' },
     { id: 'next', label: 'New dashboard' },
@@ -178,7 +178,7 @@ function appearanceHtml(state, prefs) {
         ${recent.length && !ui.customOpen ? `<div class="s3-recent" aria-label="Recent custom colours"><span>Recent</span>${recent.map((hex) => `<button type="button" class="s3-recent__chip" data-s3-custom-open="1" data-s3-recent-open="${escapeHtml(hex)}" aria-label="Edit recent custom colour ${escapeHtml(hex)}" style="background:${escapeHtml(hex)}"></button>`).join('')}</div>` : ''}
       </section>
       <section class="s3-card s3-links"><div class="s3-card__head"><h2>Personalise further</h2></div>${links}
-        <div class="s3-line"><div><strong>Dashboard experience</strong><small>New Today + Analytics candidate; classic remains the reversible fallback. Both use the same records and goals.</small></div>${dashControls}</div>
+        <div class="s3-line"><div><strong>Dashboard experience</strong><small>New Today + Analytics experience (default for fresh installs); Classic remains available and reversible. Both use the same records, goals and history.</small></div>${dashControls}</div>
         <div class="s3-actions"><button type="button" class="s3-btn s3-btn--quiet" data-s3-appearance-reset="1">${icon('reset', { size: 16 })}Reset appearance defaults</button></div></section>
     </div>
     <p class="s3-hint s3-hint--lock">${icon('lock', { size: 14 })} Appearance preferences stay on this device and work offline.</p>

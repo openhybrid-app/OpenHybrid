@@ -3999,6 +3999,15 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
     setImportBusy(onboardingRestore ? 'Restoring your backup…' : mode === 'replace' ? 'Replacing your data…' : 'Merging your backup…');
   }
 
+  // Additive strength goals are fail-closed replacement data: if the backup
+  // carried malformed/incomplete goal rows, repair-dropping them must never
+  // silently remove the athlete's valid local goals. Merge still imports its
+  // valid siblings and reports rejects in the result sheet.
+  if (mode === 'replace' && Array.isArray(prepared.dropped)
+    && prepared.dropped.some((entry) => entry?.kind === 'strength-goal')) {
+    return _stopReplace('This backup contains malformed strength-goal data, so it was not restored. Your existing goals and training were left unchanged.');
+  }
+
   // A GPS recording owns the route/state write path. Replacing underneath it
   // would let an older finishing save clobber the restored data, so fail closed
   // before the first live write.

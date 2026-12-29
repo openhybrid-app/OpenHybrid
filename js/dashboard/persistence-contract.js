@@ -33,6 +33,7 @@ export const DASHBOARD_INDICATOR_KINDS = Object.freeze([
 export const DASHBOARD_NAV_OPTIONS = Object.freeze(['five', 'four']);
 export const DASHBOARD_TODAY_STYLES = Object.freeze(['performance', 'athletic', 'overview']);
 export const DASHBOARD_EXPERIENCES = Object.freeze(['classic', 'next']);
+export const DASHBOARD_INTRO_STATES = Object.freeze(['pending', 'accepted', 'declined', 'dismissed']);
 export const DASHBOARD_CARD_IDS = Object.freeze(['brief', 'readiness', 'weekStrip', 'indicators', 'upcoming', 'context']);
 const GOAL_TYPES = new Set(['actual', 'estimated_1rm']);
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
@@ -136,6 +137,10 @@ export function normalizeDashboardPreferences(input) {
   if (input.experience != null) {
     if (DASHBOARD_EXPERIENCES.includes(input.experience)) preferences.experience = input.experience;
     else quarantined.push({ field: 'experience', reason: 'invalid-experience' });
+  }
+  if (input.introduction != null) {
+    if (DASHBOARD_INTRO_STATES.includes(input.introduction)) preferences.introduction = input.introduction;
+    else quarantined.push({ field: 'introduction', reason: 'invalid-introduction' });
   }
   if (input.cards != null) {
     if (!isPlainObject(input.cards)) {
@@ -254,93 +259,281 @@ export function exportAdditivePayload(state, { includeLayout = false } = {}) {
   });
 }
 
+function goalSemanticKey(goal) {
+  return [goal.exercise, goal.type, goal.type === 'actual' ? goal.reps : '', Number(goal.weightKg).toFixed(2)].join('|');
+}
+
+function baseImportResult(base, mode, error = null) {
+  const localGoals = normalizeStrengthGoals(base?.strengthGoals ?? []).goals;
+  const localPrefs = normalizeDashboardPreferences(base?.settings?.ui?.dashboard ?? {}).preferences;
+  const result = {
+    ok: error == null,
+    mode,
+    state: base,
+    conflicts: [],
+    quarantined: { goals: [], preferences: [] },
+    goals: {
+      added: 0, replaced: 0, preserved: localGoals.length, rejected: 0, cleared: 0,
+      before: localGoals.length, after: localGoals.length,
+    },
+    layout: {
+      applied: false, preserved: true, rejected: false,
+      reason: error ? 'import-rejected' : 'preserved',
+      // Kept internal for callers that want to inspect the local layout without
+      // mutating live state.
+      local: localPrefs,
+    },
+    layoutApplied: false,
+    layoutPreserved: true,
+    layoutRejected: false,
+    rollbackPerformed: false,
+    saveFailed: false,
+    requiresConfirmation: null,
+  };
+  if (error) result.error = error;
+  return result;
+}
+
+function failImport(base, mode, error, extra = {}) {
+  const out = baseImportResult(base, mode, error);
+  Object.assign(out, extra);
+  out.ok = false;
+  out.error = error;
+  return out;
+}
+
+function finalizeImportResult(result, base) {
+  const layout = result.layout;
+  result.layoutApplied = layout.applied === true;
+  result.layoutPreserved = layout.preserved === true;
+  result.layoutRejected = layout.rejected === true;
+  result.state = result.state || base;
+  result.rollbackPerformed = false;
+  result.saveFailed = false;
+  return result;
+}
+
 /**
  * Import/merge/restore additive payload into a state copy without touching
  * training history or rewriting legacy numeric prGoals.
+ *
+ * Structured result (always present, including rejected restores):
+ *   goals    { added, replaced, preserved, rejected, cleared, before, after }
+ *   conflicts [{ id?, field?, reason }]
+ *   layout   { applied, preserved, rejected, reason }
+ *   quarantined { goals[], preferences[] }
+ *   rollbackPerformed / saveFailed (populated by the commit wrapper)
+ *
+ * Restore is fail-closed: malformed/partially invalid incoming goal data,
+ * invalid incoming layout when layout restore is requested, or an empty goal
+ * list without explicit confirmation leaves every byte of local state intact.
+ * Merge keeps valid local entries and reports every rejected/conflicting row.
  * @param {string} rawPayload
  * @param {any} localState
- * @param {{ mode?: 'merge'|'restore', restoreLayout?: boolean }} [options]
+ * @param {{ mode?: 'merge'|'restore', restoreLayout?: boolean, confirmClearGoals?: boolean }} [options]
  */
-export function importAdditivePayload(rawPayload, localState, { mode = 'merge', restoreLayout = false } = {}) {
+export function importAdditivePayload(rawPayload, localState, { mode = 'merge', restoreLayout = false, confirmClearGoals = false } = {}) {
+  const effectiveMode = mode === 'restore' ? 'restore' : 'merge';
   const base = isPlainObject(localState) ? clone(localState) : null;
-  if (!base) return { ok: false, error: 'local-state-not-object', state: null, quarantined: { goals: [], preferences: [] }, conflicts: [] };
+  if (!base) return failImport(null, effectiveMode, 'local-state-not-object');
   if (base.schemaVersion !== CONTRACT_SCHEMA_VERSION) {
-    return { ok: false, error: 'unsupported-local-schema', state: clone(localState), quarantined: { goals: [], preferences: [] }, conflicts: [] };
+    return failImport(base, effectiveMode, 'unsupported-local-schema');
   }
   let payload;
   try { payload = JSON.parse(String(rawPayload)); }
-  catch { return { ok: false, error: 'invalid-json', state: base, quarantined: { goals: [], preferences: [] }, conflicts: [] }; }
+  catch { return failImport(base, effectiveMode, 'invalid-json'); }
   if (!isPlainObject(payload) || payload.contract !== CONTRACT_ID) {
-    return { ok: false, error: 'invalid-contract', state: base, quarantined: { goals: [], preferences: [] }, conflicts: [] };
+    return failImport(base, effectiveMode, 'invalid-contract');
   }
   if (payload.schemaVersion !== CONTRACT_SCHEMA_VERSION) {
-    return { ok: false, error: 'unsupported-payload-schema', state: base, quarantined: { goals: [], preferences: [] }, conflicts: [] };
+    return failImport(base, effectiveMode, 'unsupported-payload-schema');
   }
+
   const conflicts = [];
   const quarantined = { goals: [], preferences: [] };
   const localGoalsResult = normalizeStrengthGoals(base.strengthGoals ?? []);
   quarantined.goals.push(...localGoalsResult.quarantined.map((entry) => ({ ...entry, source: 'local' })));
   const localGoals = localGoalsResult.goals;
-  const incomingGoalsResult = normalizeStrengthGoals(payload.strengthGoals);
+
+  const goalFieldPresent = Object.prototype.hasOwnProperty.call(payload, 'strengthGoals');
+  if (goalFieldPresent && !Array.isArray(payload.strengthGoals)) {
+    quarantined.goals.push({ source: 'payload', index: -1, reason: 'goals-not-array' });
+    return failImport(base, effectiveMode, 'invalid-goal-data', {
+      quarantined,
+      goals: { ...baseImportResult(base, effectiveMode).goals, rejected: 1 },
+      conflicts: [{ field: 'strengthGoals', reason: 'goals-not-array' }],
+    });
+  }
+  const incomingGoalsResult = normalizeStrengthGoals(goalFieldPresent ? payload.strengthGoals : []);
   quarantined.goals.push(...incomingGoalsResult.quarantined.map((entry) => ({ ...entry, source: 'payload' })));
   const incomingGoals = incomingGoalsResult.goals;
 
-  let mergedGoals;
-  if (mode === 'restore' && Array.isArray(payload.strengthGoals)) {
-    mergedGoals = incomingGoals;
-  } else if (mode === 'restore') {
+  // Restore is a replacement operation. Any invalid incoming goal makes the
+  // replacement ambiguous, so reject the whole restore before touching state.
+  if (effectiveMode === 'restore' && goalFieldPresent && incomingGoalsResult.quarantined.length > 0) {
+    return failImport(base, effectiveMode, 'invalid-goal-data', {
+      quarantined,
+      goals: { ...baseImportResult(base, effectiveMode).goals, rejected: incomingGoalsResult.quarantined.length },
+      conflicts: incomingGoalsResult.quarantined.map((entry) => ({ field: 'strengthGoals', reason: entry.reason, id: entry.id || null })),
+    });
+  }
+
+  const summary = baseImportResult(base, effectiveMode);
+  summary.conflicts = conflicts;
+  summary.quarantined = quarantined;
+
+  // Validate the incoming layout before any state is constructed so a repair
+  // can never be reported as an applied layout.
+  const prefsFieldPresent = Object.prototype.hasOwnProperty.call(payload, 'dashboardPreferences');
+  const hasIncomingPrefs = isPlainObject(payload.dashboardPreferences);
+  if (prefsFieldPresent && !hasIncomingPrefs) {
+    quarantined.preferences.push({ source: 'payload', field: 'dashboardPreferences', reason: 'not-object' });
+  }
+  const incomingPrefsResult = hasIncomingPrefs
+    ? normalizeDashboardPreferences(payload.dashboardPreferences)
+    : { preferences: null, quarantined: [] };
+  if (hasIncomingPrefs) {
+    quarantined.preferences.push(...incomingPrefsResult.quarantined.map((entry) => ({ ...entry, source: 'payload' })));
+  }
+
+  if (effectiveMode === 'restore' && restoreLayout === true && prefsFieldPresent) {
+    const invalidLayout = !hasIncomingPrefs || incomingPrefsResult.quarantined.length > 0;
+    if (invalidLayout) {
+      summary.ok = false;
+      summary.error = 'invalid-layout-data';
+      summary.layout = {
+        applied: false, preserved: true, rejected: true, reason: 'invalid-incoming-layout',
+        local: normalizeDashboardPreferences(base.settings?.ui?.dashboard ?? {}).preferences,
+      };
+      summary.goals.rejected = Math.max(summary.goals.rejected, incomingGoalsResult.quarantined.length);
+      conflicts.push({ field: 'dashboardPreferences', reason: 'invalid-layout-data' });
+      return finalizeImportResult(summary, base);
+    }
+  }
+
+  // ── Goals ─────────────────────────────────────────────────────────────────
+  let finalGoals;
+  if (effectiveMode === 'restore' && goalFieldPresent) {
+    if (incomingGoals.length === 0 && localGoals.length > 0 && confirmClearGoals !== true) {
+      summary.ok = false;
+      summary.error = 'clear-goals-confirmation-required';
+      summary.requiresConfirmation = { type: 'clear-goals', count: localGoals.length };
+      summary.goals.preserved = localGoals.length;
+      return finalizeImportResult(summary, base);
+    }
+    finalGoals = incomingGoals;
+    summary.goals.replaced = incomingGoals.length;
+    summary.goals.preserved = 0;
+    summary.goals.cleared = incomingGoals.length === 0 ? localGoals.length : 0;
+  } else if (effectiveMode === 'restore') {
     // Older v24 payload without additive goals: keep local additive goals.
-    mergedGoals = localGoals;
+    finalGoals = localGoals;
+    summary.goals.preserved = localGoals.length;
   } else {
-    mergedGoals = [...localGoals];
-    const byId = new Map(mergedGoals.map((goal) => [goal.id, goal]));
+    finalGoals = [...localGoals];
+    const byId = new Map(finalGoals.map((goal) => [goal.id, goal]));
+    const byIdentity = new Map();
+    for (const goal of finalGoals) {
+      const key = goalSemanticKey(goal);
+      if (!byIdentity.has(key)) byIdentity.set(key, goal.id);
+    }
+    summary.goals.rejected += incomingGoalsResult.quarantined.length;
     for (const incoming of incomingGoals) {
       const existing = byId.get(incoming.id);
       if (existing) {
         if (JSON.stringify(existing) !== JSON.stringify(incoming)) {
           conflicts.push({ id: incoming.id, reason: 'goal-id-conflict-local-preserved' });
+          summary.goals.rejected += 1;
         }
         continue;
       }
-      if (mergedGoals.length >= MAX_STRENGTH_GOALS) {
+      const identity = goalSemanticKey(incoming);
+      const identityHit = byIdentity.get(identity);
+      if (identityHit) {
+        conflicts.push({ id: incoming.id, field: 'strengthGoals', reason: 'goal-identity-conflict-local-preserved', existingId: identityHit });
+        summary.goals.rejected += 1;
+        continue;
+      }
+      if (finalGoals.length >= MAX_STRENGTH_GOALS) {
         quarantined.goals.push({ source: 'payload', id: incoming.id, reason: 'limit-exceeded' });
+        conflicts.push({ id: incoming.id, field: 'strengthGoals', reason: 'goal-limit-local-preserved' });
+        summary.goals.rejected += 1;
         continue;
       }
       byId.set(incoming.id, incoming);
-      mergedGoals.push(incoming);
+      byIdentity.set(identity, incoming.id);
+      finalGoals.push(incoming);
+      summary.goals.added += 1;
     }
+    summary.goals.preserved = localGoals.length;
   }
-  base.strengthGoals = mergedGoals;
+  summary.goals.before = localGoals.length;
+  summary.goals.after = finalGoals.length;
 
-  // Preferences are device-local. Merge preserves the current device's prefs;
-  // restore requires explicit consent and a validated incoming layout.
+  // ── Layout (device-local) ─────────────────────────────────────────────────
   const localPrefs = normalizeDashboardPreferences(base.settings?.ui?.dashboard ?? {});
   quarantined.preferences.push(...localPrefs.quarantined.map((entry) => ({ ...entry, source: 'local' })));
-  const hasIncomingPrefs = isPlainObject(payload.dashboardPreferences);
-  const incomingPrefs = normalizeDashboardPreferences(hasIncomingPrefs ? payload.dashboardPreferences : {});
-  if (hasIncomingPrefs) quarantined.preferences.push(...incomingPrefs.quarantined.map((entry) => ({ ...entry, source: 'payload' })));
-  base.settings = isPlainObject(base.settings) ? base.settings : {};
-  base.settings.ui = isPlainObject(base.settings.ui) ? base.settings.ui : {};
-  if (mode === 'restore' && restoreLayout === true && hasIncomingPrefs && !incomingPrefs.quarantined.length) {
-    base.settings.ui.dashboard = incomingPrefs.preferences;
+  let nextPrefs = localPrefs.preferences;
+  if (effectiveMode === 'restore' && restoreLayout === true) {
+    if (!prefsFieldPresent) {
+      summary.layout = { applied: false, preserved: true, rejected: false, reason: 'layout-not-in-payload', local: localPrefs.preferences };
+    } else if (!hasIncomingPrefs || incomingPrefsResult.quarantined.length > 0) {
+      summary.layout = { applied: false, preserved: true, rejected: true, reason: 'invalid-incoming-layout', local: localPrefs.preferences };
+    } else {
+      nextPrefs = incomingPrefsResult.preferences;
+      summary.layout = { applied: true, preserved: false, rejected: false, reason: 'incoming-layout-applied', local: localPrefs.preferences };
+    }
+  } else if (hasIncomingPrefs || prefsFieldPresent) {
+    const invalid = prefsFieldPresent && (!hasIncomingPrefs || incomingPrefsResult.quarantined.length > 0);
+    summary.layout = {
+      applied: false, preserved: true, rejected: invalid,
+      reason: invalid ? 'invalid-incoming-layout'
+        : effectiveMode === 'merge' ? 'device-local-layout-preserved' : 'restore-layout-not-requested',
+      local: localPrefs.preferences,
+    };
+    if (!invalid) conflicts.push({ field: 'dashboardPreferences', reason: 'device-local-local-preserved' });
+    else conflicts.push({ field: 'dashboardPreferences', reason: 'invalid-incoming-layout-preserved-local' });
   } else {
-    base.settings.ui.dashboard = localPrefs.preferences;
-    if (hasIncomingPrefs) conflicts.push({ field: 'dashboardPreferences', reason: 'device-local-local-preserved' });
+    summary.layout = {
+      applied: false, preserved: true, rejected: false,
+      reason: effectiveMode === 'restore' && restoreLayout === true ? 'layout-not-in-payload' : 'no-incoming-layout',
+      local: localPrefs.preferences,
+    };
   }
 
-  // Legacy numeric prGoals: never rewritten. Local keys win; missing keys from
-  // the payload are filled so older backups keep their legacy targets.
-  const localLegacy = isPlainObject(base.prGoals) ? clone(base.prGoals) : {};
-  const incomingLegacy = isPlainObject(payload.legacyPrGoals) ? clone(payload.legacyPrGoals) : {};
+  // ── Construct the validated state (never mutate caller input) ─────────────
+  const next = clone(base);
+  next.strengthGoals = finalGoals;
+  next.settings = isPlainObject(next.settings) ? next.settings : {};
+  next.settings.ui = isPlainObject(next.settings.ui) ? next.settings.ui : {};
+  next.settings.ui.dashboard = clone(nextPrefs);
+
+  // Legacy numeric prGoals: never rewritten or re-typed. Local keys win; valid
+  // missing numeric targets from the payload are filled; invalid incoming
+  // values are reported and ignored while existing legacy values stay verbatim.
+  const localLegacy = isPlainObject(next.prGoals) ? clone(next.prGoals) : {};
+  const rawIncomingLegacy = payload.legacyPrGoals;
+  let incomingLegacy = {};
+  if (rawIncomingLegacy != null && !isPlainObject(rawIncomingLegacy)) {
+    conflicts.push({ field: 'prGoals', reason: 'legacy-prGoals-not-object-ignored' });
+  } else if (isPlainObject(rawIncomingLegacy)) {
+    incomingLegacy = clone(rawIncomingLegacy);
+  }
   for (const [lift, value] of Object.entries(incomingLegacy)) {
     if (Object.prototype.hasOwnProperty.call(localLegacy, lift)) {
       if (localLegacy[lift] !== value) conflicts.push({ field: `prGoals.${lift}`, reason: 'legacy-local-preserved' });
     } else {
-      localLegacy[lift] = value;
+      const numeric = Number(value);
+      if (typeof value === 'number' && Number.isFinite(numeric) && numeric > 0) localLegacy[lift] = value;
+      else conflicts.push({ field: `prGoals.${lift}`, reason: 'legacy-invalid-ignored' });
     }
   }
-  base.prGoals = localLegacy;
-  return { ok: true, mode, state: base, quarantined, conflicts };
+  next.prGoals = localLegacy;
+
+  summary.ok = true;
+  summary.state = next;
+  delete summary.layout.local;
+  return finalizeImportResult(summary, base);
 }
 
 export function createRollbackSnapshot(state) {
@@ -387,6 +580,12 @@ export function restoreAndroidMirror(serialized, fallbackState) {
     }
     const normalized = applyAdditiveContract(parsed);
     if (!normalized.ok) return { ok: false, error: normalized.error, state: fallbackState };
+    // A recovery mirror is an exact same-device snapshot. If its additive
+    // payload is malformed/quarantined, fail closed to the fallback rather than
+    // silently rewriting goals or preferences during recovery.
+    if (normalized.quarantined.goals.length || normalized.quarantined.preferences.length) {
+      return { ok: false, error: 'malformed-additive-mirror', state: fallbackState, quarantined: normalized.quarantined };
+    }
     return { ok: true, state: normalized.state };
   } catch {
     return { ok: false, error: 'invalid-mirror-json', state: fallbackState };

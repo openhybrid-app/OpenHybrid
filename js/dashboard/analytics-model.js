@@ -57,6 +57,7 @@ import { muscleCreditsForExercise, resolveExercise } from '../../js/exercises/ca
 import { formatDistance, formatDuration, isValidWorkingSet, setSummary } from '../../js/set-utils.js';
 import { fromCanonicalWeight } from '../../js/metrics/weight-unit.js';
 import { strengthSetsTotals } from './strength-accounting.js';
+import { betterObservation, extractStrengthObservations } from './strength-metrics.js';
 
 export const ANALYTICS_AREAS = Object.freeze([
   { id: 'overview', label: 'Overview', icon: 'progress', gate: null },
@@ -476,6 +477,16 @@ function point(value, fields = {}) {
     display3: fields.display3 != null ? String(fields.display3) : undefined,
     actual: fields.actual,
     reps: fields.reps,
+    actualWeightKg: fields.actualWeightKg,
+    actualReps: fields.actualReps,
+    exactReps: fields.exactReps,
+    qualifyingReps: fields.qualifyingReps,
+    qualifier: fields.qualifier,
+    rawCanonical: fields.rawCanonical,
+    metricId: fields.metricId,
+    side: fields.side,
+    perSide: fields.perSide,
+    sideText: fields.sideText,
     activityId: fields.activityId,
     sessionIds: fields.sessionIds || [],
     detail: fields.detail || { title: fields.fullLabel || fields.label || '', lines: [], rows: [] },
@@ -787,12 +798,8 @@ function buildStrengthArea(ctx, options) {
   const requested = String(options.exercise || '').trim();
   const fallbackLift = liftOptions.find((option) => option.name === 'Barbell Bench Press')?.name || liftOptions[0]?.name || null;
   const selectedLift = liftOptions.find((option) => option.id === requested || option.name === requested)?.name || fallbackLift;
-  const previousRangeSpec = previous ? { id: 'custom', startISO: previous.startISO, endISO: previous.endISO } : null;
-  const rangeSpec = { id: 'custom', startISO: range.startISO, endISO: range.endISO };
   const muscleExposure = aggregateMuscleExposure(state, range, index, todayISO, ctx.weekStartDay);
   const previousMuscleExposure = previous ? aggregateMuscleExposure(state, previous, index, todayISO, ctx.weekStartDay) : null;
-  // The muscle map is shown regardless of the selected lift so the six-area
-  // surface keeps its full lower-body/front/back context.
   const selectedMuscle = String(options.muscle || '').trim();
   const muscleRows = muscleExposure.muscles.map((row) => {
     const creditById = new Map((row.exerciseCredits || []).map((credit) => [credit.id, credit]));
@@ -859,6 +866,8 @@ function buildStrengthArea(ctx, options) {
       summary: 'No completed working strength sets have been logged yet. Partial-side work and warm-ups are tracked separately and never inflate working volume.', metrics: [], comparisons: [], details: [],
       charts: [], chart: null, tables: [], insights: [],
       exerciseOptions: liftOptions, selectedExercise: null, muscleMap, empty: true, partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
+      observed: { targetReps: null, rows: [], qualifyingCount: 0, unit: state?.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg' },
+      metricOptions: [], selectedMetric: null, goalOptions: [], selectedGoalId: null, goalProgress: null,
       disclosure: disclosure({
         source: 'strength/pr-index.js · analytics/exercise-detail.js · workout/exercise-history.js',
         calculation: 'No strength working sets in the fixture.', aggregate: 'Not available',
@@ -868,245 +877,688 @@ function buildStrengthArea(ctx, options) {
     };
   }
 
+  const throughISO = range.endISO < todayISO ? range.endISO : todayISO;
+  const effectiveRangeSpec = range.startISO <= throughISO
+    ? { id: 'custom', startISO: range.startISO, endISO: throughISO }
+    : null;
   const setup = activeSetupContext(state, selectedLift);
   let detail = null;
-  try {
-    // Omit `metric` so the canonical owner chooses the correct default shape
-    // for timed holds, carries, bodyweight/assisted/banded work and loaded reps.
-    detail = buildExerciseDetailModel(state, selectedLift, {
-      rangeSpec, now: new Date(`${range.endISO}T12:00:00Z`),
-    });
-  } catch { detail = null; }
-  let previousDetail = null;
-  if (previousRangeSpec) {
+  if (effectiveRangeSpec) {
     try {
-      const previousOpts = { rangeSpec: previousRangeSpec, now: new Date(`${previous.endISO}T12:00:00Z`) };
-      if (detail?.setupContext?.setupId) previousOpts.setupId = detail.setupContext.setupId;
-      if (detail?.cohort) previousOpts.cohort = detail.cohort;
-      previousDetail = buildExerciseDetailModel(state, selectedLift, previousOpts);
-    } catch { previousDetail = null; }
+      detail = buildExerciseDetailModel(state, selectedLift, {
+        rangeSpec: effectiveRangeSpec, now: new Date(`${throughISO}T12:00:00Z`),
+      });
+    } catch { detail = null; }
   }
-  const rawE1rmOf = (entry) => {
-    const raw = entry?.top?.e1rm != null ? Number(entry.top.e1rm) : Number(entry?.top?.value ?? entry?.e1rm);
-    return Number.isFinite(raw) && raw > 0 ? raw : null;
-  };
-  const rawHistory = exercisePerformanceHistory(state, selectedLift, { setupId: detail?.setupContext?.setupId ?? setup.setupId });
-  const enrichSessions = (detailObj) => {
-    const list = detailObj?.sessions || [];
-    if (!list.length) return [];
-    const cohort = detailObj?.cohort ?? null;
-    const keyed = new Map();
-    const byDate = new Map();
-    for (const row of rawHistory) {
-      if (!row) continue;
-      if (cohort && sessionCohortOf(row) !== cohort) continue;
-      keyed.set(`${row.date}|${row.activityId || ''}`, row);
-      if (!byDate.has(row.date)) byDate.set(row.date, []);
-      byDate.get(row.date).push(row);
-    }
-    return list.map((entry) => {
-      let rawRow = keyed.get(`${entry.date}|${entry.activityId || ''}`) || null;
-      if (!rawRow) {
-        const candidates = byDate.get(entry.date) || [];
-        if (candidates.length === 1) rawRow = candidates[0];
-      }
-      // Prefer the canonical owner's display-unit session volume; the
-      // working-set and repetition counts come from the shared accounting
-      // owners, never from raw parent weight/reps arithmetic.
-      const stats = canonicalStrengthSessionStats(rawRow, entry.volume, detailObj?.unit);
-      return { ...entry, rawRow, stats };
-    }).sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.activityId || '').localeCompare(String(b.activityId || '')));
-  };
-  const currentSessions = enrichSessions(detail);
-  const previousSessions = enrichSessions(previousDetail);
+  const setupId = detail?.setupContext?.setupId ?? setup.setupId;
+  const rawHistory = exercisePerformanceHistory(state, selectedLift, { setupId, beforeDate: throughISO });
+  // Derive the active convention from history through the selected cutoff only
+  // so a future-stamped convention can never hide earlier historical evidence.
+  const newestComparable = rawHistory.find((row) => sessionCohortOf(row) != null);
+  const selectedCohort = newestComparable ? sessionCohortOf(newestComparable) : null;
+  const comparableRows = selectedCohort == null
+    ? []
+    : rawHistory.filter((row) => sessionCohortOf(row) === selectedCohort);
+  const comparableSessions = comparableRows.map((row) => {
+    const totals = strengthSetsTotals(row.workingSets);
+    return {
+      date: row.date,
+      activityId: row.activityId,
+      rawRow: row,
+      statsRaw: {
+        volumeKg: totals.volumeKg,
+        workingSets: totals.workingSets,
+        partialSets: totals.partialSets,
+        reps: totals.reps,
+        workSeconds: totals.workSeconds,
+        distanceM: totals.distanceM,
+      },
+    };
+  });
+  const allObs = extractStrengthObservations(comparableSessions, selectedLift);
+  const previousThrough = previous ? (previous.endISO < todayISO ? previous.endISO : todayISO) : null;
+  const inCurrentRange = (date) => !!date && date >= range.startISO && date <= throughISO;
+  const inPreviousRange = (date) => !!date && !!previous && date >= previous.startISO && date <= previousThrough;
+  const currentSessions = comparableSessions.filter((entry) => inCurrentRange(entry.date));
+  const previousSessions = previous ? comparableSessions.filter((entry) => inPreviousRange(entry.date)) : [];
+  const currentObs = allObs.filter((entry) => inCurrentRange(entry.date));
+  const previousObs = previous ? allObs.filter((entry) => inPreviousRange(entry.date)) : [];
+  const allObsThrough = allObs;
+  const allSessionsThrough = comparableSessions;
+
   const unit = detail?.unit === 'lbs' ? 'lbs' : 'kg';
-  const primaryKind = detail?.chart?.kind || 'e1rm';
-  const config = strengthMetricConfig(primaryKind, unit);
-  const detailSessions = detail?.sessions || [];
-  const latest = detailSessions[0] || null;
-  const entryMetricValue = (entry, kind = primaryKind) => {
-    if (!entry) return null;
-    const stats = entry.stats || canonicalStrengthSessionStats(entry.rawRow, entry.volume, unit);
-    switch (kind) {
-      case 'time': return entry.shape === 'time' ? (Number(entry.top?.sec) || 0) : null;
-      case 'distance': return entry.shape === 'distance' ? (Number(entry.top?.dist) || 0) : null;
-      case 'reps': return stats.reps > 0 ? stats.reps : null;
-      case 'weight': return entry.top?.weight > 0 ? Number(entry.top.weight) : null;
-      case 'volume': return stats.volumeKg;
-      case 'e1rm':
-      default: return rawE1rmOf(entry);
-    }
+  const shape = detail?.shape || 'reps';
+  const weightDecimals = unit === 'lbs' ? 1 : 2;
+  const toDisplayWeight = (kg) => {
+    const value = fromCanonicalWeight(Number(kg), unit);
+    return Number.isFinite(value) ? value : 0;
   };
-  const currentValues = currentSessions.map((entry) => entryMetricValue(entry)).filter((value) => value != null);
-  const previousValues = previousSessions.map((entry) => entryMetricValue(entry)).filter((value) => value != null);
-  const bestPrimaryRaw = currentValues.length ? Math.max(...currentValues) : null;
-  const previousBestPrimary = previousValues.length ? Math.max(...previousValues) : null;
-  const bestE1rm = currentSessions.map(rawE1rmOf).filter((value) => value != null).reduce((max, value) => (max == null || value > max ? value : max), null);
-  const previousBestE1rm = previousSessions.map(rawE1rmOf).filter((value) => value != null).reduce((max, value) => (max == null || value > max ? value : max), null);
-  const sumStats = (sessions) => sessions.reduce((total, entry) => ({
-    sessions: total.sessions + 1,
-    volumeKg: total.volumeKg + (Number(entry.stats?.volumeKg) || 0),
-    workingSets: total.workingSets + (Number(entry.stats?.workingSets) || 0),
-    reps: total.reps + (Number(entry.stats?.reps) || 0),
-  }), { sessions: 0, volumeKg: 0, workingSets: 0, reps: 0 });
-  const currentTotals = sumStats(currentSessions);
-  const previousTotals = sumStats(previousSessions);
-  const currentVolumeKg = round2(currentTotals.volumeKg);
-  const previousVolumeKg = round2(previousTotals.volumeKg);
-  const currentWorkingSets = int(currentTotals.workingSets);
-  const previousWorkingSets = int(previousTotals.workingSets);
-  const currentReps = int(currentTotals.reps);
-  const previousReps = int(previousTotals.reps);
-  const weeksSpan = Math.max(1, inclusiveDays(range.startISO, range.endISO) / 7);
-  const frequency = currentTotals.sessions / weeksSpan;
-  const fmtVolume = fmtVolumeValue;
+  const fmtDisplayWeightNumber = (kg, { decimals = weightDecimals } = {}) => fmtDecimal(toDisplayWeight(kg), decimals);
+  const weightText = (kg, opts) => `${fmtDisplayWeightNumber(kg, opts)} ${unit}`;
+  const fmtVolume = (kg) => `${fmtVolumeValue(toDisplayWeight(kg))} ${unit}`;
+  const fmtE1rm = (kg) => `${fmtDecimal(toDisplayWeight(kg), 1)} ${unit}`;
+
   const identity = goals.find((goal) => goal.canonicalLift === selectedLift || goal.rawLift === selectedLift)?.identity
     || liftOptions.find((option) => option.name === selectedLift)?.id || selectedLift;
-  const goalRows = goals.filter((goal) => goal.identity === identity || goal.canonicalLift === selectedLift || goal.rawLift === selectedLift);
   const liftIdentity = identity;
+  const goalRows = goals.filter((goal) => goal.identity === identity || goal.canonicalLift === selectedLift || goal.rawLift === selectedLift);
+  const goalOptions = goalRows.map((goal) => ({
+    id: goal.id,
+    label: goal.label,
+    goalType: goal.goalType,
+    targetReps: goal.targetReps,
+    targetKg: goal.targetKg,
+    legacy: goal.legacy === true,
+  }));
+  const explicitGoalId = typeof options.goalId === 'string' ? options.goalId : null;
+  let selectedGoal = null;
+  if (explicitGoalId === 'none') selectedGoal = null;
+  else if (explicitGoalId) selectedGoal = goalRows.find((goal) => goal.id === explicitGoalId)
+    || goalRows.find((goal) => goal.goalType === 'actual') || goalRows[0] || null;
+  else selectedGoal = goalRows.find((goal) => goal.goalType === 'actual') || goalRows[0] || null;
+
+  const actualGoalRows = goalRows.filter((goal) => goal.goalType === 'actual');
+  const observedRepTargets = allObs
+    .filter((entry) => entry.shape === 'reps' && Number.isInteger(entry.reps) && entry.reps > 0)
+    .map((entry) => entry.reps);
+  const targetRepsSet = new Set([...observedRepTargets, ...actualGoalRows.map((goal) => goal.targetReps)]);
+  if (shape === 'reps') [1, 3, 5, 8, 10, 12].forEach((value) => targetRepsSet.add(value));
+  const allTargets = [...targetRepsSet].filter((value) => Number.isInteger(value) && value > 0).sort((a, b) => a - b);
+  const repTargetOptions = allTargets.slice(0, 60).map((value) => ({ value: String(value), label: `${value}+ reps` }));
+  let targetReps = 5;
+  if (selectedGoal?.goalType === 'actual' && Number.isInteger(Number(selectedGoal.targetReps))) {
+    targetReps = Number(selectedGoal.targetReps);
+  } else if (Number.isInteger(Number(options.reps)) && Number(options.reps) > 0) {
+    targetReps = Number(options.reps);
+  }
+
+  const inShape = (entry) => entry.shape === shape;
+  const actualCandidates = (list, reps = targetReps) => list.filter((entry) => entry.shape === 'reps'
+    && Number.isFinite(entry.weightKg) && entry.weightKg > 0 && Number.isInteger(entry.reps) && entry.reps >= reps);
+  const e1rmCandidates = (list) => list.filter((entry) => entry.shape === 'reps' && Number.isFinite(entry.estimateKg) && entry.estimateKg > 0);
+  const topSetCandidates = (list) => list.filter((entry) => inShape(entry) && Number.isFinite(entry.weightKg) && entry.weightKg > 0);
+  const timeCandidates = (list) => list.filter((entry) => entry.shape === 'time' && Number(entry.value) > 0);
+  const distanceCandidates = (list) => list.filter((entry) => entry.shape === 'distance' && Number(entry.value) > 0);
+
+  // Metric definitions are bound to the shape of the exercise. Weight metrics
+  // compare raw canonical kilograms before any display-unit rounding.
+  /** @type {Array<any>} */
+  const metricDefs = shape === 'reps'
+    ? [
+      { id: 'actual_reps', label: `Observed ${targetReps}-rep best`, seriesLabel: `${targetReps}-rep observed`, aggregate: 'best', format: 'weight', unit,
+        description: `Observed qualifying working sets at ${targetReps}+ repetitions from the comparable setup and convention; exact ${targetReps}-rep sets are distinguished from sets exceeding ${targetReps} reps. Estimated 1RM is never substituted.` },
+      { id: 'e1rm', label: 'Estimated 1RM', seriesLabel: 'Estimated 1RM', aggregate: 'best', format: 'weight', unit,
+        description: 'Estimated 1RM (Epley formula) from the best eligible comparable working set per period — an estimate, not a tested max.' },
+      { id: 'top_set', label: 'Top set load', seriesLabel: 'Top set load', aggregate: 'best', format: 'weight', unit,
+        description: 'Heaviest recorded working set load per period in this setup and convention, regardless of target repetitions.' },
+      { id: 'volume', label: 'Working volume', seriesLabel: 'Working volume', aggregate: 'sum', format: 'weight', unit,
+        description: 'Working-set volume per period from eligible comparable sets; warm-ups and partial sides never inflate working volume.' },
+      { id: 'sets', label: 'Working sets', seriesLabel: 'Working sets', aggregate: 'sum', format: 'number', unit: 'sets',
+        description: 'Completed working-set equivalents per period; structured rows count once and partial sides are excluded.' },
+      { id: 'reps', label: 'Working repetitions', seriesLabel: 'Working repetitions', aggregate: 'sum', format: 'number', unit: 'reps',
+        description: 'Completed working repetitions per period using the canonical repetition accounting.' },
+      { id: 'sessions', label: 'Sessions', seriesLabel: 'Sessions', aggregate: 'sum', format: 'number', unit: 'sessions',
+        description: 'Sessions with eligible working sets of this exercise in the comparable setup and convention.' },
+    ]
+    : shape === 'time'
+      ? [
+        { id: 'time', label: 'Longest hold', seriesLabel: 'Longest hold', aggregate: 'best', format: 'duration', unit: 'seconds',
+          description: 'Longest recorded hold per period from eligible timed working sets.' },
+        { id: 'top_set', label: 'Loaded top set', seriesLabel: 'Loaded top set', aggregate: 'best', format: 'weight', unit,
+          description: 'Heaviest recorded working-set load on timed work in this setup and convention.' },
+        { id: 'sets', label: 'Working sets', seriesLabel: 'Working sets', aggregate: 'sum', format: 'number', unit: 'sets',
+          description: 'Completed working sets per period; warm-ups and partial sides are excluded.' },
+        { id: 'sessions', label: 'Sessions', seriesLabel: 'Sessions', aggregate: 'sum', format: 'number', unit: 'sessions',
+          description: 'Sessions with eligible working sets of this exercise in the comparable setup and convention.' },
+      ]
+      : [
+        { id: 'distance', label: 'Longest carry / distance', seriesLabel: 'Longest carry', aggregate: 'best', format: 'metres', unit: 'm',
+          description: 'Longest recorded carry or distance per period from eligible working sets.' },
+        { id: 'top_set', label: 'Loaded top set', seriesLabel: 'Loaded top set', aggregate: 'best', format: 'weight', unit,
+          description: 'Heaviest recorded working-set load on carry/distance work in this setup and convention.' },
+        { id: 'sets', label: 'Working sets', seriesLabel: 'Working sets', aggregate: 'sum', format: 'number', unit: 'sets',
+          description: 'Completed working sets per period; warm-ups and partial sides are excluded.' },
+        { id: 'sessions', label: 'Sessions', seriesLabel: 'Sessions', aggregate: 'sum', format: 'number', unit: 'sessions',
+          description: 'Sessions with eligible working sets of this exercise in the comparable setup and convention.' },
+      ];
+  const metricById = new Map(metricDefs.map((entry) => [entry.id, entry]));
+  const explicitMetric = typeof options.metric === 'string' && metricById.has(options.metric) ? options.metric : null;
+  const defaultMetric = selectedGoal?.goalType === 'actual' ? 'actual_reps'
+    : selectedGoal?.goalType === 'estimated_1rm' ? 'e1rm'
+      : shape === 'time' ? 'time' : shape === 'distance' ? 'distance' : 'e1rm';
+  const selectedMetricId = explicitMetric || (metricById.has(defaultMetric) ? defaultMetric : metricDefs[0].id);
+  const metric = metricById.get(selectedMetricId) || metricDefs[0];
+  const metricOptions = metricDefs.map((entry) => ({ id: entry.id, label: entry.label }));
+
+  const rawObsValue = (entry) => {
+    switch (selectedMetricId) {
+      case 'actual_reps': return entry.weightKg;
+      case 'e1rm': return entry.estimateKg;
+      case 'top_set': return entry.weightKg;
+      case 'time': return entry.shape === 'time' ? entry.value : null;
+      case 'distance': return entry.shape === 'distance' ? entry.value : null;
+      default: return null;
+    }
+  };
+  const bestCandidates = (list) => {
+    switch (selectedMetricId) {
+      case 'actual_reps': return actualCandidates(list);
+      case 'e1rm': return e1rmCandidates(list);
+      case 'top_set': return topSetCandidates(list);
+      case 'time': return timeCandidates(list);
+      case 'distance': return distanceCandidates(list);
+      default: return [];
+    }
+  };
+  const bestOf = (list, valueOf, candidates = list) => candidates.reduce((winner, entry) => betterObservation(winner, entry, valueOf), null);
+  const sessionSum = (sessions) => {
+    if (!sessions.length) return null;
+    if (selectedMetricId === 'volume') return sessions.reduce((sum, entry) => sum + (Number(entry.statsRaw?.volumeKg) || 0), 0);
+    if (selectedMetricId === 'sets') return sessions.reduce((sum, entry) => sum + (Number(entry.statsRaw?.workingSets) || 0), 0);
+    if (selectedMetricId === 'reps') return sessions.reduce((sum, entry) => sum + (Number(entry.statsRaw?.reps) || 0), 0);
+    if (selectedMetricId === 'sessions') return sessions.length;
+    return null;
+  };
+  const isSumMetric = metric.aggregate === 'sum';
+  const currentBestObs = isSumMetric ? null : bestOf(currentObs, rawObsValue, bestCandidates(currentObs));
+  const previousBestObs = isSumMetric ? null : bestOf(previousObs, rawObsValue, bestCandidates(previousObs));
+  const lifetimeBestObs = isSumMetric ? null : bestOf(allObsThrough, rawObsValue, bestCandidates(allObsThrough));
+  const currentRaw = isSumMetric ? sessionSum(currentSessions) : (currentBestObs ? rawObsValue(currentBestObs) : null);
+  const previousRaw = isSumMetric ? (previous ? sessionSum(previousSessions) : null) : (previousBestObs ? rawObsValue(previousBestObs) : null);
+  const lifetimeRaw = isSumMetric ? sessionSum(allSessionsThrough) : (lifetimeBestObs ? rawObsValue(lifetimeBestObs) : null);
+
+  const displayNumeric = (raw) => {
+    if (raw == null) return null;
+    if (selectedMetricId === 'volume' || selectedMetricId === 'e1rm' || selectedMetricId === 'actual_reps' || selectedMetricId === 'top_set') {
+      return toDisplayWeight(raw);
+    }
+    return Number(raw);
+  };
+  const qualifierFor = (entry) => {
+    if (selectedMetricId !== 'actual_reps' || !entry) return '';
+    if (entry.reps === targetReps) return `exact ${targetReps} rep${targetReps === 1 ? '' : 's'}`;
+    return `${entry.reps} reps · ${targetReps}+ qualifying`;
+  };
+  const observationDisplay = (entry, selectedId = selectedMetricId, { full = false } = {}) => {
+    if (!entry) return '—';
+    const sideSuffix = entry.perSide ? (entry.side && entry.side !== 'both' ? ` ${entry.side} side` : ' per side') : '';
+    if (selectedId === 'actual_reps' || selectedId === 'top_set') {
+      const base = `${weightText(entry.weightKg)} × ${entry.reps}${sideSuffix}`;
+      if (selectedId === 'actual_reps') {
+        const exact = entry.reps === targetReps;
+        if (full) return `${base} · ${exact ? `exact ${targetReps} rep${targetReps === 1 ? '' : 's'}` : `${entry.reps} reps (${targetReps}+ qualifying)`}`;
+        return base;
+      }
+      return base;
+    }
+    if (selectedId === 'e1rm') return `${fmtE1rm(entry.estimateKg)} est. 1RM`;
+    if (selectedId === 'time') return `${formatDuration(entry.value)}${Number(entry.value) < 60 ? ' s' : ''}`;
+    if (selectedId === 'distance') return `${formatDistance(entry.value)} m`;
+    return '—';
+  };
+  const rawDisplay = (raw) => {
+    if (raw == null) return '—';
+    if (selectedMetricId === 'volume') return fmtVolume(raw);
+    if (selectedMetricId === 'sets') return `${fmtNumber(raw)} working set${int(raw) === 1 ? '' : 's'}`;
+    if (selectedMetricId === 'reps') return `${fmtNumber(raw)} working rep${int(raw) === 1 ? '' : 's'}`;
+    if (selectedMetricId === 'sessions') return `${fmtNumber(raw)} session${int(raw) === 1 ? '' : 's'}`;
+    return '—';
+  };
+
+  // Build the selected-metric period comparison from canonical values first.
+  // Display unit conversion happens only after the difference/percentage.
+  const hasPreviousPeriod = !!previous;
+  const currentDisplay = isSumMetric ? rawDisplay(currentRaw)
+    : currentBestObs ? observationDisplay(currentBestObs, selectedMetricId)
+      : (selectedMetricId === 'actual_reps' ? `No ${targetReps}-rep observed set` : '—');
+  const previousDisplay = previousBestObs ? observationDisplay(previousBestObs, selectedMetricId)
+    : (isSumMetric ? rawDisplay(previousRaw) : '—');
+  const metricComparison = (() => {
+    const base = {
+      hasPrevious: hasPreviousPeriod,
+      isComparable: false,
+      direction: 'none',
+      current: displayNumeric(currentRaw),
+      previous: displayNumeric(previousRaw),
+      currentRaw,
+      previousRaw,
+      currentDisplay,
+      previousDisplay,
+      text: '',
+    };
+    if (!hasPreviousPeriod) return { ...base, text: 'No previous period to compare' };
+    if (currentRaw == null && previousRaw == null) {
+      return { ...base, text: selectedMetricId === 'actual_reps'
+        ? `No qualifying ${targetReps}-rep observed performance in either period`
+        : 'No qualifying evidence in either period' };
+    }
+    if (currentRaw == null) {
+      return { ...base, text: selectedMetricId === 'actual_reps'
+        ? `No qualifying ${targetReps}-rep observed performance in this range`
+        : 'No qualifying evidence in this range' };
+    }
+    if (previousRaw == null) {
+      return {
+        ...base,
+        text: selectedMetricId === 'actual_reps'
+          ? `First qualifying ${targetReps}-rep performance in range · no comparable previous-period evidence`
+          : 'No comparable previous-period evidence',
+      };
+    }
+    const rawDiff = Number(currentRaw) - Number(previousRaw);
+    const percentage = Number(previousRaw) > 0 ? Math.round((rawDiff / Number(previousRaw)) * 1000) / 10 : null;
+    const displayDiff = displayNumeric(rawDiff);
+    const isWeightMetric = ['actual_reps', 'e1rm', 'top_set', 'volume'].includes(selectedMetricId);
+    const unitSuffix = isWeightMetric ? ` ${unit}` : selectedMetricId === 'time' ? ' s' : selectedMetricId === 'distance' ? ' m' : '';
+    const absDiffText = `${Math.abs(Number(displayDiff)).toLocaleString('en-AU', { maximumFractionDigits: unit === 'lbs' ? 1 : 2 })}${unitSuffix}`;
+    const pct = percentage == null ? '' : ` · ${percentage > 0 ? '+' : percentage < 0 ? '−' : ''}${Math.abs(percentage)}%${selectedMetricId === 'actual_reps' ? (percentage > 0 ? ' observed improvement' : percentage < 0 ? ' observed decline' : ' observed change') : ''}`;
+    let text;
+    if (rawDiff === 0) {
+      text = selectedMetricId === 'actual_reps'
+        ? `Unchanged observed performance vs ${previousDisplay} (previous period)`
+        : `Unchanged vs previous period (${previousDisplay})`;
+    } else if (selectedMetricId === 'actual_reps') {
+      text = `${rawDiff > 0 ? '+' : '−'}${absDiffText} vs ${previousDisplay} (previous period)${pct}`;
+    } else {
+      const sign = rawDiff > 0 ? '+' : '−';
+      text = `${sign}${absDiffText} vs ${previousDisplay} (previous period)${percentage == null ? '' : ` · ${percentage > 0 ? '+' : '−'}${Math.abs(percentage)}%`}`;
+    }
+    return {
+      ...base,
+      isComparable: true,
+      direction: rawDiff > 0 ? 'up' : rawDiff < 0 ? 'down' : 'flat',
+      favourable: rawDiff > 0,
+      absoluteChange: displayDiff,
+      canonicalAbsoluteChange: rawDiff,
+      percentageChange: percentage,
+      text,
+    };
+  })();
+
+  const pointDisplayFor = (entry) => observationDisplay(entry, selectedMetricId);
+  const pointFieldsForObs = (entry) => {
+    const value = rawObsValue(entry);
+    const sideText = entry.perSide ? (entry.side && entry.side !== 'both' ? `${entry.side} side` : 'per side') : '';
+    return {
+      key: entry.date,
+      startISO: entry.date,
+      endISO: entry.date,
+      display: pointDisplayFor(entry),
+      rawCanonical: value,
+      actualWeightKg: entry.weightKg || null,
+      actual: entry.weightKg > 0 ? toDisplayWeight(entry.weightKg) : null,
+      reps: entry.reps ?? null,
+      actualReps: entry.reps ?? null,
+      exactReps: selectedMetricId === 'actual_reps' ? entry.reps === targetReps : null,
+      qualifyingReps: selectedMetricId === 'actual_reps' ? entry.reps > targetReps : null,
+      qualifier: qualifierFor(entry),
+      side: entry.side || null,
+      perSide: entry.perSide === true,
+      sideText,
+      activityId: entry.activityId || null,
+      metricId: selectedMetricId,
+    };
+  };
+  const selectedMetricValueForPlot = (raw) => displayNumeric(raw);
+
+  const bucketObservationPoint = (bucket, observations, { previousMode = false } = {}) => {
+    if (!bucket) return null;
+    const isFuture = !previousMode && bucket.startISO > todayISO;
+    const inBucket = observations.filter((entry) => entry.date >= bucket.startISO && entry.date <= bucket.endISO);
+    const winner = isFuture ? null : (isSumMetric ? null : bestOf(inBucket, rawObsValue, bestCandidates(inBucket)));
+    const raw = isFuture ? null : (isSumMetric ? null : (winner ? rawObsValue(winner) : null));
+    const display = raw == null ? '—' : pointDisplayFor(winner);
+    const detailedRows = inBucket
+      .slice()
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.setIndex || 0) - (a.setIndex || 0))
+      .map((entry) => ({
+        label: `${fmtDate(entry.date)} · ${observationDisplay(entry, 'actual_reps', { full: true })}`,
+        value: selectedMetricId === 'actual_reps' ? qualifierFor(entry) : observationDisplay(entry, selectedMetricId, { full: true }),
+      }));
+    const lines = [
+      isFuture ? 'Future period' : winner
+        ? `${metric.label}: ${display}${selectedMetricId === 'actual_reps' ? ` · ${qualifierFor(winner)}` : ''} on ${fmtDate(winner.date)}`
+        : selectedMetricId === 'actual_reps'
+          ? `No qualifying ${targetReps}-rep observed working set in this period (gap, not zero)`
+          : `No ${metric.label.toLowerCase()} evidence in this period (gap, not zero)`,
+      inBucket.length && selectedMetricId === 'actual_reps'
+        ? `${inBucket.length} working set${inBucket.length === 1 ? '' : 's'} in this bucket; qualifying sets require ${targetReps}+ reps`
+        : inBucket.length ? `${inBucket.length} eligible working set${inBucket.length === 1 ? '' : 's'} in this bucket` : '',
+    ].filter(Boolean);
+    const fields = winner ? pointFieldsForObs(winner) : {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO,
+      display: '—', rawCanonical: null, metricId: selectedMetricId,
+    };
+    const p = previousMode
+      ? previousPoint(raw == null ? null : selectedMetricValueForPlot(raw), {
+        ...fields, key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO,
+        dateISO: fields.startISO || null, label: bucket.label, fullLabel: bucket.fullLabel,
+        detail: {
+          title: `${selectedLift} · ${bucket.fullLabel}`,
+          lines: isFuture ? ['Future period'] : lines,
+          rows: detailedRows,
+          date: winner?.date || null,
+          sessionIds: [...new Set(inBucket.map((entry) => entry.activityId).filter(Boolean))],
+          metricId: selectedMetricId,
+        },
+      })
+      : point(raw == null ? null : selectedMetricValueForPlot(raw), {
+        ...fields, key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO,
+        label: bucket.label, fullLabel: bucket.fullLabel,
+        detail: {
+          title: `${selectedLift} · ${bucket.fullLabel}`,
+          lines,
+          rows: detailedRows,
+          date: winner?.date || null,
+          exercise: selectedLift,
+          activityId: winner?.activityId || null,
+          sessionIds: [...new Set(inBucket.map((entry) => entry.activityId).filter(Boolean))],
+          metricId: selectedMetricId,
+          metricLabel: metric.label,
+          qualifier: winner ? qualifierFor(winner) : null,
+        },
+      });
+    return p;
+  };
+
+  const bucketSumPoint = (bucket, sessions, { previousMode = false } = {}) => {
+    if (!bucket) return null;
+    const isFuture = !previousMode && bucket.startISO > todayISO;
+    const inBucket = sessions.filter((entry) => entry.date >= bucket.startISO && entry.date <= bucket.endISO);
+    const raw = isFuture || !inBucket.length ? null : sessionSum(inBucket);
+    const display = raw == null ? '—' : rawDisplay(raw);
+    const rows = inBucket.map((entry) => ({
+      label: `${fmtDate(entry.date)} · ${entry.rawRow?.activityId || 'Strength session'}`,
+      value: rawDisplay(sessionSum([entry])),
+      note: `${fmtNumber(entry.statsRaw?.workingSets || 0)} working sets · ${fmtNumber(entry.statsRaw?.reps || 0)} reps`,
+    }));
+    const lines = [
+      isFuture ? 'Future period' : raw == null ? `No ${selectedLift} sessions in this period (gap, not zero)` : `${metric.label}: ${display}`,
+      inBucket.length ? `${inBucket.length} session${inBucket.length === 1 ? '' : 's'} in this bucket` : '',
+    ].filter(Boolean);
+    const baseFields = {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO,
+      display, rawCanonical: raw, metricId: selectedMetricId,
+      activityId: inBucket[0]?.activityId || null,
+    };
+    const detail = {
+      title: `${selectedLift} · ${bucket.fullLabel}`,
+      lines,
+      rows,
+      exercise: selectedLift,
+      date: inBucket[0]?.date || null,
+      sessionIds: inBucket.map((entry) => entry.activityId).filter(Boolean),
+      metricId: selectedMetricId,
+      metricLabel: metric.label,
+    };
+    return previousMode
+      ? previousPoint(raw == null ? null : selectedMetricValueForPlot(raw), { ...baseFields, key: bucket.key, label: bucket.label, fullLabel: bucket.fullLabel, detail })
+      : point(raw == null ? null : selectedMetricValueForPlot(raw), { ...baseFields, label: bucket.label, fullLabel: bucket.fullLabel, detail });
+  };
+
+  const points = ctx.buckets.map((bucket) => isSumMetric
+    ? bucketSumPoint(bucket, currentSessions)
+    : bucketObservationPoint(bucket, currentObs));
+  const previousPoints = (ctx.previousBuckets || []).map((bucket) => {
+    if (!bucket) return null;
+    return isSumMetric
+      ? bucketSumPoint(bucket, previousSessions, { previousMode: true })
+      : bucketObservationPoint(bucket, previousObs, { previousMode: true });
+  }).filter(Boolean);
+
+  const chartTitle = `${selectedLift} · ${metric.seriesLabel}`;
+  const chartYLabel = metric.format === 'weight' ? `${metric.label} (${unit})`
+    : metric.format === 'duration' ? 'Seconds' : metric.format === 'metres' ? 'Metres (m)' : `${metric.label} (${metric.unit})`;
+  const primaryChart = makeChart({
+    id: 'strength-primary', title: chartTitle,
+    description: `${metric.description}${previous ? ' Dashed line is the equal-length previous period.' : ''}`,
+    points,
+    series: [{
+      id: selectedMetricId, label: metric.seriesLabel, unit: metric.unit, format: metric.format, axis: 'primary', field: 'value',
+      comparison: metricComparison,
+    }],
+    unitLabel: metric.unit, yLabel: chartYLabel, xLabel: 'Period',
+    comparison: metricComparison,
+    previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
+    emptyHeadline: selectedMetricId === 'actual_reps'
+      ? `No qualifying ${targetReps}-rep observed working set in range`
+      : `No ${selectedLift} ${metric.label.toLowerCase()} evidence in range`,
+  });
+
+  // Observed performance panel data (rep-specific). Always available even
+  // when no explicit goal is configured, with an explicit target-rep selector.
+  const currentActualBest = bestOf(currentObs, (entry) => entry.weightKg, actualCandidates(currentObs));
+  const previousActualBest = previous ? bestOf(previousObs, (entry) => entry.weightKg, actualCandidates(previousObs)) : null;
+  const lifetimeActualBest = bestOf(allObsThrough, (entry) => entry.weightKg, actualCandidates(allObsThrough));
+  const latestActual = allObsThrough
+    .filter((entry) => entry.shape === 'reps' && entry.weightKg > 0 && entry.reps >= targetReps)
+    .reduce((latest, entry) => (!latest || entry.date >= latest.date ? entry : latest), null);
+  const observedRows = currentObs
+    .filter((entry) => entry.shape === 'reps' && entry.reps >= targetReps && entry.weightKg > 0)
+    .slice()
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.setIndex || 0) - (a.setIndex || 0))
+    .map((entry) => ({
+      date: entry.date,
+      activityId: entry.activityId || null,
+      reps: entry.reps,
+      weightKg: entry.weightKg,
+      weight: toDisplayWeight(entry.weightKg),
+      unit,
+      exact: entry.reps === targetReps,
+      qualifying: entry.reps > targetReps,
+      perSide: entry.perSide === true,
+      side: entry.side || null,
+      display: `${weightText(entry.weightKg)} × ${entry.reps}${entry.perSide ? (entry.side && entry.side !== 'both' ? ` ${entry.side} side` : ' per side') : ''}`,
+      qualifier: entry.reps === targetReps ? `exact ${targetReps} rep${targetReps === 1 ? '' : 's'}` : `${entry.reps} reps · ${targetReps}+ qualifying`,
+    }));
+  const observed = {
+    targetReps,
+    unit,
+    shape,
+    hasGoal: !!selectedGoal && selectedGoal.goalType === 'actual',
+    selectedGoalId: selectedGoal?.id || null,
+    qualifyingCount: observedRows.length,
+    exactCount: observedRows.filter((row) => row.exact).length,
+    exceedingCount: observedRows.filter((row) => row.qualifying).length,
+    rows: observedRows,
+    currentBest: currentActualBest ? {
+      ...pointFieldsForObs(currentActualBest), displayFull: observationDisplay(currentActualBest, 'actual_reps', { full: true }),
+      qualifier: qualifierFor(currentActualBest),
+    } : null,
+    previousBest: previousActualBest ? {
+      ...pointFieldsForObs(previousActualBest), displayFull: observationDisplay(previousActualBest, 'actual_reps', { full: true }),
+      qualifier: qualifierFor(previousActualBest),
+    } : null,
+    lifetimeBest: lifetimeActualBest ? {
+      ...pointFieldsForObs(lifetimeActualBest), displayFull: observationDisplay(lifetimeActualBest, 'actual_reps', { full: true }),
+      qualifier: qualifierFor(lifetimeActualBest),
+    } : null,
+    latest: latestActual ? {
+      ...pointFieldsForObs(latestActual), displayFull: observationDisplay(latestActual, 'actual_reps', { full: true }),
+      qualifier: qualifierFor(latestActual), inRange: inCurrentRange(latestActual.date),
+    } : null,
+    noEvidenceText: `No qualifying ${targetReps}-rep observed working set in range`,
+  };
+
+  const selectedGoalProgress = (() => {
+    if (!selectedGoal) return null;
+    const isActual = selectedGoal.goalType === 'actual';
+    const goalTargetReps = isActual ? Number(selectedGoal.targetReps) : null;
+    const candidates = isActual
+      ? allObsThrough.filter((entry) => entry.shape === 'reps' && entry.weightKg > 0 && entry.reps >= goalTargetReps)
+      : e1rmCandidates(allObsThrough);
+    const best = bestOf(candidates, (entry) => (isActual ? entry.weightKg : entry.estimateKg), candidates);
+    const currentKg = best ? (isActual ? best.weightKg : best.estimateKg) : null;
+    const targetKg = Number(selectedGoal.targetKg);
+    const achieved = currentKg != null && currentKg >= targetKg;
+    const remainingKg = currentKg != null && !achieved ? Math.max(0, targetKg - currentKg) : null;
+    return {
+      selected: selectedGoal,
+      goalType: selectedGoal.goalType,
+      achieved,
+      currentKg,
+      targetKg,
+      remainingKg,
+      currentDisplay: currentKg == null ? null : (isActual ? observationDisplay(best, 'actual_reps', { full: true }) : `${fmtE1rm(currentKg)} est. 1RM`),
+      remainingDisplay: remainingKg == null ? null : `${fmtDisplayWeightNumber(remainingKg)} ${unit}`,
+      targetText: selectedGoal.targetText,
+      statusText: achieved ? 'Achieved' : best ? 'In progress' : `No qualifying ${isActual ? `${goalTargetReps}-rep observed working set` : 'estimated 1RM evidence'} yet`,
+    };
+  })();
+  const selectedGoalSuffix = selectedGoalProgress
+    ? selectedGoalProgress.goalType === 'actual'
+      ? ` · Goal ${selectedGoalProgress.targetText}${selectedGoalProgress.achieved ? ' · achieved' : selectedGoalProgress.remainingKg != null ? ` · ${selectedGoalProgress.remainingDisplay} remaining` : ' · no qualifying observed set'}`
+      : ` · Goal ${selectedGoalProgress.targetText}${selectedGoalProgress.achieved ? ' · achieved' : selectedGoalProgress.currentKg != null ? ` · ${fmtDisplayWeightNumber(Math.max(0, selectedGoalProgress.targetKg - selectedGoalProgress.currentKg))} ${unit} remaining (estimate)` : ' · no estimated-1RM evidence'}`
+    : '';
+
+  const headlineValue = selectedMetricId === 'actual_reps'
+    ? (currentBestObs ? observationDisplay(currentBestObs, 'actual_reps') : `No ${targetReps}-rep observed set`)
+    : selectedMetricId === 'e1rm'
+      ? (currentBestObs ? fmtE1rm(rawObsValue(currentBestObs)) : '—')
+      : selectedMetricId === 'top_set'
+        ? (currentBestObs ? observationDisplay(currentBestObs, 'top_set') : '—')
+        : selectedMetricId === 'time'
+          ? (currentBestObs ? observationDisplay(currentBestObs, 'time') : '—')
+          : selectedMetricId === 'distance'
+            ? (currentBestObs ? observationDisplay(currentBestObs, 'distance') : '—')
+            : currentRaw == null ? '—' : rawDisplay(currentRaw);
+  const actualObservedQualifier = selectedMetricId === 'actual_reps' && currentBestObs ? ` · ${qualifierFor(currentBestObs)}` : '';
+  const headlineLabel = `${selectedLift} · ${metric.label}${actualObservedQualifier} · ${range.label}${selectedGoalSuffix}`;
+
+  // Supporting context: always clearly separate estimated 1RM from observed
+  // actual performance; every value uses the athlete's display unit.
+  const bestE1rmObs = bestOf(allObsThrough, (entry) => entry.estimateKg, e1rmCandidates(allObsThrough));
+  const latestPerformanceObs = (() => {
+    if (isSumMetric) {
+      const latest = allSessionsThrough.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] || null;
+      return latest ? { date: latest.date, display: rawDisplay(sessionSum([latest])) } : null;
+    }
+    const candidates = bestCandidates(allObsThrough);
+    const latest = candidates.reduce((winner, entry) => {
+      if (!winner) return entry;
+      if (String(entry.date) > String(winner.date)) return entry;
+      if (String(entry.date) === String(winner.date) && (entry.setIndex || 0) >= (winner.setIndex || 0)) return entry;
+      return winner;
+    }, null);
+    return latest ? { date: latest.date, display: observationDisplay(latest, selectedMetricId, { full: true }), entry: latest } : null;
+  })();
+  const lifetimeDisplay = lifetimeRaw == null ? null
+    : isSumMetric ? rawDisplay(lifetimeRaw)
+      : lifetimeBestObs ? observationDisplay(lifetimeBestObs, selectedMetricId, { full: selectedMetricId === 'actual_reps' }) : null;
+  const lifetimeDate = lifetimeBestObs?.date || null;
+
+  const currentSets = currentSessions.length ? currentSessions.reduce((sum, entry) => sum + (Number(entry.statsRaw?.workingSets) || 0), 0) : null;
+  const currentReps = currentSessions.length ? currentSessions.reduce((sum, entry) => sum + (Number(entry.statsRaw?.reps) || 0), 0) : null;
+  const currentVolumeRaw = currentSessions.length ? currentSessions.reduce((sum, entry) => sum + (Number(entry.statsRaw?.volumeKg) || 0), 0) : null;
+  const previousVolumeRaw = previous && previousSessions.length ? previousSessions.reduce((sum, entry) => sum + (Number(entry.statsRaw?.volumeKg) || 0), 0) : null;
+  const previousSets = previous && previousSessions.length ? previousSessions.reduce((sum, entry) => sum + (Number(entry.statsRaw?.workingSets) || 0), 0) : null;
+  const previousReps = previous && previousSessions.length ? previousSessions.reduce((sum, entry) => sum + (Number(entry.statsRaw?.reps) || 0), 0) : null;
+  const currentFreq = currentSessions.length ? currentSessions.length / Math.max(1, inclusiveDays(range.startISO, throughISO) / 7) : null;
+  const pureCompare = (cur, prevVal, unitLabelText, kind = 'sum') => {
+    if (!previous) return { hasPrevious: false, isComparable: false, direction: 'none', text: 'No previous period to compare', current: cur, previous: null };
+    if (cur == null && prevVal == null) return { hasPrevious: true, isComparable: false, direction: 'none', text: 'No evidence in either period', current: null, previous: null };
+    if (cur == null) return { hasPrevious: true, isComparable: false, direction: 'none', text: 'No evidence in this period', current: null, previous: prevVal };
+    if (prevVal == null) return { hasPrevious: true, isComparable: false, direction: 'none', text: 'No comparable previous-period evidence', current: cur, previous: null };
+    const rawDiff = Number(cur) - Number(prevVal);
+    const pct = Number(prevVal) > 0 ? Math.round((rawDiff / Number(prevVal)) * 1000) / 10 : null;
+    const abs = unitLabelText === 'weight' ? Math.abs(toDisplayWeight(rawDiff)) : Math.abs(rawDiff);
+    const displayCurrent = unitLabelText === 'weight' ? `${fmtVolumeValue(toDisplayWeight(cur))} ${unit}` : `${fmtNumber(cur)} ${unitLabelText || ''}`.trim();
+    const displayPrev = unitLabelText === 'weight' ? `${fmtVolumeValue(toDisplayWeight(prevVal))} ${unit}` : `${fmtNumber(prevVal)} ${unitLabelText || ''}`.trim();
+    const suffix = unitLabelText === 'weight' ? ` ${unit}` : '';
+    const text = rawDiff === 0
+      ? `Unchanged vs previous period (${displayPrev})`
+      : `${rawDiff > 0 ? '+' : '−'}${fmtDecimal(abs, 2)}${suffix} vs ${displayPrev} (previous period)${pct == null ? '' : ` · ${pct > 0 ? '+' : '−'}${Math.abs(pct)}%`}`;
+    return {
+      hasPrevious: true, isComparable: true, direction: rawDiff > 0 ? 'up' : rawDiff < 0 ? 'down' : 'flat',
+      favourable: rawDiff > 0, current: cur, previous: prevVal, absoluteChange: rawDiff,
+      percentageChange: pct, text, currentDisplay: displayCurrent, previousDisplay: displayPrev, kind,
+    };
+  };
+
+  const setRecords = detail?.setRecords || {};
+  const observedRepCounts = [...new Set(allObsThrough
+    .filter((entry) => entry.shape === 'reps' && Number.isInteger(entry.reps) && entry.reps > 0)
+    .map((entry) => entry.reps))].sort((a, b) => a - b);
+  const repRows = observedRepCounts.map((repsTarget) => {
+    const candidates = actualCandidates(allObsThrough, repsTarget);
+    const best = bestOf(candidates, (entry) => entry.weightKg, candidates);
+    return best ? { reps: repsTarget, weightKg: best.weightKg, weight: toDisplayWeight(best.weightKg), formattedWeight: fmtDisplayWeightNumber(best.weightKg), date: best.date, activityId: best.activityId || null, actualReps: best.reps } : null;
+  }).filter(Boolean);
+  const actualBestRows = shape === 'reps'
+    ? repRows.map((row) => ({
+      label: `${row.reps}+ rep best`,
+      value: `${row.formattedWeight} ${unit} × ${row.actualReps}`,
+      note: `${fmtDate(row.date)}${row.activityId ? ` · ${row.activityId}` : ''}`,
+    }))
+    : [];
+  if (shape === 'time') {
+    const bestHold = bestOf(allObsThrough, (entry) => entry.value, timeCandidates(allObsThrough));
+    if (bestHold) actualBestRows.push({ label: 'Longest hold', value: `${formatDuration(bestHold.value)}${Number(bestHold.value) < 60 ? ' s' : ''}`, note: fmtDate(bestHold.date) });
+  } else if (shape === 'distance') {
+    const bestCarry = bestOf(allObsThrough, (entry) => entry.value, distanceCandidates(allObsThrough));
+    if (bestCarry) actualBestRows.push({ label: 'Longest carry / distance', value: `${formatDistance(bestCarry.value)} m`, note: fmtDate(bestCarry.date) });
+  }
   const prEvents = (recordIndex.allEvents || [])
     .filter((event) => {
       const resolved = liftOptions.find((option) => option.name === event.lift);
       const eventIdentity = resolved?.id || event.lift;
-      return (eventIdentity === liftIdentity || event.lift === selectedLift) && event.date >= range.startISO && event.date <= range.endISO;
+      return (eventIdentity === liftIdentity || event.lift === selectedLift)
+        && event.date >= range.startISO && event.date <= throughISO;
     })
     .slice()
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))
-    .map((event) => ({ date: event.date, e1rm: round1(event.e1rm), previousBest: event.previousBest != null ? round1(event.previousBest) : null, unit }));
+    .map((event) => ({
+      date: event.date,
+      e1rm: round1(toDisplayWeight(event.e1rm)),
+      previousBest: event.previousBest != null ? round1(toDisplayWeight(event.previousBest)) : null,
+      unit,
+    }));
 
-  const supportingRows = (entries) => {
-    const rows = [];
-    for (const entry of entries) {
-      const rawSets = entry.rawRow?.workingSets || [];
-      for (const set of rawSets) {
-        rows.push({
-          label: `${fmtDate(entry.date)} · ${setSummary(set, unit)}`,
-          value: set.rir != null ? `RIR ${set.rir}` : (set.rpe != null ? `RPE ${set.rpe}` : (entry.shape === 'time' || entry.shape === 'distance' ? 'Working set' : 'Working set')),
-        });
-      }
-      if (!rawSets.length) rows.push({ label: `${fmtDate(entry.date)} · ${entry.top?.text || 'Session'}`, value: 'Session in comparable bucket' });
-    }
-    return rows;
-  };
-  const bucketStrengthPoint = (bucket, entries, { previousMode = false, mode = 'primary', chartConfig = config } = {}) => {
-    const inBucket = entries.filter((entry) => entry.date >= bucket.startISO && entry.date <= bucket.endISO);
-    const isFuture = !previousMode && bucket.startISO > todayISO;
-    const values = inBucket.map((entry) => entryMetricValue(entry, chartConfig.key)).filter((value) => value != null);
-    let value = null;
-    if (!isFuture && values.length) {
-      value = chartConfig.aggregate === 'sum' ? values.reduce((sum, item) => sum + Number(item), 0) : Math.max(...values.map(Number));
-    }
-    const stats = inBucket.reduce((total, entry) => ({
-      volumeKg: total.volumeKg + (Number(entry.stats?.volumeKg) || 0),
-      workingSets: total.workingSets + (Number(entry.stats?.workingSets) || 0),
-      reps: total.reps + (Number(entry.stats?.reps) || 0),
-    }), { volumeKg: 0, workingSets: 0, reps: 0 });
-    const focus = inBucket.slice().sort((a, b) => (Number(entryMetricValue(b, chartConfig.key)) || 0) - (Number(entryMetricValue(a, chartConfig.key)) || 0) || String(b.date).localeCompare(String(a.date)))[0] || null;
-    const volumeDisplay = `${fmtVolume(round2(stats.volumeKg))} ${unit}`;
-    const setsDisplay = `${int(stats.workingSets)} working set${int(stats.workingSets) === 1 ? '' : 's'}${stats.reps ? ` · ${int(stats.reps)} reps` : ''}`;
-    const value2 = mode === 'volume' ? int(stats.workingSets) : (inBucket.length ? round2(stats.volumeKg) : null);
-    const display2 = mode === 'volume' ? `${int(stats.workingSets)} working set${int(stats.workingSets) === 1 ? '' : 's'}` : (inBucket.length ? `${volumeDisplay} working volume` : '—');
-    const value3 = inBucket.length ? int(stats.workingSets) : null;
-    const lines = [
-      isFuture ? 'Future period' : (inBucket.length
-        ? `${inBucket.length} comparable session${inBucket.length === 1 ? '' : 's'} · ${volumeDisplay} working volume · ${int(stats.workingSets)} working sets · ${int(stats.reps)} reps`
-        : 'No eligible working sets in this period (gap, not zero)'),
-    ];
-    if (value != null) lines.push(`${chartConfig.label}: ${chartConfig.display(value)}`);
-    const detailObj = {
-      title: `${selectedLift} · ${bucket.fullLabel || bucket.label}`,
-      lines,
-      rows: supportingRows(inBucket),
-      activityId: focus?.activityId || null,
-      date: focus?.date || null,
-      exercise: selectedLift,
-      sessionIds: [...new Set(inBucket.map((entry) => entry.activityId).filter(Boolean))],
-      allSessions: inBucket.map((entry) => ({ date: entry.date, activityId: entry.activityId, summary: entry.top?.text || 'Session', workingSets: int(entry.stats?.workingSets), reps: int(entry.stats?.reps), volumeKg: round2(entry.stats?.volumeKg || 0) })),
-    };
-    return point(value == null ? null : round2(value), {
-      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
-      label: bucket.label, fullLabel: bucket.fullLabel,
-      display: value == null ? '—' : chartConfig.display(value),
-      value2, display2,
-      value3, display3: inBucket.length ? setsDisplay : '—',
-      actual: focus?.top?.weight, reps: focus?.top?.reps, activityId: focus?.activityId || null,
-      sessionIds: detailObj.sessionIds, detail: detailObj,
-    });
-  };
-
-  const primaryPoints = ctx.buckets.map((bucket) => bucketStrengthPoint(bucket, currentSessions, { mode: 'primary' }));
-  const previousPrimaryPoints = ctx.previousBuckets.map((bucket) => bucket && bucketStrengthPoint(bucket, previousSessions, { previousMode: true, mode: 'primary' }));
-  const volumeConfig = strengthMetricConfig('volume', unit);
-  const volumePoints = ctx.buckets.map((bucket) => bucketStrengthPoint(bucket, currentSessions, { mode: 'volume', chartConfig: volumeConfig }));
-  const previousVolumePoints = ctx.previousBuckets.map((bucket) => bucket && bucketStrengthPoint(bucket, previousSessions, { previousMode: true, mode: 'volume', chartConfig: volumeConfig }));
-
-  const previousMeta = previous ? {
-    ...previousRangeMeta(previous),
-    points: previousPrimaryPoints,
-  } : null;
-  const chartTitle = primaryKind === 'e1rm' ? `${selectedLift} · estimated 1RM` : `${selectedLift} · ${config.label.toLowerCase()}`;
-  const primaryChart = makeChart({
-    id: 'strength-e1rm', title: chartTitle,
-    description: config.description,
-    points: primaryPoints,
-    series: [
-      { id: config.key, label: config.label, unit: config.unit, format: config.format, axis: 'primary', field: 'value' },
-      { id: 'volume', label: 'Working volume', unit, format: 'weight', axis: 'readout', field: 'value2' },
-      { id: 'sets', label: 'Working sets', unit: 'sets', format: 'number', axis: 'readout', field: 'value3' },
-    ],
-    unitLabel: config.unit, yLabel: `${config.label} (${config.unit})`, xLabel: 'Period',
-    comparison: makeComparison(bestPrimaryRaw, previous ? previousBestPrimary : null, { kind: primaryKind === 'volume' || primaryKind === 'reps' ? 'sum' : 'best', unit: config.unit }),
-    previous: previousMeta,
-    emptyHeadline: `No ${selectedLift} comparable sets in range`,
-  });
-  const volumeChart = makeChart({
-    id: 'strength-volume', title: `${selectedLift} · working-set volume`,
-    description: 'Working-set volume per period from the shared set accounting; partial sides and warm-ups never inflate working volume.',
-    points: volumePoints,
-    series: [
-      { id: 'volume', label: 'Working volume', unit, format: 'weight', axis: 'primary', field: 'value' },
-      { id: 'sets', label: 'Working sets', unit: 'sets', format: 'number', axis: 'readout', field: 'value2' },
-    ],
-    unitLabel: unit, yLabel: `Working volume (${unit})`, xLabel: 'Period',
-    comparison: makeComparison(currentVolumeKg, previous ? previousVolumeKg : null, { kind: 'sum', unit }),
-    previous: previous ? { ...previousRangeMeta(previous), points: previousVolumePoints } : null,
-    emptyHeadline: 'No eligible working sets in this range',
-  });
-
-  const setRecords = detail?.setRecords || {};
-  const actualBestRows = [];
-  if (setRecords.shape === 'reps') {
-    for (const row of setRecords.repTargets || []) {
-      actualBestRows.push({ label: `${row.target} rep target`, value: `${fmtDecimal(row.weight, 2)} ${unit} × ${row.reps}`, note: `${fmtDate(row.date)}${row.activityId ? ` · ${row.activityId}` : ''}` });
-    }
-    if (setRecords.bestRepsInSet) actualBestRows.push({ label: 'Most reps in one set', value: `${fmtDecimal(setRecords.bestRepsInSet.weight, 2)} ${unit} × ${setRecords.bestRepsInSet.reps}`, note: fmtDate(setRecords.bestRepsInSet.date) });
-    if (setRecords.bestRepsInSession) actualBestRows.push({ label: 'Most working reps in a session', value: `${fmtNumber(setRecords.bestRepsInSession.reps)} reps`, note: fmtDate(setRecords.bestRepsInSession.date) });
-  } else if (setRecords.shape === 'time' && setRecords.bestTimeSec) {
-    actualBestRows.push({ label: 'Longest hold', value: `${formatDuration(setRecords.bestTimeSec.seconds)}${Number(setRecords.bestTimeSec.seconds) < 60 ? ' s' : ''}`, note: fmtDate(setRecords.bestTimeSec.date) });
-  } else if (setRecords.shape === 'distance' && setRecords.bestDistanceM) {
-    actualBestRows.push({ label: 'Longest carry / distance', value: `${formatDistance(setRecords.bestDistanceM.metres)} m`, note: fmtDate(setRecords.bestDistanceM.date) });
-  }
-  const repRows = (setRecords.repTargets || []).map((row) => ({ reps: row.target, weight: row.weight, date: row.date, activityId: row.activityId }));
-
-  const primaryBestDisplay = primaryKind === 'e1rm'
-    ? (bestE1rm != null ? `${Math.round(bestE1rm * 10) / 10} ${unit} est. 1RM` : (latest?.top?.text || '—'))
-    : config.headline(bestPrimaryRaw);
   const metrics = [
-    { label: primaryKind === 'e1rm' ? 'Estimated 1RM' : config.label,
-      value: primaryKind === 'e1rm' ? (bestE1rm != null ? `${Math.round(bestE1rm * 10) / 10} ${unit}` : '—') : config.display(bestPrimaryRaw),
-      note: primaryKind === 'e1rm' ? 'Estimate from comparable working sets; not a tested maximum' : config.description },
-    { label: 'Latest top set', value: latest?.top?.text || '—', note: latest ? fmtDate(latest.date) : 'No session in range' },
-    { label: 'Volume', value: `${fmtVolume(currentVolumeKg)} ${unit}`, note: `${currentWorkingSets} working sets · ${currentReps} reps` },
-    { label: 'Working sets', value: fmtNumber(currentWorkingSets), note: `${currentReps} repetitions · partial sides excluded from working volume` },
-    { label: 'Frequency', value: `${fmtDecimal(frequency, 1)} / week`, note: `${currentTotals.sessions} session${currentTotals.sessions === 1 ? '' : 's'} in range` },
-    { label: 'Exercise setup', value: detail?.setupContext?.label || setup.label || 'Default / legacy setup', note: detail?.cohortLabel ? `${detail.cohortLabel} · comparisons stay within this setup` : 'Comparisons stay within the active setup and convention' },
-    { label: 'Goals', value: goalRows.length ? `${goalRows.filter((goal) => goal.achieved).length} of ${goalRows.length} achieved` : 'No goal set', note: goalRows.map((goal) => goal.label).join(' · ') || 'Create goals separately when approved' },
+    { id: 'selected', label: metric.label, value: currentDisplay, note: metric.description },
+    ...(isSumMetric ? [{
+      id: 'lifetime', label: `Lifetime total through ${throughISO}`, value: lifetimeDisplay || '—',
+      note: 'All comparable recorded sessions on or before the selected cutoff; no future evidence.',
+    }] : [{
+      id: 'lifetime', label: `Lifetime personal best through ${throughISO}`,
+      value: lifetimeDisplay || '—',
+      note: lifetimeDate ? `Set ${fmtDate(lifetimeDate)} · comparable setup/convention only` : 'No qualifying evidence through this date',
+    }]),
+    {
+      id: 'latest', label: 'Latest observed performance',
+      value: latestPerformanceObs?.display || '—',
+      note: latestPerformanceObs ? fmtDate(latestPerformanceObs.date) : 'No qualifying observed set through this date',
+    },
+    ...(shape === 'reps' ? [{
+      id: 'estimated', label: 'Estimated 1RM (separate estimate)',
+      value: bestE1rmObs ? fmtE1rm(bestE1rmObs.estimateKg) : '—',
+      note: bestE1rmObs ? `From ${weightText(bestE1rmObs.weightKg)} × ${bestE1rmObs.reps} on ${fmtDate(bestE1rmObs.date)} · never satisfies an actual rep goal` : 'No eligible weighted working set for an estimate',
+    }] : []),
+    {
+      id: 'volume', label: 'Working volume',
+      value: currentVolumeRaw == null ? '—' : fmtVolume(currentVolumeRaw),
+      note: currentSets == null ? 'No eligible sessions in range' : `${fmtNumber(currentSets)} working sets · ${fmtNumber(currentReps)} reps`,
+    },
+    {
+      id: 'sets', label: 'Working sets',
+      value: currentSets == null ? '—' : `${fmtNumber(currentSets)} set${int(currentSets) === 1 ? '' : 's'}`,
+      note: currentSets == null ? 'No eligible sessions in range' : 'Warm-ups and partial sides excluded',
+    },
+    {
+      id: 'setup', label: 'Exercise setup',
+      value: detail?.setupContext?.label || setup.label || 'Default / legacy setup',
+      note: detail?.cohortLabel ? `${detail.cohortLabel} · comparisons stay within this setup and convention` : 'Comparisons stay within the active setup and convention',
+    },
+    {
+      id: 'goals', label: 'Goals', value: goalRows.length ? `${goalRows.filter((goal) => goal.achieved).length} of ${goalRows.length} achieved` : 'No goal set',
+      note: goalRows.map((goal) => goal.label).join(' · ') || 'Create goals in Personalise',
+    },
   ];
   const comparisons = [
-    { label: `${primaryKind === 'e1rm' ? 'Estimated 1RM' : config.label} vs previous period`, ...primaryChart.comparison },
-    { label: 'Volume vs previous period', ...volumeChart.comparison },
-    { label: 'Working sets vs previous period', ...makeComparison(currentWorkingSets, previous ? previousWorkingSets : null, { kind: 'sum' }) },
-    { label: 'Repetitions vs previous period', ...makeComparison(currentReps, previous ? previousReps : null, { kind: 'sum' }) },
+    { label: `${metric.label} vs previous period`, ...metricComparison },
+    { label: 'Working volume vs previous period', ...pureCompare(currentVolumeRaw, previousVolumeRaw, 'weight') },
+    { label: 'Working sets vs previous period', ...pureCompare(currentSets, previousSets, 'sets') },
+    { label: 'Working repetitions vs previous period', ...pureCompare(currentReps, previousReps, 'reps') },
   ];
   const details = [
     ...goalRows.map((goal) => ({
@@ -1114,54 +1566,83 @@ function buildStrengthArea(ctx, options) {
       value: goal.goalType === 'actual'
         ? (goal.currentActual ? `${goal.currentActual.weight} ${goal.unit} × ${goal.currentActual.reps}` : '—')
         : (goal.currentE1rm != null ? `${goal.currentE1rm} ${goal.unit} est. 1RM` : '—'),
-      note: `${goal.statusLabel} as of ${goal.throughISO} · ${goal.periodNote} · ${goal.goalType === 'actual' ? goal.actualNote : 'estimated-strength goal'}`,
+      note: `${goal.statusLabel} as of ${goal.throughISO} · ${goal.periodNote}${goal.goalType === 'actual' ? ` · ${goal.actualNote}` : ' · estimated-strength goal'}`,
     })),
     ...(blockReviewSummaryForStrength(state, ctx) ? [blockReviewSummaryForStrength(state, ctx)] : []),
   ];
   const tables = [
-    { title: 'Actual best working sets by rep count', columns: ['Reps', 'Best weight', 'Date', 'Source'], rows: actualBestRows },
+    ...(shape === 'reps' ? [{
+      title: `Observed ${targetReps}-rep working sets in range`,
+      columns: ['Date', 'Observed performance', 'Classification'],
+      rows: observedRows.map((row) => ({ label: fmtDate(row.date), value: row.display, note: row.qualifier })),
+      empty: observedRows.length === 0 ? `No qualifying ${targetReps}-rep observed working sets in range.` : undefined,
+    }] : []),
+    ...(actualBestRows.length || shape === 'reps' ? [{ title: shape === 'reps' ? 'Actual best working sets by rep count' : 'Actual best working sets', columns: ['Target', 'Best observed set', 'Date'], rows: actualBestRows, empty: actualBestRows.length ? undefined : 'No recorded working sets yet.' }] : []),
     { title: 'Estimated 1RM record timeline', columns: ['Date', 'Estimated 1RM', 'Previous'], rows: prEvents.map((event) => ({ label: fmtDate(event.date), value: `${event.e1rm} ${unit} est.`, note: event.previousBest != null ? `previous ${event.previousBest} ${unit}` : 'No prior comparable best' })) },
     { title: 'Muscle exposure (direct vs indirect)', columns: ['Muscle', 'Credits', 'Context'], rows: muscleMap.tableRows.map((row) => ({ label: row.label, value: row.value, note: row.note })) },
   ];
-  const volumeLabel = `${fmtVolume(currentVolumeKg)} ${unit}`;
-  const summary = `${selectedLift}: ${latest?.top?.text || 'no sets'} latest top set · ${volumeLabel} volume across ${currentWorkingSets} working sets${currentReps ? ` · ${currentReps} reps` : ''}${bestE1rm != null && primaryKind === 'e1rm' ? ` · best est. 1RM ${Math.round(bestE1rm * 10) / 10} ${unit}` : ''}`;
+  const summary = selectedMetricId === 'actual_reps'
+    ? `${selectedLift}: ${currentBestObs ? observationDisplay(currentBestObs, 'actual_reps', { full: true }) : `no qualifying ${targetReps}-rep observed set`} · ${metricComparison.text}${bestE1rmObs ? ` · Estimated 1RM ${fmtE1rm(bestE1rmObs.estimateKg)} (separate estimate)` : ''}`
+    : `${selectedLift}: ${metric.label} ${currentDisplay}${metricComparison.text ? ` · ${metricComparison.text}` : ''} · ${currentSets == null ? 'no eligible sets' : `${fmtNumber(currentSets)} working sets · ${fmtNumber(currentReps)} reps`}`;
   return {
     id: 'strength', label: 'Strength',
-    headline: primaryBestDisplay,
-    headlineLabel: `${selectedLift} · ${range.label}`,
+    headline: headlineValue,
+    headlineLabel,
     summary,
     selectedExercise: selectedLift, exerciseOptions: liftOptions,
-    metrics, comparisons, details, charts: [primaryChart, volumeChart], chart: primaryChart,
-    tables, muscleMap, repRows, prEvents, goalRows, setRecords, primaryKind,
+    strengthShape: shape,
+    selectedMetric: selectedMetricId,
+    metricOptions,
+    selectedGoalId: selectedGoal?.id || null,
+    goalOptions,
+    goalProgress: selectedGoalProgress,
+    observed,
+    metrics, comparisons, details, charts: [primaryChart], chart: primaryChart,
+    tables, muscleMap, repRows, prEvents, goalRows, setRecords,
+    primaryKind: selectedMetricId,
     provenance: {
-      volumeKg: currentVolumeKg, workingSets: currentWorkingSets, reps: currentReps,
-      previousVolumeKg, previousWorkingSets, previousReps,
-      primaryKind, primaryValue: bestPrimaryRaw, previousPrimaryValue: previousBestPrimary,
-      sessionCount: currentTotals.sessions, previousSessionCount: previousTotals.sessions,
+      volumeKg: currentVolumeRaw == null ? null : round2(toDisplayWeight(currentVolumeRaw)),
+      workingSets: currentSets, reps: currentReps,
+      previousVolumeKg: previousVolumeRaw == null ? null : round2(toDisplayWeight(previousVolumeRaw)),
+      previousWorkingSets: previousSets, previousReps,
+      primaryKind: selectedMetricId, primaryValue: currentRaw, previousPrimaryValue: previousRaw,
+      canonicalUnit: 'kg', displayUnit: unit, targetReps,
+      currentBest: currentBestObs ? observationDisplay(currentBestObs, selectedMetricId, { full: true }) : null,
+      previousBest: previousBestObs ? observationDisplay(previousBestObs, selectedMetricId, { full: true }) : null,
+      lifetimeBest: lifetimeBestObs ? observationDisplay(lifetimeBestObs, selectedMetricId, { full: true }) : null,
+      latestObserved: latestPerformanceObs?.display || null,
+      sessionCount: currentSessions.length, previousSessionCount: previousSessions.length,
     },
     insights: [
-      primaryKind === 'e1rm' ? 'Estimated 1RM is an estimate from comparable working sets — not a tested maximum.' : config.description,
-      goalRows.length ? `${goalRows.filter((goal) => goal.achieved).length} of ${goalRows.length} goal(s) achieved; rep goals need observed working sets.` : 'No goal is set for this lift.',
-      currentSessions.length ? 'Volume, working sets and repetitions come from the same set accounting used by the logger and session recap.' : 'No eligible working sets for this lift in this period.',
+      metric.description,
+      goalRows.length
+        ? `${goalRows.filter((goal) => goal.achieved).length} of ${goalRows.length} goal(s) achieved; actual rep goals require observed working sets and estimated 1RM never completes an actual goal.`
+        : 'No goal is set for this lift. Observed performance remains available as a metric.',
+      currentSessions.length
+        ? 'Volume, working sets and repetitions come from the same set accounting used by the logger and session recap; comparisons use canonical kilograms before display rounding.'
+        : 'No eligible working sets for this lift in the period.',
     ].filter(Boolean),
-    empty: currentSessions.length === 0,
+    empty: currentSessions.length === 0 && selectedMetricId !== 'actual_reps',
     partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
     disclosure: disclosure({
       source: 'analytics/exercise-detail.js · strength/pr-index.js · workout/exercise-history.js · workout/volume-accounting.js · set-utils.js · analytics/strength-volume-detail.js · analytics/calculations/volume-landmarks.js',
-      calculation: 'Selected per-session and period volume, working sets and repetitions come from the canonical set accounting (accountStrengthSets, setCompletedReps, setSummary) over the same setup/convention bucket returned by buildExerciseDetailModel; estimated 1RM is the canonical raw Epley estimate (not a tested max). Actual bests use buildSetRecords. Muscle credits use catalogue classification and weekly strength-volume rows; >=1 credit is direct, <1 assisting. Partial-side work is preserved by accounting but excluded from working volume/sets; warm-ups are excluded.',
-      aggregate: 'Best for 1RM/top-set/time/distance; sum for volume, working sets and reps; frequency = sessions per week.',
-      freshness: latest ? `Latest ${selectedLift} session ${latest.date}` : 'No session in range',
-      coverage: `${currentTotals.sessions} session${currentTotals.sessions === 1 ? '' : 's'} · ${currentWorkingSets} working sets · setup ${detail?.setupContext?.label || setup.label || 'default/legacy'} · cohort ${detail?.cohortLabel || 'not mixed'}`,
+      calculation: `Selected metric: ${metric.label}. ${metric.description} Observed rep performance filters completed comparable working sets at ${targetReps}+ reps (warm-ups and partial sides excluded; structured sets use their primary piece; independent sides remain side-specific), compares canonical kilograms before display rounding, and never substitutes estimated 1RM for missing observed performance. Volume/working sets/reps come from canonical set accounting over the same setup/convention bucket. Estimated 1RM is the canonical raw Epley estimate (not a tested max). Muscle credits use catalogue classification and weekly strength-volume rows; >=1 credit is direct, <1 assisting.`,
+      aggregate: metric.aggregate === 'sum'
+        ? `Sum over the selected period for ${metric.label}; highlighted comparison uses the same metric.`
+        : `Best observed value on the selected metric; previous period is the immediately preceding equal-length window; lifetime personal best is through ${throughISO} only.`,
+      freshness: latestPerformanceObs?.date ? `Latest observed ${metric.label} ${fmtDate(latestPerformanceObs.date)}` : 'No qualifying observation through the selected cutoff',
+      coverage: `${currentSessions.length} comparable session${currentSessions.length === 1 ? '' : 's'} in range · setup ${detail?.setupContext?.label || setup.label || 'default/legacy'} · cohort ${detail?.cohortLabel || 'not mixed'}`,
       limitations: [
-        'Estimated 1RM is a model estimate, not a tested maximum.',
-        'Mixed setup or calculation conventions are never merged into one lift comparison.',
-        'Partial-side work is not counted as a completed working set or working volume.',
-        'Actual rep goals require observed working sets at target load and reps; an estimated 1RM never satisfies them.',
+        selectedMetricId === 'e1rm' ? 'Estimated 1RM is an estimate, not a tested maximum, and never satisfies an actual rep goal.' : 'Observed rep performance requires quantified working sets; estimated 1RM is shown only as a separate estimate.',
+        'Mixed setup or calculation conventions are never merged into one comparison.',
+        'Partial-side work, warm-ups and incomplete rows do not inflate observed performance, working volume or working sets.',
+        'Sets above the minimum rep target are labelled as qualifying, with the actual observed repetition count shown.',
         'Muscle credits are heuristics, not measured stimulus or damage.',
       ],
       missing: [
-        currentTotals.sessions === 0 ? `No comparable ${selectedLift} working sets in range.` : '',
-        prEvents.length === 0 ? 'No comparable record events in this range (first-ever sets are baseline, not PRs).' : '',
+        currentRaw == null ? (selectedMetricId === 'actual_reps' ? `No qualifying ${targetReps}-rep observed working set in range.` : `No ${metric.label.toLowerCase()} evidence in range.`) : '',
+        currentSets === 0 ? `No comparable ${selectedLift} working sets in range.` : '',
+        prEvents.length === 0 ? 'No comparable estimated-1RM record events in this range (first-ever sets are baseline, not PRs).' : '',
         muscleMap.rows.length === 0 ? 'No muscle credits in range.' : '',
       ],
     }),
@@ -1173,9 +1654,11 @@ function blockReviewSummaryForStrength(state, ctx) {
   try { blockReview = buildBlockReview(state, { todayISO: ctx.todayISO, weeks: 4, program: ctx.program }); } catch { blockReview = null; }
   if (!blockReview) return null;
   const recordedVolumeKg = blockReview.volumeKg ?? blockReview.recorded?.volumeKg ?? null;
+  const unit = state?.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg';
+  const displayVolume = recordedVolumeKg != null ? fromCanonicalWeight(recordedVolumeKg, unit) : null;
   return {
     label: `Completed block ${blockReview.startISO} – ${blockReview.endISO}`,
-    value: recordedVolumeKg != null ? `${fmtNumber(recordedVolumeKg)} kg` : '—',
+    value: displayVolume != null ? `${fmtVolumeValue(displayVolume)} ${unit}` : '—',
     note: `${blockReview.recorded?.sessions ?? blockReview.sessions ?? 0} sessions · ${blockReview.recorded?.workingSets ?? blockReview.workingSets ?? 0} sets${blockReview.volumeDeltaPct != null ? ` · ${blockReview.volumeDeltaPct > 0 ? '+' : ''}${blockReview.volumeDeltaPct}% vs prior block` : ''}${blockReview.nextWeekIsDeload ? ' · next week is deload' : ''}${blockReview.notEnoughComparable === true ? ' · not enough comparable workouts' : ''}`,
   };
 }
@@ -1369,7 +1852,7 @@ function buildLoadArea(ctx) {
     headlineLabel: hasAccumulated ? `ATL ${fmtDecimal(currentATL, 1)} · CTL ${fmtDecimal(currentCTL, 1)} · through ${range.endISO}` : 'Not enough rated load',
     summary: `ATL ${hasAccumulated ? fmtDecimal(currentATL, 1) : '—'} · CTL ${hasAccumulated ? fmtDecimal(currentCTL, 1) : '—'} · TSB ${hasAccumulated ? form.value : '—'} · selected range ${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''} (${loadDisplay.coverageText})`,
     metrics, comparisons, details: contributionRows,
-    charts: [overlayChart, balanceChart], chart: overlayChart,
+    charts: [balanceChart, overlayChart], chart: balanceChart,
     tables: [
       { title: 'Session load contributions', rows: contributionRows },
       { title: 'Load timeline table', rows: timelinePoints.map((p) => ({ label: p.fullLabel, value: p.display, note: `CTL ${p.display2 || '—'} · TSB ${p.display3 || '—'}` })) },
@@ -1971,7 +2454,7 @@ function buildBodyArea(ctx) {
       { id: 'mean', label: 'Bucket mean', unit: body?.unit || 'kg', format: 'weight', axis: 'readout', field: 'value2' },
     ],
     unitLabel: body?.unit || 'kg', yLabel: `Weight (${body?.unit || 'kg'})`, xLabel: 'Period',
-    comparison: makeComparison(body?.weight?.latest ?? null, prevBody?.weight?.latest ?? null, { kind: 'snapshot' }),
+    comparison: makeComparison(body?.weight?.latest ?? null, prevBody?.weight?.latest ?? null, { kind: 'snapshot', unit: body?.unit || 'kg' }),
     previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
     emptyHeadline: 'No weigh-ins in range',
   });
@@ -2260,7 +2743,45 @@ function buildConsistencyArea(ctx) {
       },
     });
   }).filter(Boolean);
-  const chart = makeChart({
+  const activeDayCount = totals.activeDays;
+  const daysInRange = range.days || inclusiveDays(range.startISO, range.endISO);
+  const planPrimaryAvailable = planAvailable && (adherencePct != null || due > 0);
+  // When there is no plan (or no due sessions), the hero and comparison are
+  // activity days. Keep chart/legend/readout on that same selected metric
+  // instead of rendering an all-gap adherence chart beside an activity hero.
+  const activityPoints = buckets.map((bucket) => {
+    const sessions = totals.sessions.filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const activeDays = new Set(sessions.map((session) => session.localDate)).size;
+    const isFuture = bucket.startISO > todayISO;
+    return point(isFuture || sessions.length === 0 ? null : activeDays, {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
+      display: isFuture || sessions.length === 0 ? '—' : `${activeDays} active day${activeDays === 1 ? '' : 's'}`,
+      value2: sessions.length || null, display2: sessions.length ? `${sessions.length} session${sessions.length === 1 ? '' : 's'}` : '—',
+      value3: sessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0),
+      detail: {
+        title: bucket.fullLabel,
+        lines: [
+          sessions.length ? `${activeDays} active day${activeDays === 1 ? '' : 's'} across ${sessions.length} recorded session${sessions.length === 1 ? '' : 's'}` : 'No recorded activity in this period (gap, not zero)',
+          sessions.length ? `${formatDurationMinutes(sessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0))} recorded training time` : 'No training time recorded',
+        ],
+        rows: sessions.map((session) => ({ label: `${session.title} · ${fmtDate(session.localDate)}`, value: `${Math.round((session.durationSec || 0) / 60)} min`, note: session.rpe != null ? `RPE ${session.rpe}` : 'Effort unknown' })),
+        sessionIds: sessions.map((session) => session.id),
+      },
+    });
+  });
+  const activityPreviousPoints = (ctx.previousBuckets || []).map((bucket) => {
+    if (!bucket) return null;
+    const prevSessions = (prevTotals?.sessions || []).filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const activeDays = new Set(prevSessions.map((session) => session.localDate)).size;
+    return previousPoint(prevSessions.length ? activeDays : null, {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
+      label: bucket.label, fullLabel: bucket.fullLabel,
+      display: prevSessions.length ? `${activeDays} active day${activeDays === 1 ? '' : 's'}` : '—',
+      value2: prevSessions.length || null, display2: prevSessions.length ? `${prevSessions.length} session${prevSessions.length === 1 ? '' : 's'}` : '—',
+    });
+  }).filter(Boolean);
+  const activityComparison = makeComparison(activeDayCount, prevTotals?.activeDays ?? null, { kind: 'sum', unit: 'days' });
+  const chart = makeChart(planPrimaryAvailable ? {
     id: 'consistency-adherence', title: 'Plan adherence & activity',
     description: 'Adherence is logged planned sessions divided by due planned occurrences — never a fixed five-session target. Periods with no due sessions are gaps, not 0%. Dashed line is the equal-length previous period.',
     points, series: [
@@ -2272,9 +2793,18 @@ function buildConsistencyArea(ctx) {
     comparison: previous ? makeComparison(adherencePct, prevAdherence, { kind: 'average', unit: '%' }) : null,
     previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
     emptyHeadline: 'No plan or activity history in range',
+  } : {
+    id: 'consistency-activity', title: 'Active days & sessions',
+    description: 'Active days per period from recorded sessions. Periods with no activity are gaps, not zero; dashed line is the equal-length previous period.',
+    points: activityPoints, series: [
+      { id: 'activeDays', label: 'Active days', unit: 'days', format: 'number', axis: 'primary', field: 'value' },
+      { id: 'sessions', label: 'Sessions', unit: 'sessions', format: 'number', axis: 'readout', field: 'value2' },
+    ],
+    unitLabel: 'days', yLabel: 'Active days', xLabel: 'Period',
+    comparison: activityComparison,
+    previous: previous ? { ...previousRangeMeta(previous), points: activityPreviousPoints } : null,
+    emptyHeadline: 'No activity history in range',
   });
-  const activeDayCount = totals.activeDays;
-  const daysInRange = range.days || inclusiveDays(range.startISO, range.endISO);
   const plannedWeekRows = plannedWeeks.map((week) => ({
     label: `Week ${week.weekNumber} · ${fmtDate(week.weekStart)} – ${fmtDate(week.weekEnd)}`,
     value: week.adherencePct != null ? `${week.adherencePct}% adherence` : 'No due sessions',
@@ -2290,16 +2820,18 @@ function buildConsistencyArea(ctx) {
   ];
   return {
     id: 'consistency', label: 'Consistency',
-    headline: planAvailable ? (adherencePct != null ? `${adherencePct}%` : 'No due') : `${activeDayCount} days`,
-    headlineLabel: planAvailable ? `Adherence · ${rangeLabel(ctx)}` : `Active days · ${rangeLabel(ctx)}`,
-    summary: planAvailable
-      ? `${adherencePct != null ? `${adherencePct}% adherence (${loggedPlanned}/${due} due)` : 'No due planned occurrences'} · ${missed} missed · ${skipped} skipped · ${moved} moved · ${activeDayCount} active days · ${extraActivities} extra activities`
-      : `No active plan adherence · ${activeDayCount} active days across ${totals.sessionCount} sessions`,
+    headline: planPrimaryAvailable ? `${adherencePct}%` : `${activeDayCount} day${activeDayCount === 1 ? '' : 's'}`,
+    headlineLabel: planPrimaryAvailable ? `Adherence · ${rangeLabel(ctx)}` : `Active days · ${rangeLabel(ctx)}`,
+    summary: planPrimaryAvailable
+      ? `${adherencePct}% adherence (${loggedPlanned}/${due} due) · ${missed} missed · ${skipped} skipped · ${moved} moved · ${activeDayCount} active days · ${extraActivities} extra activities`
+      : `${planAvailable ? 'No due planned occurrences' : 'No active plan adherence'} · ${activeDayCount} active days across ${totals.sessionCount} sessions`,
     metrics,
     comparisons: [
-      ...(planAvailable && (prevDue > 0 || due > 0) ? [{ label: 'Plan adherence vs previous period', ...makeComparison(adherencePct, prevAdherence, { kind: 'average', unit: '%' }) }] : [{ label: 'Plan adherence vs previous period', text: 'No comparable previous plan window', direction: 'none', isComparable: false }]),
-      { label: 'Active days vs previous period', ...makeComparison(activeDayCount, prevTotals?.activeDays ?? null, { kind: 'sum' }) },
+      planPrimaryAvailable
+        ? { label: 'Plan adherence vs previous period', ...makeComparison(adherencePct, prevAdherence, { kind: 'average', unit: '%' }) }
+        : { label: 'Active days vs previous period', ...activityComparison },
       { label: 'Sessions vs previous period', ...makeComparison(totals.sessionCount, prevTotals?.sessionCount ?? null, { kind: 'sum' }) },
+      ...(planPrimaryAvailable ? [{ label: 'Active days vs previous period', ...makeComparison(activeDayCount, prevTotals?.activeDays ?? null, { kind: 'sum' }) }] : []),
     ],
     details: plannedWeekRows,
     charts: [chart], chart,
@@ -2353,20 +2885,12 @@ export function buildAnalyticsModel(state, options = {}) {
     exercise: options.exercise || '',
     muscle: options.muscle || '',
     recoveryMetric: options.recoveryMetric || 'sleepHours',
+    metric: options.metric || options.strengthMetric || '',
+    reps: options.reps ?? options.strengthRepTarget ?? null,
+    goalId: options.goalId ?? options.strengthGoalId ?? null,
   };
   const ctx = buildContext(state, normalizedOptions);
   const { range, previous, resolved, totals, buckets } = ctx;
-  const areas = {
-    overview: buildOverviewArea(ctx),
-    strength: buildStrengthArea(ctx, normalizedOptions),
-    load: buildLoadArea(ctx),
-    conditioning: buildConditioningArea(ctx),
-    running: buildRunningArea(ctx),
-    recovery: buildRecoveryArea(ctx, normalizedOptions),
-    body: buildBodyArea(ctx),
-    motorsport: buildMotorsportArea(ctx),
-    consistency: buildConsistencyArea(ctx),
-  };
   const modules = state?.settings?.modules || {};
   const moduleOff = {
     running: modules.running === false,
@@ -2375,36 +2899,78 @@ export function buildAnalyticsModel(state, options = {}) {
     fasting: modules.fasting === false,
     hybridTraining: state?.settings?.hybridTraining === false,
   };
+  const areaFactories = {
+    overview: () => buildOverviewArea(ctx),
+    strength: () => buildStrengthArea(ctx, normalizedOptions),
+    load: () => buildLoadArea(ctx),
+    conditioning: () => buildConditioningArea(ctx),
+    running: () => buildRunningArea(ctx),
+    recovery: () => buildRecoveryArea(ctx, normalizedOptions),
+    body: () => buildBodyArea(ctx),
+    motorsport: () => buildMotorsportArea(ctx),
+    consistency: () => buildConsistencyArea(ctx),
+  };
+  const areaCache = new Map();
+  const buildArea = (id) => {
+    if (!areaFactories[id]) return null;
+    if (!areaCache.has(id)) areaCache.set(id, areaFactories[id]());
+    return areaCache.get(id);
+  };
+  const gateDisabled = (entry) => entry.gate === 'running' ? moduleOff.running
+    : entry.gate === 'recovery' ? (moduleOff.recovery || moduleOff.health) : false;
+  const gateReason = (entry) => entry.gate === 'running' ? 'Running module is off in Settings'
+    : entry.gate === 'recovery' ? 'Recovery or Health module is off in Settings' : null;
+  // `areas` remains API-compatible for callers that read another area, but
+  // each area is evaluated only when accessed. Rendering one Analytics area
+  // never runs the other eight expensive projections.
+  const areas = {};
+  for (const entry of ANALYTICS_AREAS) {
+    Object.defineProperty(areas, entry.id, {
+      enumerable: true,
+      configurable: false,
+      get() { return buildArea(entry.id); },
+    });
+  }
   const areaList = ANALYTICS_AREAS.map((entry) => {
-    const area = areas[entry.id];
-    const gatedOff = entry.gate === 'running' ? moduleOff.running : entry.gate === 'recovery' ? (moduleOff.recovery || moduleOff.health) : false;
-    return {
+    const disabled = gateDisabled(entry);
+    const meta = {
       id: entry.id, label: entry.label, icon: entry.icon,
-      gate: entry.gate, disabled: gatedOff,
-      disabledReason: gatedOff ? (entry.gate === 'running' ? 'Running module is off in Settings' : 'Recovery or Health module is off in Settings') : null,
-      headline: gatedOff ? 'Module off' : area.headline,
-      headlineLabel: gatedOff ? (entry.gate === 'running' ? 'Running module disabled' : 'Recovery / Health module disabled') : area.headlineLabel,
-      summary: gatedOff ? 'This analytics area is gated by a disabled feature module. Enable it in Settings; no data was deleted.' : area.summary,
-      empty: area.empty, partial: area.partial,
-      available: !gatedOff,
+      gate: entry.gate, disabled,
+      disabledReason: disabled ? gateReason(entry) : null,
     };
+    Object.defineProperties(meta, {
+      headline: { enumerable: true, get() { return disabled ? 'Module off' : buildArea(entry.id).headline; } },
+      headlineLabel: { enumerable: true, get() { return disabled ? gateReason(entry) : buildArea(entry.id).headlineLabel; } },
+      summary: { enumerable: true, get() { return disabled ? 'This analytics area is gated by a disabled feature module. Enable it in Settings; no data was deleted.' : buildArea(entry.id).summary; } },
+      empty: { enumerable: true, get() { return disabled ? false : buildArea(entry.id).empty; } },
+      partial: { enumerable: true, get() { return disabled ? ctx.resolved.partial : buildArea(entry.id).partial; } },
+      available: { enumerable: true, get() { return !disabled; } },
+    });
+    return meta;
   });
   const selectedAreaId = ANALYTICS_AREAS.some((entry) => entry.id === options.area) ? options.area : 'overview';
   const selectedMeta = areaList.find((entry) => entry.id === selectedAreaId) || areaList[0];
+  const selectedBase = buildArea(selectedAreaId);
   const selectedArea = selectedMeta.disabled
     ? {
-      ...areas[selectedAreaId],
+      ...selectedBase,
       disabled: true, disabledReason: selectedMeta.disabledReason, empty: true,
       summary: selectedMeta.summary, headline: 'Module off', headlineLabel: selectedMeta.disabledReason,
       charts: [], chart: null, metrics: [], comparisons: [], details: [], tables: [], insights: [],
     }
-    : areas[selectedAreaId];
+    : selectedBase;
+  const meta = {
+    todayISO, tz: tz || null, weekStartDay, rangeSpec: range.spec, anchorOffset: normalizedOptions.anchorOffset,
+    selectedArea: selectedAreaId, generatedFor: 'OpenHybrid Athlete Dashboard 0.42 production',
+  };
+  Object.defineProperties(meta, {
+    exercise: { enumerable: true, get() { return buildArea('strength').selectedExercise; } },
+    muscle: { enumerable: true, get() { return buildArea('strength').muscleMap.selectedId; } },
+    recoveryMetric: { enumerable: true, get() { return buildArea('recovery').selectedMetric; } },
+    strengthMetric: { enumerable: true, get() { return buildArea('strength').selectedMetric || null; } },
+  });
   return {
-    meta: {
-      todayISO, tz: tz || null, weekStartDay, rangeSpec: range.spec, anchorOffset: normalizedOptions.anchorOffset,
-      selectedArea: selectedAreaId, exercise: areas.strength.selectedExercise, muscle: areas.strength.muscleMap.selectedId,
-      recoveryMetric: areas.recovery.selectedMetric, generatedFor: 'OpenHybrid Athlete Dashboard 0.42 Phase A.3 preview',
-    },
+    meta,
     range, previous, resolved, periodNote: resolved.periodNote, partial: resolved.partial,
     rangeOptions: ANALYTICS_RANGE_OPTIONS,
     canGoNext: resolved.canGoNext, canGoPrevious: resolved.canGoPrevious, anchorOffset: resolved.anchorOffset,

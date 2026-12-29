@@ -8,6 +8,7 @@ import { activeSetupContext } from '../../js/analytics/comparability.js';
 import { resolveExercise } from '../../js/exercises/catalog.js';
 import { strengthRangeTotals } from './strength-accounting.js';
 import { addDaysISO } from '../../js/dates.js';
+import { betterObservation, extractStrengthObservations } from './strength-metrics.js';
 
 function unitLabel(state) {
   return state?.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg';
@@ -19,6 +20,11 @@ export function canonicalLiftIdentity(name) {
     canonicalName: canonical?.name || String(name || ''),
     identity: canonical?.id || `custom:${String(name || '').trim()}`,
   };
+}
+
+function sessionCohortOf(row) {
+  const cohorts = new Set((Array.isArray(row?.workingSets) ? row.workingSets : []).map((set) => setCalculationCohort(set)));
+  return cohorts.size === 1 ? [...cohorts][0] : null;
 }
 
 // Targets are kg in storage. Compare original evidence, then convert only the
@@ -42,47 +48,57 @@ export function buildStrengthGoalModel(state, throughISO, _recordIndex, startISO
     if (!Number.isFinite(targetKg) || !(targetKg > 0)) return;
     const setup = activeSetupContext(state, canonicalName);
     if (!historyByLift.has(identity)) {
-      const sessions = exercisePerformanceHistory(state, canonicalName, {
+      const rawRows = exercisePerformanceHistory(state, canonicalName, {
         setupId: setup.setupId, beforeDate: throughISO,
       });
-      const entries = sessions.flatMap(session => session.workingSets.map(set => {
-        const piece = canonicalRecordView(set);
-        return { date: session.date, weight: Number(piece?.w), reps: Number(piece?.r),
-          estimate: estimatedE1rmForSet(canonicalName, set), cohort: setCalculationCohort(set) };
+      const latestRow = rawRows.find((row) => sessionCohortOf(row) != null);
+      const latestCohort = latestRow ? sessionCohortOf(latestRow) : null;
+      const comparableRows = latestCohort == null
+        ? []
+        : rawRows.filter((row) => sessionCohortOf(row) === latestCohort);
+      const sessions = comparableRows.map((row) => ({
+        date: row.date, activityId: row.activityId, rawRow: row,
       }));
-      // As in exercise detail, never pool unlike load conventions.
-      const latest = entries.reduce((a, b) => !a || b.date > a.date ? b : a, null);
-      historyByLift.set(identity, entries.filter(x => x.cohort === latest?.cohort));
+      const observations = extractStrengthObservations(sessions, canonicalName);
+      historyByLift.set(identity, observations);
     }
-    const evidence = historyByLift.get(identity);
-    const candidates = actual ? evidence.filter(e => Number.isFinite(e.weight) && e.weight > 0 && Number.isInteger(e.reps) && e.reps >= reps) : evidence;
-    const best = (list, field) => list.reduce((a, b) => b[field] > 0 && (!a || b[field] > a[field]
-      || (b[field] === a[field] && b.date < a.date)) ? b : a, null);
-    const field = actual ? 'weight' : 'estimate';
-    const record = best(candidates, field);
-    const estimate = best(evidence, 'estimate');
-    const before = startISO ? best(candidates.filter(e => e.date < startISO), field) : null;
-    const inRange = startISO ? best(candidates.filter(e => e.date >= startISO), field) : null;
-    const currentKg = record?.[field] ?? null;
+    const observations = historyByLift.get(identity);
+    const valueOfActual = (entry) => Number(entry.weightKg) || 0;
+    const valueOfEstimate = (entry) => Number(entry.estimateKg) || 0;
+    const candidates = actual
+      ? observations.filter((entry) => entry.shape === 'reps' && Number.isFinite(entry.weightKg) && entry.weightKg > 0 && Number.isInteger(entry.reps) && entry.reps >= reps)
+      : observations.filter((entry) => Number.isFinite(entry.estimateKg) && entry.estimateKg > 0);
+    const field = actual ? 'weightKg' : 'estimateKg';
+    const fieldValue = actual ? valueOfActual : valueOfEstimate;
+    const best = (list) => list.reduce((winner, entry) => betterObservation(winner, entry, fieldValue), null);
+    const record = best(candidates);
+    const estimate = best(observations);
+    const before = startISO ? best(candidates.filter((entry) => entry.date < startISO)) : null;
+    const inRange = startISO ? best(candidates.filter((entry) => entry.date >= startISO)) : null;
+    const currentKg = record ? fieldValue(record) : null;
     const achieved = currentKg != null && currentKg >= targetKg;
-    const pct = achieved ? 100 : Math.min(99.9, Math.round(1000 * (currentKg ?? 0) / targetKg) / 10);
+    const pct = currentKg == null ? null : (achieved ? 100 : Math.min(99.9, Math.round(1000 * (currentKg / targetKg)) / 10));
     const targetWeight = display(targetKg);
-    const currentE1rm = display(estimate?.estimate);
-    const currentActual = actual && record ? { date: record.date, weight: display(record.weight), reps: record.reps } : null;
+    const currentE1rm = display(estimate?.estimateKg);
+    const currentActual = actual && record ? { date: record.date, weight: display(record.weightKg), reps: record.reps, weightKg: record.weightKg, perSide: record.perSide === true, side: record.side || null } : null;
     const name = String(descriptor.label || '').trim() || canonicalName;
     const targetText = actual ? `${targetWeight} ${unit} × ${reps}` : `${targetWeight} ${unit} estimated 1RM`;
-    const actualNote = !actual ? '' : currentActual
-      ? `${achieved ? 'Observed' : 'Best observed at ' + reps + '+ reps:'} ${currentActual.weight} ${unit} × ${record.reps} on ${record.date}`
+    const actualNote = !actual ? '' : record
+      ? `${record.reps > reps ? `Best observed at ${reps}+ reps` : 'Observed'}: ${display(record.weightKg)} ${unit} × ${record.reps} on ${record.date}`
       : `No observed ${reps}-rep working set yet`;
+    const priorValue = before ? fieldValue(before) : null;
+    const inRangeValue = inRange ? fieldValue(inRange) : null;
     const periodNote = !startISO ? '' : !inRange ? 'No qualifying sets in period'
       : !before ? 'First qualifying evidence in period'
-      : inRange[field] > before[field] ? `Improved by ${display(inRange[field] - before[field])} ${unit} in period` : 'No new best in period';
+      : inRangeValue > priorValue ? `Improved by ${display(inRangeValue - priorValue)} ${unit} in period` : 'No new best in period';
     goals.push({
       id: String(descriptor.id || `goal-${goalType}-${identity}-${index}`),
       lift: name, canonicalLift: canonicalName, rawLift, identity, goalType, type: goalType, legacy,
       label: `${name} ${targetText}`, targetWeight, targetReps: reps, targetE1rm: actual ? null : targetWeight,
-      targetText, unit, currentE1rm, bestDate: record?.date || null, hasData: !!record,
-      currentActual, achievedEvidence: achieved ? currentActual : null, achieved, pct, throughISO, periodNote,
+      targetKg, targetText, unit, currentE1rm, currentE1rmKg: estimate?.estimateKg ?? null,
+      bestDate: record?.date || null, hasData: !!record,
+      currentActual, currentActualKg: record?.weightKg ?? null, achievedEvidence: achieved ? currentActual : null,
+      achieved, pct, throughISO, periodNote,
       status: achieved ? 'achieved' : record ? 'in_progress' : 'no_evidence',
       statusLabel: achieved ? 'Achieved' : 'Not achieved', actualNote,
       e1rmNote: actual ? (estimate ? `Best est. 1RM ${currentE1rm} ${unit} (estimate only)` : '')

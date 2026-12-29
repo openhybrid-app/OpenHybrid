@@ -1058,12 +1058,28 @@ export function mergeStates(current, imported) {
   {
     const localGoals = normalizeStrengthGoals(current?.strengthGoals ?? []);
     for (const entry of localGoals.quarantined) dropped.push({ kind: 'strength-goal', id: String(entry.id || ''), reason: `invalid local strength goal: ${entry.reason}` });
+    const incomingGoals = normalizeStrengthGoals(imported?.strengthGoals ?? []);
+    for (const entry of incomingGoals.quarantined) {
+      dropped.push({ kind: 'strength-goal', id: String(entry.id || ''), reason: `invalid imported strength goal: ${entry.reason}` });
+      counts.strengthGoals.skipped += 1;
+    }
     const mergedGoals = [...localGoals.goals];
     const goalIds = new Set(mergedGoals.map((goal) => goal.id));
-    for (const goal of normalizeStrengthGoals(imported?.strengthGoals ?? []).goals) {
+    const goalIdentities = new Map(mergedGoals.map((goal) => [
+      [goal.exercise, goal.type, goal.type === 'actual' ? goal.reps : '', Number(goal.weightKg).toFixed(2)].join('|'),
+      goal.id,
+    ]));
+    for (const goal of incomingGoals.goals) {
       if (goalIds.has(goal.id)) { counts.strengthGoals.skipped += 1; continue; }
+      const identity = [goal.exercise, goal.type, goal.type === 'actual' ? goal.reps : '', Number(goal.weightKg).toFixed(2)].join('|');
+      if (goalIdentities.has(identity)) {
+        counts.strengthGoals.skipped += 1;
+        dropped.push({ kind: 'strength-goal', id: goal.id, reason: `strength goal identity collision with ${goalIdentities.get(identity)}; local preserved` });
+        continue;
+      }
       if (mergedGoals.length >= MAX_STRENGTH_GOALS) { counts.strengthGoals.skipped += 1; dropped.push({ kind: 'strength-goal', id: goal.id, reason: 'strength goal capacity reached' }); continue; }
       goalIds.add(goal.id);
+      goalIdentities.set(identity, goal.id);
       mergedGoals.push(goal);
       counts.strengthGoals.added += 1;
     }

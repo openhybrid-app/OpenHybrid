@@ -39,6 +39,7 @@ import { defaultGarminState, sanitizeGarminState } from './health/garmin-model.j
 import { normalizeMapPrefs } from './map/map-preferences.js';
 import { normalizeDashboardUi } from './ui/customize.js';
 import { normalizeStrengthGoals } from './dashboard/persistence-contract.js';
+import { markDashboardStateChanged } from './dashboard/cache-keys.js';
 import { ensureTrainingMaxStore } from './progression/training-max-store.js';
 import { planCustomExercise } from './exercises/custom.js';
 import { rebindRestSourceRow } from './timers.js';
@@ -120,7 +121,7 @@ export const DEFAULT_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 export function setActiveTab(tab) { activeTab = tab; }
 export function setSelectedDay(day) { selectedDay = day; }
-export function setAppState(newState) { appState = newState; }
+export function setAppState(newState) { appState = newState; markDashboardStateChanged(appState); }
 
 /**
  * Persist an imported state, and adopt it in memory ONLY after the write
@@ -174,6 +175,7 @@ export async function commitImportedStateSafe(nextState, options = {}) {
     storage.setItem(STORAGE_KEY, compactJson); // may throw quota; old local/token intact
     try { storage.setItem(SAVED_AT_KEY, now.toISOString()); } catch { /* tie-breaker */ }
     (options.adopt || setAppState)(nextState);
+    markDashboardStateChanged(nextState);
     _sliceToken = token;
     _sliceReady = true;
     _sliceFallback = false;
@@ -188,6 +190,7 @@ export async function commitImportedStateSafe(nextState, options = {}) {
   // Non-IndexedDB/unit-storage fallback keeps the legacy full-state envelope.
   storage.setItem(STORAGE_KEY, fullJson);
   (options.adopt || setAppState)(nextState);
+  markDashboardStateChanged(nextState);
   try { storage.setItem(SAVED_AT_KEY, now.toISOString()); } catch { /* tie-breaker */ }
   if (!options.storage) {
     _lastCommittedCompactJson = fullJson;
@@ -1361,6 +1364,7 @@ function writeLocalNow({
   requireLocal = false, notifyFailure = true, allowPendingSlices = false, handleFailure = true,
 } = {}) {
   if (_persistenceSuspended) return false;
+  markDashboardStateChanged(appState);
   if (!requireLocal) cancelPendingLocalSave();
   // Do not turn boot's empty defaults into a "returning" local profile while
   // the recovery welcome is waiting. A JSON restore writes its real data
@@ -1465,6 +1469,7 @@ function writeLocalNow({
 // critical actions never use this path, and flushLocalSave() runs on
 // pagehide/visibilitychange so a backgrounded app persists the last keystroke.
 export function scheduleLocalSave() {
+  markDashboardStateChanged(appState);
   _localPending = true;
   if (!_localTimer) {
     _localTimer = setTimeout(() => { _localTimer = null; if (_localPending) writeLocalNow(); }, LOCAL_DEBOUNCE_MS);
@@ -1491,6 +1496,7 @@ if (typeof window !== 'undefined') {
 
 export async function saveStateToLocalStorage(suppressToast = false, options = {}) {
   if (_persistenceSuspended) return false;
+  markDashboardStateChanged(appState);
   if (_sliceReady && !_sliceFallback && _sliceToken && !_splitRootMatchesCommitted()) {
     return _handleSplitConflict();
   }
@@ -2002,6 +2008,17 @@ settings: { name: '', sex: null, studio3: defaultStudio3Prefs(), weightUnit: 'kg
         appState.settings.ui = rest;
       }
     }
+    // Fresh installations default to the New Athlete Dashboard. Existing
+    // installs without an explicit device-local preference stay on Classic and
+    // receive the non-destructive introduction instead.
+    if (appState._hadStoredState !== true) {
+      const rawUi = appState.settings.ui && typeof appState.settings.ui === 'object' && !Array.isArray(appState.settings.ui)
+        ? appState.settings.ui : {};
+      const current = normalizeDashboardUi(rawUi.dashboard);
+      if (!current?.experience && !current?.introduction) {
+        appState.settings.ui = { ...rawUi, dashboard: { ...(current || {}), experience: 'next' } };
+      }
+    }
   }
   if (!appState.profileSections) appState.profileSections = { order: null, hidden: [] };
   if (!appState.dashboardTiles) appState.dashboardTiles = { order: null, hidden: null };
@@ -2109,6 +2126,7 @@ settings: { name: '', sex: null, studio3: defaultStudio3Prefs(), weightUnit: 'kg
     defaultDays: DEFAULT_DAYS,
   });
 
+  markDashboardStateChanged(appState);
   try {
     emitStorageLoadedEvent();
   } catch (err) {

@@ -16,12 +16,14 @@ import { anatomyFigureHTML } from '../analytics/anatomy.js';
 import { escapeHtml as esc } from '../util.js';
 import { todayKey } from '../dates.js';
 import { showToast } from '../toast.js';
-import { normalizeUi, normalizeDashboardUi } from '../ui/customize.js';
+import { normalizeUi, normalizeDashboardUi, shouldShowDashboardIntroduction, setDashboardIntroduction } from '../ui/customize.js';
+import { fromCanonicalWeight } from '../metrics/weight-unit.js';
+import { DASHBOARD_ART_TOKENS } from '../theme/tokens.js';
 import { MAX_STRENGTH_GOALS, inspectLegacyPrGoals, normalizeStrengthGoals } from './persistence-contract.js';
 import {
-  exportDashboardTransfer, importDashboardTransfer, applyDashboardTransfer, rollbackDashboardTransfer,
+  exportDashboardTransfer, importDashboardTransfer, commitDashboardTransfer,
 } from './layout-transfer.js';
-import { setDashboardMode, buildProductionDashboard, isNextDashboard, DASHBOARD_AREAS } from './state.js';
+import { setDashboardMode, buildProductionDashboard, buildProductionToday, buildProductionAnalytics, isNextDashboard, DASHBOARD_AREAS } from './state.js';
 
 const SHEET_ID = 'dshDialog';
 /** @type {any} */
@@ -36,18 +38,43 @@ const state = {
   chartPoint: new Map(),
   compare: new Map(),
   dialog: null,
+  dialogKind: null,
+  introResolved: false,
   lastContext: null,
   preserveAreaOnce: false,
   transferPayload: '',
   transferStatus: '',
   transferError: false,
-  strengthRepTarget: 'all',
+  transferConfirmRequired: null,
+  transferMode: 'merge',
+  transferRestoreLayout: false,
+  strengthRepTarget: '',
+  strengthMetric: '',
+  strengthGoalId: null,
+  measuredChartWidth: null,
 };
 let classicHomeMarkup = '';
 let classicAnalyticsMarkup = '';
 let capturedClassic = false;
 let dialogHistoryEntry = false;
 let bound = false;
+
+function analyticsViewOptions(extra = {}) {
+  const repsValue = state.strengthRepTarget === '' || state.strengthRepTarget == null ? null : Number(state.strengthRepTarget);
+  const goalIdValue = state.strengthGoalId == null ? undefined : state.strengthGoalId;
+  return {
+    area: DASHBOARD_AREAS.includes(state.area) ? state.area : 'overview',
+    range: state.range,
+    anchorOffset: state.anchorOffset,
+    exercise: state.exercise,
+    muscle: state.muscle,
+    recoveryMetric: state.recoveryMetric,
+    metric: state.strengthMetric || '',
+    reps: Number.isFinite(repsValue) && repsValue > 0 ? repsValue : null,
+    goalId: goalIdValue,
+    ...extra,
+  };
+}
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -95,57 +122,111 @@ function restoreClassicMarkup() {
 }
 
 /* ── Artwork + readiness helpers ───────────────────────────────────────────── */
+let artSequence = 0;
 function activityArt(topic = 'strength') {
   const key = ['strength', 'running', 'cycling', 'conditioning', 'recovery', 'enduro'].includes(topic) ? topic : 'strength';
   const labels = {
     strength: 'Strength workout illustration', running: 'Running workout illustration', cycling: 'Cycling workout illustration',
     conditioning: 'Conditioning workout illustration', recovery: 'Recovery illustration', enduro: 'Motorsport illustration',
   };
+  const uid = ++artSequence;
+  const bg = `dshArtBg${uid}`;
+  const rim = `dshRim${uid}`;
+  const metal = `dshMetal${uid}`;
+  const face = `dshFace${uid}`;
+  const lines = `dshLines${uid}`;
+  const disc = `dshDisc${uid}`;
+  const defs = `<defs><linearGradient id="${bg}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--dsh-art-sky-1)"/><stop offset="1" stop-color="var(--dsh-art-sky-2)"/></linearGradient></defs>`;
   let art = '';
   if (key === 'strength') {
-    art = `<ellipse cx="244" cy="112" rx="104" ry="72" fill="var(--accent-subtle)"/>
-      <path d="M24 196h312" stroke="currentColor" stroke-width="3" opacity=".25"/>
-      <g transform="rotate(-10 220 112)">
-        <rect x="54" y="103" width="270" height="16" rx="8" fill="currentColor" opacity=".8"/>
-        <rect x="72" y="96" width="20" height="30" rx="5" fill="var(--accent)"/>
-        <rect x="96" y="78" width="30" height="66" rx="10" fill="var(--accent)"/>
-        <rect x="130" y="88" width="18" height="46" rx="7" fill="var(--accent-pressed)"/>
-        <rect x="256" y="88" width="18" height="46" rx="7" fill="var(--accent-pressed)"/>
-        <rect x="280" y="78" width="30" height="66" rx="10" fill="var(--accent)"/>
-        <rect x="314" y="96" width="20" height="30" rx="5" fill="var(--accent)"/>
-      </g>`;
+    const stopList = (stops) => stops.map(([offset, color]) => `<stop${offset == null ? '' : ` offset="${offset}"`} stop-color="${color}"/>`).join('');
+    const artPalette = DASHBOARD_ART_TOKENS;
+    art = `<g transform="translate(54 -7) scale(.55)">
+<defs>
+<linearGradient id="${rim}" x2=".7" y2="1">${stopList(artPalette.rim)}</linearGradient>
+<linearGradient id="${metal}" x2="0" y2="1">${stopList(artPalette.metal)}</linearGradient>
+<linearGradient id="${face}" x2="1" y2=".8">${stopList(artPalette.face)}</linearGradient>
+<pattern id="${lines}" width="4" height="5" patternUnits="userSpaceOnUse"><path d="M0 0V5" stroke="${artPalette.line}" opacity=".6" stroke-width="2"/></pattern>
+<g id="${disc}"><path d="M-77-180H0V180H-77A132 180 0 0 1-77-180" fill="url(#${rim})" stroke="${artPalette.discStroke}" stroke-width="4"/><ellipse rx="133" ry="180" fill="url(#${rim})"/><ellipse rx="130" ry="176" fill="url(#${face})"/><g transform="scale(.73 1)"><circle r="163" fill="none" stroke="${artPalette.ringOuter}" stroke-width="5"/><circle r="159" fill="none" stroke="${artPalette.ringMid}"/><circle r="120" fill="url(#${rim})"/><circle r="115" fill="url(#${face})" stroke="${artPalette.innerStroke}" stroke-width="6"/><circle r="66" fill="${artPalette.innerFill}" stroke="url(#${rim})" stroke-width="9"/><circle r="45" fill="url(#${metal})"/></g></g>
+</defs>
+<g transform="translate(265 226) rotate(18)"><rect x="-350" y="-12" width="360" height="24" fill="url(#${metal})"/><use href="#${disc}" x="-85"/><use href="#${disc}"/><g transform="scale(.73 1)"><g data-plate-brand="OPENHYBRID 20 KG" fill="none" stroke="${artPalette.brandStroke}" stroke-width="5" stroke-linejoin="round">
+<path transform="rotate(-45.0) translate(0 -145)" d="M-7-5Q-7-10 0-10T7-5V5Q7 10 0 10T-7 5Z"/>
+<path transform="rotate(-35.0) translate(0 -145)" d="M-6 10V-10H1Q7-10 7-4T1 2H-6"/>
+<path transform="rotate(-25.0) translate(0 -145)" d="M7-10H-6V10H7M-6 0H4"/>
+<path transform="rotate(-15.0) translate(0 -145)" d="M-7 10V-10L7 10V-10"/>
+<path transform="rotate(-5.0) translate(0 -145)" d="M-7-10V10M7-10V10M-7 0H7"/>
+<path transform="rotate(5.0) translate(0 -145)" d="M-7-10L0 1L7-10M0 1V10"/>
+<path transform="rotate(15.0) translate(0 -145)" d="M-6-10H1Q7-10 7-5T1 0H-6M1 0Q7 0 7 5T1 10H-6V-10"/>
+<path transform="rotate(25.0) translate(0 -145)" d="M-6 10V-10H1Q7-10 7-4T1 2H-6M0 2L7 10"/>
+<path transform="rotate(35.0) translate(0 -145)" d="M0-10V10"/>
+<path transform="rotate(45.0) translate(0 -145)" d="M-6-10H0Q7-10 7-3V3Q7 10 0 10H-6Z"/>
+<path transform="rotate(160.0) translate(0 -145)" d="M-7-6Q-5-12 3-10Q10-7 3 0L-7 10H7"/>
+<path transform="rotate(170.0) translate(0 -145)" d="M-7-5Q-7-10 0-10T7-5V5Q7 10 0 10T-7 5Z"/>
+<path transform="rotate(190.0) translate(0 -145)" d="M-7-10V10M7-10L-7 2M-1-3L8 10"/>
+<path transform="rotate(200.0) translate(0 -145)" d="M7-7Q2-12-4-9Q-8-7-7 2Q-7 12 6 9V1H0"/>
+</g></g><rect x="0" y="-28" width="180" height="56" fill="url(#${metal})"/><rect x="0" y="-28" width="180" height="56" fill="url(#${lines})"/><rect x="131" y="-28" width="6" height="56" fill="${artPalette.barrelBand}"/><ellipse cx="180" rx="20" ry="28" fill="url(#${rim})"/><ellipse cx="180" rx="16" ry="24" fill="${artPalette.barrelEndFill}" stroke="${artPalette.barrelEndStroke}" stroke-width="2"/></g></g>`;
   } else if (key === 'running') {
-    art = `<circle cx="286" cy="60" r="36" fill="currentColor" opacity=".2"/>
-      <path d="M-20 220C80 120 160 114 220 150S330 150 400 84" fill="none" stroke="currentColor" stroke-width="42" opacity=".14"/>
-      <g transform="translate(196 88)" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="24" cy="10" r="7" fill="currentColor" stroke="none"/>
+    art = `<g>
+      <circle cx="286" cy="60" r="36" fill="var(--dsh-art-moon)" opacity=".9"/>
+      <path d="M-20 220C80 120 160 114 220 150S330 150 400 84" fill="none" stroke="var(--dsh-art-ridge-4)" stroke-width="54" opacity=".65"/>
+      <path d="M-20 220C80 120 160 114 220 150S330 150 400 84" fill="none" stroke="var(--dsh-art-moon)" stroke-width="4" stroke-dasharray="10 13" opacity=".8"/>
+      <path d="M64 180c36-38 72-38 108 0s72 38 108 0 72-38 108 0" fill="none" stroke="var(--dsh-art-ridge-3)" stroke-width="4" opacity=".85"/>
+      <g transform="translate(196 88)" fill="none" stroke="var(--dsh-art-accent)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="24" cy="10" r="7" fill="var(--dsh-art-accent)" stroke="none"/>
         <path d="M20 22l-8 28 14 10-6 24M12 50l20-12 14 12M32 40l14-18M8 28l-10 14M42 24l12 6"/>
-      </g>`;
+      </g>
+      <circle cx="80" cy="40" r="3" fill="var(--dsh-art-star)" opacity=".75"/><circle cx="130" cy="64" r="2" fill="var(--dsh-art-star)" opacity=".6"/>
+    </g>`;
   } else if (key === 'cycling') {
-    art = `<circle cx="210" cy="52" r="30" fill="currentColor" opacity=".18"/>
-      <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="92" cy="150" r="42" stroke-width="6"/><circle cx="266" cy="150" r="42" stroke-width="6"/>
-        <path d="M92 150l52-68h62l24 68M144 82l36 68h86" stroke-width="7" opacity=".85"/>
-        <circle cx="180" cy="150" r="10" fill="currentColor"/>
-      </g>`;
+    art = `<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="210" cy="52" r="30" fill="var(--dsh-art-moon)" opacity=".85"/>
+      <path d="M20 190h320" stroke="var(--dsh-art-ridge-4)" stroke-width="4"/>
+      <circle cx="92" cy="150" r="42" stroke="var(--dsh-art-moon)" stroke-width="6"/><circle cx="266" cy="150" r="42" stroke="var(--dsh-art-moon)" stroke-width="6"/>
+      <g stroke="var(--dsh-art-ridge-3)" stroke-width="2" opacity=".8"><path d="M92 108v84M50 150h84M62 120l60 60M122 120l-60 60"/><path d="M266 108v84M224 150h84M236 120l60 60M296 120l-60 60"/></g>
+      <path d="M92 150l52-68h62l24 68M144 82l36 68h86M206 82l-20-24h-30" stroke="var(--dsh-art-accent)" stroke-width="7"/>
+      <path d="M208 58h28" stroke="var(--dsh-art-accent)" stroke-width="8"/>
+      <circle cx="180" cy="150" r="10" fill="var(--dsh-art-ridge-4)" stroke="var(--dsh-art-moon)" stroke-width="4"/>
+      <path d="M240 40l18 7-18 8z" fill="var(--dsh-art-accent)" stroke="none"/>
+    </g>`;
   } else if (key === 'conditioning') {
-    art = `<circle cx="116" cy="146" r="42" fill="currentColor" opacity=".18"/>
-      <circle cx="258" cy="164" r="28" fill="var(--accent)" opacity=".65"/>
-      <path d="M24 190h312" stroke="currentColor" stroke-width="4" opacity=".25"/>
-      <g stroke="currentColor" stroke-width="6" stroke-linecap="round" opacity=".8"><path d="M24 84h48M24 108h66M24 132h34M292 70h36"/></g>`;
+    art = `<g>
+      <circle cx="116" cy="146" r="42" fill="var(--dsh-art-moon)"/>
+      <path d="M84 142c0-34 12-52 32-52s32 18 32 52" fill="none" stroke="var(--dsh-art-ridge-4)" stroke-width="12" stroke-linecap="round"/>
+      <circle cx="258" cy="164" r="28" fill="var(--dsh-art-ridge-3)" opacity=".9"/>
+      <path d="M236 162c0-24 8-36 22-36s22 12 22 36" fill="none" stroke="var(--dsh-art-ridge-5)" stroke-width="9" stroke-linecap="round"/>
+      <g stroke="var(--dsh-art-accent)" stroke-width="6" stroke-linecap="round" opacity=".9"><path d="M24 84l48 0M24 108l66 0M24 132l34 0"/><path d="M292 70l36 0M308 94l20 0"/></g>
+      <g fill="var(--dsh-art-star)" opacity=".75"><circle cx="184" cy="46" r="3"/><circle cx="228" cy="68" r="2"/><circle cx="302" cy="38" r="2.5"/></g>
+      <path d="M24 190h312" stroke="var(--dsh-art-ridge-4)" stroke-width="4" stroke-linecap="round"/>
+    </g>`;
   } else if (key === 'enduro') {
-    art = `<circle cx="290" cy="58" r="30" fill="currentColor" opacity=".2"/>
-      <path d="M-10 192h380" stroke="currentColor" stroke-width="5" opacity=".25"/>
-      <g transform="translate(70 70)" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round">
-        <circle cx="64" cy="90" r="40"/><circle cx="64" cy="90" r="12" fill="currentColor"/>
-        <path d="M100 90l34-34h44l22 34M164 56l-8-20h-26" stroke="var(--accent)"/>
-      </g>`;
+    art = `<g>
+      <circle cx="290" cy="58" r="30" fill="var(--dsh-art-moon)" opacity=".85"/>
+      <path d="M-10 192h380" stroke="var(--dsh-art-ridge-4)" stroke-width="5"/>
+      <g transform="translate(48 78)">
+        <circle cx="64" cy="84" r="42" fill="none" stroke="var(--dsh-art-moon)" stroke-width="7"/>
+        <circle cx="64" cy="84" r="12" fill="var(--dsh-art-ridge-4)"/>
+        <path d="M64 42v84M22 84h84M34 54l60 60M94 54l-60 60" stroke="var(--dsh-art-ridge-3)" stroke-width="2" opacity=".85"/>
+        <path d="M100 84l34-34h44l22 34M134 50l14 34h52" fill="none" stroke="var(--dsh-art-accent)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M164 50l-8-20h-26" fill="none" stroke="var(--dsh-art-accent)" stroke-width="7" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(228 26)">
+        <path d="M36 56c2-28 20-44 42-44s36 16 38 40c-10-8-20-10-36-10-18 0-30 4-44 14z" fill="var(--dsh-art-moon)"/>
+        <path d="M54 54h46l10 28H46z" fill="var(--dsh-art-ridge-4)" opacity=".85"/>
+        <path d="M52 34h30l12 16H42z" fill="var(--dsh-art-ridge-3)" opacity=".8"/>
+        <g fill="var(--dsh-art-moon)"><rect x="90" y="18" width="10" height="10"/><rect x="110" y="18" width="10" height="10"/><rect x="100" y="28" width="10" height="10"/><rect x="80" y="28" width="10" height="10"/></g>
+      </g>
+      <path d="M18 120h44M18 142h28" stroke="var(--dsh-art-star)" stroke-width="4" stroke-linecap="round" opacity=".65"/>
+    </g>`;
   } else {
-    art = `<path d="M232 58a56 56 0 1 0 48 86 48 48 0 0 1-48-86z" fill="currentColor" opacity=".24"/>
-      <path d="M24 190h312" stroke="currentColor" stroke-width="4" opacity=".2"/>
-      <g fill="var(--accent)" opacity=".75"><circle cx="92" cy="56" r="3"/><circle cx="146" cy="36" r="2"/><circle cx="184" cy="72" r="2.5"/></g>`;
+    art = `<g>
+      <path d="M232 58a56 56 0 1 0 48 86 48 48 0 0 1-48-86z" fill="var(--dsh-art-moon)" opacity=".95"/>
+      <path d="M24 190h312" stroke="var(--dsh-art-ridge-4)" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+      <path d="M64 176c36-42 78-42 114 0M178 176c28-30 60-30 88 0" fill="none" stroke="var(--dsh-art-ridge-3)" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+      <g fill="var(--dsh-art-star)" opacity=".8"><circle cx="92" cy="56" r="3"/><circle cx="146" cy="36" r="2"/><circle cx="184" cy="72" r="2.5"/><circle cx="288" cy="140" r="2"/></g>
+      <path d="M34 88c18-22 44-22 62 0M54 124c14-16 34-16 48 0" fill="none" stroke="var(--dsh-art-accent)" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    </g>`;
   }
-  return `<svg class="dsh-art" viewBox="0 0 360 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(labels[key])}" data-art-topic="${key}">${art}</svg>`;
+  return `<svg class="dsh-art dsh-art--${key}" viewBox="0 0 360 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(labels[key])}" data-art-topic="${key}">${defs}<rect width="360" height="220" fill="url(#${bg})"/>${art}</svg>`;
 }
 
 function readinessRing(readiness) {
@@ -228,7 +309,7 @@ function renderToday(stateObj, model) {
     const title = recorded ? day.sessions[0].title : (day.pendingItems?.[0]?.title || (outcome === 'Rest' ? 'Rest' : 'Planned'));
     const mod = day.modality || (recorded ? day.sessions[0].category : 'rest');
     const iconName = mod === 'running' ? 'run' : mod === 'walking' ? 'walk' : mod === 'conditioning' ? 'activity' : mod === 'motorised' ? 'mountain' : mod === 'rest' ? 'moon' : 'dumbbell';
-    return `<button type="button" class="dsh-day${day.dateISO === todayKey() ? ' is-today' : ''}${outcome === 'Missed' ? ' is-missed' : ''}" data-dsh-action="day" data-date="${esc(day.dateISO)}" aria-label="${esc(`${day.weekday} ${day.dayNumber} ${day.monthShort}: ${outcome}. ${title}`)}">
+    return `<button type="button" class="dsh-day${day.dateISO === todayKey() ? ' is-today' : ''}${outcome === 'Missed' ? ' is-missed' : ''}" data-dsh-action="day" data-modality="${esc(mod)}" data-date="${esc(day.dateISO)}" aria-label="${esc(`${day.weekday} ${day.dayNumber} ${day.monthShort}: ${outcome}. ${title}`)}">
       <span class="dsh-day__name">${esc(day.weekday)} <b>${esc(day.dayNumber)}</b></span>
       <span class="dsh-day__icon">${svgIcon(iconName, 18)}</span>
       <span class="dsh-day__title">${esc(title)}</span>
@@ -296,7 +377,7 @@ function renderToday(stateObj, model) {
       <section class="dsh-hero${showArt ? ' has-art' : ''} dsh-hero--${esc(todayStyle)}" aria-labelledby="dshHeroTitle">
         ${showArt ? activityArt(today.artworkTopic) : ''}
         <div class="dsh-hero__copy">
-          <div class="dsh-pill">${svgIcon('dumbbell', 16)}<span>${esc(decision.state === 'rest' ? 'Recovery day' : today.activeResume?.active ? 'Workout in progress' : 'Today’s workout')}</span></div>
+          <div class="dsh-pill">${svgIcon(today.artworkTopic === 'running' ? 'run' : today.artworkTopic === 'recovery' ? 'heart' : today.artworkTopic === 'enduro' ? 'mountain' : today.artworkTopic === 'conditioning' ? 'activity' : today.artworkTopic === 'cycling' ? 'bolt' : 'dumbbell', 16)}<span>${esc(decision.state === 'rest' ? 'Recovery day' : today.activeResume?.active ? 'Workout in progress' : today.artworkTopic === 'running' ? 'Running day' : today.artworkTopic === 'cycling' ? 'Endurance day' : today.artworkTopic === 'conditioning' ? 'Conditioning day' : today.artworkTopic === 'enduro' ? 'Motorsport day' : 'Today’s workout')}</span></div>
           <h2 id="dshHeroTitle">${esc(decision.title || 'Today')}</h2>
           <p>${esc(decision.subtitle || decision.guidance || '')}</p>
           ${todayStyle === 'athletic' ? `<div class="dsh-hero__stats"><span><b>${readiness.hasScore ? readiness.score : '—'}</b> Readiness</span><span><b>${esc(programme.split(' · ').pop() || '—')}</b> Phase</span></div>` : ''}
@@ -330,6 +411,76 @@ function chartDisplay(point, field) {
   return '—';
 }
 function seriesField(series, index) { return series?.field || (index === 0 ? 'value' : index === 1 ? 'value2' : 'value3'); }
+function chartDimensions() {
+  let viewWidth = 1024;
+  if (typeof window !== 'undefined') viewWidth = Number(window.innerWidth) || viewWidth;
+  const compact = viewWidth <= 750 || (state.measuredChartWidth != null && state.measuredChartWidth < 580);
+  const measured = Number(state.measuredChartWidth);
+  if (Number.isFinite(measured) && measured >= 240) {
+    return { W: Math.round(Math.min(1600, measured)), compact };
+  }
+  const W = Math.max(250, Math.round(viewWidth - (compact ? 76 : 150)));
+  return { W, compact };
+}
+function compactAxisNumber(value, span) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  if (Math.abs(n) >= 1000000) return `${Number((n / 1000000).toFixed(1)).toLocaleString('en-AU')}M`;
+  if (Math.abs(n) >= 10000) return `${Number((n / 1000).toFixed(1)).toLocaleString('en-AU')}k`;
+  const absSpan = Math.abs(Number(span) || 0);
+  const maxDecimals = absSpan > 50 ? 0 : absSpan > 8 ? 1 : absSpan > 1 ? 1 : 2;
+  const rounded = Number(n.toFixed(maxDecimals));
+  return Object.is(rounded, -0) ? '0' : rounded.toLocaleString('en-AU', { maximumFractionDigits: maxDecimals });
+}
+function effectivePointIndex(chart, field, points = chart?.points || []) {
+  const explicit = state.chartPoint.get(chart.id);
+  if (Number.isInteger(explicit) && explicit >= 0 && explicit < points.length) return explicit;
+  for (let index = points.length - 1; index >= 0; index -= 1) {
+    if (chartField(points[index], field) != null) return index;
+  }
+  return Math.max(0, points.length - 1);
+}
+
+function chooseChartXLabels(points, xAt, plotW, fontSize) {
+  const n = points.length;
+  if (!n) return [];
+  if (n === 1) return [0];
+  const widthOf = (index) => String(points[index]?.label || '').length * fontSize * 0.62 + 6;
+  const maxWidth = Math.max(...points.map((_, index) => widthOf(index)), 28);
+  const desired = Math.max(2, Math.min(n, Math.floor(plotW / (maxWidth + 22))));
+  const candidates = new Set([0, n - 1]);
+  if (n > 2 && desired > 2) {
+    for (let k = 1; k < desired; k += 1) candidates.add(Math.round((k * (n - 1)) / (desired - 1)));
+  }
+  const sorted = [...candidates].filter((index) => index >= 0 && index < n).sort((a, b) => a - b);
+  const spanOf = (index) => {
+    const x = xAt(index);
+    const width = widthOf(index);
+    if (index === 0) return [x, x + width];
+    if (index === n - 1) return [x - width, x];
+    return [x - width / 2, x + width / 2];
+  };
+  const kept = [];
+  for (const index of sorted) {
+    const [start, end] = spanOf(index);
+    let collides = false;
+    for (const prior of kept) {
+      const [priorStart, priorEnd] = spanOf(prior);
+      if (end + 8 > priorStart && start - 8 < priorEnd) { collides = true; break; }
+    }
+    if (!collides) kept.push(index);
+  }
+  if (kept[kept.length - 1] !== n - 1) {
+    while (kept.length) {
+      const [start, end] = spanOf(kept[kept.length - 1]);
+      const [lastStart, lastEnd] = spanOf(n - 1);
+      if (end + 8 > lastStart && start - 8 < lastEnd) kept.pop();
+      else break;
+    }
+    kept.push(n - 1);
+  }
+  return kept;
+}
 function renderChartSvg(chart, activeIndex, compare) {
   const series = chart.series || [];
   const active = series[activeIndex] || series[0] || { label: chart.title, field: 'value' };
@@ -343,15 +494,27 @@ function renderChartSvg(chart, activeIndex, compare) {
   const previous = compare && chart.previous ? points.map((_, i) => chartField(prev[i], field)) : points.map(() => null);
   const all = [...primary, ...secondary, ...previous].filter((v) => v != null);
   if (!points.length || !all.length) return `<div class="dsh-empty"><strong>${esc(chart.emptyHeadline || 'No data in this range')}</strong></div>`;
-  const W = 640; const H = 240; const left = 56; const right = 18; const top = 22; const bottom = 40;
-  const plotW = W - left - right; const plotH = H - top - bottom;
+  const { W, compact } = chartDimensions();
+  const H = compact ? 146 : 220;
+  // Real rendered pixels match viewBox user units closely at both phone and
+  // desktop widths, so a 12-unit label is approximately 12 CSS pixels.
+  const fontSize = compact ? 11.5 : 12;
   let min = Math.min(...all); let max = Math.max(...all);
   if (min === max) { const pad = Math.abs(min) > 0 ? Math.abs(min) * 0.1 : 1; min -= pad; max += pad; }
-  const pad = (max - min) * 0.12; min -= pad; max += pad;
-  const xAt = (i) => points.length === 1 ? left + plotW / 2 : left + (i * plotW) / (points.length - 1);
-  const yAt = (v) => Math.max(top + 18, Math.min(top + plotH - 18, top + plotH - ((v - min) / (max - min)) * plotH));
-  const ticks = Array.from({ length: 4 }, (_, i) => min + ((max - min) * i) / 3);
-  const grid = ticks.map((tick) => `<line x1="${left}" y1="${yAt(tick).toFixed(1)}" x2="${W - right}" y2="${yAt(tick).toFixed(1)}" class="dsh-grid-line"/><text x="${left - 8}" y="${(yAt(tick) + 4).toFixed(1)}" text-anchor="end" class="dsh-tick">${esc(formatNumber(tick, 1))}</text>`).join('');
+  const pad = (max - min) * 0.12 || 1; min -= pad; max += pad;
+  const tickValues = Array.from({ length: 4 }, (_, i) => min + ((max - min) * i) / 3);
+  const span = max - min;
+  const tickLabels = tickValues.map((tick) => compactAxisNumber(tick, span));
+  const maxTickChars = Math.max(...tickLabels.map((label) => label.length), 2);
+  const left = Math.max(compact ? 34 : 44, Math.ceil(maxTickChars * fontSize * 0.62) + (compact ? 10 : 14));
+  const right = compact ? 10 : 16;
+  const top = compact ? 10 : 14;
+  const bottom = compact ? 30 : 34;
+  const plotW = Math.max(60, W - left - right);
+  const plotH = Math.max(60, H - top - bottom);
+  const xAt = (i) => (points.length === 1 ? left + plotW / 2 : left + 4 + (i * (plotW - 8)) / (points.length - 1));
+  const yAt = (v) => top + plotH - ((v - min) / (max - min)) * plotH;
+  const grid = tickValues.map((tick, index) => `<line x1="${left}" y1="${yAt(tick).toFixed(1)}" x2="${(W - right).toFixed(1)}" y2="${yAt(tick).toFixed(1)}" class="dsh-grid-line"/><text x="${(left - 6).toFixed(1)}" y="${(yAt(tick) + fontSize * 0.36).toFixed(1)}" text-anchor="end" class="dsh-tick" font-size="${fontSize}">${esc(tickLabels[index])}</text>`).join('');
   const pathFor = (values, cls, attrs = '') => {
     const segments = []; let current = [];
     values.forEach((value, index) => {
@@ -363,16 +526,23 @@ function renderChartSvg(chart, activeIndex, compare) {
       ? `<circle cx="${segment[0][0].toFixed(1)}" cy="${segment[0][1].toFixed(1)}" r="4" class="dsh-dot ${cls}" ${attrs}/>`
       : `<path d="M${segment.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L')}" class="dsh-line ${cls}" ${attrs}/>`).join('');
   };
-  const dots = (values, cls, attrs = '') => values.map((value, index) => value == null ? '' : `<circle cx="${xAt(index).toFixed(1)}" cy="${yAt(value).toFixed(1)}" r="3" class="dsh-dot ${cls}" ${attrs}/>`).join('');
-  const selected = Number.isInteger(state.chartPoint.get(chart.id)) ? state.chartPoint.get(chart.id) : points.length - 1;
-  const labelIdx = [...new Set([0, Math.floor((points.length - 1) / 2), points.length - 1])];
-  const xLabels = labelIdx.map((i) => `<text x="${xAt(i).toFixed(1)}" y="${H - 14}" text-anchor="${i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'}" class="dsh-tick">${esc(points[i].label || '')}</text>`).join('');
-  const gapMarks = primary.map((v, i) => v == null ? `<line x1="${xAt(i).toFixed(1)}" y1="${top}" x2="${xAt(i).toFixed(1)}" y2="${top + plotH}" class="dsh-gap-line"/>` : '').join('');
-  return `<svg class="dsh-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${chart.title}. ${active.label}. ${chart.previous ? 'Solid current period and dashed previous period.' : ''} Use point buttons for exact values.`)}" data-dsh-chart="${esc(chart.id)}">
+  const dots = (values, cls, attrs = '') => values.map((value, index) => value == null ? '' : `<circle cx="${xAt(index).toFixed(1)}" cy="${yAt(value).toFixed(1)}" r="3.2" class="dsh-dot ${cls}" ${attrs}/>`).join('');
+  const selected = effectivePointIndex(chart, field, points);
+  const labelIndices = chooseChartXLabels(points, xAt, plotW, fontSize);
+  const xLabels = labelIndices.map((i) => {
+    const anchor = i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle';
+    return `<text x="${xAt(i).toFixed(1)}" y="${(H - 8).toFixed(1)}" text-anchor="${anchor}" class="dsh-tick" font-size="${fontSize}">${esc(points[i].label || '')}</text>`;
+  }).join('');
+  const gapMarks = primary.map((v, i) => v == null ? `<line x1="${xAt(i).toFixed(1)}" y1="${top}" x2="${xAt(i).toFixed(1)}" y2="${(top + plotH).toFixed(1)}" class="dsh-gap-line"/>` : '').join('');
+  const selectedMarker = Number.isInteger(selected) && points[selected] && primary[selected] != null
+    ? `<circle cx="${xAt(selected).toFixed(1)}" cy="${yAt(primary[selected]).toFixed(1)}" r="6" class="dsh-dot-selected"/>`
+    : '';
+  return `<svg class="dsh-chart-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(`${chart.title}. ${active.label}. ${chart.previous ? 'Solid current period and dashed previous period.' : ''} Use point buttons for exact values.`)}" data-dsh-chart="${esc(chart.id)}" data-chart-font="${fontSize}" data-chart-height="${H}">
     ${grid}
-    <line x1="${left}" y1="${top}" x2="${left}" y2="${top + plotH}" class="dsh-axis"/><line x1="${left}" y1="${top + plotH}" x2="${W - right}" y2="${top + plotH}" class="dsh-axis"/>
+    <line x1="${left}" y1="${top}" x2="${left}" y2="${(top + plotH).toFixed(1)}" class="dsh-axis"/><line x1="${left}" y1="${(top + plotH).toFixed(1)}" x2="${(W - right).toFixed(1)}" y2="${(top + plotH).toFixed(1)}" class="dsh-axis"/>
     ${overlaySeries ? pathFor(secondary, 'dsh-line--overlay', 'data-series="overlay"') : ''}
     ${pathFor(primary, 'dsh-line--primary', 'data-series="primary"')}${dots(primary, 'dsh-dot--primary')}
+    ${selectedMarker}
     ${chart.previous && compare ? pathFor(previous, 'dsh-line--previous', 'data-series="previous"') + dots(previous, 'dsh-dot--previous') : ''}
     ${gapMarks}${xLabels}
   </svg>`;
@@ -380,17 +550,18 @@ function renderChartSvg(chart, activeIndex, compare) {
 
 function chartReadout(chart, activeIndex, compare) {
   const points = chart.points || [];
-  const index = Number.isInteger(state.chartPoint.get(chart.id)) ? state.chartPoint.get(chart.id) : points.length - 1;
-  const point = points[index] || null;
   const series = chart.series || [];
   const active = series[activeIndex] || series[0] || { label: chart.title, field: 'value' };
   const field = seriesField(active, activeIndex);
+  const index = effectivePointIndex(chart, field, points);
+  const point = points[index] || null;
   const previousPoint = chart.previous?.points?.[index] || null;
   const currentValue = point ? chartField(point, field) : null;
   const previousValue = previousPoint ? chartField(previousPoint, field) : null;
   const delta = currentValue != null && previousValue != null ? currentValue - previousValue : null;
   const allowPct = active.format !== 'percent' && active.format !== 'signed' && chart.id !== 'load-form' && previousValue > 0;
-  const deltaText = delta == null ? (previousValue == null ? 'No previous value' : '—') : delta === 0 ? 'No change' : `${delta > 0 ? '+' : '−'}${esc(formatNumber(Math.abs(delta), 2))}${allowPct ? ` (${delta > 0 ? '+' : '−'}${esc(formatNumber(Math.abs((delta / previousValue) * 100), 1))}%)` : ''}`;
+  const deltaUnit = active.format === 'weight' ? ` ${active.unit || ''}` : (active.unit && ['sets', 'reps', 'sessions'].includes(active.unit) ? ` ${active.unit}` : '');
+  const deltaText = delta == null ? (previousValue == null ? 'No previous value' : '—') : delta === 0 ? 'No change' : `${delta > 0 ? '+' : '−'}${esc(formatNumber(Math.abs(delta), 2))}${esc(deltaUnit)}${allowPct ? ` (${delta > 0 ? '+' : '−'}${esc(formatNumber(Math.abs((delta / previousValue) * 100), 1))}%)` : ''}`;
   const extra = series.filter((_, i) => i !== activeIndex).map((entry) => {
     const f = seriesField(entry, series.indexOf(entry));
     return `<span><small>${esc(entry.label)}</small> <b>${esc(point ? chartDisplay(point, f) : '—')}</b></span>`;
@@ -398,7 +569,7 @@ function chartReadout(chart, activeIndex, compare) {
   return `<div class="dsh-readout" data-dsh-readout data-chart="${esc(chart.id)}">
     <div class="dsh-readout__head"><small>Selected period</small><b>${esc(datesLabel(point))}</b></div>
     <strong class="dsh-readout__value">${esc(point ? (currentValue == null ? '— (gap, not zero)' : chartDisplay(point, field)) : '—')}</strong>
-    <span class="dsh-muted dsh-small">${esc(active.label || chart.title)}${active.unit ? ` · ${esc(active.unit)}` : ''}</span>
+    <span class="dsh-muted dsh-small">${esc(active.label || chart.title)}${active.unit ? ` · ${esc(active.unit)}` : ''}${point?.qualifier ? ` · ${esc(point.qualifier)}` : ''}</span>
     ${extra ? `<div class="dsh-readout__extra">${extra}</div>` : ''}
     ${chart.previous && compare ? `<div class="dsh-compare">
       <div><small>Previous period</small><b>${esc(previousPoint ? datesLabel(previousPoint) : chart.previous.label || '—')}</b></div>
@@ -434,29 +605,35 @@ function renderChart(chart) {
   const activeIndex = Number.isInteger(stored) && stored >= 0 && stored < series.length ? stored : 0;
   const compare = state.compare.get(chart.id) !== false;
   const points = chart.points || [];
-  const selected = Number.isInteger(state.chartPoint.get(chart.id)) && state.chartPoint.get(chart.id) >= 0 && state.chartPoint.get(chart.id) < points.length
-    ? state.chartPoint.get(chart.id) : Math.max(0, points.length - 1);
+  const activeForIndex = series[activeIndex] || series[0] || { field: 'value' };
+  const selected = effectivePointIndex(chart, seriesField(activeForIndex, activeIndex), points);
   const seriesButtons = series.map((entry, index) => `<button type="button" class="dsh-chip${index === activeIndex ? ' is-active' : ''}" data-dsh-action="series" data-chart="${esc(chart.id)}" data-index="${index}" aria-pressed="${index === activeIndex}">${esc(entry.label)}</button>`).join('');
   const xButtons = points.map((point, index) => `<button type="button" class="dsh-xbtn${index === selected ? ' is-active' : ''}" data-dsh-action="point" data-chart="${esc(chart.id)}" data-index="${index}" aria-pressed="${index === selected}">${esc(point.label || index + 1)}</button>`).join('');
-  const legend = `<span class="dsh-legend-item"><i class="dsh-swatch"></i>${esc(series[activeIndex]?.label || chart.title)}</span>${chart.previous ? `<span class="dsh-legend-item${chart.previous.hasData && compare ? '' : ' is-muted'}"><i class="dsh-swatch dsh-swatch--dashed"></i>Previous period${chart.previous.label ? ` · ${esc(chart.previous.label)}` : ''}${chart.previous.hasData ? '' : ' · no data'}</span>` : ''}${chart.gaps ? `<span class="dsh-legend-item dsh-muted">${chart.gaps} gap${chart.gaps === 1 ? '' : 's'}</span>` : ''}`;
+  const activeField = seriesField(series[activeIndex] || series[0] || { field: 'value' }, activeIndex);
+  const selectedPoint = points[selected] || null;
+  const selectedLegend = selectedPoint
+    ? `<span class="dsh-legend-item dsh-legend-selected"><b>${esc(datesLabel(selectedPoint))}:</b> ${esc(chartField(selectedPoint, activeField) == null ? '—' : chartDisplay(selectedPoint, activeField))}</span>`
+    : '';
+  const legend = `<span class="dsh-legend-item"><i class="dsh-swatch"></i>${esc(series[activeIndex]?.label || chart.title)}</span>${chart.previous ? `<span class="dsh-legend-item${chart.previous.hasData && compare ? '' : ' is-muted'}"><i class="dsh-swatch dsh-swatch--dashed"></i>Previous period${chart.previous.label ? ` · ${esc(chart.previous.label)}` : ''}${chart.previous.hasData ? '' : ' · no data'}</span>` : ''}${chart.gaps ? `<span class="dsh-legend-item dsh-muted">${chart.gaps} gap${chart.gaps === 1 ? '' : 's'}</span>` : ''}${selectedLegend}`;
   const head = `<tr><th>Period</th>${series.map((entry) => `<th>${esc(entry.label)}</th>`).join('')}<th>Previous</th><th>Change</th></tr>`;
   return `<article class="dsh-panel dsh-chart" data-dsh-chart-wrap="${esc(chart.id)}">
-    <h3 class="dsh-chart-title">${esc(chart.title)}</h3>
-    <div class="dsh-actions dsh-chart-actions">
-      ${chart.previous ? `<button type="button" class="dsh-chip${compare ? ' is-active' : ''}" data-dsh-action="compare" data-chart="${esc(chart.id)}" aria-pressed="${compare}">${compare ? 'Compare previous ✓' : 'Compare previous'}</button>` : ''}
-      <button type="button" class="dsh-chip" data-dsh-action="drilldown" data-chart="${esc(chart.id)}">Open period detail</button>
+    <div class="dsh-chart-head">
+      <h3 class="dsh-chart-title">${esc(chart.title)}</h3>
+      <div class="dsh-actions dsh-chart-actions">
+        ${chart.previous ? `<button type="button" class="dsh-chip${compare ? ' is-active' : ''}" data-dsh-action="compare" data-chart="${esc(chart.id)}" aria-pressed="${compare}">${compare ? 'Compare previous ✓' : 'Compare previous'}</button>` : ''}
+        <button type="button" class="dsh-chip" data-dsh-action="drilldown" data-chart="${esc(chart.id)}">Open period detail</button>
+      </div>
     </div>
-    <p class="dsh-muted dsh-small dsh-chart-desc">${esc(chart.description || '')}</p>
-    <div class="dsh-chips dsh-chart-series" role="group" aria-label="Select metric">${seriesButtons}</div>
+    ${series.length > 1 ? `<div class="dsh-chips dsh-chart-series" role="group" aria-label="Select metric">${seriesButtons}</div>` : ''}
     <div class="dsh-legend dsh-chart-legend" aria-label="Legend">${legend}</div>
     <div class="dsh-chart-stage">${renderChartSvg(chart, activeIndex, compare)}</div>
     <div class="dsh-xstrip dsh-chart-x" role="group" aria-label="Data points">${xButtons}</div>
     ${chartReadout(chart, activeIndex, compare)}
-    <details class="dsh-details dsh-chart-details"><summary>All values, previous-period table &amp; method</summary><div class="dsh-scroll-x"><table class="dsh-table"><thead>${head}</thead><tbody>${chartTableRows(chart, activeIndex)}</tbody></table></div></details>
+    <details class="dsh-details dsh-chart-details"><summary>All values, previous-period table &amp; method</summary><p class="dsh-muted dsh-small dsh-chart-desc">${esc(chart.description || '')}</p><div class="dsh-scroll-x"><table class="dsh-table"><thead>${head}</thead><tbody>${chartTableRows(chart, activeIndex)}</tbody></table></div></details>
   </article>`;
 }
 
-function muscleMapHtml(map) {
+function muscleMapHtml(map, displayUnit = 'kg') {
   if (!map || !map.rows?.length) return `<section class="dsh-panel"><h3>Muscle map</h3><div class="dsh-empty"><strong>No strength working sets in this range</strong></div></section>`;
   const selected = map.selected || map.rows.find((row) => row.id === map.selectedId) || map.rows[0];
   const figure = (view) => anatomyFigureHTML({
@@ -472,7 +649,7 @@ function muscleMapHtml(map) {
       <figure>${figure('back')}<figcaption>Back</figcaption></figure>
       <div><div class="dsh-chips">${chips}</div>
         ${selected ? `<div class="dsh-muscle-detail"><h4>${esc(selected.label)}</h4><p><b>${esc(selected.total)}</b> total credits · <b>${esc(selected.direct)}</b> direct · <b>${esc(selected.indirect)}</b> indirect</p>
-        ${(selected.exercises || []).map((ex) => `<div class="dsh-kv"><span>${esc(ex.name)}</span><strong>${esc(ex.workingSets)} set${ex.workingSets === 1 ? '' : 's'}${ex.volumeKg ? ` · ${formatNumber(ex.volumeKg, 1)} kg` : ''}</strong></div>`).join('')}
+        ${(selected.exercises || []).map((ex) => `<div class="dsh-kv"><span>${esc(ex.name)}</span><strong>${esc(ex.workingSets)} set${ex.workingSets === 1 ? '' : 's'}${ex.volumeKg ? ` · ${formatNumber(fromCanonicalWeight(ex.volumeKg, displayUnit), 1)} ${esc(displayUnit)}` : ''}</strong></div>`).join('')}
         ${(selected.sessionDates || []).length ? `<div class="dsh-muscle-sessions"><p><b>Contributing sessions (${esc(selected.sessionCount ?? selected.sessionDates.length)})</b></p><div class="dsh-actions">${selected.sessionDates.slice(-8).reverse().map((date) => `<button type="button" class="dsh-chip" data-dsh-action="open-history-day" data-date="${esc(date)}">${esc(shortDate(date))}${date === selected.lastDate ? ' · latest' : ''}</button>`).join('')}</div>${selected.sessionDates.length > 8 ? `<p class="dsh-muted dsh-small">+ ${selected.sessionDates.length - 8} earlier sessions in range</p>` : ''}</div>` : ''}
         <p class="dsh-muted dsh-small">Credits are a transparent heuristic from exercise classification, not measured muscle stimulus or damage. Select a date to open that day in History.</p></div>` : ''}
       </div>
@@ -486,46 +663,63 @@ function renderArea(area, model) {
   const primaryChart = area.chart || area.charts?.[0] || null;
   const extraCharts = (area.charts || []).filter((chart) => chart.id !== primaryChart?.id);
   const comparison = (area.comparisons || [])[0] || null;
-  let heroValue = area.headline;
-  let heroLabel = area.headlineLabel || '';
-  let heroChange = comparison?.text || '';
-  // Owner requirement: an actual rep-specific goal leads observed performance;
-  // estimated 1RM remains supporting context and never satisfies the goal.
-  const actualGoal = area.id === 'strength'
-    ? (area.goalRows || []).find((goal) => goal.goalType === 'actual')
-    : null;
-  if (actualGoal) {
-    const current = actualGoal.currentActual;
-    heroValue = current ? `${current.weight} ${actualGoal.unit} × ${current.reps}` : 'No observed set';
-    const remaining = current && Number(actualGoal.targetWeight) - Number(current.weight);
-    heroLabel = `${actualGoal.targetReps}-rep observed · target ${actualGoal.targetWeight} ${actualGoal.unit} × ${actualGoal.targetReps}${actualGoal.achieved ? ' · achieved' : remaining > 0 ? ` · ${formatNumber(remaining, 2)} ${actualGoal.unit} remaining` : ''}`;
-  }
+  const heroValue = area.headline;
+  const heroLabel = area.headlineLabel || '';
+  const heroChange = comparison?.text || '';
+  // The model itself keeps the headline, comparison, chart, legend and readout
+  // on the selected metric (actual observed performance leads only when its
+  // actual goal is selected). This view never substitutes a different metric.
   const controls = [];
   let observedPanel = '';
   let goalsPanel = '';
   if (area.id === 'strength') {
     const options = (area.exerciseOptions || []).map((option) => `<option value="${esc(option.name)}"${option.name === area.selectedExercise ? ' selected' : ''}>${esc(option.name)}</option>`).join('');
     controls.push(`<label class="dsh-select-label">Exercise<select class="dsh-select" data-dsh-change="exercise" aria-label="Strength exercise">${options}</select></label>`);
-    const repTargets = area.setRecords?.repTargets || (area.repRows || []).map((row) => ({ target: row.reps, weight: row.weight, reps: null, date: row.date }));
-    const targets = [...new Set(repTargets.map((row) => Number(row.target)).filter((value) => Number.isFinite(value) && value > 0))].sort((a, b) => a - b);
-    let selectedTarget = String(state.strengthRepTarget || 'all');
-    if (selectedTarget !== 'all' && !targets.includes(Number(selectedTarget))) selectedTarget = 'all';
-    state.strengthRepTarget = selectedTarget;
-    if (targets.length) {
-      const repSelect = `<label class="dsh-select-label">Observed rep target<select class="dsh-select" data-dsh-change="strength-reps" aria-label="Observed rep target">`
-        + `<option value="all"${selectedTarget === 'all' ? ' selected' : ''}>All observed rep targets</option>`
-        + targets.map((target) => `<option value="${target}"${selectedTarget === String(target) ? ' selected' : ''}>${target}+ rep target</option>`).join('')
-        + `</select></label>`;
-      const rows = selectedTarget === 'all' ? repTargets : repTargets.filter((row) => Number(row.target) === Number(selectedTarget));
-      observedPanel = `<section class="dsh-panel dsh-observed" data-dsh-observed-reps>
-        <div class="dsh-row dsh-row--wrap"><div><div class="dsh-eyebrow">Observed performance</div><h3>Actual working sets at ${selectedTarget === 'all' ? 'tracked rep targets' : `${esc(selectedTarget)}+ reps`}</h3></div><span class="dsh-muted dsh-small">Estimated 1RM is separate context</span></div>
-        <div class="dsh-controls">${repSelect}</div>
-        <div class="dsh-observed__rows">${rows.map((row) => `<div class="dsh-kv"><span>${row.target}+ rep target${row.date ? ` · ${esc(shortDate(row.date))}` : ''}</span><strong>${esc(formatNumber(row.weight, 2))} kg${row.reps ? ` × ${esc(row.reps)}` : ''}</strong></div>`).join('')}</div>
-        <p class="dsh-muted dsh-small">Observed sets are compared within the current exercise setup and convention. Estimated 1RM never satisfies an actual rep goal.</p>
-      </section>`;
-    } else {
-      observedPanel = `<section class="dsh-panel dsh-observed" data-dsh-observed-reps><div class="dsh-eyebrow">Observed performance</div><h3>No observed rep targets in range</h3><p class="dsh-muted dsh-small">Log completed working sets for this exercise to see actual performance and rep-specific goals.</p></section>`;
+    const goalOptions = area.goalOptions || [];
+    if (goalOptions.length) {
+      const selectedGoalId = area.selectedGoalId || 'none';
+      controls.push(`<label class="dsh-select-label">Goal<select class="dsh-select" data-dsh-change="strength-goal" aria-label="Strength goal">`
+        + `<option value="none"${selectedGoalId === 'none' ? ' selected' : ''}>No goal selected</option>`
+        + goalOptions.map((goal) => `<option value="${esc(goal.id)}"${goal.id === selectedGoalId ? ' selected' : ''}>${esc(goal.label)}${goal.legacy ? ' (legacy)' : ''}</option>`).join('')
+        + `</select></label>`);
     }
+    const metricOptions = area.metricOptions || [];
+    if (metricOptions.length) {
+      controls.push(`<label class="dsh-select-label">Metric<select class="dsh-select" data-dsh-change="strength-metric" aria-label="Strength metric">`
+        + metricOptions.map((option) => `<option value="${esc(option.id)}"${option.id === area.selectedMetric ? ' selected' : ''}>${esc(option.label)}</option>`).join('')
+        + `</select></label>`);
+    }
+    const observed = area.observed || { targetReps: 5, rows: [], unit: 'kg' };
+    const selectedGoalIsActual = goalOptions.some((goal) => goal.id === area.selectedGoalId && goal.goalType === 'actual');
+    if (area.strengthShape === 'reps') {
+      if (!selectedGoalIsActual) {
+        const targets = [...new Set([
+          observed.targetReps,
+          1, 3, 5, 8, 10, 12,
+          ...(area.repRows || []).map((row) => Number(row.reps)),
+          ...goalOptions.filter((goal) => goal.goalType === 'actual').map((goal) => Number(goal.targetReps)),
+          ...(observed.rows || []).map((row) => Number(row.reps)),
+        ].filter((value) => Number.isInteger(value) && value > 0))].sort((a, b) => a - b);
+        const repSelect = `<label class="dsh-select-label">Observed target<select class="dsh-select" data-dsh-change="strength-reps" aria-label="Observed repetition target">`
+          + targets.map((target) => `<option value="${target}"${Number(observed.targetReps) === target ? ' selected' : ''}>${target}+ reps</option>`).join('')
+          + `</select></label>`;
+        controls.push(repSelect);
+      }
+    }
+    const observedRows = (observed.rows || []).map((row) => `<div class="dsh-kv dsh-observed-row" data-dsh-observed-exact="${row.exact ? 'true' : 'false'}" data-dsh-observed-qualifying="${row.qualifying ? 'true' : 'false'}"><span>${esc(shortDate(row.date))} · ${esc(row.display)}</span><strong>${esc(row.qualifier)}</strong></div>`).join('');
+    const bestLine = (label, entry) => `<div class="dsh-kv"><span>${esc(label)}</span><strong>${entry ? `${esc(entry.displayFull || entry.display)}${entry.date ? ` · ${esc(shortDate(entry.date))}` : ''}` : '—'}</strong></div>`;
+    observedPanel = `<section class="dsh-panel dsh-observed" data-dsh-observed-reps data-observed-target="${esc(observed.targetReps)}">
+        <div class="dsh-row dsh-row--wrap"><div><div class="dsh-eyebrow">Observed performance</div><h3>${esc(observed.targetReps)}-rep observed performance</h3></div><span class="dsh-muted dsh-small">Current period best · exact vs qualifying labelled</span></div>
+        <div class="dsh-observed__summary">
+          ${bestLine('Current period best', observed.currentBest)}
+          ${bestLine('Previous comparable period', observed.previousBest)}
+          ${bestLine('Lifetime personal best (through date)', observed.lifetimeBest)}
+          ${bestLine('Latest observed performance', observed.latest)}
+        </div>
+        <p class="dsh-muted dsh-small">${observed.rows?.length ? `${observed.rows.length} qualifying working set${observed.rows.length === 1 ? '' : 's'} in this range: ${observed.exactCount} exact ${observed.targetReps}-rep${observed.exactCount === 1 ? '' : 's'} · ${observed.exceedingCount} exceeding ${observed.targetReps} reps. Sets above the target show their actual observed repetitions.` : `No qualifying ${observed.targetReps}-rep observed working set in this range. Estimated 1RM is supporting context only and is never substituted.`}</p>
+        ${observedRows ? `<div class="dsh-observed__rows">${observedRows}</div>` : ''}
+        <p class="dsh-muted dsh-small">Compared within the current exercise setup and convention. Warm-ups, partial sides and incomplete sets are excluded; canonical kilograms are compared before display rounding.</p>
+      </section>`;
     const goalRows = area.goalRows || [];
     if (goalRows.length) {
       goalsPanel = `<section class="dsh-panel dsh-goals-panel" data-dsh-strength-goals>
@@ -535,7 +729,7 @@ function renderArea(area, model) {
           const current = isActual
             ? (goal.currentActual ? `${goal.currentActual.weight} ${goal.unit} × ${goal.currentActual.reps} observed${goal.currentActual.date ? ` on ${shortDate(goal.currentActual.date)}` : ''}` : `No observed working set at ${goal.targetReps}+ reps`)
             : (goal.hasData ? `${goal.currentE1rm} ${goal.unit} estimated 1RM` : 'No comparable working-set evidence');
-          return `<div class="dsh-goal-row" data-dsh-goal="${esc(goal.id)}" data-goal-type="${esc(goal.goalType)}" data-goal-achieved="${goal.achieved ? 'true' : 'false'}">
+          return `<div class="dsh-goal-row${goal.id === area.selectedGoalId ? ' is-selected' : ''}" data-dsh-goal="${esc(goal.id)}" data-goal-type="${esc(goal.goalType)}" data-goal-achieved="${goal.achieved ? 'true' : 'false'}">
             <div class="dsh-goal-row__head"><b>${esc(goal.label)}</b><span class="dsh-chip${goal.achieved ? ' is-active' : ''}">${esc(goal.statusLabel || (goal.achieved ? 'Achieved' : 'Not achieved'))}</span></div>
             <span class="dsh-muted dsh-small">${esc(isActual ? 'Actual rep goal' : (goal.legacy ? 'Legacy numeric target · estimated 1RM' : 'Estimated 1RM goal'))} · target ${esc(goal.targetText || '')}</span>
             <span class="dsh-small"><strong>${esc(current)}</strong>${goal.periodNote ? ` · ${esc(goal.periodNote)}` : ''}</span>
@@ -551,8 +745,8 @@ function renderArea(area, model) {
     controls.push(`<label class="dsh-select-label">Metric<select class="dsh-select" data-dsh-change="recovery-metric" aria-label="Recovery metric">${options}</select></label>`);
   }
   const supporting = (area.metrics || []).filter((row) => {
+    if (area.id === 'strength') return row.id !== 'selected';
     if (!primaryChart) return true;
-    if (area.id === 'strength' && row.label === 'Estimated 1RM') return true; // supporting context for actual goals
     const first = primaryChart.series?.[0]?.label || '';
     return row.label !== first && row.label !== area.headline;
   }).map((row) => `<div class="dsh-panel dsh-support"><span class="dsh-eyebrow">${esc(row.label)}</span><strong>${esc(row.value)}</strong><span class="dsh-muted dsh-small">${esc(row.note || '')}</span></div>`).join('');
@@ -562,6 +756,7 @@ function renderArea(area, model) {
   const disclosure = area.disclosure || {};
   const method = `<details class="dsh-details"><summary>How this is calculated &amp; data notes</summary><div class="dsh-method">
     ${area.summary ? `<p><b>Summary:</b> ${esc(area.summary)}</p>` : ''}
+    ${(area.periodNote || analytics.periodNote) ? `<p><b>Period:</b> ${esc(area.periodNote || analytics.periodNote)}</p>` : ''}
     ${(area.insights || []).length ? `<ul>${area.insights.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>` : ''}
     <p><b>Sources:</b> ${esc(disclosure.source || 'Not stated')}</p>
     <p><b>Calculation:</b> ${esc(disclosure.calculation || 'Not stated')}</p>
@@ -579,7 +774,6 @@ function renderArea(area, model) {
       <div class="dsh-range-nav">${state.anchorOffset !== 0 ? '<button type="button" class="dsh-ghost" data-dsh-action="latest">Latest</button>' : ''}<button type="button" class="dsh-iconbtn" data-dsh-action="prev" aria-label="Previous range period">${svgIcon('chevron-left')}</button><button type="button" class="dsh-iconbtn" data-dsh-action="next" aria-label="Next range period"${analytics.canGoNext ? '' : ' disabled'}>${svgIcon('chevron-right')}</button></div>
     </header>
     <div class="dsh-chips dsh-range-chips" role="group" aria-label="Analytics date range">${rangeButtons}</div>
-    ${partial ? `<p class="dsh-muted dsh-small">${esc(analytics.periodNote || '')}</p>` : ''}
     <nav class="dsh-area-tabs" aria-label="Analytics areas">${areaTabs}</nav>
     ${area.disabled ? `<section class="dsh-panel"><div class="dsh-empty"><strong>${esc(area.label)} is gated off</strong>${esc(area.disabledReason || '')}</div></section>` : `
     <section class="dsh-area-hero">
@@ -593,7 +787,7 @@ function renderArea(area, model) {
     ${primaryChart ? renderChart(primaryChart) : ''}
     ${supporting ? `<section class="dsh-support-grid">${supporting}</section>` : ''}
     ${observedPanel}${goalsPanel}
-    ${area.id === 'strength' ? muscleMapHtml(area.muscleMap) : ''}
+    ${area.id === 'strength' ? muscleMapHtml(area.muscleMap, area.provenance?.displayUnit || 'kg') : ''}
     ${extraCharts.map(renderChart).join('')}
     ${moreComparisons ? `<details class="dsh-details"><summary>More period comparisons</summary><div class="dsh-table-rows">${moreComparisons}</div></details>` : ''}
     ${details}${tables}${method}`}
@@ -609,7 +803,7 @@ export function renderDashboardHome() {
   captureClassic();
   const root = document.getElementById('view-home');
   if (!root || !isNextDashboard(appState)) return false;
-  const model = buildProductionDashboard(appState, { area: DASHBOARD_AREAS.includes(state.area) ? state.area : 'overview', range: state.range, anchorOffset: state.anchorOffset, exercise: state.exercise, muscle: state.muscle, recoveryMetric: state.recoveryMetric });
+  const model = buildProductionToday(appState, analyticsViewOptions());
   root.dataset.dshNext = '1';
   root.innerHTML = renderToday(appState, model);
   syncDashboardNavigation();
@@ -663,12 +857,18 @@ export function renderDashboardAnalytics(context = undefined) {
     }
     state.preserveAreaOnce = false;
   }
-  const model = buildProductionDashboard(appState, {
-    area: DASHBOARD_AREAS.includes(state.area) ? state.area : 'overview',
-    range: state.range, anchorOffset: state.anchorOffset, exercise: state.exercise, muscle: state.muscle, recoveryMetric: state.recoveryMetric,
-  });
+  const model = buildProductionAnalytics(appState, analyticsViewOptions());
   root.dataset.dshNext = '1';
   root.innerHTML = renderAnalytics(appState, model);
+  const stage = root.querySelector('.dsh-chart-stage');
+  const stageWidth = stage && typeof stage.getBoundingClientRect === 'function' ? Math.round(stage.getBoundingClientRect().width) : 0;
+  const targetWidth = Math.max(0, stageWidth - 4);
+  if (targetWidth >= 240 && Math.abs(targetWidth - (Number(state.measuredChartWidth) || 0)) > 4) {
+    // Re-render charts once with their real container width so SVG viewBox
+    // units match rendered CSS pixels (readable 12px labels, no scaling down).
+    state.measuredChartWidth = targetWidth;
+    root.innerHTML = renderAnalytics(appState, model);
+  }
   syncDashboardNavigation();
   return true;
 }
@@ -693,6 +893,7 @@ export function syncDashboardNavigation() {
     analyticsNav.setAttribute('aria-label', next ? 'Analytics' : 'Progress');
   }
   document.documentElement.dataset.dashboardNav = next && fiveNav ? 'five' : 'four';
+  scheduleIntroCheck();
 }
 
 /** Restore classic markup before the legacy renderer runs after a rollback. */
@@ -725,7 +926,7 @@ function closeDialog({ fromHistory = false } = {}) {
   restoreDialogFocus();
 }
 
-function openDialog(title, body, eyebrow = '') {
+function openDialog(title, body, eyebrow = '', kind = '') {
   let dialog = /** @type {HTMLDialogElement|null} */ (document.getElementById(SHEET_ID));
   const wasOpen = !!dialog && dialog.open;
   if (!dialog) {
@@ -734,14 +935,23 @@ function openDialog(title, body, eyebrow = '') {
     dialog.className = 'dsh-dialog';
     document.body.appendChild(dialog);
   }
+  state.dialogKind = kind || null;
   if (!dialog.dataset.dshBound) {
     dialog.dataset.dshBound = '1';
     dialog.addEventListener('close', () => {
+      const wasIntro = state.dialogKind === 'intro';
+      const resolved = state.introResolved;
+      state.dialogKind = null;
+      state.introResolved = false;
       if (dialogHistoryEntry) {
         dialogHistoryEntry = false;
         try { history.back(); } catch { /* no history in tests */ }
       }
       if (state.dialog === dialog) state.dialog = null;
+      if (wasIntro && !resolved) {
+        // Escape / backdrop / Back respects dismissal; keep Classic and never auto-prompt again.
+        void commitDashboardUiMutation((dashboard) => { dashboard.introduction = 'dismissed'; });
+      }
       restoreDialogFocus();
     });
   }
@@ -775,12 +985,22 @@ function closeDialogThen(callback) {
 }
 
 function openWhyDialog() {
-  const model = buildProductionDashboard(appState, { area: state.area, range: state.range, anchorOffset: state.anchorOffset, exercise: state.exercise, muscle: state.muscle, recoveryMetric: state.recoveryMetric });
+  const model = buildProductionToday(appState, analyticsViewOptions());
   const brief = model.today.brief;
   const reasons = (brief.reasons || []).map((reason) => `<div class="dsh-reason"><b>${esc(reason.label)} · ${esc(reason.value)}</b><p>${esc(reason.note || '')}</p><small class="dsh-muted">${esc(reason.sourceLabel || '')}</small></div>`).join('');
   const next = brief.programmeTarget?.nextSession;
+  const focus = brief.focus || {};
+  const focusRows = [
+    focus.exercise ? `<div class="dsh-kv"><span>Focus exercise</span><strong>${esc(focus.exercise)}${focus.prescription ? ` · ${esc(focus.prescription)}` : ''}</strong></div>` : '',
+    focus.targetText ? `<div class="dsh-kv"><span>Prescribed target</span><strong>${esc(focus.targetText)}</strong></div>` : '',
+    focus.previousPerformanceText ? `<div class="dsh-kv"><span>Previous comparable performance</span><strong>${esc(focus.previousPerformanceText)}</strong></div>` : '',
+    focus.repDeltaText ? `<div class="dsh-kv"><span>Change vs previous session</span><strong>${esc(focus.repDeltaText)}</strong></div>` : '',
+    focus.nextHighlight ? `<div class="dsh-kv"><span>Next up</span><strong>${esc(focus.nextHighlight)}</strong></div>` : '',
+    focus.reducedNote ? `<div class="dsh-kv"><span>Training context</span><strong>${esc(focus.reducedNote)}${focus.interruptionNote ? ` — ${esc(focus.interruptionNote)}` : ''}</strong></div>` : '',
+  ].filter(Boolean).join('');
   openDialog('Training Brief · why today', `
     <p><strong>${esc(brief.title)}.</strong> ${esc(brief.summary)}</p>
+    ${focusRows ? `<h3>Today’s focus</h3>${focusRows}` : ''}
     <h3>Why today looks like this</h3>${reasons || '<p>No automatic readiness/load alarms; local plan and recorded history determine today.</p>'}
     <h3>Programme target</h3><div class="dsh-kv"><span>Active plan</span><strong>${esc(brief.programmeTarget?.programName || 'No active plan')}</strong></div>
     <div class="dsh-kv"><span>Week / phase</span><strong>${esc([brief.programmeTarget?.weekLabel, brief.programmeTarget?.phaseLabel].filter(Boolean).join(' · ') || '—')}</strong></div>
@@ -791,7 +1011,7 @@ function openWhyDialog() {
   `, model.today.dateLabel || '');
 }
 function openReadinessDialog() {
-  const model = buildProductionDashboard(appState, { area: state.area, range: state.range, anchorOffset: state.anchorOffset, exercise: state.exercise, muscle: state.muscle, recoveryMetric: state.recoveryMetric });
+  const model = buildProductionToday(appState, analyticsViewOptions());
   const r = model.today.readiness;
   const rows = (r.baselineRows || []).map((row) => `<div class="dsh-kv"><span>${esc(row.label)}</span><strong>${esc(row.todayText || '—')} · 28-day baseline ${esc(row.baselineText || '—')}</strong></div>`).join('');
   openDialog('Readiness — scale, freshness & confidence', `
@@ -805,7 +1025,7 @@ function openReadinessDialog() {
   `, 'Readiness');
 }
 function openDayDialog(date) {
-  const model = buildProductionDashboard(appState, { area: state.area, range: state.range, anchorOffset: state.anchorOffset, exercise: state.exercise, muscle: state.muscle, recoveryMetric: state.recoveryMetric });
+  const model = buildProductionToday(appState, analyticsViewOptions());
   const day = model.today.last7.days.find((entry) => entry.dateISO === date);
   if (!day) return;
   const sessions = (day.sessions || []).map((session) => `<div class="dsh-kv"><span>${esc(session.title)}</span><strong>${esc(Math.round(session.minutes || 0))} min</strong></div>`).join('');
@@ -817,10 +1037,11 @@ function openDayDialog(date) {
   `, esc(day.outcomeLabel || ''));
 }
 function openChartDialog(chartId) {
-  const model = buildProductionDashboard(appState, { area: state.area, range: state.range, anchorOffset: state.anchorOffset, exercise: state.exercise, muscle: state.muscle, recoveryMetric: state.recoveryMetric });
+  const model = buildProductionAnalytics(appState, analyticsViewOptions());
   const chart = (model.analytics.selectedArea.charts || []).find((entry) => entry.id === chartId);
   if (!chart) return;
-  const index = Number.isInteger(state.chartPoint.get(chartId)) ? state.chartPoint.get(chartId) : (chart.points?.length || 1) - 1;
+  const activeSeries = chart.series?.[0] || { field: 'value' };
+  const index = effectivePointIndex(chart, seriesField(activeSeries, 0), chart.points || []);
   const point = chart.points?.[index];
   const detail = point?.detail || { lines: [], rows: [] };
   const rows = (detail.rows || []).map((row) => `<div class="dsh-kv"><span>${esc(row.label)}</span><strong>${esc(row.value)}</strong></div>`).join('');
@@ -959,17 +1180,19 @@ function cardRowsHtml() {
 function goalRowsHtml() {
   const goals = currentGoals();
   const legacy = inspectLegacyPrGoals(appState.prGoals);
+  const displayUnit = appState.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg';
+  const displayGoalWeight = (kg) => formatNumber(fromCanonicalWeight(kg, displayUnit), displayUnit === 'lbs' ? 1 : 2);
   const storedRows = goals.map((goal) => {
     const target = goal.type === 'actual'
-      ? `${goal.weightKg} kg × ${goal.reps}`
-      : `${goal.weightKg} kg estimated 1RM`;
+      ? `${displayGoalWeight(goal.weightKg)} ${displayUnit} × ${goal.reps}`
+      : `${displayGoalWeight(goal.weightKg)} ${displayUnit} estimated 1RM`;
     return `<div class="dsh-customise-row" data-goal-id="${esc(goal.id)}">
       <div class="dsh-customise-row__copy"><b>${esc(goal.exercise)} · ${esc(target)}</b><small class="dsh-muted">${goal.type === 'actual' ? 'Observed performance at the required reps' : 'Estimated 1RM goal (never satisfies an actual rep goal)'}</small></div>
       <div class="dsh-customise-row__actions"><button type="button" class="dsh-mini" data-dsh-action="goal-remove" data-id="${esc(goal.id)}" aria-label="Remove ${esc(goal.exercise)} goal">Remove</button></div>
     </div>`;
   }).join('');
   const legacyRows = legacy.numericTargets.map((row) => `<div class="dsh-customise-row">
-      <div class="dsh-customise-row__copy"><b>${esc(row.rawLift)} · ${esc(row.targetKg)} kg estimated 1RM</b><small class="dsh-muted">Legacy prGoals target · read-only, preserved verbatim</small></div>
+      <div class="dsh-customise-row__copy"><b>${esc(row.rawLift)} · ${esc(displayGoalWeight(row.targetKg))} ${esc(displayUnit)} estimated 1RM</b><small class="dsh-muted">Legacy prGoals target · read-only, preserved verbatim</small></div>
     </div>`).join('');
   return `<div class="dsh-transfer-block" data-dsh-goals>
     <h3>Strength goals</h3>
@@ -987,8 +1210,48 @@ function goalRowsHtml() {
   </div>`;
 }
 
+function transferFeedbackMessage(result, mode) {
+  if (!result?.ok) {
+    const map = {
+      'invalid-json': 'That transfer text is not valid JSON. Nothing changed.',
+      'invalid-contract': 'That is not an OpenHybrid dashboard transfer file. Nothing changed.',
+      'unsupported-payload-schema': 'That transfer file uses an unsupported schema. Nothing changed.',
+      'unsupported-local-schema': 'This device state schema cannot accept that transfer. Nothing changed.',
+      'invalid-goal-data': 'The incoming goal data is malformed or incomplete. Nothing changed; your existing goals and history were preserved.',
+      'invalid-layout-data': 'The incoming layout is malformed or incomplete. Nothing changed; your local layout and goals were preserved.',
+      'clear-goals-confirmation-required': 'This file contains an empty goal list. Confirm explicitly before replacing your existing goals.',
+      'save-failed': 'Could not save the imported dashboard transfer. Your previous goals, layout and history were restored.',
+    };
+    return map[result?.error] || 'The transfer was rejected. Nothing changed.';
+  }
+  const g = result.goals || {};
+  const l = result.layout || {};
+  const parts = [];
+  if (g.added) parts.push(`${g.added} goal${g.added === 1 ? '' : 's'} added`);
+  if (g.replaced) parts.push(`${g.replaced} goal${g.replaced === 1 ? '' : 's'} replaced`);
+  if (g.cleared) parts.push(`${g.cleared} existing goal${g.cleared === 1 ? '' : 's'} cleared`);
+  if (g.preserved) parts.push(`${g.preserved} goal${g.preserved === 1 ? '' : 's'} preserved`);
+  if (g.rejected) parts.push(`${g.rejected} goal${g.rejected === 1 ? '' : 's'} rejected`);
+  if (!parts.length) parts.push('No goal changes');
+  let layoutText;
+  if (l.applied === true) layoutText = 'Incoming layout applied.';
+  else if (l.rejected === true) layoutText = 'Incoming layout was rejected; local layout was preserved.';
+  else if (l.reason === 'layout-not-in-payload') layoutText = 'The file did not include a layout; local layout was preserved.';
+  else if (l.reason === 'restore-layout-not-requested') layoutText = 'Layout was not requested for restore; local layout was preserved.';
+  else if (l.reason === 'device-local-layout-preserved' || l.reason === 'device-local-local-preserved') layoutText = 'Device-local layout was preserved.';
+  else layoutText = 'Local layout was preserved.';
+  const conflicts = (result.conflicts || []).length;
+  return `Imported (${mode}): ${parts.join(', ')}. ${layoutText}${conflicts ? ` ${conflicts} conflict${conflicts === 1 ? '' : 's'} reported; local data preserved.` : ''}`;
+}
+
 function transferHtml() {
   const status = state.transferStatus || '';
+  const confirm = state.transferConfirmRequired;
+  const confirmButton = confirm?.type === 'clear-goals'
+    ? `<div class="dsh-actions" data-dsh-confirm-clear>
+        <button type="button" class="dsh-ghost" data-dsh-action="transfer-confirm-clear">Confirm: replace ${confirm.count} existing goal${confirm.count === 1 ? '' : 's'} with the empty list</button>
+      </div>`
+    : '';
   return `<div class="dsh-transfer-block" data-dsh-transfer>
     <h3>Portable goals &amp; layout</h3>
     <p class="dsh-muted dsh-small">Training backups stay device-local for dashboard layout. Use this explicit transfer only when you want to move goals or presentation preferences to another device. Layout is included only when you choose the layout export and applied only when you opt in on restore.</p>
@@ -998,10 +1261,11 @@ function transferHtml() {
       <button type="button" class="dsh-ghost" data-dsh-action="transfer-export-layout">Export goals + layout</button>
     </div>
     <div class="dsh-inline-controls">
-      <label class="dsh-select-label">Import mode<select class="dsh-select" id="dshTransferMode"><option value="merge">Merge goals (local wins conflicts)</option><option value="restore">Restore goals from file</option></select></label>
-      <label class="dsh-check"><input type="checkbox" id="dshTransferLayout"> Apply incoming layout (restore opt-in)</label>
+      <label class="dsh-select-label">Import mode<select class="dsh-select" id="dshTransferMode"><option value="merge"${state.transferMode !== 'restore' ? ' selected' : ''}>Merge goals (local wins conflicts)</option><option value="restore"${state.transferMode === 'restore' ? ' selected' : ''}>Restore goals from file</option></select></label>
+      <label class="dsh-check"><input type="checkbox" id="dshTransferLayout"${state.transferRestoreLayout ? ' checked' : ''}> Apply incoming layout (explicit restore opt-in)</label>
       <button type="button" class="dsh-ghost" data-dsh-action="transfer-import">Import transfer</button>
     </div>
+    ${confirmButton}
     <p class="${state.transferError ? 'dsh-error' : 'dsh-muted dsh-small'}" id="dshTransferStatus" role="status">${esc(status)}</p>
   </div>`;
 }
@@ -1013,7 +1277,7 @@ function openCustomiseDialog() {
   const artwork = prefs.artwork !== false;
   const nav = prefs.nav === 'four' ? 'four' : 'five';
   const btn = (value, label, on, attr) => `<button type="button" class="dsh-chip${on ? ' is-active' : ''}" data-dsh-action="${attr}" data-value="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
-  const model = buildProductionDashboard(appState, { area: state.area, range: state.range, anchorOffset: state.anchorOffset, exercise: state.exercise, muscle: state.muscle, recoveryMetric: state.recoveryMetric });
+  const model = buildProductionToday(appState, analyticsViewOptions());
   const liftOptions = model.performance?.liftOptions || [];
   openDialog('Dashboard & appearance', `
     <p class="dsh-muted">Device-local dashboard preferences. Training data and legacy goals are unchanged.</p>
@@ -1042,8 +1306,67 @@ function openCustomiseDialog() {
   `, 'Personalise');
 }
 
+function openDashboardIntroduction() {
+  if (state.dialog) return false;
+  if (typeof document !== 'undefined') {
+    if (document.querySelector('#onboardingOverlay.active, #sexGateOverlay.active, #settingsOverlay.active, #activitiesScreen.active')) return false;
+  }
+  if (!shouldShowDashboardIntroduction(appState)) return false;
+  state.introResolved = false;
+  openDialog('A new way to see your training', `
+    <div class="dsh-intro">
+      <div class="dsh-intro__visual" aria-hidden="true">${activityArt('strength')}</div>
+      <div class="dsh-intro__copy">
+        <p><strong>OpenHybrid 0.42 includes a New Athlete Dashboard.</strong> It brings your Today decision, Training Brief, readiness, seven-day training strip, History, and nine Analytics areas into one cohesive experience.</p>
+        <ul>
+          <li><strong>Your existing setup stays on Classic</strong> until you choose — nothing changes automatically.</li>
+          <li><strong>Switching is immediate and reversible</strong> in Settings → Appearance → Dashboard experience.</li>
+          <li><strong>Nothing is deleted:</strong> programmes, history, workouts, goals and preferences are shared by both dashboards.</li>
+          <li>Active workouts and recordings are never interrupted.</li>
+        </ul>
+        <div class="dsh-actions">
+          <button type="button" class="dsh-cta" data-dsh-action="intro-accept">Try the new dashboard</button>
+          <button type="button" class="dsh-ghost" data-dsh-action="intro-keep">Keep Classic</button>
+        </div>
+        <p class="dsh-muted dsh-small">You can dismiss this introduction or switch later in Settings. Your choice is remembered on this device.</p>
+      </div>
+    </div>
+  `, 'What’s new', 'intro');
+  return true;
+}
+
+async function resolveDashboardIntroduction(intent) {
+  const accept = intent === 'intro-accept';
+  state.introResolved = true;
+  const ok = await commitDashboardUiMutation((dashboard) => {
+    dashboard.experience = accept ? 'next' : 'classic';
+    dashboard.introduction = accept ? 'accepted' : 'declined';
+  });
+  if (!ok) {
+    state.introResolved = false;
+    return;
+  }
+  closeDialog();
+  document.dispatchEvent(new CustomEvent('app:dashboard-experience-changed', { detail: { experience: accept ? 'next' : 'classic' } }));
+  showToast(accept ? 'New dashboard enabled — switch back any time in Settings → Appearance' : 'Classic dashboard kept — switch any time in Settings → Appearance');
+}
+
+let introCheckScheduled = false;
+export function maybeShowDashboardIntroduction() {
+  if (state.dialog) return false;
+  if (typeof document === 'undefined') return false;
+  if (document.querySelector('#dshIntroDialog[open]')) return false;
+  return openDashboardIntroduction();
+}
+function scheduleIntroCheck() {
+  if (introCheckScheduled || typeof setTimeout !== 'function') return;
+  introCheckScheduled = true;
+  setTimeout(() => { introCheckScheduled = false; maybeShowDashboardIntroduction(); }, 280);
+}
+
 function handleAction(intent, target) {
   if (intent === 'close-dialog') { closeDialog(); return; }
+  if (intent === 'intro-accept' || intent === 'intro-keep') { void resolveDashboardIntroduction(intent); return; }
   if (intent === 'open-customise') { openCustomiseDialog(); return; }
   if (intent === 'open-history-day') {
     const date = target.dataset.date || null;
@@ -1084,7 +1407,7 @@ function handleAction(intent, target) {
   if (intent === 'indicator-move') {
     const id = target.dataset.id;
     const dir = target.dataset.dir === 'up' ? -1 : 1;
-    const model = buildProductionDashboard(appState);
+    const model = buildProductionToday(appState);
     const indicators = JSON.parse(JSON.stringify(model.performance?.config?.indicators || []));
     const index = indicators.findIndex((entry) => entry.id === id);
     const next = index + dir;
@@ -1096,7 +1419,7 @@ function handleAction(intent, target) {
   }
   if (intent === 'indicator-toggle') {
     const id = target.dataset.id;
-    const model = buildProductionDashboard(appState);
+    const model = buildProductionToday(appState);
     const indicators = JSON.parse(JSON.stringify(model.performance?.config?.indicators || []));
     const entry = indicators.find((item) => item.id === id);
     if (!entry) return;
@@ -1106,7 +1429,7 @@ function handleAction(intent, target) {
   }
   if (intent === 'indicator-remove') {
     const id = target.dataset.id;
-    const model = buildProductionDashboard(appState);
+    const model = buildProductionToday(appState);
     const indicators = (model.performance?.config?.indicators || []).filter((item) => item.id !== id).map((item) => ({ ...item }));
     void saveIndicators(indicators);
     return;
@@ -1114,7 +1437,7 @@ function handleAction(intent, target) {
   if (intent === 'indicator-add') {
     const select = /** @type {HTMLSelectElement|null} */ (document.getElementById('dshIndicatorKind'));
     const kind = select?.value || '';
-    const model = buildProductionDashboard(appState);
+    const model = buildProductionToday(appState);
     const catalogEntry = (model.performance?.catalog || []).find((entry) => entry.kind === kind);
     if (!catalogEntry?.available) return;
     const indicators = JSON.parse(JSON.stringify(model.performance?.config?.indicators || []));
@@ -1203,38 +1526,41 @@ function handleAction(intent, target) {
     state.transferStatus = includeLayout
       ? 'Exported goals and device-local layout. Move this text yourself — it is never uploaded and general backups omit layout.'
       : 'Exported goals and legacy targets. Device-local layout is not included.';
+    state.transferConfirmRequired = null;
     state.transferError = false;
     openCustomiseDialog();
     return;
   }
-  if (intent === 'transfer-import') {
+  if (intent === 'transfer-import' || intent === 'transfer-confirm-clear') {
     void (async () => {
-      const raw = /** @type {HTMLTextAreaElement|null} */ (document.getElementById('dshTransferPayload'))?.value || '';
-      const mode = /** @type {HTMLSelectElement|null} */ (document.getElementById('dshTransferMode'))?.value === 'restore' ? 'restore' : 'merge';
-      const restoreLayout = /** @type {HTMLInputElement|null} */ (document.getElementById('dshTransferLayout'))?.checked === true;
-      const statusEl = document.getElementById('dshTransferStatus');
-      const result = importDashboardTransfer(raw, appState, { mode, restoreLayout });
+      const raw = /** @type {HTMLTextAreaElement|null} */ (document.getElementById('dshTransferPayload'))?.value || state.transferPayload || '';
+      const mode = /** @type {HTMLSelectElement|null} */ (document.getElementById('dshTransferMode'))?.value === 'restore' ? 'restore' : (state.transferMode === 'restore' ? 'restore' : 'merge');
+      const layoutEl = /** @type {HTMLInputElement|null} */ (document.getElementById('dshTransferLayout'));
+      const restoreLayout = layoutEl ? layoutEl.checked === true : state.transferRestoreLayout === true;
+      state.transferMode = mode;
+      state.transferRestoreLayout = restoreLayout;
+      const confirmClearGoals = intent === 'transfer-confirm-clear';
+      const result = importDashboardTransfer(raw, appState, { mode, restoreLayout, confirmClearGoals });
       if (!result.ok) {
-        const message = result.error === 'invalid-json' ? 'That transfer text is not valid JSON. Nothing changed.'
-          : result.error === 'invalid-contract' ? 'That is not an OpenHybrid dashboard transfer file. Nothing changed.'
-          : 'That transfer file is incompatible with this app version. Nothing changed.';
-        state.transferStatus = message; state.transferError = true;
-        if (statusEl) { statusEl.className = 'dsh-error'; statusEl.textContent = message; }
+        state.transferConfirmRequired = result.requiresConfirmation || null;
+        state.transferStatus = transferFeedbackMessage(result, mode);
+        state.transferError = true;
+        if (result.requiresConfirmation) state.transferPayload = raw;
+        openCustomiseDialog();
         return;
       }
-      const previous = applyDashboardTransfer(appState, result);
-      const ok = await saveStateOrRollback(() => rollbackDashboardTransfer(appState, previous), 'Could not save imported dashboard transfer');
-      if (!ok) {
+      // Apply and persist atomically; any storage/quota/save failure rolls back.
+      const committed = await commitDashboardTransfer(appState, result, { save: () => saveStateToLocalStorage(true) });
+      state.transferConfirmRequired = null;
+      if (!committed.ok) {
         state.transferError = true;
-        state.transferStatus = 'Could not save the imported dashboard transfer; your previous state was restored.';
-        if (statusEl) { statusEl.className = 'dsh-error'; statusEl.textContent = state.transferStatus; }
+        state.transferStatus = transferFeedbackMessage(committed, mode);
+        openCustomiseDialog();
         return;
       }
       state.transferPayload = raw;
       state.transferError = false;
-      const conflictCount = result.conflicts?.length || 0;
-      const goalCount = result.state?.strengthGoals?.length || 0;
-      state.transferStatus = `Imported ${goalCount} goal${goalCount === 1 ? '' : 's'} (${mode}${mode === 'restore' && restoreLayout ? ', layout applied' : ', local layout kept unless applied'}).${conflictCount ? ` ${conflictCount} conflict${conflictCount === 1 ? '' : 's'} resolved with local data preserved.` : ''}`;
+      state.transferStatus = transferFeedbackMessage(committed, mode);
       document.dispatchEvent(new CustomEvent('app:dashboard-preference-changed'));
       openCustomiseDialog();
     })();
@@ -1245,8 +1571,11 @@ function handleAction(intent, target) {
       const previousUi = JSON.stringify(appState.settings?.ui ?? {});
       const ui = normalizeUi(appState.settings?.ui);
       const current = normalizeDashboardUi(ui.dashboard);
-      if (current?.experience === 'next') ui.dashboard = { experience: 'next' };
-      else delete ui.dashboard;
+      if (current?.experience === 'next') {
+        ui.dashboard = current.introduction ? { experience: 'next', introduction: current.introduction } : { experience: 'next' };
+      } else if (current?.introduction) {
+        ui.dashboard = { introduction: current.introduction };
+      } else delete ui.dashboard;
       appState.settings.ui = ui;
       const ok = await saveStateOrRollback(() => { appState.settings.ui = previousUi ? JSON.parse(previousUi) : {}; });
       if (ok) {
@@ -1287,7 +1616,7 @@ function openCustomRangeDialog() {
     <div class="dsh-actions"><button type="button" class="dsh-cta" data-dsh-action="apply-custom-range">Apply range</button></div>
   `, 'Analytics range');
   const now = new Date();
-  const model = buildProductionDashboard(appState, { range: state.range });
+  const model = buildProductionAnalytics(appState, { range: state.range });
   document.getElementById('dshRangeStart')?.setAttribute('value', model.analytics.range.startISO || '');
   document.getElementById('dshRangeEnd')?.setAttribute('value', model.analytics.range.endISO || todayKey());
   void now;
@@ -1304,14 +1633,16 @@ function applyCustomRange() {
 }
 
 function onDocumentClick(event) {
-  if (!isNextDashboard(appState)) return;
   const target = event.target instanceof Element ? event.target.closest('[data-dsh-action]') : null;
   if (target) {
     const intents = target.getAttribute('data-dsh-action') || '';
+    const introIntent = intents === 'intro-accept' || intents === 'intro-keep' || (intents === 'close-dialog' && state.dialogKind === 'intro');
+    if (!isNextDashboard(appState) && !introIntent) return;
     if (intents === 'apply-custom-range') { applyCustomRange(); return; }
     handleAction(intents, /** @type {HTMLElement} */ (target));
     return;
   }
+  if (!isNextDashboard(appState)) return;
   const dayTarget = event.target instanceof Element ? event.target.closest('.dsh [data-dsh-action]') : null;
   if (dayTarget) return;
   if (event.target instanceof Element && event.target.matches('.dsh-day') && event.target.hasAttribute('data-date')) openDayDialog(/** @type {HTMLElement} */ (event.target).dataset.date || '');
@@ -1321,12 +1652,14 @@ function onChange(event) {
   const target = event.target;
   if (!(target instanceof HTMLSelectElement)) return;
   const kind = target.getAttribute('data-dsh-change');
-  if (kind === 'exercise') { state.exercise = target.value; state.strengthRepTarget = 'all'; state.area = 'strength'; renderDashboardAnalytics(); }
-  if (kind === 'strength-reps') { state.strengthRepTarget = target.value || 'all'; renderDashboardAnalytics(); }
+  if (kind === 'exercise') { state.exercise = target.value; state.strengthRepTarget = ''; state.strengthMetric = ''; state.strengthGoalId = null; state.area = 'strength'; renderDashboardAnalytics(); }
+  if (kind === 'strength-reps') { state.strengthRepTarget = target.value || ''; renderDashboardAnalytics(); }
+  if (kind === 'strength-metric') { state.strengthMetric = target.value || ''; state.area = 'strength'; renderDashboardAnalytics(); }
+  if (kind === 'strength-goal') { state.strengthGoalId = target.value === 'none' ? 'none' : (target.value || null); state.strengthMetric = ''; state.strengthRepTarget = ''; state.area = 'strength'; renderDashboardAnalytics(); }
   if (kind === 'recovery-metric') { state.recoveryMetric = target.value; state.area = 'recovery'; renderDashboardAnalytics(); }
   if (kind === 'indicator-lift' || kind === 'indicator-goal') {
     const id = target.getAttribute('data-id') || '';
-    const model = buildProductionDashboard(appState);
+    const model = buildProductionToday(appState);
     const indicators = JSON.parse(JSON.stringify(model.performance?.config?.indicators || []));
     const entry = indicators.find((item) => item.id === id);
     if (!entry) return;
@@ -1365,7 +1698,20 @@ export function initDashboardExperience() {
       restoreDialogFocus();
     }
   });
-  syncDashboardNavigation();
+  if (typeof window !== 'undefined') {
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (!isNextDashboard(appState)) return;
+        const active = document.querySelector('.view-container.active');
+        if (active?.id === 'view-analytics') {
+          state.measuredChartWidth = null;
+          renderDashboardAnalytics();
+        }
+      }, 160);
+    });
+  }
 }
 
 export { DASHBOARD_AREAS };

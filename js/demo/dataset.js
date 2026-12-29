@@ -1027,7 +1027,7 @@ export function buildDemoState(options = {}) {
       livePR: true,
       hybridTraining: true,
       modules: { running: true, fasting: false, health: true, recovery: true },
-      ui: {},
+      ui: { dashboard: { experience: 'next' } },
       targetWeight: 68,
       rateGoal: { dir: 'lose', by: 'w', lo: 0.2, hi: 0.5 },
       avatarDataUrl: null,

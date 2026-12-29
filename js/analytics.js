@@ -1119,7 +1119,8 @@ export function renderAnalytics() {
   // An unmapped legacy context falls back here after the next renderer restores
   // classic markup (dataset marker cleared), so it must render classic below.
   const analyticsView = typeof document !== 'undefined' ? document.getElementById('view-analytics') : null;
-  if (dashboardExperience(_getState()?.settings) === 'next'
+  const experienceState = _getState?.();
+  if (dashboardExperience(experienceState?.settings, experienceState) === 'next'
     && analyticsView?.dataset.dshNext === '1'
     && renderDashboardAnalytics()) return;
 
