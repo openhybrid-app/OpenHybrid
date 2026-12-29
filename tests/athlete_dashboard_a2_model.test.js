@@ -13,8 +13,8 @@ import { buildA2Dashboard } from '../prototype/athlete-dashboard-0.42-a2/a2-mode
 const opts = { todayISO: PREVIEW_TODAY, tz: PREVIEW_TIMEZONE, analyticsRange: '12w', area: 'overview' };
 const dashboard = (scenario, extra = {}) => buildA2Dashboard(buildA2State(scenario), { ...opts, ...extra });
 
-test('A2 dashboard model is read-only and covers all 12 synthetic scenarios quickly', () => {
-  assert.deepEqual([...A2_SCENARIOS], ['experienced', 'partial', 'empty', 'stale', 'planning', 'unrated', 'active', 'reduced', 'disabled', 'noplan', 'rest', 'missed']);
+test('A2 dashboard model is read-only and covers all synthetic scenarios quickly', () => {
+  assert.deepEqual([...A2_SCENARIOS], ['experienced', 'partial', 'empty', 'stale', 'planning', 'unrated', 'active', 'reduced', 'disabled', 'noplan', 'rest', 'missed', 'golden']);
   const state = buildA2State('experienced');
   const before = JSON.stringify(state);
   const model = buildA2Dashboard(state, opts);
@@ -41,7 +41,8 @@ test('A2 Today Training Brief: scheduled session, why reasons, programme target,
   assert.deepEqual(brief.nextSession, { dateISO: '2026-12-31', title: 'Lower A', kind: 'Gym Session', state: 'planned' });
   assert.equal(brief.activeResume.active, false);
   assert.equal(brief.trainingMode.reduced, false);
-  assert.match(brief.provenance.source, /readiness, load, plan and activity owners/i);
+  assert.match(brief.provenance.source, /local readiness, training load, plan and recorded activity/i);
+  assert.match(brief.provenance.technicalSource, /readiness, load, plan and activity owners/i);
   assert.match(brief.provenance.noAi, /No AI service/i);
   assert.equal(model.today.artworkTopic, 'strength');
 });
@@ -52,7 +53,7 @@ test('A2 active workout: resume is offered first and carries read-only lifecycle
   assert.equal(model.today.activeResume.active, true);
   assert.equal(model.today.activeResume.cta, 'Resume workout');
   assert.equal(model.today.activeResume.title, 'Upper A');
-  assert.match(model.today.activeResume.detail, /shipped logger|never records sets/i);
+  assert.match(model.today.activeResume.detail, /Pick up where you left off|saved sets stay on this device/i);
   assert.equal(model.today.brief.activeResume.active, true);
   assert.equal(model.today.brief.state, 'in_progress');
 });
@@ -62,7 +63,7 @@ test('A2 reduced-training state: return plan drives an explicit conservative bri
   assert.equal(model.today.trainingMode.reduced, true);
   assert.equal(model.today.trainingMode.label, 'Reduced training');
   assert.match(model.today.trainingMode.note, /returning from illness/i);
-  assert.match(model.today.trainingMode.source, /returnPlan/);
+  assert.match(model.today.trainingMode.source, /return plan/i);
   assert.equal(model.today.artworkTopic, 'recovery');
   assert.equal(model.today.brief.trainingMode.reduced, true);
 });

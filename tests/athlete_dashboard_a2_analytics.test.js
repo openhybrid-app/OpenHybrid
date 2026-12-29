@@ -298,8 +298,8 @@ test('A2 load: ATL/CTL chart matches canonical owner across every range; TSB = C
   assert.equal(tw.headline, '+69 TSB');
   assert.equal(tw.metrics.find((row) => row.label.startsWith('ATL'))?.value, '132.5');
   assert.equal(tw.metrics.find((row) => row.label.startsWith('CTL'))?.value, '201.6');
-  assert.equal(tw.charts[0].series[0].label, 'ATL (7-day EWMA)');
-  assert.equal(tw.charts[0].series[1].label, 'CTL (28-day EWMA)');
+  assert.equal(tw.charts[0].series[0].label, 'ATL · 7-day load');
+  assert.equal(tw.charts[0].series[1].label, 'CTL · 28-day load');
   const emptyLoad = model(buildA2State('empty'), '30d', 'load').selectedArea;
   assert.equal(emptyLoad.headline, '—');
   assert.equal(emptyLoad.charts[0].hasData, false);
@@ -456,8 +456,9 @@ test('A2 bench +12.5 kg: independent two-period fixture improves e1RM 122.5 → 
   });
   const area = analytics.selectedArea;
   assert.equal(area.headline, '135 kg est. 1RM');
-  assert.equal(area.charts[0].points.length, 1);
-  assert.equal(Math.round(Number(area.charts[0].points[0].value) * 10) / 10, 135);
+  assert.equal(area.charts[0].points.filter((point) => point.value != null).length, 1);
+  assert.equal(area.charts[0].points.length, 7, 'one daily bucket per day in the custom week, gaps where no session');
+  assert.equal(Math.round(Number(area.charts[0].points.find((point) => point.value != null).value) * 10) / 10, 135);
   assert.ok(Math.abs(area.charts[0].comparison.current - 135) < 1e-9);
   assert.equal(Math.round(Number(area.charts[0].comparison.previous) * 10) / 10, 122.5);
   assert.ok(Math.abs(area.charts[0].comparison.absoluteChange - 12.5) < 1e-9);
@@ -473,7 +474,7 @@ test('A2 bench +12.5 kg: independent two-period fixture improves e1RM 122.5 → 
     area: 'strength', exercise: 'Barbell Bench Press',
   }).selectedArea;
   assert.equal(loadDeltaArea.headline, '122.5 kg est. 1RM');
-  assert.equal(loadDeltaArea.charts[0].points[0].actual, 105);
+  assert.equal(loadDeltaArea.charts[0].points.find((point) => point.actual != null).actual, 105);
   assert.equal(105 - 92.5, 12.5, '105 kg × 5 versus 92.5 kg × 5 is +12.5 kg');
   assert.equal(Math.round(Number(loadDeltaArea.charts[0].comparison.current) * 10) / 10, 122.5);
   assert.equal(Math.round(Number(loadDeltaArea.charts[0].comparison.previous) * 10) / 10, 107.9, '92.5×5 Epley estimated 1RM');

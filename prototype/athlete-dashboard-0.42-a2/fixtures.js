@@ -21,6 +21,7 @@ import { recomputeLoadMetrics } from '../../js/brain/load_models.js';
 import { defaultStudio3Prefs } from '../../js/theme/tokens.studio3.js';
 import { normalizeUi } from '../../js/ui/customize.js';
 import { strengthActivityKey } from '../../js/activities/titles.js';
+import { stampCompletedSet, catalogueLoadModel } from '../../js/exercises/load-model.js';
 
 export const PREVIEW_TODAY = '2026-12-28'; // Monday
 export const PREVIEW_TIMEZONE = 'Australia/Sydney';
@@ -640,7 +641,7 @@ export { WEEK_DAYS, weekdayOf, STRENGTH_NAMES };
 // =============================================================================
 export const A2_SCENARIOS = Object.freeze([
   'experienced', 'partial', 'empty', 'stale', 'planning', 'unrated',
-  'active', 'reduced', 'disabled', 'noplan', 'rest', 'missed',
+  'active', 'reduced', 'disabled', 'noplan', 'rest', 'missed', 'golden',
 ]);
 export const A2_SCENARIO_LABELS = Object.freeze({
   experienced: 'Experienced (104 weeks)',
@@ -655,6 +656,7 @@ export const A2_SCENARIO_LABELS = Object.freeze({
   noplan: 'No active plan',
   rest: 'Rest day',
   missed: 'Missed session',
+  golden: 'Golden strength reproduction',
 });
 
 function addA2CadenceFixture(state) {
@@ -686,6 +688,40 @@ export function buildA2State(scenario = 'experienced') {
   const safe = A2_SCENARIOS.includes(scenario) ? scenario : 'experienced';
   if (safe === 'experienced') {
     return addA2MeasurementFixture(buildLongHistoryState(780));
+  }
+  if (safe === 'golden') {
+    // A.3 review reproduction fixture: 2,502.5 kg / 60 reps golden week from
+    // stampCompletedSet + canonical accounting (warm-up excluded, 400 per-side
+    // dumbbell, 640 structured drop lunge, 562.5 squat).
+    const state = buildPreviewState('empty');
+    const complete = (name, fields = {}) => stampCompletedSet({ c: true, ...fields }, name, state);
+    const date = '2026-12-24';
+    const day = 'thu';
+    const key = 'arch:preview:golden';
+    const lungeConvention = catalogueLoadModel('Dumbbell One Arm Lunge');
+    const lungeDrop = stampCompletedSet({
+      class: 'drop', shape: 'reps', loadMode: 'weighted', completed: true, basis: 'standard',
+      loadModel: lungeConvention, loadConvention: lungeConvention, c: true,
+      segments: [{ kind: 'drop', w: '20', r: '10', c: true }, { kind: 'drop', w: '15', r: '8', c: true }],
+    }, 'Dumbbell One Arm Lunge', state);
+    const lifts = {
+      'Barbell Bench Press': [
+        complete('Barbell Bench Press', { w: '60', r: '8', type: 'W' }),
+        complete('Barbell Bench Press', { w: '100', r: '5' }),
+        complete('Barbell Bench Press', { w: '100', r: '4' }),
+      ],
+      'Dumbbell Bench Press': [complete('Dumbbell Bench Press', { w: '20', r: '10' })],
+      'Dumbbell One Arm Lunge': [lungeDrop],
+      'Barbell Back Squat': [complete('Barbell Back Squat', { w: '112.5', r: '5' })],
+    };
+    state.weeks[key] = {
+      sessionId: key, activationId: 'preview_golden', programId: 'preview_golden',
+      weekStart: PREVIEW_LAST_WEEK_START, sessionTitle: 'Golden strength reproduction',
+      dates: { [day]: date }, lifts: { [day]: lifts }, liftOrder: { [day]: Object.keys(lifts) },
+      gymRpe: { [day]: '8' }, gymStats: { [day]: { time: '60:00' } },
+      sessionStatus: { [day]: 'finished' }, runs: {}, runSessions: {}, liftMeta: {}, notes: {},
+    };
+    return state;
   }
   if (safe === 'active') {
     const state = addA2MeasurementFixture(buildLongHistoryState(780));

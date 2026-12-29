@@ -1,3 +1,12 @@
+> **A.3 reviewer-direction addendum (2026-12-29):** R5 states the five-item
+> navigation **Home / Train / History / Analytics / Plans is the preferred
+> review candidate**, while the four-tab + prominent History option is retained
+> as the comparison alternative. The A.3 preview defaults to five items with
+> both options available in the Personalise sheet/workbench; no production
+> navigation change is made. The A.2 recommendation below is preserved as
+> historical review evidence and is superseded by the reviewer preference.
+> See `docs/design/athlete-dashboard-0.42/phase-a3/04-navigation.md`.
+
 # Phase A.2 — navigation, History and Today
 
 ## 1. Two navigation proposals (both implemented; fifth tab NOT assumed approved)

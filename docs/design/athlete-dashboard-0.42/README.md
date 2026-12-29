@@ -183,3 +183,53 @@ production, schema, version, signing or release change**. It adds:
 
 **Stop point:** independent review of the Phase A.2 draft PR exact head before
 any Phase B production integration; no merge/deploy/tag/publication.
+
+## Phase A.3 — independent-review corrections R0–R8 (isolated, not merged)
+
+Phase A.3 applies the reviewer's CHANGES REQUESTED corrections on the same PR
+#45 branch (`opencode/athlete-dashboard-0.42-a2`, base
+`opencode/athlete-dashboard-0.42` @ `04f228f2`) and **makes no production,
+schema, version, signing, release or merge change**. Highlights:
+
+- **R0 blocked:** `OpenHybrid-042-Reference.zip` still missing and live URL HTTP
+  401; reference column explicit blocked, A.1 not substituted.
+- **R1/R2:** Strength analytics now uses canonical `accountStrengthSets` /
+  `setCompletedReps` / `buildExerciseDetailModel` end-to-end (2,502.5 kg /
+  60 reps / 5 sets golden; 400 kg dumbbell; 640 kg structured drop; 562.5 kg
+  squat; partials/warm-ups/bodyweight/assisted/banded/timed/distance, setup &
+  convention buckets, lbs conversion); every Analytics area has a genuine
+  aligned previous-period series with dashed overlay, exact dates,
+  values/delta/optional %, rows/table/readout, honest gaps/partials; Load
+  previous ATL/CTL/TSB snapshots come from the full-history owner and never
+  reset on range change.
+- **R3/R4:** compact contextual barbell hero, compact Brief, Today + 28-day
+  readiness columns/freshness, seven-day strip, cards; compact Analytics
+  hierarchy with hero metric + change, chart-first phone view for all nine
+  areas, selectable supporting metrics, expandable methodology, sport-mix
+  wrapping and athlete-facing copy (technical terms only in Why/disclosure).
+- **R5:** five-item navigation is the preferred review candidate; four-tab
+  alternative retained; legacy routes, Progress hub, History exact-record links,
+  notifications, Back/date/filter/search/scroll/focus preserved; no production
+  nav change.
+- **R6:** 731-capability register preserved with source-resolved owners/visible
+  entries/proposed destinations; risk-prioritised production regression plan
+  for all 731; 10 representative existing production browser workflows executed
+  and passed against unchanged 0.41.2; inventory/simulated/real coverage kept
+  separate.
+- **R7:** pure, unwired additive actual-goals + device-local dashboard
+  preferences contract (schema v24 preserved; legacy numeric `prGoals`/history
+  preserved; validation/migration/import/export/restore/merge/rollback/Android
+  mirror/device-local behaviour documented/tested; no persistence change).
+- **R8:** `npm run verify` PASS (4,935 tests, 0 fail), updated 18-group preview
+  browser check, new 8-group A.3 browser check, 102 synthetic captures and
+  390/412/768/1440 before/reference/after comparison sheets, contrast audit
+  PASS.
+
+Docs/evidence: [`phase-a3/README.md`](phase-a3/README.md),
+[`phase-a3/00-correction-register.md`](phase-a3/00-correction-register.md),
+[`phase-a3/07-verification.md`](phase-a3/07-verification.md),
+[`phase-a3/previews/index.html`](phase-a3/previews/index.html),
+[`phase-a3/sheets/index.html`](phase-a3/sheets/index.html).
+**Stop point:** independent review of the corrected PR #45 exact head before
+any Phase B production integration; no merge/deploy/tag/publication.
+

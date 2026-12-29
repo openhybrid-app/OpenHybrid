@@ -214,6 +214,7 @@ let sheetTriggerLookup = null;
 let sheetPushed = false;
 let chartSelections = new Map();
 let chartCompare = new Map();
+let chartMetricSelections = new Map();
 let homeFilter = 'all';
 let homeSearch = '';
 const lastFocusedKey = { value: '' };
@@ -251,6 +252,10 @@ function currentUrl(includeSheet = true) {
   if (ui.week) p.set('week', ui.week);
   if (ui.date) p.set('date', ui.date);
   if (ui.day) p.set('day', ui.day);
+  if (ui.screen === 'history') {
+    if (ui.weekFilter && ui.weekFilter !== 'all') p.set('filter', ui.weekFilter);
+    if (ui.weekSearch) p.set('q', ui.weekSearch);
+  }
   if (includeSheet && ui.sheet) {
     p.set('sheet', ui.sheet.type);
     if (ui.sheet.id) p.set('sheetId', ui.sheet.id);
@@ -345,7 +350,7 @@ function getDetail(sessionId) {
   if (!detailCache.has(key)) detailCache.set(key, buildActivityDetail(previewState, sessionId, { tz: PREVIEW_TIMEZONE }));
   return detailCache.get(key);
 }
-function resetModelCaches() { modelCache = new Map(); detailCache = new Map(); chartSelections = new Map(); chartCompare = new Map(); }
+function resetModelCaches() { modelCache = new Map(); detailCache = new Map(); chartSelections = new Map(); chartCompare = new Map(); chartMetricSelections = new Map(); }
 function applyAppearance() {
   const root = document.documentElement;
   const base = defaultStudio3Prefs();
@@ -380,45 +385,92 @@ const TOPIC_LABELS = Object.freeze({
   conditioning: 'Conditioning / F45', recovery: 'Recovery day', enduro: 'Motorsport session',
 });
 function activityArt(topic = 'strength') {
-  // Original deterministic ridge/forest artwork for the preview; topic changes
-  // the layered composition and semantic label (never a remote image).
-  let seed = 233 + /\w+/.exec(String(topic))[0].length * 37;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  let s = `<svg class="ad-hero__art" viewBox="0 0 700 310" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="adSkyA2" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ad-art-sky-1)"/><stop offset=".65" style="stop-color:var(--ad-art-sky-2)"/></linearGradient></defs><rect width="700" height="310" style="fill:url(#adSkyA2)"/><circle cx="550" cy="94" r="54" style="fill:var(--ad-art-moon)"/>`;
-  for (let i = 0; i < 62; i += 1) {
-    s += `<circle cx="${(rand() * 700).toFixed(1)}" cy="${(rand() * 115).toFixed(1)}" r="${(rand()).toFixed(2)}" style="fill:var(--ad-art-star)" opacity=".5"/>`;
+  const key = ['strength', 'running', 'cycling', 'conditioning', 'recovery', 'enduro'].includes(topic) ? topic : 'strength';
+  const labels = { strength: 'Strength workout illustration', running: 'Running workout illustration', cycling: 'Cycling workout illustration', conditioning: 'Conditioning workout illustration', recovery: 'Recovery illustration', enduro: 'Motorsport illustration' };
+  const defs = `<defs><linearGradient id="adArtBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ad-art-sky-1)"/><stop offset="1" stop-color="var(--ad-art-sky-2)"/></linearGradient></defs>`;
+  let art = '';
+  if (key === 'strength') {
+    art = `<g>
+      <ellipse cx="244" cy="112" rx="104" ry="72" fill="var(--ad-art-ridge-2)" opacity=".45"/>
+      <path d="M24 196h312" stroke="var(--ad-art-ridge-4)" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+      <path d="M190 190h98v-16h-98z" fill="var(--ad-art-ridge-4)"/>
+      <path d="M204 174h16v-32h-16zM252 174h16v-32h-16z" fill="var(--ad-art-ridge-5)"/>
+      <g transform="rotate(-10 220 112)">
+        <rect x="54" y="103" width="270" height="16" rx="8" fill="var(--ad-art-moon)"/>
+        <rect x="72" y="96" width="20" height="30" rx="5" fill="var(--ad-art-ridge-4)"/>
+        <rect x="96" y="78" width="30" height="66" rx="10" fill="var(--ad-art-moon)"/>
+        <rect x="130" y="88" width="18" height="46" rx="7" fill="var(--ad-ridge-3)" style="fill:var(--ad-art-ridge-3)"/>
+        <rect x="256" y="88" width="18" height="46" rx="7" style="fill:var(--ad-art-ridge-3)"/>
+        <rect x="280" y="78" width="30" height="66" rx="10" fill="var(--ad-art-moon)"/>
+        <rect x="314" y="96" width="20" height="30" rx="5" fill="var(--ad-art-ridge-4)"/>
+      </g>
+      <circle cx="62" cy="48" r="3" fill="var(--ad-art-star)" opacity=".7"/>
+      <circle cx="120" cy="32" r="2" fill="var(--ad-art-star)" opacity=".6"/>
+      <path d="M258 36l12 6-12 6z" fill="var(--ad-hero-pill)"/>
+    </g>`;
+  } else if (key === 'running') {
+    art = `<g>
+      <circle cx="286" cy="60" r="36" fill="var(--ad-art-moon)" opacity=".9"/>
+      <path d="M-20 220C80 120 160 114 220 150S330 150 400 84" fill="none" stroke="var(--ad-art-ridge-4)" stroke-width="54" opacity=".65"/>
+      <path d="M-20 220C80 120 160 114 220 150S330 150 400 84" fill="none" stroke="var(--ad-art-moon)" stroke-width="4" stroke-dasharray="10 13" opacity=".8"/>
+      <path d="M64 180c36-38 72-38 108 0s72 38 108 0 72-38 108 0" fill="none" stroke="var(--ad-art-ridge-3)" stroke-width="4" opacity=".85"/>
+      <g transform="translate(196 88)" fill="none" stroke="var(--ad-hero-pill)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="24" cy="10" r="7" fill="var(--ad-hero-pill)" stroke="none"/>
+        <path d="M20 22l-8 28 14 10-6 24M12 50l20-12 14 12M32 40l14-18M8 28l-10 14M42 24l12 6"/>
+      </g>
+      <circle cx="80" cy="40" r="3" fill="var(--ad-art-star)" opacity=".75"/><circle cx="130" cy="64" r="2" fill="var(--ad-art-star)" opacity=".6"/>
+    </g>`;
+  } else if (key === 'cycling') {
+    art = `<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="210" cy="52" r="30" fill="var(--ad-art-moon)" opacity=".85"/>
+      <path d="M20 190h320" stroke="var(--ad-art-ridge-4)" stroke-width="4"/>
+      <circle cx="92" cy="150" r="42" stroke="var(--ad-art-moon)" stroke-width="6"/><circle cx="266" cy="150" r="42" stroke="var(--ad-art-moon)" stroke-width="6"/>
+      <g stroke="var(--ad-art-ridge-3)" stroke-width="2" opacity=".8"><path d="M92 108v84M50 150h84M62 120l60 60M122 120l-60 60"/><path d="M266 108v84M224 150h84M236 120l60 60M296 120l-60 60"/></g>
+      <path d="M92 150l52-68h62l24 68M144 82l36 68h86M206 82l-20-24h-30" stroke="var(--ad-hero-pill)" stroke-width="7"/>
+      <path d="M208 58h28" stroke="var(--ad-hero-pill)" stroke-width="8"/>
+      <circle cx="180" cy="150" r="10" fill="var(--ad-art-ridge-4)" stroke="var(--ad-art-moon)" stroke-width="4"/>
+      <path d="M240 40l18 7-18 8z" fill="var(--ad-hero-pill)" stroke="none"/>
+    </g>`;
+  } else if (key === 'conditioning') {
+    art = `<g>
+      <circle cx="116" cy="146" r="42" fill="var(--ad-art-moon)"/>
+      <path d="M84 142c0-34 12-52 32-52s32 18 32 52" fill="none" stroke="var(--ad-art-ridge-4)" stroke-width="12" stroke-linecap="round"/>
+      <circle cx="258" cy="164" r="28" fill="var(--ad-art-ridge-3)" opacity=".9"/>
+      <path d="M236 162c0-24 8-36 22-36s22 12 22 36" fill="none" stroke="var(--ad-art-ridge-5)" stroke-width="9" stroke-linecap="round"/>
+      <g stroke="var(--ad-hero-pill)" stroke-width="6" stroke-linecap="round" opacity=".9"><path d="M24 84l48 0M24 108l66 0M24 132l34 0"/><path d="M292 70l36 0M308 94l20 0"/></g>
+      <g fill="var(--ad-art-star)" opacity=".75"><circle cx="184" cy="46" r="3"/><circle cx="228" cy="68" r="2"/><circle cx="302" cy="38" r="2.5"/></g>
+      <path d="M24 190h312" stroke="var(--ad-art-ridge-4)" stroke-width="4" stroke-linecap="round"/>
+    </g>`;
+  } else if (key === 'enduro') {
+    art = `<g>
+      <circle cx="290" cy="58" r="30" fill="var(--ad-art-moon)" opacity=".85"/>
+      <path d="M-10 192h380" stroke="var(--ad-art-ridge-4)" stroke-width="5"/>
+      <g transform="translate(48 78)">
+        <circle cx="64" cy="84" r="42" fill="none" stroke="var(--ad-art-moon)" stroke-width="7"/>
+        <circle cx="64" cy="84" r="12" fill="var(--ad-art-ridge-4)"/>
+        <path d="M64 42v84M22 84h84M34 54l60 60M94 54l-60 60" stroke="var(--ad-art-ridge-3)" stroke-width="2" opacity=".85"/>
+        <path d="M100 84l34-34h44l22 34M134 50l14 34h52" fill="none" stroke="var(--ad-hero-pill)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M164 50l-8-20h-26" fill="none" stroke="var(--ad-hero-pill)" stroke-width="7" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(228 26)">
+        <path d="M36 56c2-28 20-44 42-44s36 16 38 40c-10-8-20-10-36-10-18 0-30 4-44 14z" fill="var(--ad-art-moon)"/>
+        <path d="M54 54h46l10 28H46z" fill="var(--ad-art-ridge-4)" opacity=".85"/>
+        <path d="M52 34h30l12 16H42z" fill="var(--ad-art-ridge-3)" opacity=".8"/>
+        <g fill="var(--ad-art-moon)"><rect x="90" y="18" width="10" height="10"/><rect x="110" y="18" width="10" height="10"/><rect x="100" y="28" width="10" height="10"/><rect x="80" y="28" width="10" height="10"/></g>
+      </g>
+      <path d="M18 120h44M18 142h28" stroke="var(--ad-art-star)" stroke-width="4" stroke-linecap="round" opacity=".65"/>
+    </g>`;
+  } else {
+    art = `<g>
+      <path d="M232 58a56 56 0 1 0 48 86 48 48 0 0 1-48-86z" fill="var(--ad-art-moon)" opacity=".95"/>
+      <path d="M24 190h312" stroke="var(--ad-art-ridge-4)" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+      <path d="M64 176c36-42 78-42 114 0M178 176c28-30 60-30 88 0" fill="none" stroke="var(--ad-art-ridge-3)" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+      <g fill="var(--ad-art-star)" opacity=".8"><circle cx="92" cy="56" r="3"/><circle cx="146" cy="36" r="2"/><circle cx="184" cy="72" r="2.5"/><circle cx="288" cy="140" r="2"/></g>
+      <path d="M34 88c18-22 44-22 62 0M54 124c14-16 34-16 48 0" fill="none" stroke="var(--ad-hero-pill)" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    </g>`;
   }
-  const ridges = [
-    [95, 115, 90, 152, 122, 94, 130, 97, 150, 128, 154],
-    [120, 145, 125, 175, 150, 129, 74, 143, 167, 126, 94],
-    [133, 150, 173, 184, 167, 175, 140, 197, 162, 145, 129],
-    [156, 173, 195, 180, 196, 219, 210, 199, 183, 191, 160],
-    [193, 177, 188, 209, 224, 230, 249, 227, 220, 188, 171],
-    [210, 226, 230, 215, 233, 255, 271, 265, 251, 231, 221],
-  ];
-  ridges.forEach((a, k) => {
-    let p = 'M0 330';
-    let trees = '';
-    for (let x = 0; x < 700; x += 2) {
-      const i = Math.floor(x / 70);
-      const y = a[i] + (a[i + 1] - a[i]) * ((x % 70) / 70) + 5 * Math.sin(x / 12 + k) + rand() * 6;
-      p += `L${x} ${y.toFixed(1)}`;
-      if (k >= 3 && rand() < 0.42) {
-        const h = ((k - 2) ** 2) * (rand() * 4 + 1) * (1 + Math.max(0, x - 570) / 100);
-        for (let j = 0; j < 4; j += 1) {
-          trees += `M${x} ${(y - h + j * h * 0.23).toFixed(1)}l${(-h * 0.11).toFixed(1)} ${(0.46 * h).toFixed(1)}h${(0.22 * h).toFixed(1)}Z`;
-        }
-      }
-    }
-    s += `<path style="fill:var(--ad-art-ridge-${k + 1})" d="${p}L705 330Z${trees}"/>`;
-  });
-  // A quiet deterministic motif per topic, in the same flat Studio palette.
-  if (topic === 'running' || topic === 'cycling' || topic === 'conditioning' || topic === 'enduro') {
-    s += `<g opacity=".75" style="stroke:var(--ad-art-moon);fill:none" stroke-width="3" stroke-linecap="round"><path d="M40 ${topic === 'enduro' ? 250 : 268}h112${topic === 'running' ? 'l24-8-24-8' : ''}"/><path d="${topic === 'cycling' ? 'M120 258a20 20 0 1 0 .1 0M280 258a20 20 0 1 0 .1 0M120 258l50-46h45l-15 46M215 212h-40' : topic === 'conditioning' ? 'M205 250h28v28h-28zM233 264h24' : topic === 'enduro' ? 'M210 274h54l20-18h22l18 18h40M254 256l18-14h22l20 32' : 'M150 258c20-36 44-36 64 0s44 36 64 0'}" /></g>`;
-  }
-  return `${s}</svg>`;
+  return `<svg class="ad-hero__art ad-hero__art--${key}" data-artwork-topic="${key}" viewBox="0 0 360 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(labels[key])}">${defs}<rect width="360" height="220" fill="url(#adArtBg)"/>${art}</svg>`;
 }
-
 let chartUid = 0;
 function areaSpark(values, color) {
   const nums = (Array.isArray(values) ? values : []).map(Number).filter(Number.isFinite);
@@ -492,16 +544,12 @@ function renderHeader(model) {
 function renderIntro(model) {
   let dateHtml = '';
   let title = '';
-  let extra = '';
   if (ui.screen === 'today') {
     dateHtml = `<div class="ad-tag">${esc(model.today.dateLabel)}</div>`;
     title = model.today.greeting;
-    extra = `<div class="ad-switch ad-switch--small" role="group" aria-label="Today layout style">
-      ${['performance', 'athletic', 'overview'].map((style) => `<button type="button" class="ad-switch__btn${ui.todayStyle === style ? ' is-on' : ''}" data-action="set-today-style" data-style="${style}" aria-pressed="${ui.todayStyle === style}">${style === 'performance' ? 'Performance' : style === 'athletic' ? 'Athletic' : 'Overview'}</button>`).join('')}
-    </div>`;
   } else if (ui.screen === 'history') {
-    const weekKindLabel = model.week.kind === 'current-calendar-week' ? 'Current calendar week'
-      : model.week.kind === 'previous-calendar-week' ? 'Previous calendar week' : 'Historical calendar week';
+    const weekKindLabel = model.week.kind === 'current-calendar-week' ? 'Current week'
+      : model.week.kind === 'previous-calendar-week' ? 'Previous week' : 'Selected week';
     dateHtml = `<div class="ad-date-nav">
       <button type="button" class="ad-iconbtn" data-action="week-prev" aria-label="Previous week">${ic('prev')}</button>
       <span class="ad-tag">${esc(model.week.label)}</span>
@@ -511,60 +559,40 @@ function renderIntro(model) {
     </div>`;
     title = model.week.title;
   } else {
-    dateHtml = `<div class="ad-tag">${esc(model.analytics.range.label)} · ${esc(model.analytics.range.spanLabel)}</div>`;
     title = 'Analytics';
-    extra = `<div class="ad-switch" role="group" aria-label="Analytics hub">
-      <button type="button" class="ad-switch__btn is-on" data-action="open-analytics-custom-range" aria-pressed="true">${esc(typeof ui.range === 'string' ? ui.range.toUpperCase() : 'Custom')}</button>
-    </div>`;
   }
-  const tab = (id, label) => `<button type="button" class="ad-switch__btn${(ui.screen === 'history' ? id === 'week' : ui.screen === 'analytics' ? id === 'progress' : ui.screen === id) ? ' is-on' : ''}" data-action="set-screen" data-screen="${id}" aria-pressed="${(ui.screen === 'history' ? id === 'week' : ui.screen === 'analytics' ? id === 'progress' : ui.screen === id)}">${label}</button>`;
   return `<div class="ad-intro">
     <div>${dateHtml}<h1 class="ad-title">${esc(title)}</h1></div>
-    <div class="ad-intro__tools ad-intro__tools--${esc(ui.screen)}">${extra}<div class="ad-switch ad-tab-switch" role="group" aria-label="Dashboard screens">${tab('today', 'Today')}${tab('week', 'History')}${tab('progress', 'Analytics')}</div></div>
   </div>`;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   Today — readiness, Training Brief, strip, indicators, preserved modules
-   ───────────────────────────────────────────────────────────────────────────── */
 function renderReadinessPanel(model, { titleId = 'adReadinessTitle' } = {}) {
   const r = model.today.readiness;
-  const byId = new Map(r.rows.map((row) => [row.id, row]));
-  const signals = [
-    { key: 'sleepHours', label: 'Sleep', row: r.signals?.sleep || byId.get('sleepHours'), color: 'var(--ad-running)' },
-    { key: 'hrv', label: 'HRV', row: r.signals?.hrv || byId.get('hrv'), color: 'var(--ad-recovery)' },
-    { key: 'restingHR', label: 'Resting HR', row: r.signals?.restingHR || byId.get('restingHR'), color: 'var(--ad-motorised)' },
+  const fallbackRows = [
+    { key: 'sleepHours', label: 'Sleep', todayText: r.signals?.sleep?.valueText || '—', baselineText: '—', stateText: r.signals?.sleep?.stateText || '' },
+    { key: 'hrv', label: 'HRV', todayText: r.signals?.hrv?.valueText || '—', baselineText: '—', stateText: r.signals?.hrv?.stateText || '' },
+    { key: 'restingHR', label: 'Resting heart rate', todayText: r.signals?.restingHR?.valueText || '—', baselineText: '—', stateText: r.signals?.restingHR?.stateText || '' },
   ];
-  const rows = signals.map(({ label, row, color }) => {
-    const spark = row?.sparkPoints && row.sparkPoints.length > 1 ? miniSpark(row.sparkPoints, color) : '';
-    const value = row && row.valueText ? row.valueText : '—';
-    return `<div class="ad-signal__row"${row?.stateText ? ` title="${esc(row.stateText)}"` : ''}>
-      <span>${esc(label)}</span>
-      ${spark || '<span aria-hidden="true"></span>'}
-      <strong>${esc(value)}</strong>
-    </div>`;
-  }).join('');
-  const why = r.hasScore ? `Why ${r.score}? ↗` : 'Why this read? ↗';
-  const foot = r.sentence || r.summaryLine || 'Bring recovery readings or a quick check-in into view when you are ready.';
-  const provenance = r.hasScore
-    ? `Estimated · ${plural(r.inputCount, 'signal')} · ${r.confidence} confidence`
-    : r.baselineBuilding ? 'Building your load baseline — no score yet'
-      : r.status ? `${r.status} · ${r.confidence || 'no'} confidence` : 'No score yet';
-  const missing = !r.hasScore && !r.baselineBuilding;
-  const freshness = r.updatedText || 'No dated recovery reading';
-  const sync = r.lastSyncText || 'No provider sync';
-  const source = r.sourceSummary || 'Local wellness check-ins';
+  const rows = (Array.isArray(r.baselineRows) && r.baselineRows.length ? r.baselineRows : fallbackRows).map((row) => `<div class="ad-signal__row" data-signal="${esc(row.key || '')}"${row.stateText ? ` title="${esc(row.stateText)}"` : ''}>
+      <span class="ad-signal__label">${esc(row.label)}</span>
+      <strong class="ad-signal__today">${esc(row.todayText || '—')}</strong>
+      <span class="ad-signal__baseline">${esc(row.baselineText || '—')}</span>
+    </div>`).join('');
+  const why = r.hasScore ? `Why ${r.score}?` : 'Why this read?';
+  const freshness = r.freshnessShort || (r.hasScore ? `${r.updatedText || 'Updated today'} · ${r.primarySourceLabel || r.sourceSummary || 'Recovery readings'}` : (r.baselineBuilding ? 'Building baseline' : (r.status || 'No recent reading')));
+  const missingNote = !r.hasScore && !r.baselineBuilding
+    ? `<p class="ad-tiny ad-ready__provenance">No recent reading — missing stays missing, never scored as poor recovery.</p>`
+    : '';
   return `<section class="ad-panel ad-panel--readiness" aria-labelledby="${titleId}" data-readiness-panel>
-    <div class="ad-row"><h2 id="${titleId}">Readiness</h2><button type="button" class="ad-link" data-action="open-readiness">${esc(why)}</button></div>
-    <div class="ad-ready">${readinessRing(r)}<div class="ad-signal">${rows}</div></div>
-    <p class="ad-foot">${esc(foot)}</p>
-    <p class="ad-tiny ad-ready__provenance">${esc(provenance)} · ${esc(freshness)} · Sync: ${esc(sync)}${missing ? ' · missing stays missing, never zero' : ''}</p>
-    <dl class="ad-provenance-list">
-      <div><dt>Last recovery reading</dt><dd>${esc(freshness)}</dd></div>
-      <div><dt>Last provider sync</dt><dd>${esc(sync)}</dd></div>
-      <div><dt>Sources</dt><dd>${esc(source)}</dd></div>
-      <div><dt>Missing inputs</dt><dd>${esc(missing ? 'No usable signals yet; not scored as poor recovery' : 'Excluded, never zero-filled')}</dd></div>
-    </dl>
+    <div class="ad-row ad-row--wrap"><div><h2 id="${titleId}">Readiness</h2><p class="ad-ready__fresh" data-readiness-freshness>${esc(freshness)}</p></div><button type="button" class="ad-link" data-action="open-readiness">${esc(why)} ↗</button></div>
+    <div class="ad-ready">
+      ${readinessRing(r)}
+      <div class="ad-signal" role="table" aria-label="Recovery signals today compared with 28-day baseline">
+        <div class="ad-signal__head" role="row"><span role="columnheader">Today</span><span role="columnheader">28-day baseline</span></div>
+        ${rows}
+      </div>
+    </div>
+    ${missingNote}
   </section>`;
 }
 
@@ -572,28 +600,21 @@ function renderTrainingBrief(model) {
   const today = model.today;
   const brief = today.brief;
   const mode = today.trainingMode;
-  const whyReasons = (brief.reasons || []).slice(0, 3).map((reason) => `<div class="ad-reason">
-    <span class="ad-reason__dot ad-reason__dot--${esc(reason.tone || 'neutral')}"></span>
-    <div><strong>${esc(reason.label)} · ${esc(reason.value)}</strong><small>${esc(reason.note)}</small></div>
-  </div>`).join('');
   const target = brief.programmeTarget || {};
   const next = target.nextSession;
-  const nextLine = next ? `${next.title} · ${shortDate(next.dateISO)}` : 'No later planned session in the next 10 days';
-  return `<section class="ad-panel ad-brief" data-brief-state="${esc(brief.state)}" aria-labelledby="adBriefTitle">
-    <div class="ad-row"><div><div class="ad-eyebrow">${esc(brief.eyebrow || 'Training Brief')}</div><h2 id="adBriefTitle">${esc(brief.title)}</h2></div><button type="button" class="ad-link" data-action="open-briefing">Why this brief ↗</button></div>
+  const nextLine = next ? `Next: ${next.title} · ${shortDate(next.dateISO)}` : 'No next session scheduled';
+  const programme = [target.programName || 'No active plan', target.weekLabel, target.phaseLabel].filter(Boolean).join(' · ');
+  const facts = (brief.reasons || []).slice(0, 3).map((reason) => `<span class="ad-brief__fact"><b>${esc(reason.label)}</b> ${esc(reason.value)}</span>`).join('');
+  return `<section class="ad-panel ad-brief ad-brief--compact" data-brief-state="${esc(brief.state)}" aria-labelledby="adBriefTitle">
+    <div class="ad-row ad-row--wrap"><div><div class="ad-eyebrow">Training Brief</div><h2 id="adBriefTitle">${esc(brief.title)}</h2></div><button type="button" class="ad-link" data-action="open-briefing">Why this brief ↗</button></div>
     ${mode.reduced ? `<div class="ad-banner ad-banner--reduced"><b>${esc(mode.label)}.</b> ${esc(mode.note)}</div>` : ''}
     <p class="ad-brief__summary">${esc(brief.summary)}</p>
-    ${whyReasons ? `<div class="ad-brief__reasons">${whyReasons}</div>` : ''}
-    <dl class="ad-provenance-list">
-      <div><dt>Programme</dt><dd>${esc(target.programName || 'No active plan')}${target.weekLabel ? ` · ${esc(target.weekLabel)}` : ''}${target.phaseLabel ? ` · ${esc(target.phaseLabel)}` : ''}</dd></div>
-      <div><dt>Next planned session</dt><dd>${esc(nextLine)}</dd></div>
-      <div><dt>Why this is local</dt><dd>${esc(brief.provenance?.noAi || 'Deterministic local owners only')}</dd></div>
-    </dl>
+    ${facts ? `<div class="ad-brief__facts">${facts}</div>` : ''}
+    <p class="ad-brief__meta"><span>${esc(programme)}</span><span>${esc(nextLine)}</span></p>
     <div class="ad-brief__actions">
-      <button type="button" class="ad-btn ad-btn--quiet" data-action="open-briefing">Why this brief</button>
-      <button type="button" class="ad-btn ad-btn--quiet" data-action="open-preserved" data-surface="plans">Programme target</button>
+      <button type="button" class="ad-btn ad-btn--quiet" data-action="open-preserved" data-surface="plans">Programme</button>
       ${today.activeResume.active ? `<button type="button" class="ad-btn ad-btn--quiet" data-action="open-train">${esc(today.activeResume.cta)}</button>` : ''}
-      <button type="button" class="ad-btn ad-btn--quiet" data-action="notification-entry">Notification entry</button>
+      <button type="button" class="ad-btn ad-btn--quiet" data-action="notification-entry" aria-label="Open reminder entry">Reminders</button>
     </div>
   </section>`;
 }
@@ -639,16 +660,16 @@ function renderHero(model) {
         <span><b>${esc(today.brief?.programmeTarget?.phaseLabel || today.athlete.phaseLabel || '—')}</b> Phase</span>
       </div>`
     : '';
-  return `<section class="ad-hero ad-hero--${esc(style)}${showArt ? ' has-art' : ' no-art'}" data-art-topic="${esc(topic)}" data-artwork="${esc(ui.artwork)}" aria-labelledby="adHeroTitle">
+  return `<section class="ad-hero ad-hero--contextual ad-hero--${esc(style)}${showArt ? ' has-art' : ' no-art'}" data-art-topic="${esc(topic)}" data-artwork="${esc(ui.artwork)}" aria-labelledby="adHeroTitle">
     ${showArt ? activityArt(topic) : ''}
     <div class="ad-hero__content">
-      <div class="ad-pill ad-hero__eyebrow">${ic(pillIcon)}<span>${esc(pillLabel)}</span>${showArt ? `<span class="ad-hero__topic">${esc(TOPIC_LABELS[topic] || topic)}</span>` : ''}</div>
+      <div class="ad-pill ad-hero__eyebrow">${ic(pillIcon)}<span>${esc(pillLabel)}</span></div>
       <h2 id="adHeroTitle">${esc(heroTitle)}</h2>
       <p>${esc(subtitle)}</p>
       ${stats}
       <div class="ad-hero__actions">
         <button type="button" class="ad-cta" data-action="${action}"${dataset}>${esc(cta)} ${ic(action === 'open-preserved' ? 'next' : 'arrow')}</button>
-        ${today.activeResume?.active ? `<button type="button" class="ad-btn ad-btn--quiet" data-action="notification-entry">Workout reminder</button>` : ''}
+        ${today.activeResume?.active ? `<button type="button" class="ad-btn ad-btn--quiet" data-action="notification-entry" aria-label="Open reminder entry">Reminder</button>` : ''}
       </div>
       ${state === 'no_plan' ? '<p class="ad-hero__empty-note">Everything stays local. Choose a plan, log a past session, or start an empty workout in Train.</p>' : ''}
     </div>
@@ -765,11 +786,11 @@ function renderHomeModule(id, model) {
           <span class="ad-list__copy"><b>${esc(event.lift)}</b><small>${esc(shortDate(event.date))} · est. 1RM${event.previousBest != null ? ` · previous ${event.previousBest} ${esc(event.unit)}` : ''}</small></span>
           <span class="ad-list__meta">${esc(formatWeightValue(event.e1rm, event.unit))} est.</span>
         </button>`).join('')}</div>`
-      : '<div class="ad-empty"><strong>No comparable records yet</strong>First-ever lifts set a baseline instead of a PR; e1RM is estimated from valid working sets.</div>';
+      : '<div class="ad-empty"><strong>No comparable records yet</strong>First-ever lifts set a baseline instead of a PR; Estimated 1RM is calculated from valid working sets.</div>';
     return `<section class="ad-panel ad-module" data-module="recentPRs" aria-labelledby="adRecentPRsTitle">
       <div class="ad-module__head"><div><div class="ad-eyebrow">Recent personal records</div><h2 id="adRecentPRsTitle">Genuine progress</h2></div><button type="button" class="ad-link" data-action="open-more" data-kind="records">All records ↗</button></div>
       ${body}
-      <p class="ad-note">e1RM is an Epley estimate, not a tested max. First-ever lifts are baseline, not PRs.</p>
+      <p class="ad-note">Estimated 1RM is an estimate, not a tested max. First-ever lifts are baseline, not PRs.</p>
     </section>`;
   }
   if (id === 'muscleMap') {
@@ -796,8 +817,8 @@ function renderHomeModule(id, model) {
     ].map(([label, value]) => `<div class="ad-kv ad-kv--wrap"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('');
     return `<section class="ad-panel ad-module" data-module="enduranceWeek" aria-labelledby="adEnduranceTitle">
       <div class="ad-module__head"><div><div class="ad-eyebrow">Running &amp; conditioning</div><h2 id="adEnduranceTitle">Last 7 days</h2></div><button type="button" class="ad-link" data-action="open-more" data-kind="running">Details ↗</button></div>
-      ${hasAny ? rows : '<div class="ad-empty"><strong>No endurance or conditioning logged</strong>F45/HIIT duration and sRPE count once; motorised sport stays separate.</div>'}
-      <p class="ad-note">F45/HIIT contributes duration and sRPE only; motorised distance never inflates human-powered distance or pace.</p>
+      ${hasAny ? rows : '<div class="ad-empty"><strong>No endurance or conditioning logged</strong>F45/HIIT duration and session RPE count once; motorised sport stays separate.</div>'}
+      <p class="ad-note">F45/HIIT contributes duration and session RPE only; motorised distance never inflates human-powered distance or pace.</p>
     </section>`;
   }
   if (id === 'hybridBalance') {
@@ -815,7 +836,7 @@ function renderHomeModule(id, model) {
       <div class="ad-module__head"><div><div class="ad-eyebrow">Training balance${balance.basisLabel ? ` · ${esc(balance.basisLabel)}` : ''}</div><h2 id="adBalanceTitle">Strength vs endurance</h2></div><button type="button" class="ad-link" data-action="open-more" data-kind="balance">Details ↗</button></div>
       ${bar}
       <div class="ad-kv" style="margin-top:.75rem"><span>Strength</span><strong>${today.hybridBalance.balance.basis === 'srpe'
-        ? `${esc(formatNumber(today.hybridBalance.balance.strengthValue || 0))} sRPE pts`
+        ? `${esc(formatNumber(today.hybridBalance.balance.strengthValue || 0))} RPE load pts`
         : `${esc(formatDurationMinutes(today.hybridBalance.balance.strengthValue || totals.strengthMinutes))} on a minutes basis`}</strong></div>
       <div class="ad-kv"><span>Running + conditioning + endurance</span><strong>${esc(formatDurationMinutes(totals.runningMinutes + totals.conditioningMinutes + totals.enduranceMinutes))}</strong></div>
       <p class="ad-note">Split excludes walking and motorised sport; those minutes are reported separately.${today.hybridBalance.balance.basis !== 'srpe' ? ' Minutes are used because rated load is incomplete on at least one side; unrated effort stays unknown.' : ''}</p>
@@ -890,9 +911,14 @@ function renderToday(model) {
     });
   const moduleHtml = orderedIds.map((id) => renderHomeModule(id, model)).filter(Boolean).join('');
   return `<div class="ad-today" data-today-style="${esc(style)}" data-artwork="${esc(ui.artwork)}">
-    <div class="ad-grid">${renderHero(model)}${renderReadinessPanel(model)}</div>
-    ${renderTrainingBrief(model)}
-    ${weekStripVisible ? renderStrip(model) : ''}
+    <div class="ad-today-top">
+      ${renderHero(model)}
+      ${renderTrainingBrief(model)}
+    </div>
+    <div class="ad-today-mid">
+      ${renderReadinessPanel(model)}
+      ${weekStripVisible ? renderStrip(model) : ''}
+    </div>
     ${metricsVisible ? renderMetrics(model) : ''}
     ${renderModuleGateNotices(model)}
     ${moduleHtml ? `<div class="ad-modules" aria-label="More from your training">${moduleHtml}</div>` : ''}
@@ -1042,7 +1068,7 @@ function renderWeekScreen(model) {
         <label class="ad-sr" for="adWeekSearch">Search this week's activities</label>
         <input class="ad-search" id="adWeekSearch" type="search" placeholder="Search this week" value="${esc(ui.weekSearch)}" autocomplete="off">
       </div>
-      <p class="ad-tiny" style="margin-top:.55rem">Showing ${historyRows.length} of ${week.sessions.length} canonical ${week.sessions.length === 1 ? 'session' : 'sessions'}${ui.weekFilter !== 'all' ? ` · ${esc(CATEGORY_LABELS[ui.weekFilter])}` : ''}${query ? ` · matching “${esc(ui.weekSearch.trim())}”` : ''}.</p>
+      <p class="ad-tiny" style="margin-top:.55rem">Showing ${historyRows.length} of ${week.sessions.length} recorded ${week.sessions.length === 1 ? 'session' : 'sessions'}${ui.weekFilter !== 'all' ? ` · ${esc(CATEGORY_LABELS[ui.weekFilter])}` : ''}${query ? ` · matching “${esc(ui.weekSearch.trim())}”` : ''}.</p>
       ${historyHtml}
       ${duplicateNote}
     </section>
@@ -1075,26 +1101,154 @@ function findCurrentChart(chartId) {
   const area = getModel().analytics.selectedArea;
   return (area.charts || []).find((chart) => chart.id === chartId) || null;
 }
-function chartPointParts(chart, point) {
-  const series = chart.series || [];
-  const parts = [];
-  if (point.value != null) parts.push({ label: series[0]?.label || chart.title, value: point.display ?? String(point.value), unit: series[0]?.unit || chart.unitLabel || '' });
-  else parts.push({ label: series[0]?.label || chart.title, value: '— (gap, not zero)', unit: '', gap: true });
-  if (point.display2 != null) parts.push({ label: series[1]?.label || 'Detail', value: point.display2, unit: series[1]?.unit || '' });
-  if (point.display3 != null) parts.push({ label: series[2]?.label || 'Detail', value: point.display3, unit: series[2]?.unit || '' });
-  return parts;
+function chartSeriesField(series, index) {
+  return series?.field || (index === 0 ? 'value' : index === 1 ? 'value2' : 'value3');
 }
-function chartReadoutHTML(chart, index) {
-  const point = chart.points[index];
+function chartActiveIndex(chart) {
+  const count = (chart.series || []).length || 1;
+  const stored = chartMetricSelections.get(chart.id);
+  return Number.isInteger(stored) && stored >= 0 && stored < count ? stored : 0;
+}
+function chartFieldValue(point, field) {
+  if (!point) return null;
+  const raw = point[field];
+  return raw == null || !Number.isFinite(Number(raw)) ? null : Number(raw);
+}
+function chartFieldDisplay(point, field) {
+  if (!point) return '—';
+  if (field === 'value') return point.display != null ? String(point.display) : '—';
+  if (field === 'value2') return point.display2 != null ? String(point.display2) : '—';
+  if (field === 'value3') return point.display3 != null ? String(point.display3) : '—';
+  return '—';
+}
+function chartOverlaySelection(chart, activeIndex = chartActiveIndex(chart)) {
+  if (activeIndex !== 0) return null;
+  const series = chart.series || [];
+  const index = series.findIndex((entry, idx) => idx > 0 && entry.axis === 'primary');
+  return index > 0 ? { index, series: series[index], field: chartSeriesField(series[index], index) } : null;
+}
+function isoDateLong(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return '';
+  return longDate(iso);
+}
+function chartPointDatesText(point) {
+  if (!point) return '—';
+  if (point.startISO && point.endISO) {
+    return point.startISO === point.endISO ? isoDateLong(point.startISO) : `${isoDateLong(point.startISO)} – ${isoDateLong(point.endISO)}`;
+  }
+  return point.fullLabel || point.label || '—';
+}
+function chartPointParts(chart, point, { previous = false } = {}) {
+  const series = chart.series || [];
+  const activeIndex = chartActiveIndex(chart);
+  const ordered = series.map((entry, index) => ({ entry, index })).sort((a, b) => (a.index === activeIndex ? -1 : b.index === activeIndex ? 1 : a.index - b.index));
+  return ordered.map(({ entry, index }) => {
+    const field = chartSeriesField(entry, index);
+    const rawValue = chartFieldValue(point, field);
+    const display = rawValue == null ? '— (gap, not zero)' : chartFieldDisplay(point, field);
+    return { label: entry.label || chart.title, value: display, rawValue, unit: entry.unit || '', gap: rawValue == null, field, active: index === activeIndex };
+  });
+}
+function chartDeltaText(series, delta) {
+  if (!Number.isFinite(delta)) return '—';
+  if (delta === 0) return 'No change';
+  const sign = delta > 0 ? '+' : '−';
+  const abs = Math.abs(delta);
+  const unit = series?.unit || '';
+  switch (series?.format) {
+    case 'minutes': return `${sign}${formatDurationMinutes(abs)}`;
+    case 'distance': return `${sign}${formatDistanceKm(abs, unit === 'mi' ? 'mi' : 'km')}`;
+    case 'weight': return `${sign}${decimal(abs, 2)}${unit ? ` ${unit}` : ''}`;
+    case 'percent': return `${sign}${decimal(abs, 1)} pp`;
+    case 'pace': return `${sign}${clockFromSeconds(abs)}${unit ? ` ${unit}` : ''}`;
+    case 'sleep': return `${sign}${formatSleepClock(abs)}`;
+    case 'metres': return `${sign}${decimal(abs, 1)} m`;
+    case 'duration': return `${sign}${decimal(abs, 1)} s`;
+    default: return `${sign}${decimal(abs, 2)}${unit ? ` ${unit}` : ''}`;
+  }
+}
+function chartComparisonSummary(chart, series, current, previous) {
+  if (current == null && previous == null) return { text: 'No value in either period', delta: null, percentText: '' };
+  if (current == null) return { text: 'No current value in this period', delta: null, percentText: '' };
+  if (previous == null) return { text: 'No previous value for this period', delta: null, percentText: '' };
+  const delta = Number(current) - Number(previous);
+  const deltaText = chartDeltaText(series, delta);
+  const allowPercent = series?.format !== 'percent' && series?.format !== 'signed' && chart.id !== 'load-form' && Math.abs(Number(previous)) > 0;
+  const percentText = allowPercent && delta !== 0 ? `${delta > 0 ? '+' : '−'}${decimal(Math.abs((delta / Math.abs(Number(previous))) * 100), 1)}%` : '';
+  return {
+    delta,
+    deltaText,
+    percentText,
+    text: `${deltaText}${percentText ? ` (${percentText})` : ''}`,
+  };
+}
+function chartReadoutHTML(chart, index, compareEnabled = chartCompare.get(chart.id) !== false) {
+  const point = chart.points?.[index];
   if (!point) return '<p class="ad-tiny">No datapoint selected.</p>';
-  const parts = chartPointParts(chart, point);
-  const primary = parts[0];
-  const rest = parts.slice(1).map((part) => `<span><small>${esc(part.label)}</small> <b>${esc(part.value)}</b></span>`).join('');
+  const series = chart.series || [];
+  const activeIndex = chartActiveIndex(chart);
+  const primarySeries = series[activeIndex] || series[0] || { label: chart.title, unit: '', format: 'number' };
+  const activeField = chartSeriesField(primarySeries, activeIndex);
+  const currentValue = chartFieldValue(point, activeField);
+  const currentDisplay = currentValue == null ? '— (gap, not zero)' : chartFieldDisplay(point, activeField);
+  const rest = chartPointParts(chart, point).filter((part) => !part.active).map((part) => `<span><small>${esc(part.label)}</small> <b>${esc(part.value)}</b></span>`).join('');
   const note = (point.detail?.lines || []).filter(Boolean).slice(0, 2).map((line) => `<span>${esc(line)}</span>`).join('');
-  return `<div class="ad-chart-readout__head"><small>Selected period</small><b>${esc(point.fullLabel || point.label || 'Period')}</b></div>
-    <div class="ad-chart-readout__value${primary.gap ? ' is-gap' : ''}"><strong>${esc(primary.value)}</strong><span>${esc(primary.label)}${primary.unit ? ` · ${esc(primary.unit)}` : ''}</span></div>
+  const previousPoint = chart.previous?.points?.[index] || null;
+  const previousValue = chartFieldValue(previousPoint, activeField);
+  const previousDisplay = previousValue == null ? '—' : chartFieldDisplay(previousPoint, activeField);
+  const comparison = chartComparisonSummary(chart, primarySeries, currentValue, previousValue);
+  const previousDates = previousPoint
+    ? chartPointDatesText(previousPoint)
+    : (chart.previous?.startISO && chart.previous?.endISO ? `${isoDateLong(chart.previous.startISO)} – ${isoDateLong(chart.previous.endISO)}` : (chart.previous?.label || 'Previous period'));
+  const comparisonHtml = chart.previous
+    ? (compareEnabled
+      ? `<div class="ad-chart-readout__compare" data-chart-readout-compare>
+          <div class="ad-chart-readout__compare-dates"><small>Previous period</small><b data-chart-previous-dates>${esc(previousDates)}</b></div>
+          <div class="ad-chart-readout__compare-grid">
+            <div><small>Current</small><b data-chart-current-readout>${esc(currentDisplay)}</b></div>
+            <div><small>Previous</small><b data-chart-previous-value data-chart-previous-readout>${esc(previousDisplay)}</b></div>
+            <div><small>Change</small><b data-chart-change data-chart-change-readout>${esc(comparison.text)}</b></div>
+          </div>
+        </div>`
+      : `<p class="ad-chart-readout__off" data-chart-readout-off>Previous-period series hidden — turn on “Compare previous” to compare.</p>`)
+    : '';
+  return `<div class="ad-chart-readout__head"><small>Selected period</small><b data-chart-current-dates>${esc(chartPointDatesText(point))}</b></div>
+    <div class="ad-chart-readout__value${currentValue == null ? ' is-gap' : ''}"><strong data-chart-current-value>${esc(currentDisplay)}</strong><span>${esc(primarySeries.label || chart.title)}${primarySeries.unit ? ` · ${esc(primarySeries.unit)}` : ''}</span></div>
     ${rest ? `<div class="ad-chart-readout__extra">${rest}</div>` : ''}
+    ${comparisonHtml}
     ${note ? `<div class="ad-chart-readout__note">${note}</div>` : ''}`;
+}
+function chartTableRowsHTML(chart) {
+  const points = chart.points || [];
+  const previousPoints = chart.previous?.points || [];
+  const series = chart.series || [];
+  const activeIndex = chartActiveIndex(chart);
+  const activeSeries = series[activeIndex] || series[0] || { label: chart.title, format: 'number' };
+  const activeField = chartSeriesField(activeSeries, activeIndex);
+  return points.map((point, index) => {
+    const previousPoint = previousPoints[index] || null;
+    const currentValue = chartFieldValue(point, activeField);
+    const previousValue = chartFieldValue(previousPoint, activeField);
+    const comparison = chartComparisonSummary(chart, activeSeries, currentValue, previousValue);
+    const currentCells = series.map((entry, seriesIndex) => {
+      const field = chartSeriesField(entry, seriesIndex);
+      const value = chartFieldValue(point, field);
+      return `<td>${esc(value == null ? '—' : chartFieldDisplay(point, field))}</td>`;
+    }).join('');
+    const previousText = previousPoint ? (previousValue == null ? '—' : chartFieldDisplay(previousPoint, activeField)) : '—';
+    return `<tr data-chart-row-index="${index}"${index === selectedChartIndex(chart) ? ' class="is-selected"' : ''}>
+      <td>${esc(chartPointDatesText(point))}${previousPoint ? `<br><small class="ad-muted">vs ${esc(chartPointDatesText(previousPoint))}</small>` : ''}</td>
+      ${currentCells}
+      <td data-chart-table-previous>${esc(previousText)}</td>
+      <td data-chart-table-change>${esc(previousPoint ? comparison.text : '—')}</td>
+    </tr>`;
+  }).join('');
+}
+function chartTableHeadHTML(chart) {
+  const series = chart.series || [];
+  const activeIndex = chartActiveIndex(chart);
+  const activeSeries = series[activeIndex] || series[0] || { label: chart.title };
+  return `<tr><th>Period</th>${series.map((entry) => `<th>${esc(entry.label)}</th>`).join('')}<th>Previous ${esc(activeSeries.label)}</th><th>Change</th></tr>`;
 }
 function niceTicks(min, max, count = 4) {
   if (!Number.isFinite(min) || !Number.isFinite(max)) return [0, 1];
@@ -1117,18 +1271,25 @@ function niceTicks(min, max, count = 4) {
 function renderInteractiveChart(chart) {
   if (!chart) return '';
   const points = chart.points || [];
+  const series = chart.series || [];
   const selectedIndex = selectedChartIndex(chart);
+  const activeIndex = chartActiveIndex(chart);
+  const primarySeries = series[activeIndex] || series[0] || { label: chart.title, unit: chart.unitLabel || '', format: 'number' };
+  const primaryField = chartSeriesField(primarySeries, activeIndex);
+  const overlay = chartOverlaySelection(chart, activeIndex);
   const color = chartColorFor(chart);
-  const secondSeries = (chart.series || [])[1];
-  const secondPrimary = secondSeries?.axis === 'primary';
-  const primary = points.map((point) => point.value != null && Number.isFinite(Number(point.value)) ? Number(point.value) : null);
-  const secondary = secondPrimary ? points.map((point) => point.value2 != null && Number.isFinite(Number(point.value2)) ? Number(point.value2) : null) : points.map(() => null);
-  const allValues = [...primary, ...secondary].filter((value) => value != null);
+  const overlayColor = /running/i.test(color) ? 'var(--ad-accent)' : 'var(--ad-running)';
+  const previousColor = 'var(--ad-chart-previous, var(--text-2))';
+  const compareEnabled = chartCompare.get(chart.id) !== false;
+  const previousPoints = chart.previous?.points || [];
+  const primary = points.map((point) => chartFieldValue(point, primaryField));
+  const secondary = overlay ? points.map((point) => chartFieldValue(point, overlay.field)) : points.map(() => null);
+  const previousValues = compareEnabled && chart.previous ? points.map((_, index) => chartFieldValue(previousPoints[index], primaryField)) : points.map(() => null);
+  const allValues = [...primary, ...secondary, ...previousValues].filter((value) => value != null);
   if (!points.length || !allValues.length) {
-    return `<article class="ad-panel ad-chart" data-chart-wrap data-chart-id="${esc(chart.id)}">
-      <div class="ad-row"><div><div class="ad-eyebrow">Interactive chart</div><h3>${esc(chart.title)}</h3></div><span class="ad-chip">No values</span></div>
+    return `<article class="ad-chart" data-chart-wrap data-chart-id="${esc(chart.id)}">
+      <div class="ad-chart__head"><div><h3>${esc(chart.title)}</h3></div><span class="ad-chip">No values</span></div>
       <div class="ad-empty"><strong>${esc(chart.emptyHeadline || 'No data in this range')}</strong>${esc(chart.description || '')}</div>
-      ${chart.disclosure ? '' : ''}
     </article>`;
   }
   const W = 620; const H = 230; const left = 50; const right = 14; const top = 16; const bottom = 34;
@@ -1140,7 +1301,7 @@ function renderInteractiveChart(chart) {
   const yMin = ticks[0]; const yMax = ticks[ticks.length - 1];
   const yAt = (value) => top + plotH - ((Number(value) - yMin) / (yMax - yMin || 1)) * plotH;
   const grid = ticks.map((tick) => `<g><line x1="${left}" y1="${yAt(tick).toFixed(1)}" x2="${W - right}" y2="${yAt(tick).toFixed(1)}" class="ad-chart__grid"/><text x="${left - 8}" y="${(yAt(tick) + 4).toFixed(1)}" text-anchor="end" class="ad-chart__tick">${esc(formatNumber(tick, 1))}</text></g>`).join('');
-  const pathFor = (values, colorCss, cls) => {
+  const pathFor = (values, colorCss, cls, attrs = '') => {
     const segments = [];
     let current = [];
     values.forEach((value, index) => {
@@ -1149,71 +1310,76 @@ function renderInteractiveChart(chart) {
     });
     if (current.length) segments.push(current);
     let markup = '';
-    segments.forEach((segment, segIndex) => {
+    segments.forEach((segment) => {
       if (segment.length === 1) {
-        markup += `<circle cx="${segment[0][0]}" cy="${segment[0][1]}" r="4" style="fill:${colorCss}" class="${cls}"/>`;
+        markup += `<circle cx="${segment[0][0]}" cy="${segment[0][1]}" r="4" style="fill:${colorCss}" class="${cls}" ${attrs}/>`;
       } else {
         const d = `M${segment.map(([x, y]) => `${x} ${y}`).join(' L')}`;
-        markup += `<path d="${d}" fill="none" stroke="${colorCss}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" class="${cls}${secondPrimary && segIndex >= 0 && values === secondary ? ' is-trend-overlay' : ''}"/>`;
+        markup += `<path d="${d}" fill="none" stroke="${colorCss}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" class="${cls}" ${attrs}/>`;
       }
     });
     return markup;
   };
-  const dots = (values, colorCss, cls) => values.map((value, index) => value == null ? '' : `<circle cx="${xAt(index).toFixed(1)}" cy="${yAt(value).toFixed(1)}" r="2.9" style="fill:${colorCss}" class="${cls}"/>`).join('');
+  const dots = (values, colorCss, cls, attrs = '') => values.map((value, index) => value == null ? '' : `<circle cx="${xAt(index).toFixed(1)}" cy="${yAt(value).toFixed(1)}" r="2.9" style="fill:${colorCss}" class="${cls}" ${attrs}/>`).join('');
   const gapMarks = primary.map((value, index) => value == null ? `<g class="ad-chart__gap"><line x1="${xAt(index).toFixed(1)}" y1="${top}" x2="${xAt(index).toFixed(1)}" y2="${top + plotH}" class="ad-chart__gap-line"/><circle cx="${xAt(index).toFixed(1)}" cy="${top + plotH - 5}" r="3" class="ad-chart__gap-dot"/></g>` : '').join('');
   const labelIndexes = [...new Set([0, Math.floor((n - 1) / 2), n - 1].filter((index) => index >= 0 && index < n))];
   const xLabels = labelIndexes.map((index) => `<text x="${xAt(index).toFixed(1)}" y="${H - 8}" text-anchor="${index === 0 ? 'start' : index === n - 1 ? 'end' : 'middle'}" class="ad-chart__tick">${esc(points[index].label || '')}</text>`).join('');
   const selectedPoint = selectedIndex >= 0 ? points[selectedIndex] : null;
+  const selectedPreviousPoint = selectedIndex >= 0 ? previousPoints[selectedIndex] : null;
   const selectedX = selectedIndex >= 0 ? xAt(selectedIndex) : left;
   const selectedY = selectedIndex >= 0 && primary[selectedIndex] != null ? yAt(primary[selectedIndex]) : null;
   const selectedY2 = selectedIndex >= 0 && secondary[selectedIndex] != null ? yAt(secondary[selectedIndex]) : null;
-  const secondaryLabel = secondSeries?.label || '';
-  const legend = (chart.series || []).map((series, index) => {
-    const swatch = index === 0 ? color : index === 1 ? 'var(--ad-running)' : 'var(--ad-conditioning)';
-    const muted = index > 2 || (index === 1 && !secondPrimary) || (index === 2 && !secondPrimary);
-    return `<span class="ad-chart__legend-item${muted ? ' is-readout' : ''}"><i style="background:${muted ? 'var(--ad-muted)' : swatch}"></i>${esc(series.label)}${series.unit ? ` <small>(${esc(series.unit)})</small>` : ''}${muted ? ' · readout' : ''}</span>`;
-  }).join('');
-  const compareEnabled = chartCompare.get(chart.id) !== false;
-  const comparisonText = chart.comparison?.text || (chart.comparison?.hasPrevious === false ? 'No previous period to compare' : '');
-  const hasCompare = !!chart.comparison;
-  const pointButtons = points.map((point, index) => `<button type="button" class="ad-chart__xbtn${index === selectedIndex ? ' is-selected' : ''}" data-action="chart-pick" data-chart-pick data-chart="${esc(chart.id)}" data-index="${index}" aria-pressed="${index === selectedIndex}" aria-label="Inspect ${esc(point.fullLabel || point.label || `point ${index + 1}`)}: ${esc(point.display || '—')}">${esc(point.label || String(index + 1))}</button>`).join('');
-  const rows = points.map((point, index) => {
-    const parts = chartPointParts(chart, point);
-    return `<tr${index === selectedIndex ? ' class="is-selected"' : ''}><td>${esc(point.fullLabel || point.label || index + 1)}</td>${parts.map((part) => `<td>${esc(part.value)}</td>`).join('')}</tr>`;
-  }).join('');
-  const columns = (chart.series || []).slice(0, 3).map((series) => series.label);
-  const readout = chartReadoutHTML(chart, selectedIndex);
-  return `<article class="ad-panel ad-chart" data-chart-wrap data-chart-id="${esc(chart.id)}" data-chart-title="${esc(chart.title)}">
-    <div class="ad-row ad-row--wrap"><div><div class="ad-eyebrow">Interactive chart</div><h3>${esc(chart.title)}</h3></div>
-      <div class="ad-chart__controls">${hasCompare ? `<button type="button" class="ad-filter" data-action="chart-compare" data-chart="${esc(chart.id)}" aria-pressed="${compareEnabled}">Compare previous${compareEnabled ? ' ✓' : ''}</button>` : ''}<button type="button" class="ad-btn ad-btn--quiet" data-action="chart-drilldown" data-chart="${esc(chart.id)}">${esc(chart.drilldownLabel || 'Open period detail')}</button></div></div>
-    <p class="ad-chart__desc">${esc(chart.description || '')}</p>
-    <div class="ad-chart__legend" aria-label="Legend">${legend}${chart.gaps ? `<span class="ad-chart__legend-gap"><i></i>${plural(chart.gaps, 'gap')} where no value exists — not zero</span>` : ''}</div>
+  const selectedPrevY = selectedIndex >= 0 && previousValues[selectedIndex] != null ? yAt(previousValues[selectedIndex]) : null;
+  const previousHasData = previousValues.some((value) => value != null);
+  const metricButtons = series.map((entry, index) => `<button type="button" class="ad-filter ad-chart__metric-btn${index === activeIndex ? ' is-active' : ''}" data-action="chart-metric" data-chart="${esc(chart.id)}" data-index="${index}" aria-pressed="${index === activeIndex}">${esc(entry.label)}</button>`).join('');
+  const legendItems = [
+    `<span class="ad-chart__legend-item"><i style="background:${color}"></i>${esc(primarySeries.label)}${primarySeries.unit ? ` <small>(${esc(primarySeries.unit)})</small>` : ''}</span>`,
+    overlay ? `<span class="ad-chart__legend-item"><i style="background:${overlayColor}"></i>${esc(overlay.series.label)}${overlay.series.unit ? ` <small>(${esc(overlay.series.unit)})</small>` : ''}</span>` : '',
+    chart.previous ? `<span class="ad-chart__legend-item ad-chart__legend-item--previous${previousHasData && compareEnabled ? '' : ' is-muted'}"><i class="ad-chart__legend-dash"></i>Previous period${chart.previous.label ? ` · ${esc(chart.previous.label)}` : ''}${previousHasData ? '' : ' · no data'} · dashed</span>` : '',
+    chart.gaps ? `<span class="ad-chart__legend-gap"><i></i>${plural(chart.gaps, 'gap')} — missing is not zero</span>` : '',
+  ].filter(Boolean).join('');
+  const pointButtons = points.map((point, index) => `<button type="button" class="ad-chart__xbtn${index === selectedIndex ? ' is-selected' : ''}" data-action="chart-pick" data-chart-pick data-chart="${esc(chart.id)}" data-index="${index}" aria-pressed="${index === selectedIndex}" aria-label="Inspect ${esc(chartPointDatesText(point))}: ${esc(chartFieldValue(point, primaryField) == null ? 'no value' : chartFieldDisplay(point, primaryField))}">${esc(point.label || String(index + 1))}</button>`).join('');
+  const readout = chartReadoutHTML(chart, selectedIndex, compareEnabled);
+  const rows = chartTableRowsHTML(chart);
+  const head = chartTableHeadHTML(chart);
+  const previousLegend = `${esc(primarySeries.label)} (previous)`;
+  const summaryLabel = `Unit: ${chart.unitLabel || '—'} · ${n} point${n === 1 ? '' : 's'}${chart.gaps ? ` · ${chart.gaps} gap${chart.gaps === 1 ? '' : 's'}` : ''}${chart.previous ? ` · previous ${chart.previous.startISO || ''} to ${chart.previous.endISO || ''}` : ''}`;
+  return `<article class="ad-chart" data-chart-wrap data-chart-id="${esc(chart.id)}" data-chart-title="${esc(chart.title)}" data-chart-active-series="${activeIndex}">
+    <div class="ad-chart__head"><h3>${esc(chart.title)}</h3>
+      <div class="ad-chart__controls">
+        ${chart.previous ? `<button type="button" class="ad-filter ad-chart__compare-btn" data-action="chart-compare" data-chart="${esc(chart.id)}" aria-pressed="${compareEnabled}">${compareEnabled ? 'Compare previous ✓' : 'Compare previous'}</button>` : ''}
+        <button type="button" class="ad-filter" data-action="chart-drilldown" data-chart="${esc(chart.id)}">${esc(chart.drilldownLabel || 'Open period detail')}</button>
+      </div>
+    </div>
+    <div class="ad-chart__metrics" role="group" aria-label="Select supporting metric for ${esc(chart.title)}">${metricButtons}</div>
+    <div class="ad-chart__legend" aria-label="Legend">${legendItems}</div>
     <div class="ad-chart__stage">
-      <svg class="ad-chart__plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${chart.title}. ${chart.description || ''} Use the point buttons or slider below for exact values.`)}" data-chart-plot data-chart-id="${esc(chart.id)}" tabindex="-1">
+      <svg class="ad-chart__plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${chart.title}. ${primarySeries.label}. ${chart.previous ? `Solid current period and dashed previous period (${chart.previous.startISO || ''} to ${chart.previous.endISO || ''}).` : ''} Use the point buttons or slider below for exact values.`)}" data-chart-plot data-chart-id="${esc(chart.id)}" tabindex="-1">
         <title>${esc(chart.title)}</title>
         ${grid}
         <line x1="${left}" y1="${top}" x2="${left}" y2="${top + plotH}" class="ad-chart__axis"/><line x1="${left}" y1="${top + plotH}" x2="${W - right}" y2="${top + plotH}" class="ad-chart__axis"/>
         <text x="12" y="${top - 4}" class="ad-chart__axis-label">${esc(chart.yLabel || chart.unitLabel || '')}</text>
-        <g data-chart-series="primary">${pathFor(primary, color, 'ad-chart__line')}${dots(primary, color, 'ad-chart__dot')}</g>
-        ${secondPrimary ? `<g data-chart-series="secondary">${pathFor(secondary, 'var(--ad-running)', 'ad-chart__line')}${dots(secondary, 'var(--ad-running)', 'ad-chart__dot')}</g>` : ''}
+        <g data-chart-series="primary">${pathFor(primary, color, 'ad-chart__line', 'data-chart-primary-line')}${dots(primary, color, 'ad-chart__dot', 'data-chart-dot')}</g>
+        ${overlay ? `<g data-chart-series="overlay">${pathFor(secondary, overlayColor, 'ad-chart__line', 'data-chart-overlay-line')}${dots(secondary, overlayColor, 'ad-chart__dot', 'data-chart-overlay-dot')}</g>` : ''}
+        ${chart.previous && compareEnabled && previousHasData ? `<g data-chart-series="previous">${pathFor(previousValues, previousColor, 'ad-chart__line ad-chart__line--previous', 'data-chart-previous-line')}${dots(previousValues, previousColor, 'ad-chart__dot ad-chart__dot--previous', 'data-chart-prev-dot')}</g>` : ''}
         ${gapMarks}
         <g data-chart-selected${selectedIndex < 0 ? ' visibility="hidden"' : ''}>
           <line data-chart-selected-line x1="${selectedX.toFixed(1)}" y1="${top}" x2="${selectedX.toFixed(1)}" y2="${top + plotH}" class="ad-chart__crosshair"/>
           ${selectedY != null ? `<circle data-chart-selected-dot cx="${selectedX.toFixed(1)}" cy="${selectedY.toFixed(1)}" r="6" class="ad-chart__selected-dot" style="stroke:${color}"/>` : ''}
-          ${selectedY2 != null ? `<circle data-chart-selected-dot2 cx="${selectedX.toFixed(1)}" cy="${selectedY2.toFixed(1)}" r="5" class="ad-chart__selected-dot" style="stroke:var(--ad-running)"/>` : ''}
+          ${selectedY2 != null ? `<circle data-chart-selected-dot2 cx="${selectedX.toFixed(1)}" cy="${selectedY2.toFixed(1)}" r="5" class="ad-chart__selected-dot" style="stroke:${overlayColor}"/>` : ''}
+          ${selectedPrevY != null && compareEnabled ? `<circle data-chart-selected-prev-dot cx="${selectedX.toFixed(1)}" cy="${selectedPrevY.toFixed(1)}" r="5" class="ad-chart__selected-dot ad-chart__selected-dot--previous" style="stroke:${previousColor}"/>` : ''}
         </g>
         ${xLabels}
       </svg>
     </div>
-    <div class="ad-chart__slider-row"><label for="adChartSlider-${esc(chart.id)}">Inspect point</label><input id="adChartSlider-${esc(chart.id)}" class="ad-chart__slider" type="range" min="0" max="${Math.max(0, n - 1)}" step="1" value="${Math.max(0, selectedIndex)}" data-chart-slider data-chart="${esc(chart.id)}" aria-label="Inspect ${esc(chart.title)} data point (use arrow keys)" aria-valuetext="${esc(selectedPoint ? `${selectedPoint.fullLabel || selectedPoint.label}: ${selectedPoint.display || '—'}` : 'No point')}"></div>
+    <div class="ad-chart__slider-row"><label for="adChartSlider-${esc(chart.id)}">Inspect point</label><input id="adChartSlider-${esc(chart.id)}" class="ad-chart__slider" type="range" min="0" max="${Math.max(0, n - 1)}" step="1" value="${Math.max(0, selectedIndex)}" data-chart-slider data-chart="${esc(chart.id)}" aria-label="Inspect ${esc(chart.title)} data point (use arrow keys)" aria-valuetext="${esc(selectedPoint ? `${chartPointDatesText(selectedPoint)}: ${chartFieldValue(selectedPoint, primaryField) == null ? 'no value' : chartFieldDisplay(selectedPoint, primaryField)}` : 'No point')}"></div>
     <div class="ad-chart__xstrip" role="group" aria-label="Data points for ${esc(chart.title)}">${pointButtons}</div>
     <div class="ad-chart-readout" data-chart-readout aria-live="polite">${readout}</div>
-    ${hasCompare ? `<p class="ad-chart__compare${compareEnabled ? '' : ' is-hidden'}" data-chart-compare>${esc(comparisonText)}${chart.comparison?.isComparable === false ? ' · not comparable' : ''}</p>` : ''}
-    <div class="ad-chart__meta"><span>Unit: <b>${esc(chart.unitLabel || '—')}</b></span><span>X: <b>${esc(chart.xLabel || 'Period')}</b></span><span>${n} point${n === 1 ? '' : 's'}${chart.gaps ? ` · ${chart.gaps} gap${chart.gaps === 1 ? '' : 's'}` : ''}</span>${secondPrimary && secondaryLabel ? `<span>Overlay: <b>${esc(secondaryLabel)}</b></span>` : ''}</div>
-    <details class="ad-details" data-chart-table><summary>All values, table &amp; chart method</summary><div class="ad-details__body">
-      <p class="ad-tiny">${esc(chart.description || '')} A gap means no value existed for that bucket; gaps are never zero-filled.</p>
-      <div class="ad-scroll-x"><table class="ad-table"><thead><tr><th>${esc(chart.xLabel || 'Period')}</th>${columns.map((label) => `<th>${esc(label)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="ad-tiny">Click/tap a point, drag horizontally across the chart, or use the slider / point buttons with keyboard. The table always includes every value, including gaps.</p>
+    <details class="ad-details" data-chart-table><summary>All values, previous-period table &amp; method</summary><div class="ad-details__body">
+      <p class="ad-tiny">${esc(chart.description || '')} A gap means no value existed for that period; gaps are never zero-filled.</p>
+      <p class="ad-tiny">${esc(summaryLabel)}</p>
+      <div class="ad-scroll-x"><table class="ad-table"><thead>${head}</thead><tbody>${rows}</tbody></table></div>
+      <p class="ad-tiny">Click/tap a point, drag horizontally across the chart, or use the slider / point buttons with keyboard. Switch supporting metrics above the chart; previous-period values align by relative period position and the dashed series can be toggled.</p>
     </div></details>
   </article>`;
 }
@@ -1222,8 +1388,18 @@ function updateChartSelectionDom(wrapper, chart, index) {
   const points = chart.points || [];
   const point = points[index];
   if (!point) return;
+  const series = chart.series || [];
+  const activeIndex = chartActiveIndex(chart);
+  const primarySeries = series[activeIndex] || series[0] || {};
+  const primaryField = chartSeriesField(primarySeries, activeIndex);
+  const overlay = chartOverlaySelection(chart, activeIndex);
+  const compareEnabled = chartCompare.get(chart.id) !== false;
+  const previousPoints = chart.previous?.points || [];
+  const primary = points.map((entry) => chartFieldValue(entry, primaryField));
+  const secondary = overlay ? points.map((entry) => chartFieldValue(entry, overlay.field)) : points.map(() => null);
+  const previousValues = compareEnabled && chart.previous ? points.map((_, idx) => chartFieldValue(previousPoints[idx], primaryField)) : points.map(() => null);
   const readout = wrapper.querySelector('[data-chart-readout]');
-  if (readout) readout.innerHTML = chartReadoutHTML(chart, index);
+  if (readout) readout.innerHTML = chartReadoutHTML(chart, index, compareEnabled);
   wrapper.querySelectorAll('[data-chart-pick]').forEach((button) => {
     const on = Number(button.dataset.index) === index;
     button.classList.toggle('is-selected', on);
@@ -1232,38 +1408,31 @@ function updateChartSelectionDom(wrapper, chart, index) {
   const slider = wrapper.querySelector('[data-chart-slider]');
   if (slider) {
     slider.value = String(index);
-    slider.setAttribute('aria-valuetext', `${point.fullLabel || point.label}: ${point.display || '—'}`);
+    slider.setAttribute('aria-valuetext', `${chartPointDatesText(point)}: ${chartFieldValue(point, primaryField) == null ? 'no value' : chartFieldDisplay(point, primaryField)}`);
   }
   const svg = wrapper.querySelector('[data-chart-plot]');
   const selectedG = svg?.querySelector('[data-chart-selected]');
-  if (svg && selectedG) {
-    selectedG.removeAttribute('visibility');
-    const W = 620; const H = 230; const left = 50; const right = 14; const top = 16; const bottom = 34;
-    const plotW = W - left - right; const plotH = H - top - bottom; const n = points.length;
-    const x = n === 1 ? left + plotW / 2 : left + (index * plotW) / (n - 1);
-    const line = selectedG.querySelector('[data-chart-selected-line]');
-    line?.setAttribute('x1', x.toFixed(1)); line?.setAttribute('x2', x.toFixed(1));
-    const secondSeries = (chart.series || [])[1];
-    const secondPrimary = secondSeries?.axis === 'primary';
-    const primary = points.map((entry) => entry.value != null && Number.isFinite(Number(entry.value)) ? Number(entry.value) : null);
-    const secondary = secondPrimary ? points.map((entry) => entry.value2 != null && Number.isFinite(Number(entry.value2)) ? Number(entry.value2) : null) : points.map(() => null);
-    const allValues = [...primary, ...secondary].filter((value) => value != null);
-    if (allValues.length) {
-      const ticks = niceTicks(Math.min(...allValues), Math.max(...allValues), 4);
-      const yMin = ticks[0]; const yMax = ticks[ticks.length - 1];
-      const yAt = (value) => top + plotH - ((Number(value) - yMin) / (yMax - yMin || 1)) * plotH;
-      const dot = selectedG.querySelector('[data-chart-selected-dot]');
-      if (dot) {
-        if (primary[index] != null) { dot.setAttribute('visibility', 'visible'); dot.setAttribute('cx', x.toFixed(1)); dot.setAttribute('cy', yAt(primary[index]).toFixed(1)); }
-        else dot.setAttribute('visibility', 'hidden');
-      }
-      const dot2 = selectedG.querySelector('[data-chart-selected-dot2]');
-      if (dot2) {
-        if (secondary[index] != null) { dot2.setAttribute('visibility', 'visible'); dot2.setAttribute('cx', x.toFixed(1)); dot2.setAttribute('cy', yAt(secondary[index]).toFixed(1)); }
-        else dot2.setAttribute('visibility', 'hidden');
-      }
-    }
-  }
+  if (!svg || !selectedG) return;
+  selectedG.removeAttribute('visibility');
+  const W = 620; const H = 230; const left = 50; const right = 14; const top = 16; const bottom = 34;
+  const plotW = W - left - right; const plotH = H - top - bottom; const n = points.length;
+  const x = n === 1 ? left + plotW / 2 : left + (index * plotW) / (n - 1);
+  const line = selectedG.querySelector('[data-chart-selected-line]');
+  line?.setAttribute('x1', x.toFixed(1)); line?.setAttribute('x2', x.toFixed(1));
+  const allValues = [...primary, ...secondary, ...previousValues].filter((value) => value != null);
+  if (!allValues.length) return;
+  const ticks = niceTicks(Math.min(...allValues), Math.max(...allValues), 4);
+  const yMin = ticks[0]; const yMax = ticks[ticks.length - 1];
+  const yAt = (value) => top + plotH - ((Number(value) - yMin) / (yMax - yMin || 1)) * plotH;
+  const setDot = (selector, value, primaryColor = '') => {
+    const dot = selectedG.querySelector(selector);
+    if (!dot) return;
+    if (value != null) { dot.removeAttribute('visibility'); dot.setAttribute('cx', x.toFixed(1)); dot.setAttribute('cy', yAt(value).toFixed(1)); if (primaryColor) dot.setAttribute('style', `stroke:${primaryColor}`); }
+    else dot.setAttribute('visibility', 'hidden');
+  };
+  setDot('[data-chart-selected-dot]', primary[index] != null ? primary[index] : null);
+  setDot('[data-chart-selected-dot2]', secondary[index] != null ? secondary[index] : null);
+  setDot('[data-chart-selected-prev-dot]', compareEnabled && previousValues[index] != null ? previousValues[index] : null);
 }
 function setChartPoint(chartId, index) {
   const chart = findCurrentChart(chartId);
@@ -1304,7 +1473,7 @@ function openChartPointSheet(chartId, index, trigger = null) {
     ${(detail.lines || []).length ? `<div class="ad-dialog__section"><h3>What this point means</h3><ul class="ad-ul">${detail.lines.map((line) => `<li>${esc(line)}</li>`).join('')}</ul></div>` : ''}
     <div class="ad-dialog__section"><h3>Contributing records</h3>${rowsHtml}${extraLinks ? `<div class="ad-inline-controls" style="margin-top:.6rem">${extraLinks}</div>` : ''}</div>
     ${chart.comparison ? `<p class="ad-tiny"><b>Comparison:</b> ${esc(chart.comparison.text || '')}${chart.comparison.isComparable === false ? ' (not comparable)' : ''}</p>` : ''}
-    <p class="ad-tiny">Drilldown is read-only. Missing/unrated values stay unknown; canonical owners are shared with the chart, totals, insights and table.</p>
+    <p class="ad-tiny">Drilldown is read-only. Missing or unrated values stay unknown; the same figures are used across the chart, totals and tables.</p>
   `, { eyebrow: area.label, actions: '<button type="button" class="ad-btn ad-btn--quiet" data-action="chart-all-values" data-chart="' + esc(chartId) + '">All values</button><button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger, sheet: { type: 'chart', chart: chartId, point: chartIndex } });
 }
 function rowsSessionIds(detail) { return detail?.sessionIds || []; }
@@ -1312,15 +1481,13 @@ function rowsSessionIds(detail) { return detail?.sessionIds || []; }
 function openChartAllValuesSheet(chartId, trigger = null) {
   const chart = findCurrentChart(chartId) || (getModel().analytics.selectedArea.charts || []).find((entry) => entry.id === chartId);
   if (!chart) return;
-  const points = chart.points || [];
-  const partsPerPoint = points.map((point) => chartPointParts(chart, point));
-  const columns = (chart.series || []).slice(0, 3).map((series) => series.label);
-  const rows = points.map((point, index) => `<tr><td>${esc(point.fullLabel || point.label || index + 1)}</td>${(partsPerPoint[index] || []).map((part) => `<td>${esc(part.value)}</td>`).join('')}</tr>`).join('');
+  const rows = chartTableRowsHTML(chart);
+  const head = chartTableHeadHTML(chart);
   showSheet(sheetBody(`${chart.title} · all values`, `
     <p class="ad-tiny">${esc(chart.description || '')}</p>
-    <p class="ad-tiny">${chart.gaps ? `${plural(chart.gaps, 'gap')}: missing buckets are shown as — and never zero-filled.` : 'Every bucket has a value for the primary series.'}</p>
-    <div class="ad-dialog__section ad-scroll-x"><table class="ad-table"><thead><tr><th>${esc(chart.xLabel || 'Period')}</th>${columns.map((label) => `<th>${esc(label)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-    ${chart.comparison ? `<p class="ad-tiny"><b>Comparison:</b> ${esc(chart.comparison.text || 'No previous period')}</p>` : ''}
+    <p class="ad-tiny">${chart.gaps ? `${plural(chart.gaps, 'gap')} in the current period are shown as — and never zero-filled.` : 'Every current period has a value for the selected metric.'}${chart.previous ? ' Previous-period values are aligned by relative period position.' : ' There is no previous period for this range.'}</p>
+    <div class="ad-dialog__section ad-scroll-x"><table class="ad-table"><thead>${head}</thead><tbody>${rows}</tbody></table></div>
+    ${chart.comparison ? `<p class="ad-tiny"><b>Overall comparison:</b> ${esc(chart.comparison.text || 'No previous period')}</p>` : ''}
   `, { eyebrow: getModel().analytics.selectedArea.label, actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger, sheet: { type: 'analytics-all-values', chart: chartId } });
 }
 
@@ -1350,9 +1517,9 @@ function renderMuscleMap(map, area) {
       <h4>Contributing exercises</h4>
       ${selected.exercises?.length ? `<div class="ad-list">${selected.exercises.map((exercise) => {
         const badges = [exercise.directSets > 0 ? `${esc(exercise.directSets)} direct credit${exercise.directSets === 1 ? '' : 's'}` : '', exercise.indirectSets > 0 ? `${esc(exercise.indirectSets)} assisting credit${exercise.indirectSets === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
-        return `<div class="ad-kv ad-kv--wrap"><span>${esc(exercise.name)} <span class="ad-chip">${badges || (exercise.direct ? 'Direct' : 'Indirect / assisting')}</span></span><strong>${esc(exercise.workingSets)} working set${exercise.workingSets === 1 ? '' : 's'}${exercise.volumeKg ? ` · ${esc(formatNumber(exercise.volumeKg))} kg total volume` : ''}</strong></div>`;
+        return `<div class="ad-kv ad-kv--wrap"><span>${esc(exercise.name)} <span class="ad-chip">${badges || (exercise.direct ? 'Direct' : 'Indirect / assisting')}</span></span><strong>${esc(exercise.workingSets)} working set${exercise.workingSets === 1 ? '' : 's'}${exercise.volumeKg ? ` · ${esc(formatNumber(exercise.volumeKg, 1))} kg total volume` : ''}</strong></div>`;
       }).join('')}</div>` : '<p class="ad-tiny">No exercise rows for this muscle in range.</p>'}
-      <p class="ad-tiny">Muscle credits come from canonical exercise classification. A muscle gets direct credit when the exercise targets it (credit ≥ 1) and indirect/assisting credit otherwise. Credits are a heuristic, not measured stimulus or damage.</p>
+      <p class="ad-tiny">Muscle credits come from exercise classification. A muscle gets direct credit when the exercise targets it (credit ≥ 1) and indirect/assisting credit otherwise. Credits are a heuristic, not measured stimulus or damage.</p>
     </div>` : '';
   return `<section class="ad-panel ad-muscle-map" data-muscle-map data-selected-muscle-id="${esc(map.selectedId || '')}">
     <div class="ad-row ad-row--wrap"><div><div class="ad-eyebrow">Direct &amp; indirect muscle exposure</div><h3>Muscle map</h3></div><span class="ad-chip">${esc(area.headlineLabel || '')}</span></div>
@@ -1376,65 +1543,127 @@ function renderMuscleMap(map, area) {
   </section>`;
 }
 
+function analyticsNormalizeLabel(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function analyticsPrimaryComparison(area) {
+  const rows = (area.comparisons || []).filter((row) => row && (row.text || row.label));
+  return rows[0] || null;
+}
+function analyticsIsPrimaryMetric(area, label, primaryChart) {
+  const l = analyticsNormalizeLabel(label);
+  const primaryLabel = analyticsNormalizeLabel(primaryChart?.series?.[0]?.label || '');
+  if (primaryLabel && (l === primaryLabel || l.startsWith(primaryLabel))) return true;
+  if (area.id === 'body' && /^latest weight/.test(l)) return true;
+  if (area.id === 'load' && /^tsb/.test(l)) return true;
+  if (area.id === 'overview' && /^training time/.test(l)) return true;
+  return false;
+}
+function analyticsMatchingSeriesIndex(label, series) {
+  const l = analyticsNormalizeLabel(label);
+  const lWords = l.split(' ').filter(Boolean);
+  return (series || []).findIndex((entry) => {
+    const t = analyticsNormalizeLabel(entry.label);
+    if (!t) return false;
+    const tWords = t.split(' ').filter(Boolean);
+    if (l === t || l.startsWith(t) || t.startsWith(l) || l.includes(t) || t.includes(l)) return true;
+    if (lWords[0] && lWords[0].length > 2 && lWords[0] === tWords[0]) return true;
+    if (lWords.length === 1 && lWords[0].length > 2 && tWords.includes(lWords[0])) return true;
+    return false;
+  });
+}
+function renderSupportingMetrics(area, primaryChart) {
+  const metrics = (area.metrics || []).filter((row) => !analyticsIsPrimaryMetric(area, row.label, primaryChart));
+  if (!metrics.length) return '';
+  const activeIndex = primaryChart ? chartActiveIndex(primaryChart) : 0;
+  const cards = metrics.map((row) => {
+    const seriesIndex = primaryChart ? analyticsMatchingSeriesIndex(row.label, primaryChart.series) : -1;
+    const inner = `<small>${esc(row.label)}</small><b>${esc(row.value)}</b>${row.note ? `<span>${esc(row.note)}</span>` : ''}`;
+    if (seriesIndex >= 0 && primaryChart) {
+      return `<button type="button" class="ad-support-metric${seriesIndex === activeIndex ? ' is-active' : ''}" data-action="chart-metric" data-chart="${esc(primaryChart.id)}" data-index="${seriesIndex}" aria-pressed="${seriesIndex === activeIndex}">${inner}</button>`;
+    }
+    return `<div class="ad-support-metric ad-support-metric--static">${inner}</div>`;
+  }).join('');
+  return `<section class="ad-support-metrics" aria-label="Supporting metrics for ${esc(area.label)}">${cards}</section>`;
+}
+function renderAnalyticsTables(tables) {
+  return (tables || []).filter((table) => table && (table.rows?.length || table.empty)).map((table) => `<section class="ad-analytics-table" data-analytics-table="${esc(table.title)}">
+    <h3>${esc(table.title)}</h3>
+    ${table.rows?.length ? `<div class="ad-table-rows">${table.rows.map((row) => `<div class="ad-kv ad-kv--wrap"><span>${esc(row.label)}</span><strong>${esc(row.value)}${row.note ? ` <small class="ad-muted">· ${esc(row.note)}</small>` : ''}</strong></div>`).join('')}</div>` : `<div class="ad-empty"><strong>${esc(table.empty || 'No rows in this range')}</strong></div>`}
+    ${table.title === 'Other supported sports' ? '<p class="ad-tiny">Other sports are listed with their own valid metrics, units and source context; they are never forced into running distance or pace.</p>' : ''}
+  </section>`).join('');
+}
 function renderAnalyticsArea(area, model) {
   const analytics = model.analytics;
   if (!area) return '';
   if (area.disabled) {
     return `<section class="ad-panel ad-analytics-disabled" data-analytics-disabled="${esc(area.id)}">
       <div class="ad-empty"><strong>${esc(area.label)} is gated off</strong>${esc(area.disabledReason || area.summary)}</div>
-      <div class="ad-inline-controls"><button type="button" class="ad-btn ad-btn--quiet" data-action="open-preserved" data-surface="settings">Open Settings</button><button type="button" class="ad-btn ad-btn--quiet" data-action="open-preserved" data-surface="settings">Manage modules</button></div>
-      <p class="ad-tiny">Gating hides this area only; no readings, workouts or measurements were deleted. Other areas continue to use their own available data.</p>
+      <div class="ad-inline-controls"><button type="button" class="ad-btn ad-btn--quiet" data-action="open-preserved" data-surface="settings">Open Settings</button></div>
+      <p class="ad-tiny">Turning a module off hides this area only; no readings, workouts or measurements are deleted.</p>
     </section>`;
   }
-  const metrics = (area.metrics || []).map((row) => `<div class="ad-module-metric"><small>${esc(row.label)}</small><b>${esc(row.value)}</b>${row.note ? `<span>${esc(row.note)}</span>` : ''}</div>`).join('');
-  const fmtComparable = (value) => (typeof value === 'number' && Number.isFinite(value) ? formatNumber(Number(value.toFixed(2)), 2) : String(value ?? ''));
-  const comparisons = (area.comparisons || []).filter((row) => row && (row.text || row.label)).map((row) => `<div class="ad-kv ad-kv--wrap ad-comparison" data-direction="${esc(row.direction || 'none')}">
-      <span>${esc(row.label)}${row.isComparable === false ? ' <span class="ad-chip">Not comparable</span>' : ''}</span><strong>${esc(row.text || '—')}${row.current != null && row.previous != null && row.previous !== '' ? ` <small class="ad-muted">(${esc(fmtComparable(row.current))} ← ${esc(fmtComparable(row.previous))})</small>` : ''}</strong>
-    </div>`).join('');
-  const tables = (area.tables || []).filter((table) => table && (table.rows?.length || table.empty)).map((table) => `<section class="ad-analytics-table" data-analytics-table="${esc(table.title)}">
-      <h3>${esc(table.title)}</h3>
-      ${table.rows?.length ? `<div class="ad-table-rows">${table.rows.map((row) => `<div class="ad-kv ad-kv--wrap"><span>${esc(row.label)}</span><strong>${esc(row.value)}${row.note ? ` <small class="ad-muted">· ${esc(row.note)}</small>` : ''}</strong></div>`).join('')}</div>` : `<div class="ad-empty"><strong>${esc(table.empty || 'No rows in this range')}</strong></div>`}
-      ${table.title === 'Other supported sports' ? '<p class="ad-tiny">Other sports are discoverable here with their own valid metrics, units and source context; they are never forced into running distance or pace.</p>' : ''}
-    </section>`).join('');
-  const details = (area.details || []).length ? `<details class="ad-details" data-area-details><summary>Additional details (${(area.details || []).length})</summary><div class="ad-details__body"><div class="ad-table-rows">${(area.details || []).map((row) => `<div class="ad-kv ad-kv--wrap"><span>${esc(row.label)}</span><strong>${esc(row.value)}${row.note ? ` <small class="ad-muted">· ${esc(row.note)}</small>` : ''}</strong></div>`).join('')}</div></div></details>` : '';
-  const insights = (area.insights || []).length ? `<section class="ad-analytics-insights"><h3>Insights</h3><ul class="ad-ul">${area.insights.map((line) => `<li>${esc(line)}</li>`).join('')}</ul></section>` : '';
-  const disclosure = area.disclosure || {};
-  const areaControls = [];
+  const primaryChart = area.chart || (area.charts || [])[0] || null;
+  const extraCharts = (area.charts || []).filter((chart) => chart && chart.id !== primaryChart?.id);
+  const heroComparison = analyticsPrimaryComparison(area);
+  const comparisonDirection = !heroComparison ? 'none' : (heroComparison.isComparable === false ? 'none' : (heroComparison.direction || 'none'));
+  const heroControls = [];
   if (area.id === 'strength') {
     const options = (area.exerciseOptions || []).map((option) => `<option value="${esc(option.name)}"${option.name === area.selectedExercise ? ' selected' : ''}>${esc(option.name)}</option>`).join('');
-    areaControls.push(`<label class="ad-field ad-inline-field" for="anaExercise"><span>Lift</span><select id="anaExercise" class="ad-select" data-action="set-analytics-exercise">${options || '<option value="">No eligible lifts in history</option>'}</select></label>`);
+    heroControls.push(`<label class="ad-inline-field" for="anaExercise"><span class="ad-sr">Exercise</span><select id="anaExercise" class="ad-select" data-action="set-analytics-exercise" aria-label="Strength exercise">${options || '<option value="">No eligible lifts in history</option>'}</select></label>`);
   }
   if (area.id === 'recovery') {
     const options = (area.metricOptions || []).map((option) => `<option value="${esc(option.id)}"${option.id === area.selectedMetric ? ' selected' : ''}>${esc(option.label)}</option>`).join('');
-    areaControls.push(`<label class="ad-field ad-inline-field" for="anaRecoveryMetric"><span>Recovery metric</span><select id="anaRecoveryMetric" class="ad-select" data-action="set-recovery-metric">${options}</select></label>`);
+    heroControls.push(`<label class="ad-inline-field" for="anaRecoveryMetric"><span class="ad-sr">Recovery metric</span><select id="anaRecoveryMetric" class="ad-select" data-action="set-recovery-metric" aria-label="Recovery metric">${options}</select></label>`);
   }
-  const charts = (area.charts || []).map(renderInteractiveChart).join('');
+  const supporting = renderSupportingMetrics(area, primaryChart);
+  const primaryChartHtml = primaryChart ? renderInteractiveChart(primaryChart) : '';
+  const extraChartsHtml = extraCharts.length
+    ? `<details class="ad-depth" data-area-charts><summary>More charts (${extraCharts.length})</summary><div class="ad-depth__body">${extraCharts.map(renderInteractiveChart).join('')}</div></details>`
+    : '';
+  const tables = (area.tables || []).filter((table) => table && (table.rows?.length || table.empty));
+  const detailsList = area.details || [];
+  const depthHtml = tables.length || detailsList.length
+    ? `<details class="ad-depth" data-area-details><summary>Tables, goals &amp; context (${tables.length + detailsList.length})</summary><div class="ad-depth__body">
+        ${detailsList.length ? `<div class="ad-table-rows">${detailsList.map((row) => `<div class="ad-kv ad-kv--wrap"><span>${esc(row.label)}</span><strong>${esc(row.value)}${row.note ? ` <small class="ad-muted">· ${esc(row.note)}</small>` : ''}</strong></div>`).join('')}</div>` : ''}
+        ${renderAnalyticsTables(tables)}
+      </div></details>`
+    : '';
+  const otherComparisons = (area.comparisons || []).slice(1).filter((row) => row && (row.text || row.label));
+  const comparisonsHtml = otherComparisons.length
+    ? `<details class="ad-depth" data-area-comparisons><summary>More period comparisons (${otherComparisons.length})</summary><div class="ad-depth__body"><div class="ad-table-rows">${otherComparisons.map((row) => `<div class="ad-kv ad-kv--wrap ad-comparison" data-direction="${esc(row.direction || 'none')}"><span>${esc(row.label)}${row.isComparable === false ? ' <span class="ad-chip">Not comparable</span>' : ''}</span><strong>${esc(row.text || '—')}</strong></div>`).join('')}</div></div></details>`
+    : '';
+  const insights = (area.insights || []).length ? `<section class="ad-analytics-insights"><h3>Notes</h3><ul class="ad-ul">${area.insights.map((line) => `<li>${esc(line)}</li>`).join('')}</ul></section>` : '';
+  const disclosure = area.disclosure || {};
   const missing = (disclosure.missing || []).length ? `<ul class="ad-ul ad-ul--warn">${disclosure.missing.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>` : '<p class="ad-tiny">No missing-data flags for this range.</p>';
-  return `<div class="ad-analytics-area" data-area="${esc(area.id)}">
-    <section class="ad-panel ad-analytics-head">
-      <div class="ad-row ad-row--wrap"><div><div class="ad-eyebrow">${esc(analytics.range.label)}${area.partial ? ' · Partial period' : ''}</div><h2>${esc(area.label)}</h2></div><div class="ad-analytics-head__value"><strong>${esc(area.headline)}</strong><small>${esc(area.headlineLabel || '')}</small></div></div>
-      <p class="ad-analytics-summary">${esc(area.summary || '')}</p>
-      ${area.partial ? `<p class="ad-tiny ad-partial-note"><b>Partial period:</b> ${esc(analytics.periodNote || 'This period includes today or ends mid-week.')}</p>` : ''}
-      ${areaControls.length ? `<div class="ad-inline-controls" style="margin-top:.65rem">${areaControls.join('')}</div>` : ''}
-      ${area.empty ? `<div class="ad-empty" style="margin-top:.75rem"><strong>No data in this range</strong>Try another range or check what is missing below. Missing data is never replaced with zero.</div>` : ''}
-    </section>
-    ${metrics ? `<section class="ad-module-metrics ad-analytics-metrics" aria-label="${esc(area.label)} metrics">${metrics}</section>` : ''}
-    ${comparisons ? `<section class="ad-panel ad-analytics-comparisons" aria-labelledby="adCompTitle"><h3 id="adCompTitle">Previous-period comparison <small class="ad-muted">· equal-length window</small></h3>${comparisons}</section>` : ''}
-    ${area.id === 'strength' ? renderMuscleMap(area.muscleMap, area) : ''}
-    ${charts}
-    ${tables}
-    ${details}
-    ${insights}
-    <section class="ad-disclosure ad-analytics-disclosure" aria-label="Calculation and disclosure">
+  const disclosureHtml = `<details class="ad-depth ad-analytics-disclosure" data-area-disclosure><summary>How this is calculated &amp; data notes</summary><div class="ad-depth__body">
+      ${area.summary ? `<p class="ad-tiny"><b>Summary:</b> ${esc(area.summary)}</p>` : ''}
+      ${insights}
       <h3>Calculation &amp; disclosure</h3>
-      <p><b>Source owners:</b> ${esc(disclosure.source || 'Not stated')}</p>
-      <p><b>Calculation:</b> ${esc(disclosure.calculation || 'Not stated')}</p>
-      <p><b>Aggregate:</b> ${esc(disclosure.aggregate || 'Not stated')}</p>
-      <p><b>Freshness:</b> ${esc(disclosure.freshness || 'Not recorded')}</p>
-      <p><b>Coverage:</b> ${esc(disclosure.coverage || 'Not available')}</p>
-      <div><b>Known limitations:</b>${(disclosure.limitations || []).length ? `<ul class="ad-ul">${disclosure.limitations.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>` : '<p class="ad-tiny">None flagged.</p>'}</div>
-      <div><b>Missing / unavailable:</b>${missing}</div>
+      <p class="ad-tiny"><b>Sources:</b> ${esc(disclosure.source || 'Not stated')}</p>
+      <p class="ad-tiny"><b>Calculation:</b> ${esc(disclosure.calculation || 'Not stated')}</p>
+      <p class="ad-tiny"><b>Aggregate:</b> ${esc(disclosure.aggregate || 'Not stated')}</p>
+      <p class="ad-tiny"><b>Freshness:</b> ${esc(disclosure.freshness || 'Not recorded')}</p>
+      <p class="ad-tiny"><b>Coverage:</b> ${esc(disclosure.coverage || 'Not available')}</p>
+      <div class="ad-tiny"><b>Known limitations:</b>${(disclosure.limitations || []).length ? `<ul class="ad-ul">${disclosure.limitations.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>` : '<span> None flagged.</span>'}</div>
+      <div class="ad-tiny"><b>Missing / unavailable:</b>${missing}</div>
+    </div></details>`;
+  return `<div class="ad-analytics-area" data-area="${esc(area.id)}">
+    <section class="ad-area-hero">
+      <div class="ad-area-hero__copy"><div class="ad-area-hero__value"><strong>${esc(area.headline)}</strong></div>
+        ${heroComparison ? `<div class="ad-area-hero__change ad-change ad-change--${esc(comparisonDirection)}" data-hero-comparison>${esc(heroComparison.text || 'No previous period to compare')}</div>` : ''}
+        ${heroControls.length ? `<div class="ad-area-hero__controls">${heroControls.join('')}</div>` : ''}
+        ${area.partial ? `<p class="ad-tiny ad-partial-note"><b>Partial period:</b> ${esc(analytics.periodNote || 'This period ends mid-week.')}</p>` : ''}
+      </div>
     </section>
+    ${area.empty ? `<div class="ad-empty ad-analytics-empty"><strong>No data in this range</strong>Try another range or check what is missing below. Missing data is never replaced with zero.</div>` : ''}
+    ${primaryChartHtml}
+    ${supporting}
+    ${area.id === 'strength' ? renderMuscleMap(area.muscleMap, area) : ''}
+    ${extraChartsHtml}
+    ${comparisonsHtml}
+    ${depthHtml}
+    ${disclosureHtml}
   </div>`;
 }
 
@@ -1448,25 +1677,22 @@ function renderAnalyticsScreen(model) {
   const areaButtons = (analytics.areaList || []).map((area) => {
     const active = area.id === analytics.selectedAreaId;
     return `<button type="button" class="ad-area-tab${active ? ' is-active' : ''}${area.disabled ? ' is-gated' : ''}" data-action="set-analytics-area" data-area="${esc(area.id)}" aria-pressed="${active}"${area.disabled ? ' aria-disabled="true"' : ''} title="${esc(area.disabled ? area.disabledReason : area.label)}">
-      ${ic(area.icon)}<span>${esc(area.label)}</span>${area.disabled ? '<small>Off</small>' : (area.empty ? '<small>No data</small>' : '')}
+      ${ic(area.icon)}<span>${esc(area.label)}</span>
     </button>`;
   }).join('');
-  const rangeChips = [
-    range.isPartial || analytics.partial ? '<span class="ad-chip ad-chip--warn" data-partial-label>Partial final week</span>' : '<span class="ad-chip">Complete weeks</span>',
-    range.kind === 'completed-weeks' ? `<span class="ad-chip">${esc(range.weeks)} completed weeks</span>` : '',
-    ui.anchorOffset ? `<span class="ad-chip">Anchored ${Math.abs(ui.anchorOffset)} period${Math.abs(ui.anchorOffset) === 1 ? '' : 's'} back</span>` : '<span class="ad-chip">Latest period</span>',
-  ].join('');
+  const rangePartial = range.isPartial || analytics.partial;
   return `<div class="ad-analytics" data-selected-area="${esc(analytics.selectedAreaId)}" data-range-id="${esc(range.id)}" data-anchor-offset="${analytics.anchorOffset}">
-    <section class="ad-panel ad-analytics-range" aria-labelledby="adAnalyticsRangeTitle">
-      <div class="ad-row ad-row--wrap"><div><div class="ad-eyebrow">Analytics range</div><h2 id="adAnalyticsRangeTitle">${esc(range.label)} <small class="ad-muted">· ${esc(range.spanLabel)}</small></h2></div><div class="ad-range-nav" role="group" aria-label="Range period navigation">
-        <button type="button" class="ad-iconbtn" data-action="analytics-prev" aria-label="Previous range period">${ic('prev')}</button>
-        <button type="button" class="ad-iconbtn" data-action="analytics-next" aria-label="Next range period"${analytics.canGoNext ? '' : ' disabled'}>${ic('next')}</button>
-        <button type="button" class="ad-filter" data-action="analytics-latest"${analytics.anchorOffset === 0 ? ' disabled' : ''}>Latest</button>
-        <button type="button" class="ad-filter" data-action="open-analytics-custom-range" aria-pressed="${typeof ui.range === 'object'}">Custom dates…</button>
-      </div></div>
-      <div class="ad-analytics-range__controls"><div class="ad-switch ad-switch--small" role="group" aria-label="Analytics date range">${rangeButtons}</div></div>
-      <div class="ad-row ad-row--wrap ad-analytics-range__meta"><div class="ad-range-chips">${rangeChips}</div><p class="ad-tiny">${esc(analytics.periodNote || '')}</p></div>
-      <p class="ad-tiny"><b>Previous equal-length window:</b> ${analytics.previous ? `${esc(analytics.previous.startISO)} to ${esc(analytics.previous.endISO || analytics.previous.endISO)} (${esc(String(analytics.previous.days))} days)` : 'Not available for All time.'} <b>·</b> Every chart, total, insight, table and drilldown below shares this range.</p>
+    <section class="ad-analytics-range" aria-labelledby="adAnalyticsRangeTitle">
+      <div class="ad-range-top">
+        <div class="ad-range-title"><h2 id="adAnalyticsRangeTitle">${esc(range.label)}</h2><span>${esc(range.spanLabel)}</span>${rangePartial ? '<span class="ad-chip ad-chip--warn" data-partial-label>Partial week</span>' : ''}${analytics.anchorOffset ? `<span class="ad-chip">${Math.abs(analytics.anchorOffset)} period${Math.abs(analytics.anchorOffset) === 1 ? '' : 's'} back</span>` : ''}</div>
+        <div class="ad-range-nav" role="group" aria-label="Range period navigation">
+          <button type="button" class="ad-iconbtn" data-action="analytics-prev" aria-label="Previous range period">${ic('prev')}</button>
+          <button type="button" class="ad-iconbtn" data-action="analytics-next" aria-label="Next range period"${analytics.canGoNext ? '' : ' disabled'}>${ic('next')}</button>
+          <button type="button" class="ad-filter" data-action="analytics-latest"${analytics.anchorOffset === 0 ? ' disabled' : ''}>Latest</button>
+        </div>
+      </div>
+      <div class="ad-switch ad-switch--small ad-range-switch" role="group" aria-label="Analytics date range">${rangeButtons}</div>
+      ${rangePartial ? `<p class="ad-tiny ad-range-note">${esc(analytics.periodNote || 'The final calendar week is partial.')}</p>` : ''}
     </section>
     <nav class="ad-area-tabs" aria-label="Analytics areas">${areaButtons}</nav>
     ${renderAnalyticsArea(analytics.selectedArea, model)}
@@ -1542,8 +1768,9 @@ function openBriefingSheet(trigger) {
   const brief = today.brief;
   const reasons = (brief.reasons || []).map((reason) => `<div class="ad-reason">
     <span class="ad-reason__dot ad-reason__dot--${esc(reason.tone || 'neutral')}"></span>
-    <div><strong>${esc(reason.label)} · ${esc(reason.value)}</strong><small>${esc(reason.note)}</small><small>${esc(reason.source || 'Local owner')} · ${esc(reason.evidenceKind || reason.provenance || 'derived')}</small></div>
+    <div><strong>${esc(reason.label)} · ${esc(reason.value)}</strong><small>${esc(reason.note)}</small><small>${esc(reason.sourceLabel || reason.label || 'Local training record')}</small></div>
   </div>`).join('');
+  const technicalReasons = (brief.reasons || []).map((reason) => `<li><b>${esc(reason.label)}</b> — ${esc(reason.source || 'local owner')} (${esc(reason.provenance || reason.evidenceKind || 'derived')})</li>`).join('');
   const target = brief.programmeTarget || {};
   showSheet(sheetBody('Training Brief · why today', `
     <p><strong>${esc(brief.title)}.</strong> ${esc(brief.summary)}</p>
@@ -1555,15 +1782,16 @@ function openBriefingSheet(trigger) {
       ['Today target', target.todayTarget || brief.title],
       ['Next planned session', target.nextSession ? `${target.nextSession.title} · ${target.nextSession.dateISO}` : 'None in next 10 days'],
     ])}</div>
-    <div class="ad-dialog__section"><h3>State &amp; provenance</h3>${kvRows([
+    <div class="ad-dialog__section"><h3>Data &amp; provenance</h3>${kvRows([
       ['Decision state', brief.state],
       ['Training mode', today.trainingMode?.reduced ? `${today.trainingMode.label} — ${today.trainingMode.note}` : 'Standard training'],
       ['Readiness freshness', today.readiness.updatedText || 'No dated reading'],
       ['Readiness last sync', today.readiness.lastSyncText || 'No provider sync'],
       ['Recovery source', today.readiness.sourceSummary || 'Local wellness check-ins'],
-      ['Brief generator', brief.provenance?.source || 'Local deterministic briefing'],
+      ['Brief generator', brief.provenance?.source || 'Your local training record'],
       ['AI / cloud', brief.provenance?.noAi || 'None'],
-    ])}</div>
+    ])}
+    ${technicalReasons ? `<details class="ad-technical"><summary>Technical provenance</summary><p class="ad-tiny">${esc(brief.provenance?.technicalSource || 'Local deterministic briefing only.')}</p><ul class="ad-ul">${technicalReasons}</ul></details>` : ''}</div>
     ${today.activeResume?.active ? `<div class="ad-banner"><b>${esc(today.activeResume.title)}</b> — resume is offered first. ${esc(today.activeResume.detail)}</div>` : ''}
     <p class="ad-tiny">Local-first, deterministic and read-only. Readiness is a product heuristic, not medical advice; today’s plan is owned by the existing coaching decision and never silently rewritten by this brief.</p>
   `, { eyebrow: today.dateLabel, actions: '<button type="button" class="ad-cta" data-action="close-sheet">Continue</button>' }), { trigger, sheet: { type: 'why' } });
@@ -1588,6 +1816,7 @@ function openReadinessSheet(trigger) {
       ['Source precedence', r.sourceSummary || 'Local wellness check-ins'],
       ['Missing inputs', 'Excluded and labelled missing; never scored as poor recovery'],
     ])}</div>
+    ${(r.baselineRows || []).length ? `<div class="ad-dialog__section"><h3>Today vs 28-day baseline</h3><div class="ad-ready-table">${r.baselineRows.map((row) => `<div class="ad-kv ad-kv--wrap"><span>${esc(row.label)}</span><strong>${esc(row.todayText)} <small class="ad-muted">today · ${esc(row.baselineText)} 28-day baseline</small></strong></div>`).join('')}</div></div>` : ''}
     <div class="ad-dialog__section"><h3>Your usual range</h3>${r.rows.length ? rows : '<p>No recent readings yet.</p>'}</div>
     <div class="ad-dialog__section"><h3>What changed</h3>${changes}</div>
     <div class="ad-dialog__section"><h3>Missing or stale inputs</h3>${gapList}</div>
@@ -1603,27 +1832,27 @@ function openTrainSheet(trigger, { resume = false } = {}) {
   const exercises = preview.length
     ? preview.map((item) => `<div class="ad-kv ad-kv--wrap"><span>${esc(item.name)}</span><strong>${esc(`${item.sets} × ${item.reps}${item.weight ? ` · ${item.weight} kg` : ''}${item.restSec ? ` · ${Math.round(item.restSec / 60)} min rest` : ''}`)}</strong></div>`).join('')
     : `<p>${esc(decision.guidance || decision.subtitle || 'No structured workout is scheduled for today.')}</p>`;
-  showSheet(sheetBody(resumeActive ? 'Train · resume workout' : 'Train · preserved production surface', `
+  showSheet(sheetBody(resumeActive ? 'Train · resume workout' : 'Train · unchanged in this preview', `
     ${resumeActive ? `<div class="ad-banner ad-banner--active"><b>${esc(model.today.activeResume?.title || decision.title)}</b> — resume state offered. ${esc(model.today.activeResume?.detail || 'Existing logger owns pause/resume, rest timers and finish review.')}</div>` : ''}
     <p><strong>${esc(decision.title)}</strong>${decision.meta ? ` · ${esc(decision.meta)}` : ''}</p>
     ${decision.subtitle ? `<p>${esc(decision.subtitle)}</p>` : ''}
     <div class="ad-dialog__section"><h3>Today’s prescription from the existing model</h3>${exercises}</div>
-    <div class="ad-dialog__section"><h3>Preserved in 0.42</h3><p>The shipped Train logger, active workout cockpit, GPS run/walk logger, manual activity sheet, conditioning timer, FIT import, exercise library, routines and scheduling stay as delivered. This Phase A.2 preview is read-only and does not start, edit or record a session.</p></div>
+    <div class="ad-dialog__section"><h3>Preserved in 0.42</h3><p>The Train logger, active workout cockpit, GPS run/walk logger, manual activity sheet, conditioning timer, FIT import, exercise library, routines and scheduling stay as delivered. This preview does not start, edit or record a session.</p></div>
     <div class="ad-dialog__section"><h3>Workout return</h3><p>Finishing or leaving the logger returns to Today with the recorded session, updated readiness/load context and the previous scroll position restored. Active resumes always offer Resume first; the preview never mutates workout data.</p></div>
-    <p class="ad-tiny">The production action behind this decision remains <b>${esc(decision.primary?.label || 'Open Train')}</b> with existing pause/resume, offline save and native Back contracts.</p>
+    <p class="ad-tiny">The full app still uses <b>${esc(decision.primary?.label || 'Open Train')}</b> with pause/resume, offline save and native Back.</p>
   `, { eyebrow: resumeActive ? 'Resume workout' : 'Train', actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger, sheet: { type: resumeActive ? 'resume' : 'train' } });
 }
 
 function openPreservedSheet(surface, trigger) {
   const settings = surface === 'settings';
   const train = surface === 'train';
-  const title = train ? 'Train · preserved production surface' : settings ? 'Settings · preserved production surface' : 'Plans · preserved production surface';
+  const title = train ? 'Train · unchanged in this preview' : settings ? 'Settings · unchanged in this preview' : 'Plans · unchanged in this preview';
   const body = train
     ? `<p><strong>Train</strong> remains the home of today’s prescription, quick starts (Run, Walk, Fast, Conditioning), the active workout logger, rest timers, exercise library and activity recording.</p>
        <ul class="ad-ul"><li><b>Active workout</b> — set logging, previous values, suggestions, rest dock, supersets, substitutions, pause/resume and Finish review.</li><li><b>Record without friction</b> — GPS run/walk, manual run logger, manual activity sheet, conditioning timer, FIT/Garmin import.</li><li><b>Library &amp; routines</b> — 5,718 exercise entries, filters, technique guides, custom exercises and reusable routines.</li></ul>
-       <p>The dashboard preview links into this flow through Today’s primary action; no production route, logger or data store is replaced.</p>`
+       <p>The dashboard preview links into this flow through Today’s primary action; no route, logger or saved data is replaced.</p>`
     : settings
-      ? `<p><strong>Settings</strong> remains the Home gear destination. This preview reuses existing Studio 3 appearance preferences in memory and never writes storage or changes production settings.</p>
+      ? `<p><strong>Settings</strong> remains the Home gear destination. This preview reuses existing Studio 3 appearance preferences in memory and never changes your saved settings.</p>
          ${factGrid([
            ['Registry entries', String(SETTINGS_REGISTRY.length)],
            ['Settings pages', String(new Set(SETTINGS_REGISTRY.map((entry) => entry.page)).size)],
@@ -1631,13 +1860,13 @@ function openPreservedSheet(surface, trigger) {
            ['Modules', '4 shipped gates'],
          ])}
          <div class="ad-dialog__section"><h3>Categories</h3><ul class="ad-ul">${(SETTINGS_CATEGORIES || []).map((category) => `<li><b>${esc(category.label || category.id || category)}</b> — all shipped entries preserved; module toggles hide surfaces without deleting data.</li>`).join('')}</ul></div>
-         <p class="ad-tiny">Sex stays a required profile field with canonical male/female values only; no bypass is added by this preview. Connected services, data &amp; backup, units, week start, modules and About remain governed by the production Settings owner.</p>`
+         <p class="ad-tiny">Sex stays a required profile field with male/female values only; no bypass is added by this preview. Connected services, data &amp; backup, units, week start, modules and About remain unchanged.</p>`
       : `<p><strong>Plans</strong> remains the home of your active block, plan calendar, plan analytics, Discover, plan editor, revisions, routines and JSON exchange.</p>
        <ul class="ad-ul"><li><b>Plan</b> — activation, start-date anchor, phases/deloads, week overrides, schedule moves/skips and copies.</li><li><b>Progress</b> — planned vs logged sessions/sets/minutes/volume, adherence, modality and muscle projection, reversible revisions.</li><li><b>Library</b> — saved/active/finished plans, archive/restore, routines and folders; no cloud account or sync.</li></ul>
-       <p>This preview does not edit or activate plans. Every existing destination and action remains in the shipped Plans surface.</p>`;
+       <p>This preview does not edit or activate plans. Every existing destination and action remains available in Plans.</p>`;
   showSheet(sheetBody(title, `
     ${body}
-    <p class="ad-tiny">Navigation preserved: all existing destination IDs and deep links remain valid; Phase A.2 only maps legacy <code>screen=progress</code> / <code>screen=week</code> preview URLs to Analytics/History while production internal IDs are untouched.</p>
+    <p class="ad-tiny">Navigation preserved: all existing destination IDs and deep links remain valid; legacy preview links for Progress and History still open Analytics and History.</p>
   `, { eyebrow: train ? 'Train' : settings ? 'Settings' : 'Plans', actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger, sheet: { type: 'preserved', surface: surface || 'plans' } });
 }
 
@@ -1652,7 +1881,7 @@ function openNotificationEntrySheet(trigger) {
       ['Today title', model.today.brief.title],
       ['Active resume', model.today.activeResume?.active ? model.today.activeResume.title : 'None'],
     ])}
-    <div class="ad-dialog__section"><h3>What is preserved</h3><ul class="ad-ul"><li>No fake push permission request, no network call and no notification stored by the preview.</li><li>Production notification handlers, Android Back and the active workout lifeline are unchanged.</li><li>Opening from a reminder keeps Today’s date context, Deep link parameters and sheet return focus.</li></ul></div>
+    <div class="ad-dialog__section"><h3>What is preserved</h3><ul class="ad-ul"><li>No fake push permission request, no network call and no notification stored by the preview.</li><li>Notification handlers, Android Back and the active workout lifeline are unchanged.</li><li>Opening from a reminder keeps Today’s date and link parameters, and returns focus when closed.</li></ul></div>
   `, { eyebrow: 'Notification entry demo', actions: '<button type="button" class="ad-btn ad-btn--quiet" data-action="close-sheet">Back to Today</button><button type="button" class="ad-cta" data-action="open-train">Open Train</button>' }), { trigger, sheet: { type: 'notification-entry' } });
 }
 function openDaySheet(dateISO, trigger) {
@@ -1702,7 +1931,7 @@ function openDaySheet(dateISO, trigger) {
     ${recordedHtml}
     ${plannedHtml}
     ${emptyHtml}
-    <p class="ad-tiny">Recorded sessions come from canonical activity accounting (one physical session counted once). Planned, missed, skipped, moved and substituted states come from the EffectiveDay owner and explicit substitution metadata; an unrelated recorded activity never hides an outstanding planned session.</p>
+    <p class="ad-tiny">Recorded sessions come from the shared activity record (one physical session counted once). Planned, missed, skipped, moved and substituted states stay distinct; an unrelated recorded activity never hides an outstanding planned session.</p>
   `, { eyebrow: `${day.weekdayLong || day.weekday} · ${shortDate(dateISO)}`, actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger, sheet: { type: 'day', date: dateISO } });
 }
 
@@ -1710,7 +1939,7 @@ function openActivitySheet(sessionId, trigger) {
   const model = getModel();
   const detail = getDetail(sessionId);
   if (!detail) {
-    showSheet(sheetBody('Activity unavailable', '<p>This activity is not present in the canonical accounting window.</p>', {
+    showSheet(sheetBody('Activity unavailable', '<p>No recorded activity was found for this drilldown in the preview.</p>', {
       eyebrow: 'History', actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>',
     }), { trigger, sheet: { type: 'activity', id: sessionId } });
     return;
@@ -1724,7 +1953,7 @@ function openActivitySheet(sessionId, trigger) {
   const facts = [
     ['Duration', session.minutes > 0 ? formatDurationMinutes(session.minutes) : 'Not recorded'],
     ['Session RPE', session.rpe != null ? `${session.rpe} / 10` : 'Not recorded'],
-    ['sRPE load', session.loadKnown ? `${Math.round(session.load)} pts` : 'Not calculated · effort unknown'],
+    ['RPE load', session.loadKnown ? `${Math.round(session.load)} pts` : 'Not calculated · effort unknown'],
     ['Source', session.sourceLabel],
     [session.category === 'motorised' ? 'Recorded distance' : 'Distance', distanceFact],
     ['Avg HR', session.avgHR != null ? `${Math.round(session.avgHR)} bpm` : '—'],
@@ -1759,7 +1988,7 @@ function openActivitySheet(sessionId, trigger) {
   showSheet(sheetBody(session.title, `
     <p><span class="ad-chip ad-chip--${esc(session.category)}">${esc(session.categoryLabel)}</span> ${session.activitySubtypeLabel ? `<span class="ad-chip">${esc(session.activitySubtypeLabel)}</span> ` : ''}<span class="ad-chip">${esc(session.sourceLabel)}</span></p>
     ${factGrid(facts)}
-    <div class="ad-dialog__section"><h3>Canonical contribution</h3>
+    <div class="ad-dialog__section"><h3>Activity contribution</h3>
       <p>${contribution.included ? 'Included once in training load, history and analytics.' : 'Not counted as a separate physical session.'} ${session.category === 'motorised' ? 'Motorised: recorded distance and physiology stay separate from human-powered metrics.' : ''}</p>
       ${kvRows(contributionRows)}
       ${reconciliation}
@@ -1772,7 +2001,7 @@ function openActivitySheet(sessionId, trigger) {
       ['RPE source', session.rpeSource || 'Not recorded'],
       ['Supervision / notes', session.notes || 'None'],
     ])}</div>
-    <p class="ad-tiny">Read-only preview. Editing, delete with Undo, repeat, share and rename remain in the shipped History detail. Session-RPE load is RPE × minutes only when both are known; device physiology is an estimate.</p>
+    <p class="ad-tiny">Preview only. Editing, delete with Undo, repeat, share and rename remain in the full History detail. RPE load is RPE × minutes only when both are known; device physiology is an estimate.</p>
   `, { eyebrow: `${shortDate(session.localDate)} · ${session.categoryLabel}`, actions: '<button type="button" class="ad-btn ad-btn--quiet" data-action="open-analytics-activity" data-id="' + esc(session.id) + '">Open analytics context</button><button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger, sheet: { type: 'activity', id: sessionId } });
 }
 
@@ -1792,7 +2021,7 @@ function openMixSheet(trigger) {
     <div class="ad-dialog__section">
       ${rows.length ? `<table class="ad-table"><thead><tr><th>Modality</th><th>Sessions</th><th>Minutes</th></tr></thead><tbody>${tableRows}</tbody></table>` : '<div class="ad-empty"><strong>No logged activity</strong>Nothing was recorded in this week.</div>'}
     </div>
-    <p class="ad-tiny">Modality units stay separate: strength volume is kg, running distance is km, conditioning is minutes/sRPE, and motorised duration/recorded distance never enter human-powered totals.</p>
+    <p class="ad-tiny">Modality units stay separate: strength volume is kg, running distance is km, conditioning is minutes and session RPE, and motorised duration/recorded distance never enter human-powered totals.</p>
   `, { eyebrow: week.label, actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger, sheet: { type: 'mix' } });
 }
 
@@ -1867,7 +2096,7 @@ function openLiftSheet(goalId, legacyLift, trigger) {
     <p><strong>${esc(current)}</strong>${isActual ? ` observed actual performance · target <strong>${esc(goal.targetWeight)} ${esc(goal.unit)} × ${esc(goal.targetReps)}</strong>` : ` estimated best / target <strong>${esc(goal.targetE1rm)} ${esc(goal.unit)} estimated 1RM</strong>`}${goal.hasData ? ` · ${esc(goal.pct)}% of target` : ''}</p>
     <div class="ad-bar-track" style="margin:.75rem 0"><span class="ad-bar-fill" style="width:${Math.max(0, Math.min(100, goal.pct))}%"></span></div>
     ${goal.hasData ? factGrid(facts) : `<div class="ad-empty"><strong>No comparable evidence yet</strong>${isActual ? `No observed working set at ${goal.targetReps} reps has been logged for this lift yet.` : 'This target stays empty until valid comparable working sets exist.'}</div>`}
-    ${isActual ? `<div class="ad-dialog__section"><h3>Actual vs estimated</h3><p>${esc(goal.actualNote)}</p>${goal.e1rmNote ? `<p class="ad-tiny">${esc(goal.e1rmNote)}</p>` : ''}<p class="ad-tiny">Observed working sets are compared only within the active comparable setup bucket; estimated 1RM is shown as context and can never satisfy a rep-specific goal.</p></div>` : '<p class="ad-tiny">Epley e1RM is estimated from valid comparable working sets in one setup/convention bucket; it is not a tested 1RM. First-ever performances are baseline, not records.</p>'}
+    ${isActual ? `<div class="ad-dialog__section"><h3>Actual vs estimated</h3><p>${esc(goal.actualNote)}</p>${goal.e1rmNote ? `<p class="ad-tiny">${esc(goal.e1rmNote)}</p>` : ''}<p class="ad-tiny">Observed working sets are compared only within the current exercise setup; estimated 1RM is shown for context and can never satisfy a rep-specific goal.</p></div>` : '<p class="ad-tiny">Estimated 1RM is calculated from valid comparable working sets in one setup and convention; it is not a tested 1RM. First-ever performances are baseline, not records.</p>'}
     ${events.length ? `<div class="ad-dialog__section"><h3>Recent record events (estimated 1RM)</h3>${kvRows(events.map((event) => [`${shortDate(event.date)} · previous ${event.previousBest ?? '—'} ${esc(goal.unit)}`, `${event.e1rm} ${esc(goal.unit)} est.`]))}</div>` : ''}
   `, { eyebrow: isActual ? 'Strength goal · actual' : 'Strength goal · estimated', actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger, sheet: { type: 'lift', id: goalId || '', lift: legacyLift || '' } });
 }
@@ -1906,7 +2135,7 @@ function buildPerformanceIndicatorRows() {
     let detail = '';
     if (indicator.kind === 'lift') detail = indicator.lift || 'No eligible lift logged yet';
     else if (indicator.kind === 'goal') detail = (perf.goalOptions || []).find((goal) => goal.id === indicator.goalId)?.label || 'No strength goal set';
-    else detail = 'Uses the canonical owner for this metric';
+    else detail = 'Uses your recorded training data';
     const total = config.indicators.length;
     const control = indicator.kind === 'lift'
       ? `<label class="ad-field ad-field--inline"><span>Lift</span><select class="ad-select ad-select--small" data-action="set-indicator-lift" data-id="${esc(indicator.id)}" aria-label="Lift for ${esc(kindLabel)} indicator">${(perf.liftOptions || []).map((option) => `<option value="${esc(option.name)}" ${option.name === indicator.lift ? 'selected' : ''}>${esc(option.name)}</option>`).join('')}</select></label>`
@@ -1930,7 +2159,7 @@ function buildPerformanceIndicatorRows() {
   const addOptions = (perf.catalog || []).map((entry) => `<option value="${esc(entry.kind)}" ${entry.available ? '' : 'disabled'}>${esc(entry.label)}${entry.available ? '' : ' (unavailable)'}</option>`).join('');
   return `<div class="ad-dialog__section">
     <h3>Performance indicators</h3>
-    <p class="ad-tiny">Choose, replace, reorder or hide individual indicators. Today cards and the Progress chart follow this list (no fixed bench-press or 5 km slot). This preview stores the layout in memory only; production persistence needs a separate additive settings/schema approval.</p>
+    <p class="ad-tiny">Choose, replace, reorder or hide individual indicators. Today cards and the Progress chart follow this list (no fixed bench-press or 5 km slot). Changes stay in memory for this preview and reset on reload.</p>
     <div class="ad-customise-list">${rows || '<div class="ad-empty"><strong>No indicators selected</strong>Add one below or restore the default set.</div>'}</div>
     <div class="ad-inline-controls" style="margin-top:.75rem">
       <label class="ad-field" for="adIndicatorAdd"><span>Add indicator</span><select class="ad-select" id="adIndicatorAdd" aria-label="Performance indicator type to add">${addOptions}</select></label>
@@ -1973,7 +2202,7 @@ function buildCustomiseBody() {
   return `
     <div class="ad-dialog__section">
       <h3>Appearance</h3>
-      <p class="ad-tiny">Studio 3.0 appearance model (same 12 accents + custom colour); preview changes are in memory only and never touch production settings.</p>
+      <p class="ad-tiny">Studio 3.0 appearance model (same 12 accents + custom colour); changes stay in memory for this preview and never touch your saved settings.</p>
       <div class="ad-inline-controls" style="margin-top:.45rem"><div class="ad-switch ad-switch--small" role="group" aria-label="Theme">${themeBtns}</div></div>
       <div class="ad-swatch-grid" role="group" aria-label="Accent colour" style="margin-top:.75rem">${swatches}</div>
       <div class="ad-inline-controls" style="margin-top:.35rem"><label class="ad-field" for="adCustomHex">Custom accent HEX<input id="adCustomHex" type="text" maxlength="7" value="${esc(ui.customHex || '')}" placeholder="#3dd6b4" autocomplete="off"></label><input id="adCustomColor" type="color" value="${esc(ui.customHex || '#3dd6b4')}" aria-label="Pick custom accent colour" style="width:54px;height:44px;padding:2px;border-radius:11px;border:1px solid var(--ad-line-strong);background:var(--ad-panel-2)"><button type="button" class="ad-btn ad-btn--quiet" data-action="apply-custom-accent">Apply colour</button></div>
@@ -2047,12 +2276,11 @@ function openLoadSheet(scope, trigger) {
     ${rows || `<div class="ad-empty"><strong>${ld.state === 'unknown' ? 'Load unknown' : 'No rated sessions'}</strong>${ld.state === 'unknown' ? 'No session in this window has both duration and RPE, so load stays unknown rather than zero.' : 'No session has both duration and RPE in this window.'}</div>`}
     ${unknownRows ? `<div class="ad-dialog__section"><h3>Duration only · effort unknown</h3>${unknownRows}</div>` : ''}
     ${isRange ? `<div class="ad-dialog__section"><h3>Range context</h3>${kvRows([
-      ['ATL · acute EWMA', area.metrics.find((m) => /ATL/.test(m.label))?.value || '—'],
-      ['CTL · chronic EWMA', area.metrics.find((m) => /CTL/.test(m.label))?.value || '—'],
-      ['TSB · CTL − ATL', area.metrics.find((m) => /TSB/.test(m.label))?.value || '—'],
-      ['Chart verification', area.chartVerification ? `Owner ${area.chartVerification.canonicalEnd.atl}/${area.chartVerification.canonicalEnd.ctl} vs series ${area.chartVerification.seriesEnd.atl}/${area.chartVerification.seriesEnd.ctl}` : '—'],
+      ['Acute load (7-day ATL)', area.metrics.find((m) => /ATL/.test(m.label))?.value || '—'],
+      ['Chronic load (28-day CTL)', area.metrics.find((m) => /CTL/.test(m.label))?.value || '—'],
+      ['Training balance (TSB)', area.metrics.find((m) => /TSB/.test(m.label))?.value || '—'],
     ])}</div>` : ''}
-    <p class="ad-tiny">Session-RPE load = RPE × minutes, known total ${esc(formatNumber(total))} pts. One physical session counts once across manual, native and imported sources; missing RPE or duration stays unknown, not zero. Provider training load and HR-zone minutes stay in their own units.</p>
+    <p class="ad-tiny">RPE load = RPE × minutes, known total ${esc(formatNumber(total))} pts. One physical session counts once across manual, native and imported sources; missing RPE or duration stays unknown, not zero. Provider training load and heart-rate-zone minutes stay in their own units.</p>
   `, { eyebrow: isRange ? `${model.analytics.range.label} · ${model.analytics.range.spanLabel}` : week.label, actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger, sheet: { type: 'load', scope: scope || 'week' } });
 }
 
@@ -2113,7 +2341,7 @@ function renderCurrent({ restoreSearchFocus = false } = {}) {
     <main class="ad-main">
       ${renderIntro(model)}
       <div id="adContent">${renderContent(model)}</div>
-      <p class="ad-demo">Athlete Dashboard 0.42 Phase A.2 preview · ${esc(scenarioLabel(ui.scenario))} synthetic athlete · read-only · zero network calls · no device storage writes · <button type="button" data-action="reset-preview">Reset preview</button></p>
+      <p class="ad-demo">Athlete Dashboard 0.42 Phase A.3 preview · ${esc(scenarioLabel(ui.scenario))} sample athlete · preview only · changes reset on reload · <button type="button" data-action="reset-preview">Reset preview</button></p>
     </main>
   </div>`;
   syncWorkbench();
@@ -2408,6 +2636,23 @@ function handleActionClick(event) {
       const chartId = target.getAttribute('data-chart') || '';
       chartCompare.set(chartId, chartCompare.get(chartId) === false);
       refreshChartWrapper(chartId, `[data-action="chart-compare"][data-chart="${chartId}"]`);
+      return;
+    }
+    case 'chart-metric': {
+      const chartId = target.getAttribute('data-chart') || '';
+      const index = Number(target.getAttribute('data-index') || '0');
+      const chart = findCurrentChart(chartId);
+      if (!chart) return;
+      chartMetricSelections.set(chartId, Math.max(0, Math.min((chart.series || []).length - 1, index)));
+      const previousScroll = window.scrollY;
+      const focusMetric = target.closest('.ad-support-metric') ? null : `[data-chart-wrap][data-chart-id="${chartId}"] [data-action="chart-metric"][data-index="${index}"]`;
+      refreshChartWrapper(chartId, focusMetric || '');
+      document.querySelectorAll(`.ad-support-metric[data-action="chart-metric"][data-chart="${chartId}"]`).forEach((button) => {
+        const on = Number(button.getAttribute('data-index')) === index;
+        button.classList.toggle('is-active', on);
+        button.setAttribute('aria-pressed', String(on));
+      });
+      if (Math.abs(window.scrollY - previousScroll) > 1) window.scrollTo(0, previousScroll);
       return;
     }
     case 'chart-drilldown': {

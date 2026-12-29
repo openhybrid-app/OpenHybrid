@@ -22,6 +22,7 @@ import { buildRecordIndex } from '../../js/strength/pr-index.js';
 import { buildExerciseDetailModel } from '../../js/analytics/exercise-detail.js';
 import { exercisePerformanceHistory } from '../../js/workout/exercise-history.js';
 import { activeSetupContext } from '../../js/analytics/comparability.js';
+import { setCalculationCohort } from '../../js/workout/set-calculator.js';
 import { buildWeeklyStrengthVolumeDetail } from '../../js/analytics/strength-volume-detail.js';
 import { buildMuscleLoadModel } from '../../js/analytics/muscle-load.js';
 import { buildBlockReview } from '../../js/analytics/block-review.js';
@@ -52,8 +53,10 @@ import {
   formatPace, formatDistanceKm, formatWeightValue, formatSleepHoursMinutes,
 } from './dashboard-model.js';
 import { MUSCLE_LABELS, MUSCLE_GROUPS } from '../../js/analytics/calculations/volume-landmarks.js';
-import { muscleCreditsForExercise } from '../../js/exercises/catalog.js';
-import { isCompletedSet, isWarmupSet } from '../../js/set-utils.js';
+import { muscleCreditsForExercise, resolveExercise } from '../../js/exercises/catalog.js';
+import { formatDistance, formatDuration, isValidWorkingSet, setSummary } from '../../js/set-utils.js';
+import { fromCanonicalWeight } from '../../js/metrics/weight-unit.js';
+import { strengthSetsTotals, strengthRangeTotals } from './strength-accounting.js';
 
 export const ANALYTICS_AREAS = Object.freeze([
   { id: 'overview', label: 'Overview', icon: 'progress', gate: null },
@@ -90,6 +93,7 @@ const round1 = (value) => Math.round((Number(value) || 0) * 10) / 10;
 const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100;
 const int = (value) => Math.round(Number(value) || 0);
 const fmtNumber = (value) => int(value).toLocaleString('en-AU');
+const fmtVolumeValue = (value) => (Number.isInteger(Number(value)) ? fmtNumber(value) : fmtDecimal(value, 1));
 const fmtDecimal = (value, decimals = 1) => {
   if (value == null || !Number.isFinite(Number(value))) return '—';
   return Number(value).toLocaleString('en-AU', { maximumFractionDigits: decimals, minimumFractionDigits: 0 });
@@ -283,21 +287,33 @@ function makeComparison(current, previous, { lowerIsBetter = false, kind = 'sum'
     isCurrentWeek: false,
   });
   if (!result.isComparable) {
+    const message = Number(previous) === 0
+      ? (Number(current) === 0 ? 'No recorded activity in either period' : 'No previous recorded data to compare')
+      : (result.message || 'Not enough previous data to compare');
     return {
       hasPrevious: true, isComparable: false, direction: result.direction || 'none',
-      current, previous, text: result.message || 'Not enough previous data to compare',
+      current, previous, text: message,
       kind,
     };
   }
   const favourable = lowerIsBetter ? result.absoluteChange < 0 : result.absoluteChange > 0;
-  const text = result.percentageChange === 0
-    ? 'Unchanged vs previous period'
-    : `${result.percentageChange > 0 ? '+' : ''}${result.percentageChange}% vs previous period${unit ? ` (${unit})` : ''}`;
+  // Percentages are only meaningful against a positive baseline. Signed metrics
+  // such as TSB can legitimately have a negative previous value; show the
+  // absolute change there instead of the owner's signed-denominator percentage.
+  const positiveBaseline = Number(previous) > 0;
+  const percentageChange = positiveBaseline ? result.percentageChange : null;
+  let text;
+  if (result.absoluteChange === 0) text = 'Unchanged vs previous period';
+  else if (percentageChange != null) text = `${percentageChange > 0 ? '+' : ''}${percentageChange}% vs previous period${unit ? ` (${unit})` : ''}`;
+  else {
+    const absolute = Math.round(Number(result.absoluteChange) * 10) / 10;
+    text = `${absolute > 0 ? '+' : ''}${absolute}${unit ? ` ${unit}` : ''} vs previous period`;
+  }
   return {
     hasPrevious: true,
     isComparable: true,
     direction: result.direction,
-    percentageChange: result.percentageChange,
+    percentageChange,
     absoluteChange: result.absoluteChange,
     favourable,
     text,
@@ -321,14 +337,126 @@ function disclosure({ source, calculation, aggregate, freshness, coverage, limit
 
 function makeChart({
   id, title, description, points, series, unitLabel, yLabel, xLabel, comparison, details = [], drilldownLabel = 'Open period detail',
-  lowerIsBetter = false, emptyHeadline = 'No data in this range',
+  lowerIsBetter = false, emptyHeadline = 'No data in this range', previous = null,
 }) {
-  const hasData = points.some((point) => point.value != null || (point.value2 != null));
+  const hasData = points.some((point) => point.value != null || (point.value2 != null) || (point.value3 != null));
+  const previousPoints = previous?.points || [];
+  const hasPrevious = previousPoints.some((point) => point.value != null);
   return {
     id, title, description, points, series, unitLabel, yLabel, xLabel, comparison, details,
     drilldownLabel, lowerIsBetter, hasData, emptyHeadline,
     gaps: points.filter((point) => point.value == null).length,
+    previous: previous ? {
+      label: previous.label || 'Previous period',
+      startISO: previous.startISO || null,
+      endISO: previous.endISO || null,
+      points: previousPoints,
+      hasData: hasPrevious,
+      gaps: previousPoints.filter((point) => point.value == null).length,
+    } : null,
   };
+}
+
+function alignedPreviousBuckets(range, previous, buckets) {
+  if (!previous || !range?.startISO || !previous?.startISO) return [];
+  return (buckets || []).map((bucket) => {
+    const offset = Math.max(0, daysBetween(range.startISO, bucket.startISO) ?? 0);
+    const span = inclusiveDays(bucket.startISO, bucket.endISO);
+    const startISO = addDaysISO(previous.startISO, offset);
+    if (!startISO) return null;
+    const rawEnd = addDaysISO(startISO, Math.max(0, span - 1));
+    const endISO = rawEnd && rawEnd <= previous.endISO ? rawEnd : previous.endISO;
+    const dateISO = startISO === endISO ? startISO : null;
+    return {
+      key: startISO, startISO, endISO, dateISO,
+      label: shortDate(startISO),
+      fullLabel: startISO === endISO ? fmtDate(startISO) : `${shortDate(startISO)} – ${shortDate(endISO)}`,
+    };
+  });
+}
+
+function previousPoint(value, fields = {}) {
+  return point(value, { ...fields, key: `prev:${fields.key || fields.startISO || fields.date || ''}` });
+}
+
+function previousRangeMeta(previous) {
+  if (!previous) return null;
+  return {
+    label: previous.spanLabel || previous.label || `${shortDate(previous.startISO)} – ${shortDate(previous.endISO)}`,
+    startISO: previous.startISO || null,
+    endISO: previous.endISO || null,
+  };
+}
+
+function sessionCohortOf(row) {
+  const cohorts = new Set((Array.isArray(row?.workingSets) ? row.workingSets : []).map((set) => setCalculationCohort(set)));
+  return cohorts.size === 1 ? [...cohorts][0] : null;
+}
+
+function buildAllLiftOptions(index, recordIndex, goals) {
+  const map = new Map();
+  const add = (name, date = null) => {
+    const raw = String(name || '').trim();
+    if (!raw) return;
+    const resolved = resolveExercise(raw);
+    const canonicalName = resolved?.name || raw;
+    const id = resolved?.id || `custom:${canonicalName}`;
+    if (!map.has(id)) map.set(id, { id, name: canonicalName, label: canonicalName, lastDate: null });
+    const entry = map.get(id);
+    if (date && (!entry.lastDate || date > entry.lastDate)) entry.lastDate = date;
+  };
+  for (const [date, slots] of (index?.allByDate || new Map())) {
+    for (const slot of slots || []) {
+      for (const [storedName, sets] of Object.entries(slot?.lifts || {})) {
+        if (!Array.isArray(sets)) continue;
+        if (sets.some((set) => isValidWorkingSet(set))) add(storedName, date);
+      }
+    }
+  }
+  for (const row of recordIndex?.rows || []) add(row.lift);
+  for (const goal of goals || []) add(goal.canonicalLift || goal.rawLift);
+  return [...map.values()].sort((a, b) => String(b.lastDate || '').localeCompare(String(a.lastDate || '')) || a.name.localeCompare(b.name)).map(({ id, name, label }) => ({ id, name, label }));
+}
+
+function canonicalStrengthSessionStats(row, displayVolume, unit = 'kg') {
+  const sets = Array.isArray(row?.workingSets) ? row.workingSets : [];
+  const totals = strengthSetsTotals(sets);
+  // The canonical accounting keeps full kg precision; the canonical exercise
+  // detail model intentionally rounds display-unit session volume to display
+  // precision. Analytics aggregates must not inherit that per-session display
+  // rounding (for example 112.5 kg × 5 = 562.5 kg must remain 562.5 kg, not
+  // 563 kg), so derive totals from the same raw canonical sets and only
+  // convert units for display when the owner selected lbs.
+  let volume = row ? totals.volumeKg : null;
+  if (volume != null && unit === 'lbs') volume = fromCanonicalWeight(volume, 'lbs') || 0;
+  if (volume == null) volume = displayVolume != null && Number.isFinite(Number(displayVolume)) ? Number(displayVolume) : totals.volumeKg;
+  return {
+    workingSets: totals.workingSets,
+    partialSets: totals.partialSets,
+    reps: totals.reps,
+    volumeKg: volume,
+    workSeconds: totals.workSeconds,
+    distanceM: totals.distanceM,
+  };
+}
+
+function strengthMetricConfig(kind, unit = 'kg') {
+  const weightUnit = unit === 'lbs' ? 'lbs' : 'kg';
+  switch (kind) {
+    case 'time':
+      return { key: 'time', label: 'Longest hold', unit: 'seconds', format: 'duration', aggregate: 'best', display: (v) => (v == null ? '—' : (Number(v) < 60 ? `${Math.round(Number(v))} s` : `${formatDuration(v)} min:sec`)), headline: (v) => (v == null ? '—' : `Longest hold ${Number(v) < 60 ? `${Math.round(Number(v))} s` : formatDuration(v)}`), description: 'Longest recorded hold per period from eligible timed working sets.' };
+    case 'distance':
+      return { key: 'distance', label: 'Longest carry / distance', unit: 'm', format: 'metres', aggregate: 'best', display: (v) => (v == null ? '—' : `${formatDistance(v)} m`), headline: (v) => (v == null ? '—' : `Longest ${formatDistance(v)} m`), description: 'Longest recorded carry or distance per period from eligible working sets.' };
+    case 'reps':
+      return { key: 'reps', label: 'Top set reps', unit: 'reps', format: 'number', aggregate: 'best', display: (v) => (v == null ? '—' : `${Math.round(Number(v))} reps`), headline: (v) => (v == null ? '—' : `${Math.round(Number(v))} reps`), description: 'Best top-set repetitions per period; bodyweight, assisted and banded work never invents kg tonnage.' };
+    case 'weight':
+      return { key: 'weight', label: 'Top set load', unit: weightUnit, format: 'weight', aggregate: 'best', display: (v) => (v == null ? '—' : `${fmtDecimal(v, 2)} ${weightUnit}`), headline: (v) => (v == null ? '—' : `${fmtDecimal(v, 2)} ${weightUnit}`), description: 'Heaviest recorded top-set load per period from eligible working sets in this setup/convention.' };
+    case 'volume':
+      return { key: 'volume', label: 'Working volume', unit: weightUnit, format: 'weight', aggregate: 'sum', display: (v) => (v == null ? '—' : `${fmtVolumeValue(v)} ${weightUnit}`), headline: (v) => (v == null ? '—' : `${fmtVolumeValue(v)} ${weightUnit}`), description: 'Working-set volume per period from eligible comparable sets.' };
+    case 'e1rm':
+    default:
+      return { key: 'e1rm', label: 'Estimated 1RM', unit: weightUnit, format: 'weight', aggregate: 'best', display: (v) => (v == null ? '—' : `${Math.round(Number(v) * 10) / 10} ${weightUnit} est. 1RM`), headline: (v) => (v == null ? '—' : `${Math.round(Number(v) * 10) / 10} ${weightUnit} est. 1RM`), description: 'Estimated 1RM (Epley formula) from the best eligible comparable working set per period — an estimate, not a tested max.' };
+  }
 }
 
 function point(value, fields = {}) {
@@ -368,9 +496,14 @@ function buildContext(state, options) {
   const prevTotals = previous ? canonicalRangeTotals(accounting, previous) : null;
   const summary = buildRangeSummary(state, { range, index });
   const previousSummary = previous ? buildRangeSummary(state, { range: previous, index }) : null;
+  // Full-precision canonical strength totals (the canonical range-summary
+  // owner rounds volume to whole kg for display; aggregates must not inherit
+  // that display rounding, e.g. 2,502.5 kg vs 2,503 kg).
+  const strengthTotals = strengthRangeTotals(index, range);
+  const previousStrengthTotals = previous ? strengthRangeTotals(index, previous) : null;
   const recordIndex = buildRecordIndex(state, { feedLimit: 60 });
   const goals = buildStrengthGoalModel(state, todayISO, recordIndex);
-  const liftOptions = buildLiftOptions(recordIndex, goals);
+  const liftOptions = buildAllLiftOptions(index, recordIndex, goals);
   const program = Array.isArray(state?.customPrograms)
     ? state.customPrograms.find((entry) => entry?.id === state?.activeProgramId) || null
     : null;
@@ -378,16 +511,18 @@ function buildContext(state, options) {
   const baseline = buildLoadBaselineEvidence(state, { throughDate: todayISO, index, tz });
   const readinessSnapshot = buildReadinessSnapshot(state, { todayISO, tz, index });
   const brief = buildRecoveryBrief(readinessSnapshot, state, { todayISO });
+  const buckets = bucketList(range);
   return {
     state, options, todayISO, tz, weekStartDay: weekStartDay === 'sun' ? 'sun' : 'mon',
-    index, accounting, allSessions, resolved, range, previous, totals, prevTotals, summary, previousSummary,
-    recordIndex, goals, liftOptions, program, hybridLoad, baseline, readinessSnapshot, brief, buckets: bucketList(range),
+    index, accounting, allSessions, resolved, range, previous, totals, prevTotals, summary, previousSummary, strengthTotals, previousStrengthTotals,
+    recordIndex, goals, liftOptions, program, hybridLoad, baseline, readinessSnapshot, brief, buckets,
+    previousBuckets: alignedPreviousBuckets(range, previous, buckets),
   };
 }
 
 // ── 1. Overview ──────────────────────────────────────────────────────────────
 function buildOverviewArea(ctx) {
-  const { state, accounting, range, previous, totals, prevTotals, summary, previousSummary, buckets, recordIndex, goals, todayISO } = ctx;
+  const { state, accounting, range, previous, totals, prevTotals, summary, previousSummary, strengthTotals, previousStrengthTotals, buckets, recordIndex, goals, todayISO } = ctx;
   const categoryLabel = {
     strength: 'Strength', running: 'Running', walking: 'Walking', conditioning: 'Conditioning',
     endurance: 'Endurance', motorised: 'Motorsport', mindBody: 'Mind-body', other: 'Other',
@@ -424,13 +559,14 @@ function buildOverviewArea(ctx) {
       rated: session.rpe != null, rpe: session.rpe, load: session.rpe != null && Number(session.durationSec) > 0 ? round1(session.load) : null,
       category: session.category,
     }));
-    return point(isFuture ? null : round1(time), {
+    const hasBucketSessions = bucketSessions.length > 0;
+    return point(isFuture || !hasBucketSessions ? null : round1(time), {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
-      display: isFuture ? '—' : formatDurationMinutes(time),
-      value2: known.length > 0 ? round1(knownLoad) : (bucketSessions.length > 0 ? null : 0),
-      display2: bucketSessions.length === 0 ? '0 pts (no sessions)' : known.length > 0 ? `${fmtNumber(knownLoad)} pts known${unknown.length ? ` · ${unknown.length} unrated` : ''}` : 'Load unknown (unrated)',
-      value3: bucketSessions.length,
-      display3: `${bucketSessions.length} session${bucketSessions.length === 1 ? '' : 's'}`,
+      display: isFuture || !hasBucketSessions ? '—' : formatDurationMinutes(time),
+      value2: known.length > 0 ? round1(knownLoad) : null,
+      display2: !hasBucketSessions ? '—' : known.length > 0 ? `${fmtNumber(knownLoad)} pts known${unknown.length ? ` · ${unknown.length} unrated` : ''}` : 'Load unknown (unrated)',
+      value3: hasBucketSessions ? bucketSessions.length : null,
+      display3: hasBucketSessions ? `${bucketSessions.length} session${bucketSessions.length === 1 ? '' : 's'}` : '—',
       sessionIds: bucketSessions.map((session) => session.id),
       detail: {
         title: bucket.fullLabel,
@@ -449,19 +585,19 @@ function buildOverviewArea(ctx) {
 
   const timeComparison = makeComparison(totals.totalMinutes, prevTotals?.totalMinutes ?? null, { kind: 'sum', unit: 'minutes' });
   const sessionsComparison = makeComparison(totals.sessionCount, prevTotals?.sessionCount ?? null, { kind: 'sum' });
-  const volumeComparison = makeComparison(summary.volumeKg, previousSummary?.volumeKg ?? null, { kind: 'sum', unit: 'kg' });
-  const setsComparison = makeComparison(summary.workingSets, previousSummary?.workingSets ?? null, { kind: 'sum' });
+  const volumeComparison = makeComparison(strengthTotals.volumeKg, previousStrengthTotals?.volumeKg ?? null, { kind: 'sum', unit: 'kg' });
+  const setsComparison = makeComparison(strengthTotals.workingSets, previousStrengthTotals?.workingSets ?? null, { kind: 'sum' });
   const loadComparison = prevTotals ? compareKnownLoad(totals, prevTotals) : { hasPrevious: false, direction: 'none', text: 'No previous period to compare' };
   const loadDisplay = totals.loadDisplay;
   const achievedGoals = goals.filter((goal) => goal.achieved).length;
 
   const metrics = [
-    { label: 'Training time', value: formatDurationMinutes(totals.totalMinutes), note: `${totals.sessionCount} canonical session${totals.sessionCount === 1 ? '' : 's'} · ${totals.activeDays} active day${totals.activeDays === 1 ? '' : 's'}` },
+    { label: 'Training time', value: formatDurationMinutes(totals.totalMinutes), note: `${totals.sessionCount} recorded session${totals.sessionCount === 1 ? '' : 's'} · ${totals.activeDays} active day${totals.activeDays === 1 ? '' : 's'}` },
     { label: 'Known load', value: `${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''}`, note: loadDisplay.coverageText },
     { label: 'Sessions', value: fmtNumber(totals.sessionCount), note: `${totals.ratedSessions} rated · ${totals.unratedSessions} unrated` },
-    { label: 'External volume', value: `${fmtNumber(summary.volumeKg)} kg`, note: `${fmtNumber(summary.workingSets)} working sets · working-set volume only` },
+    { label: 'External volume', value: `${fmtVolumeValue(strengthTotals.volumeKg)} kg`, note: `${fmtNumber(strengthTotals.workingSets)} working sets · working-set volume only` },
     { label: 'Active days', value: fmtNumber(totals.activeDays), note: `${range.days ? `${Math.round((totals.activeDays / range.days) * 100)}% of ${range.days} days` : 'All-time range'}` },
-    { label: 'Strength goals', value: `${achievedGoals} of ${goals.length}`, note: goals.length ? 'Actual rep goals require observed sets; estimated targets use e1RM' : 'No goals set' },
+    { label: 'Strength goals', value: `${achievedGoals} of ${goals.length}`, note: goals.length ? 'Actual rep goals require observed sets; estimated targets use estimated 1RM' : 'No goals set' },
   ];
 
   const meaningfulChanges = [
@@ -482,18 +618,38 @@ function buildOverviewArea(ctx) {
     })),
   ];
 
+  const previousPoints = (ctx.previousBuckets || []).map((bucket) => {
+    if (!bucket) return null;
+    const bucketSessions = (prevTotals?.sessions || []).filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const time = bucketSessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0);
+    const known = bucketSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
+    const unknown = bucketSessions.filter((session) => !(session.rpe != null && Number(session.durationSec) > 0));
+    const knownLoad = known.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
+    const hasPreviousSessions = bucketSessions.length > 0;
+    return previousPoint(hasPreviousSessions ? round1(time) : null, {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
+      label: bucket.label, fullLabel: bucket.fullLabel,
+      display: hasPreviousSessions ? formatDurationMinutes(time) : '—',
+      value2: known.length > 0 ? round1(knownLoad) : null,
+      display2: !hasPreviousSessions ? '—' : known.length > 0 ? `${fmtNumber(knownLoad)} pts known${unknown.length ? ` · ${unknown.length} unrated` : ''}` : 'Load unknown (unrated)',
+      value3: hasPreviousSessions ? bucketSessions.length : null,
+      display3: hasPreviousSessions ? `${bucketSessions.length} session${bucketSessions.length === 1 ? '' : 's'}` : '—',
+      sessionIds: bucketSessions.map((session) => session.id),
+    });
+  }).filter(Boolean);
   const chart = makeChart({
     id: 'overview-time',
     title: 'Training time',
-    description: 'Recorded minutes by bucket; known load and session count are carried in the readout and table. Unrated buckets carry unknown effort, never zero.',
+    description: 'Recorded minutes by period. Unrated sessions stay unknown — never zero. Dashed line is the equal-length previous period.',
     points,
     series: [
-      { id: 'time', label: 'Training time', unit: 'minutes', format: 'minutes', axis: 'primary' },
-      { id: 'load', label: 'Known sRPE load', unit: 'pts', format: 'number', axis: 'readout' },
-      { id: 'sessions', label: 'Sessions', unit: 'count', format: 'number', axis: 'readout' },
+      { id: 'time', label: 'Training time', unit: 'minutes', format: 'minutes', axis: 'primary', field: 'value' },
+      { id: 'load', label: 'Known RPE load', unit: 'pts', format: 'number', axis: 'readout', field: 'value2' },
+      { id: 'sessions', label: 'Sessions', unit: 'count', format: 'number', axis: 'readout', field: 'value3' },
     ],
     unitLabel: 'minutes', yLabel: 'Recorded minutes', xLabel: 'Period',
     comparison: timeComparison,
+    previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
     emptyHeadline: 'No sessions in this range',
   });
 
@@ -501,7 +657,7 @@ function buildOverviewArea(ctx) {
     id: 'overview', label: 'Overview',
     headline: formatDurationMinutes(totals.totalMinutes),
     headlineLabel: `${range.label} · ${fmtNumber(totals.sessionCount)} sessions`,
-    summary: `${formatDurationMinutes(totals.totalMinutes)} across ${totals.sessionCount} sessions · ${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''} (${loadDisplay.coverageText}) · ${fmtNumber(summary.volumeKg)} kg lifted · ${achievedGoals}/${goals.length} goals achieved`,
+    summary: `${formatDurationMinutes(totals.totalMinutes)} across ${totals.sessionCount} sessions · ${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''} (${loadDisplay.coverageText}) · ${fmtVolumeValue(strengthTotals.volumeKg)} kg lifted · ${achievedGoals}/${goals.length} goals achieved`,
     metrics, comparisons: meaningfulChanges, details, mixRows, goals, meaningfulChanges,
     charts: [chart], chart,
     tables: [{ title: 'Sport mix', rows: mixRows.map((row) => ({ label: row.label, value: `${formatDurationMinutes(row.minutes)} · ${row.sessions} session${row.sessions === 1 ? '' : 's'} · ${row.sharePct}% of time`, note: row.loadKnown > 0 ? `${fmtNumber(row.loadKnown)} pts known` : (row.minutes > 0 ? 'Load unknown (unrated)' : '') })) }],
@@ -520,7 +676,7 @@ function buildOverviewArea(ctx) {
       aggregate: 'Sum for training time, sessions, known load, external volume, working sets; period-end goal status.',
       freshness: totals.sessions[0]?.localDate ? `Latest session in range ${totals.sessions[0].localDate}` : 'No session in range',
       coverage: `${loadDisplay.coverageText} · ${totals.sessionCount} sessions`,
-      limitations: ['sRPE requires both RPE and duration; missing effort stays unknown and is never zero.', 'External volume is logged working-set volume; it is not a total physiological load.'],
+      limitations: ['RPE load requires both RPE and duration; missing effort stays unknown and is never zero.', 'External volume is logged working-set volume; it is not a total physiological load.'],
       missing: [
         totals.sessionCount === 0 ? 'No sessions in the selected range.' : '',
         loadDisplay.state === 'unknown' ? 'All sessions in range are unrated — load is unknown.' : '',
@@ -631,7 +787,7 @@ function aggregateMuscleExposure(state, range, index, todayISO, weekStartDay = '
   };
 }
 function buildStrengthArea(ctx, options) {
-  const { state, range, previous, index, recordIndex, goals, liftOptions, todayISO, tz } = ctx;
+  const { state, range, previous, index, recordIndex, goals, liftOptions, todayISO } = ctx;
   const requested = String(options.exercise || '').trim();
   const fallbackLift = liftOptions.find((option) => option.name === 'Barbell Bench Press')?.name || liftOptions[0]?.name || null;
   const selectedLift = liftOptions.find((option) => option.id === requested || option.name === requested)?.name || fallbackLift;
@@ -639,6 +795,8 @@ function buildStrengthArea(ctx, options) {
   const rangeSpec = { id: 'custom', startISO: range.startISO, endISO: range.endISO };
   const muscleExposure = aggregateMuscleExposure(state, range, index, todayISO, ctx.weekStartDay);
   const previousMuscleExposure = previous ? aggregateMuscleExposure(state, previous, index, todayISO, ctx.weekStartDay) : null;
+  // The muscle map is shown regardless of the selected lift so the six-area
+  // surface keeps its full lower-body/front/back context.
   const selectedMuscle = String(options.muscle || '').trim();
   const muscleRows = muscleExposure.muscles.map((row) => {
     const creditById = new Map((row.exerciseCredits || []).map((credit) => [credit.id, credit]));
@@ -687,8 +845,8 @@ function buildStrengthArea(ctx, options) {
     tableRows: muscleRows.map((row) => ({ label: row.label, value: `${row.total} credits`, note: `${row.direct} direct · ${row.indirect} assisting · ${row.exercises.length} exercise${row.exercises.length === 1 ? '' : 's'} · last ${row.lastDate || 'not in range'}` })),
     disclosure: disclosure({
       source: 'analytics/strength-volume-detail.js · exercises/catalog.js (muscle credits) · analytics/anatomy.js (licensed body map)',
-      calculation: 'Weekly canonical strength-volume rows are summed across calendar weeks overlapping the selected range; a muscle credit >= 1 is direct, < 1 assisting. Sets are completed working sets only; warm-ups excluded.',
-      aggregate: 'Sum of canonical set credits over range.',
+      calculation: 'Weekly strength-volume rows are summed across calendar weeks overlapping the selected range; only workouts dated inside the range are counted. A muscle credit >= 1 is direct, < 1 assisting. Sets are completed working sets only; warm-ups and partial sides are excluded from working credits.',
+      aggregate: 'Sum of set credits over the selected dates.',
       freshness: muscleExposure.workouts[0]?.date ? `Latest strength workout in range ${muscleExposure.workouts[0].date}` : 'No strength workouts in range',
       coverage: `${muscleExposure.workouts.length} workouts · ${muscleExposure.totalWorkingSets} working sets · ${muscleRows.length} muscles with credits`,
       limitations: ['Set credits are a transparent heuristic from exercise classification, not measured muscle stimulus or damage.', 'Muscle map geometry is the licensed original body map; heat is derived only from logged working sets.'],
@@ -698,8 +856,8 @@ function buildStrengthArea(ctx, options) {
 
   if (!selectedLift) {
     return {
-      id: 'strength', label: 'Strength', headline: 'No lifts yet', headlineLabel: 'No eligible strength sets',
-      summary: 'No strength working sets have been logged yet.', metrics: [], comparisons: [], details: [],
+      id: 'strength', label: 'Strength', headline: 'No eligible working sets', headlineLabel: 'No eligible strength working sets',
+      summary: 'No completed working strength sets have been logged yet. Partial-side work and warm-ups are tracked separately and never inflate working volume.', metrics: [], comparisons: [], details: [],
       charts: [], chart: null, tables: [], insights: [],
       exerciseOptions: liftOptions, selectedExercise: null, muscleMap, empty: true, partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
       disclosure: disclosure({
@@ -711,65 +869,100 @@ function buildStrengthArea(ctx, options) {
     };
   }
 
+  const setup = activeSetupContext(state, selectedLift);
   let detail = null;
   try {
+    // Omit `metric` so the canonical owner chooses the correct default shape
+    // for timed holds, carries, bodyweight/assisted/banded work and loaded reps.
     detail = buildExerciseDetailModel(state, selectedLift, {
-      rangeSpec, metric: 'e1rm', now: new Date(`${range.endISO}T12:00:00Z`),
+      rangeSpec, now: new Date(`${range.endISO}T12:00:00Z`),
     });
   } catch { detail = null; }
   let previousDetail = null;
   if (previousRangeSpec) {
     try {
-      // Same canonical exercise-detail owner for the equal-length previous
-      // window; raw Epley values avoid the whole-kg display rounding drift.
-      previousDetail = buildExerciseDetailModel(state, selectedLift, {
-        rangeSpec: previousRangeSpec, metric: 'e1rm', now: new Date(`${previous.endISO}T12:00:00Z`),
-      });
+      const previousOpts = { rangeSpec: previousRangeSpec, now: new Date(`${previous.endISO}T12:00:00Z`) };
+      if (detail?.setupContext?.setupId) previousOpts.setupId = detail.setupContext.setupId;
+      if (detail?.cohort) previousOpts.cohort = detail.cohort;
+      previousDetail = buildExerciseDetailModel(state, selectedLift, previousOpts);
     } catch { previousDetail = null; }
   }
   const rawE1rmOf = (entry) => {
     const raw = entry?.top?.e1rm != null ? Number(entry.top.e1rm) : Number(entry?.top?.value ?? entry?.e1rm);
     return Number.isFinite(raw) && raw > 0 ? raw : null;
   };
-  const setup = activeSetupContext(state, selectedLift);
-  const history = exercisePerformanceHistory(state, selectedLift, { setupId: setup.setupId });
-  const identity = goals.find((goal) => goal.canonicalLift === selectedLift || goal.rawLift === selectedLift)?.identity
-    || liftOptions.find((option) => option.name === selectedLift)?.id || selectedLift;
-  const rangeSets = [];
-  const rangeHistoryRows = [];
-  for (const row of history) {
-    if (!row || row.date < range.startISO || row.date > range.endISO) continue;
-    rangeHistoryRows.push(row);
-    for (const set of row.workingSets || []) {
-      if (!isCompletedSet(set) || isWarmupSet(set)) continue;
-      const weight = Number.parseFloat(set?.w);
-      const reps = Number.parseInt(set?.r, 10);
-      if (!(weight > 0) || !(reps > 0)) continue;
-      rangeSets.push({ date: row.date, activityId: row.activityId, weight, reps, rir: set.rir ?? null });
+  const rawHistory = exercisePerformanceHistory(state, selectedLift, { setupId: detail?.setupContext?.setupId ?? setup.setupId });
+  const enrichSessions = (detailObj) => {
+    const list = detailObj?.sessions || [];
+    if (!list.length) return [];
+    const cohort = detailObj?.cohort ?? null;
+    const keyed = new Map();
+    const byDate = new Map();
+    for (const row of rawHistory) {
+      if (!row) continue;
+      if (cohort && sessionCohortOf(row) !== cohort) continue;
+      keyed.set(`${row.date}|${row.activityId || ''}`, row);
+      if (!byDate.has(row.date)) byDate.set(row.date, []);
+      byDate.get(row.date).push(row);
     }
-  }
-  const bestByReps = new Map();
-  for (const set of rangeSets) {
-    const current = bestByReps.get(set.reps);
-    if (!current || set.weight > current.weight || (set.weight === current.weight && set.date > current.date)) {
-      bestByReps.set(set.reps, { reps: set.reps, weight: set.weight, date: set.date, activityId: set.activityId });
-    }
-  }
-  const repRows = [...bestByReps.values()].sort((a, b) => a.reps - b.reps);
-  const previousSets = previous ? history.filter((row) => row.date >= previous.startISO && row.date <= previous.endISO).flatMap((row) => (row.workingSets || []).filter((set) => isCompletedSet(set) && !isWarmupSet(set))) : [];
-  const previousVolumeKg = previousSets.reduce((sum, set) => sum + (Number.parseFloat(set.w) || 0) * (Number.parseInt(set.r, 10) || 0), 0);
-  const currentVolumeKg = rangeSets.reduce((sum, set) => sum + set.weight * set.reps, 0);
-  const currentReps = rangeSets.reduce((sum, set) => sum + set.reps, 0);
+    return list.map((entry) => {
+      let rawRow = keyed.get(`${entry.date}|${entry.activityId || ''}`) || null;
+      if (!rawRow) {
+        const candidates = byDate.get(entry.date) || [];
+        if (candidates.length === 1) rawRow = candidates[0];
+      }
+      // Prefer the canonical owner's display-unit session volume; the
+      // working-set and repetition counts come from the shared accounting
+      // owners, never from raw parent weight/reps arithmetic.
+      const stats = canonicalStrengthSessionStats(rawRow, entry.volume, detailObj?.unit);
+      return { ...entry, rawRow, stats };
+    }).sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.activityId || '').localeCompare(String(b.activityId || '')));
+  };
+  const currentSessions = enrichSessions(detail);
+  const previousSessions = enrichSessions(previousDetail);
+  const unit = detail?.unit === 'lbs' ? 'lbs' : 'kg';
+  const primaryKind = detail?.chart?.kind || 'e1rm';
+  const config = strengthMetricConfig(primaryKind, unit);
   const detailSessions = detail?.sessions || [];
   const latest = detailSessions[0] || null;
-  const best = detail?.rangeBest || detail?.best || null;
-  const rawBestValues = detailSessions.map(rawE1rmOf).filter((value) => value != null);
-  const bestE1rm = rawBestValues.length ? Math.max(...rawBestValues) : (best ? Number(rawE1rmOf(best) ?? best.e1rm) : null);
-  const previousSessionPoints = previousDetail?.sessions || [];
-  const previousBestRawValues = previousSessionPoints.map(rawE1rmOf).filter((value) => value != null);
-  const previousBestE1rm = previousBestRawValues.length ? Math.max(...previousBestRawValues) : null;
+  const entryMetricValue = (entry, kind = primaryKind) => {
+    if (!entry) return null;
+    const stats = entry.stats || canonicalStrengthSessionStats(entry.rawRow, entry.volume, unit);
+    switch (kind) {
+      case 'time': return entry.shape === 'time' ? (Number(entry.top?.sec) || 0) : null;
+      case 'distance': return entry.shape === 'distance' ? (Number(entry.top?.dist) || 0) : null;
+      case 'reps': return stats.reps > 0 ? stats.reps : null;
+      case 'weight': return entry.top?.weight > 0 ? Number(entry.top.weight) : null;
+      case 'volume': return stats.volumeKg;
+      case 'e1rm':
+      default: return rawE1rmOf(entry);
+    }
+  };
+  const currentValues = currentSessions.map((entry) => entryMetricValue(entry)).filter((value) => value != null);
+  const previousValues = previousSessions.map((entry) => entryMetricValue(entry)).filter((value) => value != null);
+  const bestPrimaryRaw = currentValues.length ? Math.max(...currentValues) : null;
+  const previousBestPrimary = previousValues.length ? Math.max(...previousValues) : null;
+  const bestE1rm = currentSessions.map(rawE1rmOf).filter((value) => value != null).reduce((max, value) => (max == null || value > max ? value : max), null);
+  const previousBestE1rm = previousSessions.map(rawE1rmOf).filter((value) => value != null).reduce((max, value) => (max == null || value > max ? value : max), null);
+  const sumStats = (sessions) => sessions.reduce((total, entry) => ({
+    sessions: total.sessions + 1,
+    volumeKg: total.volumeKg + (Number(entry.stats?.volumeKg) || 0),
+    workingSets: total.workingSets + (Number(entry.stats?.workingSets) || 0),
+    reps: total.reps + (Number(entry.stats?.reps) || 0),
+  }), { sessions: 0, volumeKg: 0, workingSets: 0, reps: 0 });
+  const currentTotals = sumStats(currentSessions);
+  const previousTotals = sumStats(previousSessions);
+  const currentVolumeKg = round2(currentTotals.volumeKg);
+  const previousVolumeKg = round2(previousTotals.volumeKg);
+  const currentWorkingSets = int(currentTotals.workingSets);
+  const previousWorkingSets = int(previousTotals.workingSets);
+  const currentReps = int(currentTotals.reps);
+  const previousReps = int(previousTotals.reps);
   const weeksSpan = Math.max(1, inclusiveDays(range.startISO, range.endISO) / 7);
-  const frequency = rangeHistoryRows.length / weeksSpan;
+  const frequency = currentTotals.sessions / weeksSpan;
+  const fmtVolume = fmtVolumeValue;
+  const identity = goals.find((goal) => goal.canonicalLift === selectedLift || goal.rawLift === selectedLift)?.identity
+    || liftOptions.find((option) => option.name === selectedLift)?.id || selectedLift;
   const goalRows = goals.filter((goal) => goal.identity === identity || goal.canonicalLift === selectedLift || goal.rawLift === selectedLift);
   const liftIdentity = identity;
   const prEvents = (recordIndex.allEvents || [])
@@ -780,104 +973,141 @@ function buildStrengthArea(ctx, options) {
     })
     .slice()
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))
-    .map((event) => ({ date: event.date, e1rm: round1(event.e1rm), previousBest: event.previousBest != null ? round1(event.previousBest) : null, unit: 'kg' }));
+    .map((event) => ({ date: event.date, e1rm: round1(event.e1rm), previousBest: event.previousBest != null ? round1(event.previousBest) : null, unit }));
 
-  const sessionPoints = detailSessions.slice().reverse().map((entry) => {
-    const top = entry.top || {};
-    const e1rmRaw = rawE1rmOf(entry) ?? Number(entry.e1rm);
-    return point(e1rmRaw, {
-      key: `${entry.date}-${entry.activityId || ''}`,
-      date: entry.date, dateISO: entry.date, label: shortDate(entry.date), fullLabel: fmtDate(entry.date),
-      display: `${Math.round(Number(e1rmRaw) * 10) / 10} kg e1RM`,
-      actual: top.weight, reps: top.reps, activityId: entry.activityId,
-      value2: top.weight != null ? Number(top.weight) : null,
-      display2: top.weight != null ? `${top.weight} kg × ${top.reps ?? '—'}` : '—',
-      value3: Number(entry.volume) || null,
-      display3: `${fmtNumber(entry.volume || 0)} kg volume`,
-      detail: {
-        title: `${selectedLift} · ${fmtDate(entry.date)}`,
-        lines: [
-          `Top working set: ${top.text || `${top.weight ?? '—'} kg × ${top.reps ?? '—'}`}`,
-          `Epley estimated 1RM: ${Math.round(Number(e1rmRaw) * 10) / 10} kg (estimate, not a tested max)`,
-          `${entry.sets ?? '—'} working sets · ${entry.reps ?? '—'} reps · ${fmtNumber(entry.volume || 0)} kg volume`,
-          entry.isPr ? 'Comparable estimated-1RM record event (not a first-ever baseline).' : 'No new comparable record on this date.',
-        ],
-        rows: (history.find((row) => row.date === entry.date)?.workingSets || []).map((set) => ({
-          label: `${set.w ?? '—'} kg × ${set.r ?? '—'}`,
-          value: set.rir != null ? `RIR ${set.rir}` : (set.rpe != null ? `RPE ${set.rpe}` : 'Effort not recorded'),
-        })),
-        activityId: entry.activityId, date: entry.date, exercise: selectedLift,
-        sessionIds: entry.activityId ? [entry.activityId] : [],
-      },
+  const supportingRows = (entries) => {
+    const rows = [];
+    for (const entry of entries) {
+      const rawSets = entry.rawRow?.workingSets || [];
+      for (const set of rawSets) {
+        rows.push({
+          label: `${fmtDate(entry.date)} · ${setSummary(set, unit)}`,
+          value: set.rir != null ? `RIR ${set.rir}` : (set.rpe != null ? `RPE ${set.rpe}` : (entry.shape === 'time' || entry.shape === 'distance' ? 'Working set' : 'Working set')),
+        });
+      }
+      if (!rawSets.length) rows.push({ label: `${fmtDate(entry.date)} · ${entry.top?.text || 'Session'}`, value: 'Session in comparable bucket' });
+    }
+    return rows;
+  };
+  const bucketStrengthPoint = (bucket, entries, { previousMode = false, mode = 'primary', chartConfig = config } = {}) => {
+    const inBucket = entries.filter((entry) => entry.date >= bucket.startISO && entry.date <= bucket.endISO);
+    const isFuture = !previousMode && bucket.startISO > todayISO;
+    const values = inBucket.map((entry) => entryMetricValue(entry, chartConfig.key)).filter((value) => value != null);
+    let value = null;
+    if (!isFuture && values.length) {
+      value = chartConfig.aggregate === 'sum' ? values.reduce((sum, item) => sum + Number(item), 0) : Math.max(...values.map(Number));
+    }
+    const stats = inBucket.reduce((total, entry) => ({
+      volumeKg: total.volumeKg + (Number(entry.stats?.volumeKg) || 0),
+      workingSets: total.workingSets + (Number(entry.stats?.workingSets) || 0),
+      reps: total.reps + (Number(entry.stats?.reps) || 0),
+    }), { volumeKg: 0, workingSets: 0, reps: 0 });
+    const focus = inBucket.slice().sort((a, b) => (Number(entryMetricValue(b, chartConfig.key)) || 0) - (Number(entryMetricValue(a, chartConfig.key)) || 0) || String(b.date).localeCompare(String(a.date)))[0] || null;
+    const volumeDisplay = `${fmtVolume(round2(stats.volumeKg))} ${unit}`;
+    const setsDisplay = `${int(stats.workingSets)} working set${int(stats.workingSets) === 1 ? '' : 's'}${stats.reps ? ` · ${int(stats.reps)} reps` : ''}`;
+    const value2 = mode === 'volume' ? int(stats.workingSets) : (inBucket.length ? round2(stats.volumeKg) : null);
+    const display2 = mode === 'volume' ? `${int(stats.workingSets)} working set${int(stats.workingSets) === 1 ? '' : 's'}` : (inBucket.length ? `${volumeDisplay} working volume` : '—');
+    const value3 = inBucket.length ? int(stats.workingSets) : null;
+    const lines = [
+      isFuture ? 'Future period' : (inBucket.length
+        ? `${inBucket.length} comparable session${inBucket.length === 1 ? '' : 's'} · ${volumeDisplay} working volume · ${int(stats.workingSets)} working sets · ${int(stats.reps)} reps`
+        : 'No eligible working sets in this period (gap, not zero)'),
+    ];
+    if (value != null) lines.push(`${chartConfig.label}: ${chartConfig.display(value)}`);
+    const detailObj = {
+      title: `${selectedLift} · ${bucket.fullLabel || bucket.label}`,
+      lines,
+      rows: supportingRows(inBucket),
+      activityId: focus?.activityId || null,
+      date: focus?.date || null,
+      exercise: selectedLift,
+      sessionIds: [...new Set(inBucket.map((entry) => entry.activityId).filter(Boolean))],
+      allSessions: inBucket.map((entry) => ({ date: entry.date, activityId: entry.activityId, summary: entry.top?.text || 'Session', workingSets: int(entry.stats?.workingSets), reps: int(entry.stats?.reps), volumeKg: round2(entry.stats?.volumeKg || 0) })),
+    };
+    return point(value == null ? null : round2(value), {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
+      label: bucket.label, fullLabel: bucket.fullLabel,
+      display: value == null ? '—' : chartConfig.display(value),
+      value2, display2,
+      value3, display3: inBucket.length ? setsDisplay : '—',
+      actual: focus?.top?.weight, reps: focus?.top?.reps, activityId: focus?.activityId || null,
+      sessionIds: detailObj.sessionIds, detail: detailObj,
     });
-  });
+  };
 
-  let blockReview = null;
-  try {
-    blockReview = buildBlockReview(state, { todayISO, weeks: 4, program: ctx.program });
-  } catch { blockReview = null; }
-  const blockSummary = blockReview ? {
-    label: `Completed block ${blockReview.startISO} – ${blockReview.endISO}`,
-    recordedVolumeKg: blockReview.volumeKg ?? blockReview.recorded?.volumeKg ?? null,
-    recordedSessions: blockReview.recorded?.sessions ?? blockReview.sessions ?? null,
-    workingSets: blockReview.recorded?.workingSets ?? blockReview.workingSets ?? null,
-    previousVolumeKg: blockReview.previousVolumeKg ?? null,
-    volumeDeltaPct: blockReview.volumeDeltaPct ?? null,
-    observation: blockReview.observation || '',
-    notEnoughComparable: blockReview.notEnoughComparable === true,
-    nextWeekIsDeload: blockReview.nextWeekIsDeload === true,
+  const primaryPoints = ctx.buckets.map((bucket) => bucketStrengthPoint(bucket, currentSessions, { mode: 'primary' }));
+  const previousPrimaryPoints = ctx.previousBuckets.map((bucket) => bucket && bucketStrengthPoint(bucket, previousSessions, { previousMode: true, mode: 'primary' }));
+  const volumeConfig = strengthMetricConfig('volume', unit);
+  const volumePoints = ctx.buckets.map((bucket) => bucketStrengthPoint(bucket, currentSessions, { mode: 'volume', chartConfig: volumeConfig }));
+  const previousVolumePoints = ctx.previousBuckets.map((bucket) => bucket && bucketStrengthPoint(bucket, previousSessions, { previousMode: true, mode: 'volume', chartConfig: volumeConfig }));
+
+  const previousMeta = previous ? {
+    ...previousRangeMeta(previous),
+    points: previousPrimaryPoints,
   } : null;
-
-  const volumePoints = ctx.buckets.map((bucket) => {
-    const sets = rangeSets.filter((set) => set.date >= bucket.startISO && set.date <= bucket.endISO);
-    const volume = sets.reduce((sum, set) => sum + set.weight * set.reps, 0);
-    const isFuture = bucket.startISO > todayISO;
-    return point(isFuture ? null : volume, {
-      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
-      display: isFuture ? '—' : `${fmtNumber(volume)} kg`,
-      value2: sets.length, display2: `${sets.length} working set${sets.length === 1 ? '' : 's'}`,
-      detail: {
-        title: `${selectedLift} · ${bucket.fullLabel}`,
-        lines: [isFuture ? 'Future period' : `${fmtNumber(volume)} kg volume across ${sets.length} working sets`],
-        rows: sets.map((set) => ({ label: `${fmtDate(set.date)} · ${set.weight} kg × ${set.reps}`, value: set.rir != null ? `RIR ${set.rir}` : '' })),
-      },
-    });
-  });
-
-  const e1rmChart = makeChart({
-    id: 'strength-e1rm', title: `${selectedLift} · estimated 1RM`,
-    description: 'Epley estimated 1RM by comparable session (estimate, not a tested max). Actual top sets and sets are shown in the readout and tables.',
-    points: sessionPoints,
+  const chartTitle = primaryKind === 'e1rm' ? `${selectedLift} · estimated 1RM` : `${selectedLift} · ${config.label.toLowerCase()}`;
+  const primaryChart = makeChart({
+    id: 'strength-e1rm', title: chartTitle,
+    description: config.description,
+    points: primaryPoints,
     series: [
-      { id: 'e1rm', label: 'Estimated 1RM', unit: 'kg', format: 'weight', axis: 'primary' },
-      { id: 'top', label: 'Latest top set', unit: 'kg × reps', format: 'top-set', axis: 'readout' },
+      { id: config.key, label: config.label, unit: config.unit, format: config.format, axis: 'primary', field: 'value' },
+      { id: 'volume', label: 'Working volume', unit, format: 'weight', axis: 'readout', field: 'value2' },
+      { id: 'sets', label: 'Working sets', unit: 'sets', format: 'number', axis: 'readout', field: 'value3' },
     ],
-    unitLabel: 'kg', yLabel: 'Estimated 1RM (kg)', xLabel: 'Session date',
-    comparison: makeComparison(bestE1rm, previous ? previousBestE1rm : null, { kind: 'best', unit: 'kg' }),
+    unitLabel: config.unit, yLabel: `${config.label} (${config.unit})`, xLabel: 'Period',
+    comparison: makeComparison(bestPrimaryRaw, previous ? previousBestPrimary : null, { kind: primaryKind === 'volume' || primaryKind === 'reps' ? 'sum' : 'best', unit: config.unit }),
+    previous: previousMeta,
     emptyHeadline: `No ${selectedLift} comparable sets in range`,
   });
   const volumeChart = makeChart({
     id: 'strength-volume', title: `${selectedLift} · working-set volume`,
-    description: 'External working-set volume by bucket for the selected lift.',
+    description: 'Working-set volume per period from the shared set accounting; partial sides and warm-ups never inflate working volume.',
     points: volumePoints,
-    series: [{ id: 'volume', label: 'Volume', unit: 'kg', format: 'weight', axis: 'primary' }, { id: 'sets', label: 'Working sets', unit: 'sets', format: 'number', axis: 'readout' }],
-    unitLabel: 'kg', yLabel: 'Volume (kg)', xLabel: 'Period',
-    comparison: makeComparison(currentVolumeKg, previous ? round1(previousVolumeKg) : null, { kind: 'sum', unit: 'kg' }),
-    emptyHeadline: 'No volume in range',
+    series: [
+      { id: 'volume', label: 'Working volume', unit, format: 'weight', axis: 'primary', field: 'value' },
+      { id: 'sets', label: 'Working sets', unit: 'sets', format: 'number', axis: 'readout', field: 'value2' },
+    ],
+    unitLabel: unit, yLabel: `Working volume (${unit})`, xLabel: 'Period',
+    comparison: makeComparison(currentVolumeKg, previous ? previousVolumeKg : null, { kind: 'sum', unit }),
+    previous: previous ? { ...previousRangeMeta(previous), points: previousVolumePoints } : null,
+    emptyHeadline: 'No eligible working sets in this range',
   });
 
+  const setRecords = detail?.setRecords || {};
+  const actualBestRows = [];
+  if (setRecords.shape === 'reps') {
+    for (const row of setRecords.repTargets || []) {
+      actualBestRows.push({ label: `${row.target} rep target`, value: `${fmtDecimal(row.weight, 2)} ${unit} × ${row.reps}`, note: `${fmtDate(row.date)}${row.activityId ? ` · ${row.activityId}` : ''}` });
+    }
+    if (setRecords.bestRepsInSet) actualBestRows.push({ label: 'Most reps in one set', value: `${fmtDecimal(setRecords.bestRepsInSet.weight, 2)} ${unit} × ${setRecords.bestRepsInSet.reps}`, note: fmtDate(setRecords.bestRepsInSet.date) });
+    if (setRecords.bestRepsInSession) actualBestRows.push({ label: 'Most working reps in a session', value: `${fmtNumber(setRecords.bestRepsInSession.reps)} reps`, note: fmtDate(setRecords.bestRepsInSession.date) });
+  } else if (setRecords.shape === 'time' && setRecords.bestTimeSec) {
+    actualBestRows.push({ label: 'Longest hold', value: `${formatDuration(setRecords.bestTimeSec.seconds)}${Number(setRecords.bestTimeSec.seconds) < 60 ? ' s' : ''}`, note: fmtDate(setRecords.bestTimeSec.date) });
+  } else if (setRecords.shape === 'distance' && setRecords.bestDistanceM) {
+    actualBestRows.push({ label: 'Longest carry / distance', value: `${formatDistance(setRecords.bestDistanceM.metres)} m`, note: fmtDate(setRecords.bestDistanceM.date) });
+  }
+  const repRows = (setRecords.repTargets || []).map((row) => ({ reps: row.target, weight: row.weight, date: row.date, activityId: row.activityId }));
+
+  const primaryBestDisplay = primaryKind === 'e1rm'
+    ? (bestE1rm != null ? `${Math.round(bestE1rm * 10) / 10} ${unit} est. 1RM` : (latest?.top?.text || '—'))
+    : config.headline(bestPrimaryRaw);
   const metrics = [
-    { label: 'Estimated 1RM', value: bestE1rm != null ? `${Math.round(bestE1rm * 10) / 10} kg` : '—', note: 'Epley estimate from comparable working sets; not a tested maximum' },
+    { label: primaryKind === 'e1rm' ? 'Estimated 1RM' : config.label,
+      value: primaryKind === 'e1rm' ? (bestE1rm != null ? `${Math.round(bestE1rm * 10) / 10} ${unit}` : '—') : config.display(bestPrimaryRaw),
+      note: primaryKind === 'e1rm' ? 'Estimate from comparable working sets; not a tested maximum' : config.description },
     { label: 'Latest top set', value: latest?.top?.text || '—', note: latest ? fmtDate(latest.date) : 'No session in range' },
-    { label: 'Volume', value: `${fmtNumber(currentVolumeKg)} kg`, note: `${rangeSets.length} working sets · ${currentReps} reps` },
-    { label: 'Frequency', value: `${fmtDecimal(frequency, 1)} / week`, note: `${rangeHistoryRows.length} session${rangeHistoryRows.length === 1 ? '' : 's'} in range` },
-    { label: 'Setup bucket', value: detail?.setupContext?.label || setup.label || 'Default / legacy setup', note: detail?.cohortLabel ? `${detail.cohortLabel} · comparisons isolated to this bucket` : 'Comparisons isolated to active setup/convention' },
+    { label: 'Volume', value: `${fmtVolume(currentVolumeKg)} ${unit}`, note: `${currentWorkingSets} working sets · ${currentReps} reps` },
+    { label: 'Working sets', value: fmtNumber(currentWorkingSets), note: `${currentReps} repetitions · partial sides excluded from working volume` },
+    { label: 'Frequency', value: `${fmtDecimal(frequency, 1)} / week`, note: `${currentTotals.sessions} session${currentTotals.sessions === 1 ? '' : 's'} in range` },
+    { label: 'Exercise setup', value: detail?.setupContext?.label || setup.label || 'Default / legacy setup', note: detail?.cohortLabel ? `${detail.cohortLabel} · comparisons stay within this setup` : 'Comparisons stay within the active setup and convention' },
     { label: 'Goals', value: goalRows.length ? `${goalRows.filter((goal) => goal.achieved).length} of ${goalRows.length} achieved` : 'No goal set', note: goalRows.map((goal) => goal.label).join(' · ') || 'Create goals separately when approved' },
   ];
   const comparisons = [
-    { label: 'Estimated 1RM vs previous period', ...e1rmChart.comparison },
+    { label: `${primaryKind === 'e1rm' ? 'Estimated 1RM' : config.label} vs previous period`, ...primaryChart.comparison },
     { label: 'Volume vs previous period', ...volumeChart.comparison },
-    { label: 'Working sets vs previous period', ...makeComparison(rangeSets.length, previousSets.length, { kind: 'sum' }) },
+    { label: 'Working sets vs previous period', ...makeComparison(currentWorkingSets, previous ? previousWorkingSets : null, { kind: 'sum' }) },
+    { label: 'Repetitions vs previous period', ...makeComparison(currentReps, previous ? previousReps : null, { kind: 'sum' }) },
   ];
   const details = [
     ...goalRows.map((goal) => ({
@@ -887,52 +1117,67 @@ function buildStrengthArea(ctx, options) {
         : (goal.currentE1rm != null ? `${Math.round(goal.currentE1rm * 10) / 10} ${goal.unit} est. 1RM` : '—'),
       note: `${goal.statusLabel} · ${goal.goalType === 'actual' ? goal.actualNote : 'estimated-strength goal'}`,
     })),
-    ...(blockSummary ? [{
-      label: blockSummary.label,
-      value: blockSummary.recordedVolumeKg != null ? `${fmtNumber(blockSummary.recordedVolumeKg)} kg` : '—',
-      note: `${blockSummary.recordedSessions ?? 0} sessions · ${blockSummary.workingSets ?? 0} sets${blockSummary.volumeDeltaPct != null ? ` · ${blockSummary.volumeDeltaPct > 0 ? '+' : ''}${blockSummary.volumeDeltaPct}% vs prior block` : ''} · ${blockSummary.nextWeekIsDeload ? 'next week is deload' : 'block comparison'}`,
-    }] : []),
+    ...(blockReviewSummaryForStrength(state, ctx) ? [blockReviewSummaryForStrength(state, ctx)] : []),
   ];
   const tables = [
-    { title: 'Actual best working sets by rep count', columns: ['Reps', 'Best weight', 'Date', 'Source'], rows: repRows.map((row) => ({ label: `${row.reps} rep${row.reps === 1 ? '' : 's'}`, value: `${row.weight} kg`, note: `${fmtDate(row.date)}${row.activityId ? ` · ${row.activityId}` : ''}` })) },
-    { title: 'Estimated 1RM record timeline', columns: ['Date', 'e1RM', 'Previous'], rows: prEvents.map((event) => ({ label: fmtDate(event.date), value: `${event.e1rm} kg est.`, note: event.previousBest != null ? `previous ${event.previousBest} kg` : 'No prior comparable best' })) },
+    { title: 'Actual best working sets by rep count', columns: ['Reps', 'Best weight', 'Date', 'Source'], rows: actualBestRows },
+    { title: 'Estimated 1RM record timeline', columns: ['Date', 'Estimated 1RM', 'Previous'], rows: prEvents.map((event) => ({ label: fmtDate(event.date), value: `${event.e1rm} ${unit} est.`, note: event.previousBest != null ? `previous ${event.previousBest} ${unit}` : 'No prior comparable best' })) },
     { title: 'Muscle exposure (direct vs indirect)', columns: ['Muscle', 'Credits', 'Context'], rows: muscleMap.tableRows.map((row) => ({ label: row.label, value: row.value, note: row.note })) },
   ];
-
+  const volumeLabel = `${fmtVolume(currentVolumeKg)} ${unit}`;
+  const summary = `${selectedLift}: ${latest?.top?.text || 'no sets'} latest top set · ${volumeLabel} volume across ${currentWorkingSets} working sets${currentReps ? ` · ${currentReps} reps` : ''}${bestE1rm != null && primaryKind === 'e1rm' ? ` · best est. 1RM ${Math.round(bestE1rm * 10) / 10} ${unit}` : ''}`;
   return {
     id: 'strength', label: 'Strength',
-    headline: bestE1rm != null ? `${Math.round(bestE1rm * 10) / 10} kg est. 1RM` : (latest?.top?.text || '—'),
+    headline: primaryBestDisplay,
     headlineLabel: `${selectedLift} · ${range.label}`,
-    summary: `${selectedLift}: ${latest?.top?.text || 'no sets'} latest top set · ${fmtNumber(currentVolumeKg)} kg volume across ${rangeSets.length} working sets · best est. 1RM ${bestE1rm != null ? `${Math.round(bestE1rm * 10) / 10} kg` : '—'}`,
+    summary,
     selectedExercise: selectedLift, exerciseOptions: liftOptions,
-    metrics, comparisons, details, charts: [e1rmChart, volumeChart], chart: e1rmChart,
-    tables, muscleMap, repRows, prEvents, goalRows, blockSummary,
+    metrics, comparisons, details, charts: [primaryChart, volumeChart], chart: primaryChart,
+    tables, muscleMap, repRows, prEvents, goalRows, setRecords, primaryKind,
+    provenance: {
+      volumeKg: currentVolumeKg, workingSets: currentWorkingSets, reps: currentReps,
+      previousVolumeKg, previousWorkingSets, previousReps,
+      primaryKind, primaryValue: bestPrimaryRaw, previousPrimaryValue: previousBestPrimary,
+      sessionCount: currentTotals.sessions, previousSessionCount: previousTotals.sessions,
+    },
     insights: [
-      `Epley estimated 1RM is an estimate from comparable setup/convention working sets, not a tested max.`,
+      primaryKind === 'e1rm' ? 'Estimated 1RM is an estimate from comparable working sets — not a tested maximum.' : config.description,
       goalRows.length ? `${goalRows.filter((goal) => goal.achieved).length} of ${goalRows.length} goal(s) achieved; rep goals need observed working sets.` : 'No goal is set for this lift.',
-      chartHasGaps(e1rmChart) ? 'Some sessions are missing comparable estimates; dotted gaps are not zeroes.' : 'Every visible session has a comparable estimate.',
+      currentSessions.length ? 'Volume, working sets and repetitions come from the same set accounting used by the logger and session recap.' : 'No eligible working sets for this lift in this period.',
     ].filter(Boolean),
-    empty: !detail?.hasData && rangeSets.length === 0,
+    empty: currentSessions.length === 0,
     partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
     disclosure: disclosure({
-      source: 'analytics/exercise-detail.js · strength/pr-index.js · workout/exercise-history.js · analytics/strength-volume-detail.js · analytics/calculations/volume-landmarks.js',
-      calculation: 'Estimated 1RM uses Epley from canonical comparable working sets in one setup/convention bucket. Actual best sets by rep count are raw completed working sets. Volume is weight × reps over those sets. Muscle credits use canonical catalogue classification and weekly strength-volume owner rows; >=1 credit is direct, <1 assisting. Block comparison uses canonical four-completed-week block review.',
-      aggregate: 'Best for 1RM and actual best sets; sum for volume/sets/reps/credits; weighted frequency = sessions per week.',
+      source: 'analytics/exercise-detail.js · strength/pr-index.js · workout/exercise-history.js · workout/volume-accounting.js · set-utils.js · analytics/strength-volume-detail.js · analytics/calculations/volume-landmarks.js',
+      calculation: 'Selected per-session and period volume, working sets and repetitions come from the canonical set accounting (accountStrengthSets, setCompletedReps, setSummary) over the same setup/convention bucket returned by buildExerciseDetailModel; estimated 1RM is the canonical raw Epley estimate (not a tested max). Actual bests use buildSetRecords. Muscle credits use catalogue classification and weekly strength-volume rows; >=1 credit is direct, <1 assisting. Partial-side work is preserved by accounting but excluded from working volume/sets; warm-ups are excluded.',
+      aggregate: 'Best for 1RM/top-set/time/distance; sum for volume, working sets and reps; frequency = sessions per week.',
       freshness: latest ? `Latest ${selectedLift} session ${latest.date}` : 'No session in range',
-      coverage: `${rangeHistoryRows.length} sessions · ${rangeSets.length} working sets · setup ${detail?.setupContext?.label || setup.label || 'default/legacy'} · cohort ${detail?.cohortLabel || 'not mixed'}`,
+      coverage: `${currentTotals.sessions} session${currentTotals.sessions === 1 ? '' : 's'} · ${currentWorkingSets} working sets · setup ${detail?.setupContext?.label || setup.label || 'default/legacy'} · cohort ${detail?.cohortLabel || 'not mixed'}`,
       limitations: [
         'Estimated 1RM is a model estimate, not a tested maximum.',
         'Mixed setup or calculation conventions are never merged into one lift comparison.',
-        'Actual rep goals require observed working sets at target load and reps; e1RM never satisfies them.',
+        'Partial-side work is not counted as a completed working set or working volume.',
+        'Actual rep goals require observed working sets at target load and reps; an estimated 1RM never satisfies them.',
         'Muscle credits are heuristics, not measured stimulus or damage.',
-        blockSummary?.notEnoughComparable ? 'Block review reports not enough comparable workouts for a full block comparison.' : '',
       ],
       missing: [
-        rangeSets.length === 0 ? `No comparable ${selectedLift} working sets in range.` : '',
+        currentTotals.sessions === 0 ? `No comparable ${selectedLift} working sets in range.` : '',
         prEvents.length === 0 ? 'No comparable record events in this range (first-ever sets are baseline, not PRs).' : '',
         muscleMap.rows.length === 0 ? 'No muscle credits in range.' : '',
       ],
     }),
+  };
+}
+
+function blockReviewSummaryForStrength(state, ctx) {
+  let blockReview = null;
+  try { blockReview = buildBlockReview(state, { todayISO: ctx.todayISO, weeks: 4, program: ctx.program }); } catch { blockReview = null; }
+  if (!blockReview) return null;
+  const recordedVolumeKg = blockReview.volumeKg ?? blockReview.recorded?.volumeKg ?? null;
+  return {
+    label: `Completed block ${blockReview.startISO} – ${blockReview.endISO}`,
+    value: recordedVolumeKg != null ? `${fmtNumber(recordedVolumeKg)} kg` : '—',
+    note: `${blockReview.recorded?.sessions ?? blockReview.sessions ?? 0} sessions · ${blockReview.recorded?.workingSets ?? blockReview.workingSets ?? 0} sets${blockReview.volumeDeltaPct != null ? ` · ${blockReview.volumeDeltaPct > 0 ? '+' : ''}${blockReview.volumeDeltaPct}% vs prior block` : ''}${blockReview.nextWeekIsDeload ? ' · next week is deload' : ''}${blockReview.notEnoughComparable === true ? ' · not enough comparable workouts' : ''}`,
   };
 }
 
@@ -968,10 +1213,20 @@ function buildLoadArea(ctx) {
     guard += 1;
   }
   const endSnapshot = seriesByDate.get(endForLoad) || { atl: canonicalEnd.atl, ctl: canonicalEnd.ctl, tsb: canonicalEnd.ctl - canonicalEnd.atl };
-  // Use the canonical owner snapshot for headline; verify chart sample matches it.
+  // Canonical owner snapshot for the previous period end; chart samples use
+  // the same full-history timeline so changing range never resets load.
+  let canonicalPreviousEnd = null;
+  if (previous) {
+    try { canonicalPreviousEnd = recomputeLoadMetrics(state, { throughDate: previous.endISO, tz, index }); } catch { canonicalPreviousEnd = null; }
+  }
+  const previousEndSnapshot = previous ? seriesByDate.get(previous.endISO) || null : null;
   const currentATL = Number(canonicalEnd.atl) || 0;
   const currentCTL = Number(canonicalEnd.ctl) || 0;
   const currentTSB = currentCTL - currentATL;
+  const previousATL = canonicalPreviousEnd ? Number(canonicalPreviousEnd.atl) || 0 : 0;
+  const previousCTL = canonicalPreviousEnd ? Number(canonicalPreviousEnd.ctl) || 0 : 0;
+  const previousTSB = previousCTL - previousATL;
+  const previousHasAccumulated = Boolean(previous) && (previousATL > 0 || previousCTL > 0);
   const form = formatFormTSB(currentCTL, currentATL);
   const hasAccumulated = (currentCTL > 0 || currentATL > 0);
   const loadDisplay = totals.loadDisplay;
@@ -998,7 +1253,7 @@ function buildLoadArea(ctx) {
         lines: [
           `ATL ${fmtDecimal(sample.atl, 1)} · CTL ${fmtDecimal(sample.ctl, 1)} · TSB ${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)}`,
           hasAny ? `${known.length} rated · ${unknown} unrated · ${hasKnown ? `${fmtNumber(bucketLoad)} pts known` : 'load unknown (unrated)'}` : 'No sessions in this bucket',
-          'EWMA carries prior load history; selecting a range does not reset accumulated load.',
+          'Prior load history carries into each point; selecting a range does not reset accumulated load.',
         ],
         rows: bucketSessions.map((session) => ({
           label: `${session.title} · ${session.localDate}`,
@@ -1023,21 +1278,63 @@ function buildLoadArea(ctx) {
       },
     });
   });
+  const previousTimelinePoints = (ctx.previousBuckets || []).map((bucket) => {
+    if (!bucket) return null;
+    const sample = seriesByDate.get(bucket.endISO);
+    const bucketSessions = (prevTotals?.sessions || []).filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const known = bucketSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
+    const unknown = bucketSessions.length - known.length;
+    const authorized = Boolean(sample) && previousHasAccumulated;
+    return previousPoint(authorized ? sample.atl : null, {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
+      label: bucket.label, fullLabel: bucket.fullLabel,
+      display: authorized ? `${fmtDecimal(sample.atl, 1)} ATL` : '—',
+      value2: authorized ? sample.ctl : null, display2: authorized ? `${fmtDecimal(sample.ctl, 1)} CTL` : '—',
+      value3: authorized ? sample.tsb : null, display3: authorized ? `${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)} TSB` : '—',
+      detail: {
+        title: bucket.fullLabel,
+        lines: [
+          authorized ? `ATL ${fmtDecimal(sample.atl, 1)} · CTL ${fmtDecimal(sample.ctl, 1)} · TSB ${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)}` : 'No accumulated load history at this previous-period date',
+          bucketSessions.length ? `${known.length} rated · ${unknown} unrated · ${known.length ? `${fmtNumber(known.reduce((sum, session) => sum + (Number(session.load) || 0), 0))} pts known` : 'load unknown (unrated)'}` : 'No sessions in this previous bucket',
+          'Historical snapshot from the same accumulated load timeline — the selected range never resets load.',
+        ],
+        rows: bucketSessions.map((session) => ({
+          label: `${session.title} · ${session.localDate}`,
+          value: session.rpe != null && Number(session.durationSec) > 0 ? `${Math.round(session.load)} pts (RPE ${session.rpe} × ${Math.round(Number(session.durationSec) / 60)} min)` : 'Effort unknown · load not calculated',
+        })),
+      },
+    });
+  }).filter(Boolean);
+  const previousTsbPoints = (ctx.previousBuckets || []).map((bucket) => {
+    if (!bucket) return null;
+    const sample = seriesByDate.get(bucket.endISO);
+    const authorized = Boolean(sample) && previousHasAccumulated;
+    return previousPoint(authorized ? sample.tsb : null, {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
+      label: bucket.label, fullLabel: bucket.fullLabel,
+      display: authorized ? `${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)} TSB` : '—',
+      value2: authorized ? sample.ctl : null, display2: authorized ? `${fmtDecimal(sample.ctl, 1)} CTL` : '—',
+      detail: { title: bucket.fullLabel, lines: [authorized ? `TSB ${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)} = CTL − ATL` : 'No accumulated load history at this previous-period date'], rows: [] },
+    });
+  }).filter(Boolean);
   const overlayChart = makeChart({
-    id: 'load-overlay', title: 'ATL / CTL overlays', description: 'Aligned acute (7-day) and chronic (28-day) EWMA load by bucket; selecting a range never resets accumulated load.',
+    id: 'load-overlay', title: 'ATL / CTL load', description: 'Acute (7-day) and chronic (28-day) training load from recorded sessions. The dashed line is the equal-length previous period; selecting a range never resets accumulated load.',
     points: timelinePoints, series: [
-      { id: 'atl', label: 'ATL (7-day EWMA)', unit: 'load pts', format: 'number', axis: 'primary' },
-      { id: 'ctl', label: 'CTL (28-day EWMA)', unit: 'load pts', format: 'number', axis: 'primary' },
+      { id: 'atl', label: 'ATL · 7-day load', unit: 'load pts', format: 'number', axis: 'primary', field: 'value' },
+      { id: 'ctl', label: 'CTL · 28-day load', unit: 'load pts', format: 'number', axis: 'primary', field: 'value2' },
+      { id: 'tsb', label: 'TSB · balance', unit: 'load pts', format: 'signed', axis: 'readout', field: 'value3' },
     ],
-    unitLabel: 'load points', yLabel: 'EWMA load (sRPE points)', xLabel: 'Period',
-    comparison: makeComparison(currentATL, null, { kind: 'snapshot' }),
+    unitLabel: 'load points', yLabel: 'Training load (points)', xLabel: 'Period',
+    comparison: previous ? makeComparison(currentATL, previousHasAccumulated ? previousATL : null, { kind: 'snapshot', unit: 'load pts' }) : makeComparison(currentATL, null, { kind: 'snapshot' }),
+    previous: previous ? { ...previousRangeMeta(previous), points: previousTimelinePoints } : null,
     emptyHeadline: 'No rated load history yet',
   });
   const balanceChart = makeChart({
-    id: 'load-form', title: 'TSB · balance view', description: 'Training stress balance (CTL − ATL) as a separate balance view; descriptive context, not diagnosis.',
-    points: tsbPoints, series: [{ id: 'tsb', label: 'TSB', unit: 'load pts', format: 'signed', axis: 'primary' }],
+    id: 'load-form', title: 'Training balance (TSB)', description: 'Training stress balance (CTL − ATL) is shown separately as descriptive context, not a diagnosis. Dashed line is the equal-length previous period.',
+    points: tsbPoints, series: [{ id: 'tsb', label: 'TSB · balance', unit: 'load pts', format: 'signed', axis: 'primary', field: 'value' }],
     unitLabel: 'load points', yLabel: 'TSB (CTL − ATL)', xLabel: 'Period',
-    comparison: makeComparison(currentTSB, null, { kind: 'snapshot' }),
+    comparison: previous ? makeComparison(currentTSB, previousHasAccumulated ? previousTSB : null, { kind: 'snapshot', unit: 'load pts' }) : makeComparison(currentTSB, null, { kind: 'snapshot' }),
+    previous: previous ? { ...previousRangeMeta(previous), points: previousTsbPoints } : null,
     emptyHeadline: 'Not enough rated load history for TSB',
   });
   const loadSessions = totals.sessions.slice().sort((a, b) => String(b.localDate).localeCompare(String(a.localDate)) || (Number(b.startTs) || 0) - (Number(a.startTs) || 0));
@@ -1049,14 +1346,16 @@ function buildLoadArea(ctx) {
   const baselineLabel = baseline?.sufficient ? 'Baseline established' : (baseline?.label || 'Building baseline');
   const recoveryLatest = brief?.latestDate || null;
   const metrics = [
-    { label: 'ATL · acute 7-day EWMA', value: hasAccumulated ? fmtDecimal(currentATL, 1) : 'Not enough history', note: 'Canonical recomputeLoadMetrics owner, through range end' },
-    { label: 'CTL · chronic 28-day EWMA', value: hasAccumulated ? fmtDecimal(currentCTL, 1) : 'Not enough history', note: 'Canonical recomputeLoadMetrics owner, through range end' },
+    { label: 'ATL · 7-day load', value: hasAccumulated ? fmtDecimal(currentATL, 1) : 'Not enough history', note: 'Acute training load through range end' },
+    { label: 'CTL · 28-day load', value: hasAccumulated ? fmtDecimal(currentCTL, 1) : 'Not enough history', note: 'Chronic training load through range end' },
     { label: 'TSB · CTL − ATL', value: hasAccumulated ? form.value : '—', note: hasAccumulated ? form.sub : 'Rated load history needed; zero is not shown as a confident form score' },
     { label: 'Known load · selected range', value: `${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''}`, note: loadDisplay.coverageText },
     { label: 'Load baseline', value: baselineLabel, note: baseline?.message || 'Dated load evidence gate' },
     { label: 'Recovery context', value: brief?.hasScore && brief.score != null ? `${brief.score}/100` : (brief?.baselineBuilding ? 'Baseline building' : 'No score'), note: `${brief?.confidence || 'none'} confidence${recoveryLatest ? ` · latest health ${recoveryLatest}` : ''}`, separate: true },
   ];
   const comparisons = [
+    { label: 'TSB vs previous period', ...balanceChart.comparison },
+    { label: 'ATL vs previous period', ...overlayChart.comparison },
     { label: 'Known load vs previous period', ...loadComparison },
     ...Object.entries(hybridLoad?.summary?.tolerance || {}).map(([key, entry]) => ({
       label: `Rolling 7-day tolerance · ${entry.label || key}`,
@@ -1076,10 +1375,16 @@ function buildLoadArea(ctx) {
       { title: 'Session load contributions', rows: contributionRows },
       { title: 'Load timeline table', rows: timelinePoints.map((p) => ({ label: p.fullLabel, value: p.display, note: `CTL ${p.display2 || '—'} · TSB ${p.display3 || '—'}` })) },
     ],
-    contributionRows, chartVerification: { canonicalEnd: { atl: round2(currentATL), ctl: round2(currentCTL) }, seriesEnd: { atl: round2(endSnapshot.atl), ctl: round2(endSnapshot.ctl) } },
+    contributionRows,
+    chartVerification: {
+      canonicalEnd: { atl: round2(currentATL), ctl: round2(currentCTL) },
+      seriesEnd: { atl: round2(endSnapshot.atl), ctl: round2(endSnapshot.ctl) },
+      previousCanonicalEnd: previous ? { atl: round2(previousATL), ctl: round2(previousCTL), tsb: round2(previousTSB) } : null,
+      previousSeriesEnd: previous ? { atl: previousEndSnapshot ? round2(previousEndSnapshot.atl) : null, ctl: previousEndSnapshot ? round2(previousEndSnapshot.ctl) : null } : null,
+    },
     insights: [
       loadDisplay.state === 'unknown' ? 'Selected range has no rated load; totals stay unknown, never zero.' : loadDisplay.coverageText,
-      hasAccumulated ? 'ATL/CTL/TSB are computed from the full dated timeline through range end; changing the selected range does not reset accumulated load.' : 'Not enough rated load history for EWMA interpretation yet.',
+      hasAccumulated ? 'ATL, CTL and TSB are calculated from full recorded history through the range end; changing the selected range does not reset accumulated load.' : 'Not enough rated load history for training-load context yet.',
       'Tolerance context uses the rolling 7-day window including today (separate from the selected historical range).',
       'Recovery context is shown for today; it is descriptive and not causal.',
     ],
@@ -1087,19 +1392,19 @@ function buildLoadArea(ctx) {
     partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
     disclosure: disclosure({
       source: 'brain/load_models.js · metrics/training-load.js · metrics/hybrid-load.js · metrics/metrics-load.js · analytics/readiness.js · activities/accounting.js',
-      calculation: 'ATL (7-day) and CTL (28-day) use the canonical EWMA owner constants and recomputeLoadMetrics over the canonical daily sRPE timeline through range end; TSB = CTL − ATL. Chart values iterate the same dated timeline from first recorded load so a selected range never resets history. Known load is summed only where RPE and duration exist.',
+      calculation: 'ATL (7-day acute) and CTL (28-day chronic) use the canonical load owner constants and recomputeLoadMetrics over the daily session-RPE timeline through range end; TSB = CTL − ATL. Current and equal-length previous-period chart points iterate the same full dated timeline from first recorded load, so a selected range never resets history. Known load is summed only where RPE and duration exist.',
       aggregate: 'Period-end snapshot for ATL/CTL/TSB; sum for known load; coverage from canonical sessions.',
       freshness: totals.sessions[0]?.localDate ? `Latest session in selected range ${totals.sessions[0].localDate}` : 'No session in range',
       coverage: loadDisplay.coverageText,
       limitations: [
-        'sRPE requires RPE and duration; unrated sessions keep effort unknown and never count as zero load.',
-        'Unrated days contribute no load to the canonical EWMA timeline, so read ATL/CTL with coverage.',
+        'Session RPE load requires RPE and duration; unrated sessions keep effort unknown and never count as zero load.',
+        'Unrated days contribute no load to the training-load timeline, so read ATL/CTL with coverage.',
         'ATL/CTL/TSB are descriptive training context, not injury prediction or medical advice.',
         'Recovery context is today’s snapshot and is not causal with historical load.',
       ],
       missing: [
         loadDisplay.state === 'unknown' ? 'No rated session in range — selected load is unknown.' : '',
-        !hasAccumulated ? 'No rated load history for EWMA.' : '',
+        !hasAccumulated ? 'No rated load history for this period.' : '',
       ],
     }),
   };
@@ -1107,7 +1412,7 @@ function buildLoadArea(ctx) {
 
 // ── 4. Conditioning / F45 ───────────────────────────────────────────────────
 function buildConditioningArea(ctx) {
-  const { totals, prevTotals, buckets, todayISO } = ctx;
+  const { totals, prevTotals, previous, buckets, todayISO } = ctx;
   const all = totals.sessions.filter((session) => session.category === 'conditioning');
   const isFunctional = (session) => session.activityType === 'functional' || /f45/i.test(String(session.title || ''));
   const functional = all.filter(isFunctional);
@@ -1146,12 +1451,13 @@ function buildConditioningArea(ctx) {
     const bucketUnknown = bucketSessions.length - bucketKnown.length;
     const bucketLoad = bucketKnown.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
     const isFuture = bucket.startISO > todayISO;
-    return point(isFuture ? null : round1(bucketMinutes), {
+    const hasBucketClasses = bucketSessions.length > 0;
+    return point(isFuture || !hasBucketClasses ? null : round1(bucketMinutes), {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
-      display: isFuture ? '—' : formatDurationMinutes(bucketMinutes),
-      value2: isFuture || (bucketSessions.length > 0 && bucketKnown.length === 0) ? null : round1(bucketLoad),
-      display2: bucketSessions.length === 0 ? 'No classes' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketUnknown ? ` · ${bucketUnknown} unrated` : ''}` : 'Load unknown (unrated)',
-      value3: bucketSessions.length, display3: `${bucketSessions.length} class${bucketSessions.length === 1 ? '' : 'es'}`,
+      display: isFuture || !hasBucketClasses ? '—' : formatDurationMinutes(bucketMinutes),
+      value2: bucketKnown.length ? round1(bucketLoad) : null,
+      display2: !hasBucketClasses ? '—' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketUnknown ? ` · ${bucketUnknown} unrated` : ''}` : 'Load unknown (unrated)',
+      value3: hasBucketClasses ? bucketSessions.length : null, display3: hasBucketClasses ? `${bucketSessions.length} class${bucketSessions.length === 1 ? '' : 'es'}` : '—',
       detail: {
         title: bucket.fullLabel,
         lines: [
@@ -1168,15 +1474,35 @@ function buildConditioningArea(ctx) {
       },
     });
   });
+  const previousPoints = (ctx.previousBuckets || []).map((bucket) => {
+    if (!bucket) return null;
+    const bucketSessions = prevAll.filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const bucketMinutes = bucketSessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0);
+    const bucketKnown = bucketSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
+    const bucketUnknown = bucketSessions.length - bucketKnown.length;
+    const bucketLoad = bucketKnown.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
+    const hasPreviousClasses = bucketSessions.length > 0;
+    return previousPoint(hasPreviousClasses ? round1(bucketMinutes) : null, {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
+      label: bucket.label, fullLabel: bucket.fullLabel,
+      display: hasPreviousClasses ? formatDurationMinutes(bucketMinutes) : '—',
+      value2: bucketKnown.length ? round1(bucketLoad) : null,
+      display2: !hasPreviousClasses ? '—' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketUnknown ? ` · ${bucketUnknown} unrated` : ''}` : 'Load unknown (unrated)',
+      value3: hasPreviousClasses ? bucketSessions.length : null,
+      display3: hasPreviousClasses ? `${bucketSessions.length} class${bucketSessions.length === 1 ? '' : 'es'}` : '—',
+      sessionIds: bucketSessions.map((session) => session.id),
+    });
+  }).filter(Boolean);
   const chart = makeChart({
-    id: 'conditioning-time', title: 'Conditioning time', description: 'F45/functional and other conditioning duration by bucket; known load and class counts stay separate from strength/running.',
+    id: 'conditioning-time', title: 'Conditioning time', description: 'Conditioning and F45 duration by period; known load and class counts stay separate. Dashed line is the equal-length previous period.',
     points, series: [
-      { id: 'minutes', label: 'Conditioning time', unit: 'minutes', format: 'minutes', axis: 'primary' },
-      { id: 'load', label: 'Known load', unit: 'pts', format: 'number', axis: 'readout' },
-      { id: 'classes', label: 'Classes', unit: 'count', format: 'number', axis: 'readout' },
+      { id: 'minutes', label: 'Conditioning time', unit: 'minutes', format: 'minutes', axis: 'primary', field: 'value' },
+      { id: 'load', label: 'Known load', unit: 'pts', format: 'number', axis: 'readout', field: 'value2' },
+      { id: 'classes', label: 'Classes', unit: 'count', format: 'number', axis: 'readout', field: 'value3' },
     ],
     unitLabel: 'minutes', yLabel: 'Conditioning minutes', xLabel: 'Period',
     comparison: makeComparison(minutes, prevAll.length ? prevMinutes : null, { kind: 'sum', unit: 'min' }),
+    previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
     emptyHeadline: 'No conditioning or F45 classes in range',
   });
   const contributionRows = all.slice().sort((a, b) => String(b.localDate).localeCompare(String(a.localDate))).map((session) => ({
@@ -1193,7 +1519,7 @@ function buildConditioningArea(ctx) {
     { label: 'Known load', value: `${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''}`, note: loadDisplay.coverageText },
     { label: 'Heart rate', value: avgHR != null ? `${Math.round(avgHR)} avg${maxHR != null ? ` · ${Math.round(maxHR)} max` : ''} bpm` : 'Not recorded', note: hrSessions.length ? `${hrSessions.length} session${hrSessions.length === 1 ? '' : 's'} with HR` : 'No recording supplied HR' },
     { label: 'Measured zone minutes (4–5)', value: zoneMinutes != null ? `${zoneMinutes} min` : 'Not available', note: zoneSessions.length ? `${zoneSessions.length} session${zoneSessions.length === 1 ? '' : 's'} with HR zones` : 'No recording supplied zone data — unavailable, not zero' },
-    { label: 'Provider training load', value: providerLoad.length ? fmtNumber(providerLoad.reduce((sum, value) => sum + Number(value), 0)) : 'Not supplied', note: 'Provider units, never merged into sRPE' },
+    { label: 'Provider training load', value: providerLoad.length ? fmtNumber(providerLoad.reduce((sum, value) => sum + Number(value), 0)) : 'Not supplied', note: 'Provider units, never merged into session RPE load' },
   ];
   return {
     id: 'conditioning', label: 'F45 & Conditioning',
@@ -1223,7 +1549,7 @@ function buildConditioningArea(ctx) {
       aggregate: 'Sum for time/load/classes; mean for session RPE; max/average for recorded HR; provider load kept separate.',
       freshness: all.map((session) => session.localDate).sort().pop() ? `Latest conditioning session in range ${all.map((session) => session.localDate).sort().pop()}` : 'No conditioning in range',
       coverage: `${all.length} sessions · ${loadDisplay.coverageText} · ${zoneSessions.length}/${all.length} with HR zones`,
-      limitations: ['Conditioning/F45 contributes duration and sRPE only; no strength sets or running distance are fabricated.', 'Unrated effort remains unknown and never zero.', 'HR-zone minutes unavailable without recording zones.'],
+      limitations: ['Conditioning/F45 contributes duration and session RPE only; no strength sets or running distance are fabricated.', 'Unrated effort remains unknown and never zero.', 'HR-zone minutes unavailable without recording zones.'],
       missing: [
         all.length === 0 ? 'No conditioning or F45 sessions in range.' : '',
         all.length > 0 && zoneMinutes == null ? 'No conditioning recording supplied zone minutes.' : '',
@@ -1274,7 +1600,7 @@ function buildRunningArea(ctx) {
     { label: 'Average pace', value: formatPace(avgPace) || 'Not eligible', note: 'Distance-weighted across pace-eligible runs; walks excluded' },
     { label: 'Longest run', value: endurance.longestRunKm > 0 ? formatDistanceKm(endurance.longestRunKm, ctx.state.settings?.distanceUnit === 'mi' ? 'mi' : 'km') : '—', note: 'Longest single run by recorded distance' },
     { label: 'Average / max HR', value: avgHeart != null ? `${Math.round(avgHeart)} avg${maxHeart != null ? ` · ${Math.round(maxHeart)} max` : ''} bpm` : 'Not recorded', note: `${hrRuns.length} run${hrRuns.length === 1 ? '' : 's'} with HR` },
-    { label: 'Cadence', value: cadence != null ? `${Math.round(cadence)} spm` : 'Not recorded', note: 'Duration-weighted average; canonical storedRunCadence normalization' },
+    { label: 'Cadence', value: cadence != null ? `${Math.round(cadence)} spm` : 'Not recorded', note: 'Duration-weighted average from recorded cadence' },
     { label: 'Efficiency', value: efficiency != null ? `${fmtDecimal(efficiency, 2)} s/km per bpm` : 'Not enough HR+pace', note: 'Pace ÷ average HR (lower is better); descriptive, not causal' },
     { label: 'Walks (separate)', value: `${walks.length} · ${formatDistanceKm(endurance.walkKm, 'km')}`, note: 'Never included in run distance, pace or best efforts' },
   ];
@@ -1309,7 +1635,7 @@ function buildRunningArea(ctx) {
   }
   const otherSports = [...otherSportsMap.values()].map((sport) => ({
     ...sport, minutes: round1(sport.minutes), distanceM: sport.distanceM > 0 ? sport.distanceM : null,
-    unitNote: sport.category === 'motorised' ? 'Motorised recorded distance stays separate from human-powered totals' : (sport.category === 'conditioning' ? 'Duration/sRPE only; no distance/pace fabricated' : ''),
+    unitNote: sport.category === 'motorised' ? 'Motorised recorded distance stays separate from human-powered totals' : (sport.category === 'conditioning' ? 'Duration and session RPE only; no distance/pace fabricated' : ''),
   })).sort((a, b) => b.minutes - a.minutes);
 
   const points = buckets.map((bucket) => {
@@ -1323,7 +1649,7 @@ function buildRunningArea(ctx) {
       display: isFuture || !bucketRuns.length ? '—' : formatDistanceKm(km, 'km'),
       value2: pace != null ? round1(pace) : null,
       display2: pace != null ? formatPace(pace) : '—',
-      value3: bucketRuns.length, display3: `${bucketRuns.length} run${bucketRuns.length === 1 ? '' : 's'}`,
+      value3: bucketRuns.length ? bucketRuns.length : null, display3: bucketRuns.length ? `${bucketRuns.length} run${bucketRuns.length === 1 ? '' : 's'}` : '—',
       detail: {
         title: bucket.fullLabel,
         lines: [
@@ -1340,15 +1666,33 @@ function buildRunningArea(ctx) {
       },
     });
   });
+  const previousPoints = (ctx.previousBuckets || []).map((bucket) => {
+    if (!bucket) return null;
+    const bucketRuns = prevRuns.filter((run) => run.date >= bucket.startISO && run.date <= bucket.endISO);
+    const bucketPaceRuns = bucketRuns.filter((run) => run.paceEligible && run.distanceKm > 0);
+    const km = bucketRuns.reduce((sum, run) => sum + run.distanceKm, 0);
+    const pace = weightedMean(bucketPaceRuns.map((r) => r.paceSecPerKm), bucketPaceRuns.map((r) => r.distanceKm));
+    return previousPoint(bucketRuns.length ? round1(km) : null, {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
+      label: bucket.label, fullLabel: bucket.fullLabel,
+      display: bucketRuns.length ? formatDistanceKm(km, 'km') : '—',
+      value2: pace != null ? round1(pace) : null,
+      display2: pace != null ? formatPace(pace) : '—',
+      value3: bucketRuns.length ? bucketRuns.length : null,
+      display3: bucketRuns.length ? `${bucketRuns.length} run${bucketRuns.length === 1 ? '' : 's'}` : '—',
+      sessionIds: bucketRuns.map((run) => run.activityId),
+    });
+  }).filter(Boolean);
   const distanceChart = makeChart({
-    id: 'running-distance', title: 'Run distance', description: 'Dated run distance by bucket; a bucket with no run is a visible gap, not a zero-distance claim.',
+    id: 'running-distance', title: 'Run distance', description: 'Run distance per period; a period with no run is a visible gap, not a zero-distance claim. Dashed line is the equal-length previous period.',
     points, series: [
-      { id: 'distance', label: 'Run distance', unit: 'km', format: 'distance', axis: 'primary' },
-      { id: 'pace', label: 'Average pace', unit: 'min/km', format: 'pace', axis: 'readout' },
-      { id: 'runs', label: 'Runs', unit: 'count', format: 'number', axis: 'readout' },
+      { id: 'distance', label: 'Run distance', unit: 'km', format: 'distance', axis: 'primary', field: 'value' },
+      { id: 'pace', label: 'Average pace', unit: 'min/km', format: 'pace', axis: 'readout', field: 'value2' },
+      { id: 'runs', label: 'Runs', unit: 'count', format: 'number', axis: 'readout', field: 'value3' },
     ],
     unitLabel: 'km', yLabel: 'Run distance (km)', xLabel: 'Period',
     comparison: makeComparison(endurance.runKm, prevEndurance?.runKm ?? null, { kind: 'sum', unit: 'km' }),
+    previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
     emptyHeadline: 'No runs in this range',
   });
   return {
@@ -1420,7 +1764,7 @@ function formatRecoveryMetricValue(metric, value) {
 }
 
 function buildRecoveryArea(ctx, options) {
-  const { state, range, previous, buckets, todayISO, brief, readinessSnapshot, totals, accounting } = ctx;
+  const { state, range, previous, buckets, todayISO, brief, readinessSnapshot, totals, accounting, prevTotals } = ctx;
   const selectedKey = RECOVERY_METRIC_KEYS.some((entry) => entry.id === options.recoveryMetric)
     ? options.recoveryMetric : 'sleepHours';
   const metric = RECOVERY_METRIC_KEYS.find((entry) => entry.id === selectedKey);
@@ -1481,16 +1825,35 @@ function buildRecoveryArea(ctx, options) {
       },
     });
   });
+  const previousPoints = (ctx.previousBuckets || []).map((bucket) => {
+    if (!bucket) return null;
+    const bucketRows = previousRows.filter((row) => row.date >= bucket.startISO && row.date <= bucket.endISO);
+    const value = mean(bucketRows.map((row) => row.value));
+    const trainSessions = (prevTotals?.sessions || []).filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const trainMinutes = trainSessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0);
+    const known = trainSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
+    const knownLoad = known.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
+    return previousPoint(value == null ? null : round2(value), {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
+      label: bucket.label, fullLabel: bucket.fullLabel,
+      display: formatRecoveryMetricValue(metric, value),
+      value2: round1(trainMinutes), display2: formatDurationMinutes(trainMinutes),
+      value3: known.length ? round1(knownLoad) : null,
+      display3: trainSessions.length ? `${known.length}/${trainSessions.length} rated · ${known.length ? `${fmtNumber(knownLoad)} pts known` : 'load unknown'}` : 'No training sessions',
+      sessionIds: trainSessions.map((session) => session.id),
+    });
+  }).filter(Boolean);
   const chart = makeChart({
     id: 'recovery-trend', title: `${metric.label} trend`,
-    description: `Mean ${metric.label.toLowerCase()} across days with a reading (missing days are gaps, never zero). Training time/known load in the readout are aligned by bucket for descriptive comparison only.`,
+    description: `Mean ${metric.label.toLowerCase()} across days with a reading (missing days are gaps, never zero). Dashed line is the equal-length previous period; aligned training rows are descriptive only.`,
     points, series: [
-      { id: 'recovery', label: metric.label, unit: metric.unit, format: metric.unit === 'hours' ? 'sleep' : 'number', axis: 'primary' },
-      { id: 'training', label: 'Training time', unit: 'minutes', format: 'minutes', axis: 'readout' },
-      { id: 'load', label: 'Known load', unit: 'pts', format: 'number', axis: 'readout' },
+      { id: 'recovery', label: metric.label, unit: metric.unit, format: metric.unit === 'hours' ? 'sleep' : 'number', axis: 'primary', field: 'value' },
+      { id: 'training', label: 'Training time', unit: 'minutes', format: 'minutes', axis: 'readout', field: 'value2' },
+      { id: 'load', label: 'Known load', unit: 'pts', format: 'number', axis: 'readout', field: 'value3' },
     ],
     unitLabel: metric.unit, yLabel: `${metric.label} (${metric.unit})`, xLabel: 'Period',
     comparison: makeComparison(currentMean, previousRows.length ? previousMean : null, { kind: 'average', lowerIsBetter: metric.inverse }),
+    previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
     lowerIsBetter: metric.inverse,
     emptyHeadline: `No ${metric.label} readings in range`,
   });
@@ -1586,14 +1949,31 @@ function buildBodyArea(ctx) {
       },
     });
   });
+  const rawWeighInsPrevious = previous
+    ? (state?.bodyWeightLog || []).filter((entry) => entry?.date >= previous.startISO && entry?.date <= previous.endISO && Number(entry?.weight) > 0).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    : [];
+  const previousPoints = (ctx.previousBuckets || []).map((bucket) => {
+    if (!bucket) return null;
+    const inBucket = rawWeighInsPrevious.filter((entry) => entry.date >= bucket.startISO && entry.date <= bucket.endISO);
+    const last = inBucket[inBucket.length - 1] || null;
+    const bucketMean = mean(inBucket.map((entry) => Number(entry.weight)));
+    return previousPoint(last == null ? null : Number(last.weight), {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
+      label: bucket.label, fullLabel: bucket.fullLabel,
+      display: last == null ? '—' : formatWeightValue(last.weight, body?.unit || 'kg'),
+      value2: bucketMean != null ? round1(bucketMean) : null,
+      display2: bucketMean != null ? `Previous bucket mean ${formatWeightValue(bucketMean, body?.unit || 'kg')}` : 'No weigh-in',
+    });
+  }).filter(Boolean);
   const chart = makeChart({
-    id: 'body-weight', title: 'Bodyweight trend', description: 'Latest recorded weigh-in per bucket; empty buckets are gaps, not zero. Raw weigh-ins and rolling 7-day average stay in tables.',
+    id: 'body-weight', title: 'Bodyweight trend', description: 'Latest recorded weigh-in per period; empty periods are gaps, not zero. Dashed line is the equal-length previous period.',
     points, series: [
-      { id: 'weight', label: 'Latest weigh-in', unit: body?.unit || 'kg', format: 'weight', axis: 'primary' },
-      { id: 'mean', label: 'Bucket mean', unit: body?.unit || 'kg', format: 'weight', axis: 'readout' },
+      { id: 'weight', label: 'Latest weigh-in', unit: body?.unit || 'kg', format: 'weight', axis: 'primary', field: 'value' },
+      { id: 'mean', label: 'Bucket mean', unit: body?.unit || 'kg', format: 'weight', axis: 'readout', field: 'value2' },
     ],
     unitLabel: body?.unit || 'kg', yLabel: `Weight (${body?.unit || 'kg'})`, xLabel: 'Period',
     comparison: makeComparison(body?.weight?.latest ?? null, prevBody?.weight?.latest ?? null, { kind: 'snapshot' }),
+    previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
     emptyHeadline: 'No weigh-ins in range',
   });
   const metrics = [
@@ -1659,7 +2039,7 @@ function buildBodyArea(ctx) {
 
 // ── 8. Motorsport ────────────────────────────────────────────────────────────
 function buildMotorsportArea(ctx) {
-  const { totals, prevTotals, buckets, todayISO } = ctx;
+  const { totals, prevTotals, previous, buckets, todayISO } = ctx;
   const sessions = totals.sessions.filter((session) => session.category === 'motorised');
   const prevSessions = prevTotals?.sessions?.filter((session) => session.category === 'motorised') || [];
   const minutes = round1(sessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0));
@@ -1684,11 +2064,12 @@ function buildMotorsportArea(ctx) {
     const bucketLoad = bucketKnown.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
     const isFuture = bucket.startISO > todayISO;
     const distance = bucketSessions.reduce((sum, session) => sum + (Number(session.recordedDistanceM) || 0), 0);
-    return point(isFuture ? null : round1(bucketMinutes), {
+    const hasBucketMoto = bucketSessions.length > 0;
+    return point(isFuture || !hasBucketMoto ? null : round1(bucketMinutes), {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
-      display: isFuture ? '—' : formatDurationMinutes(bucketMinutes),
-      value2: isFuture || (bucketSessions.length > 0 && bucketKnown.length === 0) ? null : round1(bucketLoad),
-      display2: bucketSessions.length === 0 ? 'No motorised sessions' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketUnknown ? ` · ${bucketUnknown} unrated` : ''}` : 'Load unknown (unrated)',
+      display: isFuture || !hasBucketMoto ? '—' : formatDurationMinutes(bucketMinutes),
+      value2: bucketKnown.length ? round1(bucketLoad) : null,
+      display2: !hasBucketMoto ? '—' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketUnknown ? ` · ${bucketUnknown} unrated` : ''}` : 'Load unknown (unrated)',
       value3: distance > 0 ? round1(distance / 1000) : null,
       display3: distance > 0 ? `${(distance / 1000).toFixed(1)} km recorded (motorised)` : 'No recorded distance',
       detail: {
@@ -1707,15 +2088,36 @@ function buildMotorsportArea(ctx) {
       },
     });
   });
+  const previousPoints = (ctx.previousBuckets || []).map((bucket) => {
+    if (!bucket) return null;
+    const bucketSessions = prevSessions.filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const bucketMinutes = bucketSessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0);
+    const bucketKnown = bucketSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
+    const bucketUnknown = bucketSessions.length - bucketKnown.length;
+    const bucketLoad = bucketKnown.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
+    const distance = bucketSessions.reduce((sum, session) => sum + (Number(session.recordedDistanceM) || 0), 0);
+    const hasPreviousMoto = bucketSessions.length > 0;
+    return previousPoint(hasPreviousMoto ? round1(bucketMinutes) : null, {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
+      label: bucket.label, fullLabel: bucket.fullLabel,
+      display: hasPreviousMoto ? formatDurationMinutes(bucketMinutes) : '—',
+      value2: bucketKnown.length ? round1(bucketLoad) : null,
+      display2: !hasPreviousMoto ? '—' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketUnknown ? ` · ${bucketUnknown} unrated` : ''}` : 'Load unknown (unrated)',
+      value3: distance > 0 ? round1(distance / 1000) : null,
+      display3: distance > 0 ? `${(distance / 1000).toFixed(1)} km recorded (motorised)` : 'No recorded distance',
+      sessionIds: bucketSessions.map((session) => session.id),
+    });
+  }).filter(Boolean);
   const chart = makeChart({
-    id: 'motorsport-time', title: 'Motorised time & recorded distance', description: 'Enduro/motocross duration by bucket; recorded motorised distance and known load stay separate from human-powered totals.',
+    id: 'motorsport-time', title: 'Motorised time & recorded distance', description: 'Motorised duration by period; recorded motorised distance and known load stay separate from human-powered totals. Dashed line is the equal-length previous period.',
     points, series: [
-      { id: 'minutes', label: 'Motorised time', unit: 'minutes', format: 'minutes', axis: 'primary' },
-      { id: 'load', label: 'Known load', unit: 'pts', format: 'number', axis: 'readout' },
-      { id: 'distance', label: 'Recorded motorised distance', unit: 'km', format: 'distance', axis: 'readout' },
+      { id: 'minutes', label: 'Motorised time', unit: 'minutes', format: 'minutes', axis: 'primary', field: 'value' },
+      { id: 'load', label: 'Known load', unit: 'pts', format: 'number', axis: 'readout', field: 'value2' },
+      { id: 'distance', label: 'Recorded motorised distance', unit: 'km', format: 'distance', axis: 'readout', field: 'value3' },
     ],
     unitLabel: 'minutes', yLabel: 'Motorised minutes', xLabel: 'Period',
     comparison: makeComparison(minutes, prevSessions.length ? prevMinutes : null, { kind: 'sum', unit: 'min' }),
+    previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
     emptyHeadline: 'No motorised sessions in range',
   });
   const contributionRows = sessions.slice().sort((a, b) => String(b.localDate).localeCompare(String(a.localDate))).map((session) => ({
@@ -1730,7 +2132,7 @@ function buildMotorsportArea(ctx) {
     { label: 'Session RPE', value: rpes.length ? `${fmtDecimal(mean(rpes), 1)} / 10` : 'Not recorded', note: `${rpes.length} rated of ${sessions.length} sessions` },
     { label: 'Heart rate', value: avgHR != null ? `${Math.round(avgHR)} avg${maxHR != null ? ` · ${Math.round(maxHR)} max` : ''} bpm` : 'Not recorded', note: hrSessions.length ? `${hrSessions.length} session${hrSessions.length === 1 ? '' : 's'} with HR` : 'No recording supplied HR' },
     { label: 'Measured zone minutes (4–5)', value: zoneMinutes != null ? `${zoneMinutes} min` : 'Not available', note: zoneSessions.length ? `${zoneSessions.length} session${zoneSessions.length === 1 ? '' : 's'} with zone data` : 'Unavailable when no HR zones — never zero' },
-    { label: 'Provider training load', value: providerLoads.length ? fmtNumber(providerLoads.reduce((sum, v) => sum + Number(v), 0)) : 'Not supplied', note: 'Provider units; kept separate from sRPE' },
+    { label: 'Provider training load', value: providerLoads.length ? fmtNumber(providerLoads.reduce((sum, v) => sum + Number(v), 0)) : 'Not supplied', note: 'Provider units; kept separate from session RPE load' },
   ];
   return {
     id: 'motorsport', label: 'Motorsport',
@@ -1747,7 +2149,7 @@ function buildMotorsportArea(ctx) {
     charts: [chart], chart,
     tables: [{ title: 'Motorised session contributions', rows: contributionRows }],
     insights: [
-      'Motorised duration, sRPE (when supplied) and physiology stay separate from running, walking and cycling.',
+      'Motorised duration, session RPE (when supplied) and physiology stay separate from running, walking and cycling.',
       recordedDistanceM > 0 ? 'Recorded motorised distance is evidence only and never enters human-powered distance or pace.' : 'No recorded motorised distance; no distance is fabricated.',
       zoneMinutes != null ? 'Zone minutes come only from recordings with HR zone data.' : 'No motorised recording supplied HR zones; zone minutes are unavailable, not zero.',
     ],
@@ -1762,7 +2164,7 @@ function buildMotorsportArea(ctx) {
       limitations: [
         'Recorded motorised distance is never treated as human-powered distance or pace.',
         'Unrated effort stays unknown, never zero.',
-        'Provider training load is not merged into sRPE.',
+        'Provider training load is not merged into session RPE load.',
       ],
       missing: [
         sessions.length === 0 ? 'No motorised sessions in range.' : '',
@@ -1795,6 +2197,10 @@ function buildConsistencyArea(ctx) {
   const extraActivities = Math.max(0, totals.sessionCount - loggedPlanned);
   const blocks = planAvailable ? (plan.blocks || []).map((block) => ({ ...block, active: Number(plan.currentWeek) >= block.from && Number(plan.currentWeek) <= block.to })) : [];
   const plannedWeeks = planAvailable ? weeksInRange : [];
+  const prevPlan = previous && planAvailable ? (plan.weeks || []).filter((week) => week.weekStart <= previous.endISO && week.weekEnd >= previous.startISO) : [];
+  const prevDue = prevPlan.reduce((sum, week) => sum + (Number(week.due) || 0), 0);
+  const prevLogged = prevPlan.reduce((sum, week) => sum + (Number(week.logged) || 0), 0);
+  const prevAdherence = prevDue > 0 ? Math.round((prevLogged / prevDue) * 100) : null;
   const points = buckets.map((bucket) => {
     const sessions = totals.sessions.filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
     const activeDates = new Set(sessions.map((session) => session.localDate));
@@ -1817,7 +2223,7 @@ function buildConsistencyArea(ctx) {
         lines: [
           bucketDue > 0 ? `${bucketLogged} of ${bucketDue} due planned sessions logged (${pct}%)` : 'No planned sessions due in this bucket',
           `Missed ${bucketMissed} · skipped ${bucketSkipped} · moved ${bucketMoved} · extra/unlinked activities ${bucketExtra}`,
-          `${sessions.length} canonical sessions across ${activeDates.size} active days`,
+          `${sessions.length} recorded sessions across ${activeDates.size} active days`,
         ],
         rows: sessions.map((session) => ({ label: `${session.title} · ${fmtDate(session.localDate)}`, value: session.category, note: `${Math.round((session.durationSec || 0) / 60)} min${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'}` })),
         sessionIds: sessions.map((session) => session.id),
@@ -1825,22 +2231,49 @@ function buildConsistencyArea(ctx) {
       },
     });
   });
+  const previousPoints = (ctx.previousBuckets || []).map((bucket) => {
+    if (!bucket) return null;
+    const prevSessions = (prevTotals?.sessions || []).filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const prevActiveDates = new Set(prevSessions.map((session) => session.localDate));
+    const bucketWeeks = prevPlan.filter((week) => week.weekStart <= bucket.endISO && week.weekEnd >= bucket.startISO);
+    const bucketDue = bucketWeeks.reduce((sum, week) => sum + (Number(week.due) || 0), 0);
+    const bucketLogged = bucketWeeks.reduce((sum, week) => sum + (Number(week.logged) || 0), 0);
+    const bucketMissed = bucketWeeks.reduce((sum, week) => sum + (Number(week.missed) || 0), 0);
+    const bucketSkipped = bucketWeeks.reduce((sum, week) => sum + (Number(week.skipped) || 0), 0);
+    const bucketMoved = bucketWeeks.reduce((sum, week) => sum + (Number(week.moved) || 0), 0);
+    const bucketExtra = Math.max(0, prevSessions.length - bucketLogged);
+    const pct = bucketDue > 0 ? Math.round((bucketLogged / bucketDue) * 100) : null;
+    return previousPoint(pct, {
+      key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
+      label: bucket.label, fullLabel: bucket.fullLabel,
+      display: bucketDue > 0 ? `${pct}% adherence` : 'No due sessions',
+      value2: bucketLogged, display2: `${bucketLogged}/${bucketDue} planned logged`,
+      value3: prevSessions.length, display3: `${prevSessions.length} total session${prevSessions.length === 1 ? '' : 's'} · ${prevActiveDates.size} active day${prevActiveDates.size === 1 ? '' : 's'}`,
+      detail: {
+        title: bucket.fullLabel,
+        lines: [
+          bucketDue > 0 ? `${bucketLogged} of ${bucketDue} due planned sessions logged (${pct}%)` : 'No planned sessions due in this previous period',
+          `Missed ${bucketMissed} · skipped ${bucketSkipped} · moved ${bucketMoved} · extra/unlinked activities ${bucketExtra}`,
+          `${prevSessions.length} sessions across ${prevActiveDates.size} active days`,
+        ],
+        rows: prevSessions.map((session) => ({ label: `${session.title} · ${fmtDate(session.localDate)}`, value: session.category, note: `${Math.round((session.durationSec || 0) / 60)} min${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'}` })),
+        sessionIds: prevSessions.map((session) => session.id),
+      },
+    });
+  }).filter(Boolean);
   const chart = makeChart({
     id: 'consistency-adherence', title: 'Plan adherence & activity',
-    description: 'Adherence uses eligible due planned occurrences from canonical plan analytics (not a fixed session denominator); buckets with no due sessions are gaps, never 0% adherence.',
+    description: 'Adherence is logged planned sessions divided by due planned occurrences — never a fixed five-session target. Periods with no due sessions are gaps, not 0%. Dashed line is the equal-length previous period.',
     points, series: [
-      { id: 'adherence', label: 'Plan adherence', unit: '%', format: 'percent', axis: 'primary' },
-      { id: 'planned', label: 'Logged / due', unit: 'sessions', format: 'number', axis: 'readout' },
-      { id: 'activities', label: 'Total sessions', unit: 'sessions', format: 'number', axis: 'readout' },
+      { id: 'adherence', label: 'Plan adherence', unit: '%', format: 'percent', axis: 'primary', field: 'value' },
+      { id: 'planned', label: 'Logged / due', unit: 'sessions', format: 'number', axis: 'readout', field: 'value2' },
+      { id: 'activities', label: 'Total sessions', unit: 'sessions', format: 'number', axis: 'readout', field: 'value3' },
     ],
     unitLabel: '%', yLabel: 'Adherence (%)', xLabel: 'Period',
-    comparison: null,
+    comparison: previous ? makeComparison(adherencePct, prevAdherence, { kind: 'average', unit: '%' }) : null,
+    previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
     emptyHeadline: 'No plan or activity history in range',
   });
-  const prevPlan = previous && planAvailable ? (plan.weeks || []).filter((week) => week.weekStart <= previous.endISO && week.weekEnd >= previous.startISO) : [];
-  const prevDue = prevPlan.reduce((sum, week) => sum + (Number(week.due) || 0), 0);
-  const prevLogged = prevPlan.reduce((sum, week) => sum + (Number(week.logged) || 0), 0);
-  const prevAdherence = prevDue > 0 ? Math.round((prevLogged / prevDue) * 100) : null;
   const activeDayCount = totals.activeDays;
   const daysInRange = range.days || inclusiveDays(range.startISO, range.endISO);
   const plannedWeekRows = plannedWeeks.map((week) => ({
@@ -1865,11 +2298,9 @@ function buildConsistencyArea(ctx) {
       : `No active plan adherence · ${activeDayCount} active days across ${totals.sessionCount} sessions`,
     metrics,
     comparisons: [
+      ...(planAvailable && (prevDue > 0 || due > 0) ? [{ label: 'Plan adherence vs previous period', ...makeComparison(adherencePct, prevAdherence, { kind: 'average', unit: '%' }) }] : [{ label: 'Plan adherence vs previous period', text: 'No comparable previous plan window', direction: 'none', isComparable: false }]),
       { label: 'Active days vs previous period', ...makeComparison(activeDayCount, prevTotals?.activeDays ?? null, { kind: 'sum' }) },
       { label: 'Sessions vs previous period', ...makeComparison(totals.sessionCount, prevTotals?.sessionCount ?? null, { kind: 'sum' }) },
-      ...(planAvailable && (prevDue > 0 || due > 0)
-        ? [{ label: 'Adherence vs previous period', ...makeComparison(adherencePct, prevAdherence, { kind: 'average', unit: '%' }) }]
-        : [{ label: 'Adherence vs previous period', text: 'No comparable previous plan window', direction: 'none', isComparable: false }]),
     ],
     details: plannedWeekRows,
     charts: [chart], chart,
@@ -1973,7 +2404,7 @@ export function buildAnalyticsModel(state, options = {}) {
     meta: {
       todayISO, tz: tz || null, weekStartDay, rangeSpec: range.spec, anchorOffset: normalizedOptions.anchorOffset,
       selectedArea: selectedAreaId, exercise: areas.strength.selectedExercise, muscle: areas.strength.muscleMap.selectedId,
-      recoveryMetric: areas.recovery.selectedMetric, generatedFor: 'OpenHybrid Athlete Dashboard 0.42 Phase A.2 preview',
+      recoveryMetric: areas.recovery.selectedMetric, generatedFor: 'OpenHybrid Athlete Dashboard 0.42 Phase A.3 preview',
     },
     range, previous, resolved, periodNote: resolved.periodNote, partial: resolved.partial,
     rangeOptions: ANALYTICS_RANGE_OPTIONS,

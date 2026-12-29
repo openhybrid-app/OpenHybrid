@@ -1,3 +1,12 @@
+> **A.3 recheck (2026-12-29):** `OpenHybrid-042-Reference.zip` is still not
+> present at `~/Downloads/OpenHybrid-042-Reference.zip` or other searched
+> owner-supplied locations, and the live preview URL still returns HTTP 401.
+> A.3 visual parity against the new reference therefore remains **BLOCKED /
+> UNVERIFIED**. A.1 captures and the older `OpenHybrid-Athlete-Dashboard.html`
+> mockup remain historical before-context only and were **not** substituted for
+> the missing root reference. See
+> `docs/design/athlete-dashboard-0.42/phase-a3/01-reference-status.md`.
+
 # Phase A.2 — reference availability and visual evidence
 
 ## 1. Reference input: missing → visual parity BLOCKED / unverified

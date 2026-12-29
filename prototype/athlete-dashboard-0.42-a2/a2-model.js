@@ -9,7 +9,8 @@
 import { addDaysISO, localDayKey } from '../../js/dates.js';
 import { resolveEffectiveDay } from '../../js/coaching/effective-day.js';
 import { indexSlotsByDate } from '../../js/analytics/weekly-aggregate.js';
-import { buildAthleteDashboard } from './dashboard-model.js';
+import { buildAthleteDashboard, formatSleepHoursMinutes } from './dashboard-model.js';
+import { buildPersonalBaseline } from '../../js/analytics/recovery-baseline.js';
 import { buildAnalyticsModel } from './analytics-model.js';
 
 function formatSyncTime(ms) {
@@ -83,7 +84,7 @@ export function buildA2Dashboard(state, options = {}) {
       state: activeItem?.state || decision.state,
       source: activeItem?.source || 'today-decision',
       cta: 'Resume workout',
-      detail: 'Active session lifecycle is owned by the shipped logger; preview opens the preserved Train surface and never records sets.',
+      detail: 'Pick up where you left off. Your saved sets stay on this device; this preview only explains the resume state.',
     }
     : { active: false };
 
@@ -96,7 +97,7 @@ export function buildA2Dashboard(state, options = {}) {
       reduced: true,
       label: 'Reduced training',
       note: returnPlan?.reason || 'Return/reduced-training adaptation is active in the existing coaching context. Volume and load targets are intentionally conservative.',
-      source: returnPlan ? 'state.returnPlan (existing coaching return plan)' : 'EffectiveDay adaptation fields',
+      source: returnPlan ? 'existing coaching return plan' : 'today’s adapted session',
     }
     : { reduced: false, label: 'Standard training', note: '' };
 
@@ -106,17 +107,63 @@ export function buildA2Dashboard(state, options = {}) {
   const lastSyncText = syncMs
     ? `${formatSyncTime(syncMs)} · ${garminConnected ? 'Garmin Connect' : healthConnected ? 'Health Connect' : 'provider sync'}`
     : (garminConnected || healthConnected ? 'Connected · no sync timestamp yet' : 'No provider connected');
+  const sourceSummary = garminConnected && healthConnected
+    ? 'Garmin Connect preferred over Health Connect; conflicts named, never averaged'
+    : garminConnected ? 'Garmin Connect' : healthConnected ? 'Health Connect' : 'Local wellness check-ins';
+  const personalSourceLabel = base.today.readiness?.signals?.hrv?.sourceLabel
+    || base.today.readiness?.signals?.sleep?.sourceLabel
+    || base.today.readiness?.signals?.restingHR?.sourceLabel
+    || (garminConnected ? 'Garmin Connect' : healthConnected ? 'Health Connect' : 'Local recovery readings');
+  const formatBaseline = (key, value) => {
+    if (value == null || !Number.isFinite(Number(value))) return '—';
+    if (key === 'sleepHours') return formatSleepHoursMinutes(Number(value));
+    if (key === 'hrv') return `${Math.round(Number(value))} ms`;
+    return `${Math.round(Number(value))} bpm`;
+  };
+  const baselineRow = (key, label, entity, row) => {
+    let baseline = null;
+    try { baseline = buildPersonalBaseline(state, entity, { todayISO }); } catch { baseline = null; }
+    const median = baseline?.baseline?.median;
+    const count = Number(baseline?.baseline?.count) || 0;
+    return {
+      key, label,
+      todayText: row?.valueText || '—',
+      baselineText: count >= 2 && median != null ? formatBaseline(key, median) : '—',
+      baselineCount: count,
+      stateText: row?.stateText || 'No recent reading',
+      missing: !row?.valueText,
+    };
+  };
+  const r = base.today.readiness;
+  const readinessBaselineRows = [
+    baselineRow('sleepHours', 'Sleep', 'sleepHours', r.signals?.sleep || r.rows?.find((row) => row.id === 'sleepHours')),
+    baselineRow('hrv', 'HRV', 'hrv', r.signals?.hrv || r.rows?.find((row) => row.id === 'hrv')),
+    baselineRow('restingHR', 'Resting heart rate', 'restingHR', r.signals?.restingHR || r.rows?.find((row) => row.id === 'restingHR')),
+  ];
   const readiness = {
     ...base.today.readiness,
     lastSyncText,
-    sourceSummary: garminConnected && healthConnected
-      ? 'Garmin Connect preferred over Health Connect; conflicts named, never averaged'
-      : garminConnected ? 'Garmin Connect' : healthConnected ? 'Health Connect' : 'Local wellness check-ins',
+    sourceSummary,
+    primarySourceLabel: personalSourceLabel,
+    baselineRows: readinessBaselineRows,
+    freshnessShort: r.hasScore
+      ? `${r.updatedText || 'Updated today'} · ${personalSourceLabel}${r.confidence ? ` · ${r.confidence} confidence` : ''}`
+      : r.baselineBuilding
+        ? `Building baseline · ${personalSourceLabel}`
+        : `${r.status || 'No recent reading'} · ${personalSourceLabel}`,
   };
-
+  const friendlyBriefSource = (reason) => {
+    const id = String(reason.id || '');
+    if (id === 'readiness' || /readiness/.test(String(reason.label || ''))) return 'Readiness';
+    if (id === 'load' || /load/.test(String(reason.label || ''))) return 'Training load';
+    if (id === 'consistency' || /7/.test(String(reason.label || ''))) return 'Last 7 days activity';
+    if (id === 'recovery-context' || /recovery/.test(String(reason.label || ''))) return 'Recovery signals';
+    return reason.label || 'Local training record';
+  };
   const briefReasons = (base.today.briefing?.reasons || base.today.insight?.reasons || []).map((reason) => ({
     ...reason,
     evidenceKind: reason.provenance || 'derived',
+    sourceLabel: friendlyBriefSource(reason),
   }));
   const brief = {
     eyebrow: 'Training Brief',
@@ -139,8 +186,9 @@ export function buildA2Dashboard(state, options = {}) {
       { id: 'programme', label: program ? 'Programme target' : 'Choose a plan' },
     ],
     provenance: {
-      source: 'Existing local readiness, load, plan and activity owners; deterministic briefing only',
+      source: 'Your local readiness, training load, plan and recorded activity',
       noAi: 'No AI service, invented coaching, medical claim or automatic plan change is used.',
+      technicalSource: 'local readiness, load, plan and activity owners; deterministic briefing only',
     },
   };
   const artworkTopic = artworkTopicFor(decision, reduced);

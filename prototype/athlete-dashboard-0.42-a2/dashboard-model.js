@@ -32,6 +32,7 @@ import { resolveRange, previousRange, inRange } from '../../js/analytics/ranges.
 import { comparePeriodValues } from '../../js/analytics/period-comparison.js';
 import { planOverviewBuckets } from '../../js/analytics/progress-overview.js';
 import { buildRangeSummary } from '../../js/analytics/range-summary.js';
+import { strengthRangeTotals } from './strength-accounting.js';
 import { buildEnduranceModel } from '../../js/analytics/endurance.js';
 import { buildExerciseDetailModel } from '../../js/analytics/exercise-detail.js';
 import {
@@ -160,6 +161,28 @@ function sessionSourceLabel(session) {
 
 function formatNumberText(value) {
   return Math.round(Number(value) || 0).toLocaleString('en-AU');
+}
+
+function formatVolumeText(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return '0';
+  return Number.isInteger(numeric)
+    ? numeric.toLocaleString('en-AU')
+    : numeric.toLocaleString('en-AU', { maximumFractionDigits: 1, minimumFractionDigits: 0 });
+}
+
+// Canonical range summary view with full-precision strength totals from the
+// single accounting owner (never the rounded display string of another view).
+function buildCanonicalRangeSummary(state, options) {
+  const owner = buildRangeSummary(state, options);
+  const index = options?.index || indexSlotsByDate(state, {});
+  const canonical = strengthRangeTotals(index, options?.range);
+  return {
+    ...owner,
+    volumeKg: canonical.volumeKg,
+    workingSets: canonical.workingSets,
+    strengthReps: canonical.reps,
+  };
 }
 
 function weekdayInfo(dateISO) {
@@ -597,7 +620,7 @@ function buildHomeWindow(state, accounting, index, runningHistory, todayISO, tz)
     spec: { id: '7d' },
   };
   const totals = canonicalRangeTotals(accounting, range);
-  const summary = buildRangeSummary(state, { range, index });
+  const summary = buildCanonicalRangeSummary(state, { range, index });
   const balance = buildBalanceModel(state, { range });
   const metrics = metricTotalsForRange(state, totals, summary);
   const strengthWeek = totals.categories.strength;
@@ -995,8 +1018,8 @@ function buildAnalyticalModules(ctx) {
       id: 'strengthProgression',
       title: 'Strength & rep-specific progression',
       eyebrow: 'Strength',
-      summary: `${formatNumberText(summary.workingSets)} working sets · ${formatNumberText(summary.volumeKg)} ${unit} lifted · ${goals.filter((goal) => goal.achieved).length} of ${goals.length} strength goals achieved`,
-      headline: `${formatNumberText(summary.volumeKg)} ${unit}`,
+      summary: `${formatNumberText(summary.workingSets)} working sets · ${formatVolumeText(summary.volumeKg)} ${unit} lifted · ${goals.filter((goal) => goal.achieved).length} of ${goals.length} strength goals achieved`,
+      headline: `${formatVolumeText(summary.volumeKg)} ${unit}`,
       headlineLabel: 'Volume lifted in selected period',
       rangeLabel,
       previousLabel: previousRangeLabel,
@@ -1006,7 +1029,7 @@ function buildAnalyticalModules(ctx) {
       emptyHeadline: 'No comparable strength sets in this range',
       metrics: [
         { label: 'Working sets', value: formatNumberText(summary.workingSets), note: 'Completed working sets; warm-ups excluded' },
-        { label: 'Volume lifted', value: `${formatNumberText(summary.volumeKg)} ${unit}`, note: 'Canonical range summary owner' },
+        { label: 'Volume lifted', value: `${formatVolumeText(summary.volumeKg)} ${unit}`, note: 'Completed working-set volume from shared set accounting' },
         { label: 'Strength time', value: formatDurationMinutes(metrics.strengthMinutes), note: `${metrics.strengthSessions} strength session${metrics.strengthSessions === 1 ? '' : 's'}` },
         { label: 'Best estimated 1RM', value: liftDetails.filter((entry) => entry.bestE1rm != null).sort((a, b) => b.bestE1rm - a.bestE1rm)[0]
           ? `${liftDetails.filter((entry) => entry.bestE1rm != null).sort((a, b) => b.bestE1rm - a.bestE1rm)[0].bestE1rm} ${unit}` : '—' },
@@ -1653,8 +1676,8 @@ function buildProgressSection({
   const previous = previousRange(range);
   const totals = canonicalRangeTotals(accounting, range);
   const prevTotals = previous ? canonicalRangeTotals(accounting, previous) : null;
-  const summary = buildRangeSummary(state, { range, index });
-  const previousSummary = previous ? buildRangeSummary(state, { range: previous, index }) : null;
+  const summary = buildCanonicalRangeSummary(state, { range, index });
+  const previousSummary = previous ? buildCanonicalRangeSummary(state, { range: previous, index }) : null;
   const balance = buildBalanceModel(state, { range, previous });
   const endurance = buildEnduranceModel(state, { range, previous });
   const previousEndurance = previous ? buildEnduranceModel(state, { range: previous }) : null;
@@ -2799,7 +2822,7 @@ export function buildAthleteDashboard(state, options = {}) {
     spec: { id: 'custom', startISO: selectedWeekStart, endISO: selectedWeekEnd },
   };
   const weekTotals = canonicalRangeTotals(accounting, weekRange);
-  const weekSummary = buildRangeSummary(state, { range: weekRange, index });
+  const weekSummary = buildCanonicalRangeSummary(state, { range: weekRange, index });
   const weekMetrics = metricTotalsForRange(state, weekTotals, weekSummary);
   const weekBalance = buildBalanceModel(state, { range: weekRange });
   const weekDuplicates = (accounting.duplicates || []).filter((entry) => {
