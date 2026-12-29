@@ -46,3 +46,5 @@ sheets never substitute the A.1 mockup for the missing reference. R6 production
 workflow evidence is representative, not a claim that all 731 capabilities were
 individually regression-tested; full production preflight/browser suite remains
 required before any production integration.
+
+[Follow-up A.3.1 review and comparisons](09-preview-31.md)

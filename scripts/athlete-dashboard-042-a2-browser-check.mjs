@@ -146,7 +146,7 @@ async function main() {
     assert.equal(await page.locator('.ad-hero__art rect').count() >= 4, true, 'barbell artwork uses rect plates/bar');
     assert.equal(await page.locator('.ad-hero--athletic').count(), 0);
     const briefText = await txt('.ad-brief');
-    assert.match(briefText, /Training Brief.*Upper A is today’s session.*Why this brief/i);
+    assert.match(briefText, /Training Brief.*Barbell Bench Press · 4 × 5.*Why this brief/i);
     assert.match(briefText, /Readiness 82 \/ 100/i);
     assert.match(briefText, /Hybrid Build 8 · Week 5 of 8 · Build/i);
     assert.match(briefText, /Next: Lower A · 31 Dec/i);
@@ -549,7 +549,7 @@ async function main() {
     assert.match(support, /Volume\s*24,540 kg/i);
     assert.match(support, /Working sets\s*48/i);
     assert.match(support, /Exercise setup\s*Default \/ legacy setup/i);
-    assert.match(await txt('.ad-chart__head'), /Barbell Bench Press · estimated 1RM.*Compare previous ✓.*Open period detail/i);
+    assert.match([await txt('.ad-chart__head'), await txt('.ad-chart__controls')].join(" "), /Barbell Bench Press · estimated 1RM.*Compare previous ✓.*Open period detail/i);
     assert.equal(await page.locator('[data-chart-wrap]').count(), 2, 'e1RM + volume charts present (secondary chart in More charts)');
     // Previous dashed series and readout on the strength chart.
     assert.equal(await page.locator('[data-chart-id="strength-e1rm"] [data-chart-series="previous"]').count(), 1);

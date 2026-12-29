@@ -13,6 +13,10 @@
 // DOM/storage. Display strings are largely left to the view; numbers keep
 // their canonical units (kg, km, seconds, sRPE pts) until the view formats them.
 // =============================================================================
+import { toCanonicalWeight, fromCanonicalWeight } from '../../js/metrics/weight-unit.js';
+import { canonicalRecordView } from '../../js/workout/canonical-set-view.js';
+import { estimatedE1rmForSet } from '../../js/strength/e1rm.js';
+import { setCalculationCohort } from '../../js/workout/set-calculator.js';
 import { addDaysISO, daysBetween, formatWeekRange, localDayKey } from '../../js/dates.js';
 import {
   ACTIVITY_CATEGORIES, buildActivityAccounting, buildActivityContributionModel,
@@ -718,162 +722,78 @@ function canonicalLiftIdentity(name) {
   };
 }
 
-function buildStrengthGoalModel(state, todayISO, recordIndex) {
+// Targets are kg in storage. Compare original evidence, then convert only the
+// projection. No dates of goal creation are inferred from today's target list.
+function buildStrengthGoalModel(state, throughISO, _recordIndex, startISO = null) {
   const unit = unitLabel(state);
-  const rows = Array.isArray(recordIndex?.rows) ? recordIndex.rows : [];
-  const rowFor = (rawLift) => {
-    const { identity } = canonicalLiftIdentity(rawLift);
-    const row = rows.find((candidate) => {
-      const resolved = resolveExercise(candidate.lift);
-      return (resolved?.id || `custom:${candidate.lift}`) === identity;
-    }) || null;
-    return { identity, row };
-  };
-  const actualPerformance = (rawLift, targetReps) => {
-    const { canonicalName } = canonicalLiftIdentity(rawLift);
-    const setup = activeSetupContext(state, canonicalName);
-    let history = [];
-    try {
-      history = exercisePerformanceHistory(state, canonicalName, {
-        setupId: setup.setupId,
-        beforeDate: todayISO,
-      });
-    } catch {
-      history = [];
-    }
-    let bestAtReps = null;
-    let achievedSet = null;
-    for (const session of history) {
-      for (const set of session.workingSets || []) {
-        const weight = Number.parseFloat(set?.w);
-        const reps = Number.parseInt(set?.r, 10);
-        if (!(weight > 0) || !(reps >= targetReps)) continue;
-        const candidate = { date: session.date, weight: round1(weight), reps };
-        if (!bestAtReps || candidate.weight > bestAtReps.weight
-          || (candidate.weight === bestAtReps.weight && String(candidate.date) > String(bestAtReps.date))) {
-          bestAtReps = candidate;
-        }
-        if (candidate.weight > 0) {
-          if (!achievedSet || candidate.weight > achievedSet.weight
-            || (candidate.weight === achievedSet.weight && String(candidate.date) > String(achievedSet.date))) {
-            achievedSet = candidate;
-          }
-        }
-      }
-    }
-    return { bestAtReps, achievedSet, sessions: history.length, setupLabel: setup.label || setup.displayLabel || '' };
-  };
-
+  const display = kg => kg == null ? null : Number(fromCanonicalWeight(kg, unit).toFixed(unit === 'lbs' ? 1 : 2));
+  const historyByLift = new Map();
   const goals = [];
-  const descriptors = Array.isArray(state?.strengthGoals) ? state.strengthGoals : [];
-  descriptors.forEach((descriptor, index) => {
+  function add(descriptor, index, legacy = false) {
     if (!descriptor || typeof descriptor !== 'object') return;
     const rawLift = String(descriptor.exercise || descriptor.lift || '').trim();
     if (!rawLift) return;
-    const type = String(descriptor.type || descriptor.kind || '').trim().toLowerCase();
-    const goalType = ['actual', 'reps', 'rep'].includes(type) ? 'actual' : 'estimated_1rm';
-    const friendly = String(descriptor.label || '').trim();
     const { canonicalName, identity } = canonicalLiftIdentity(rawLift);
-    const name = friendly || canonicalName;
-    const { row } = rowFor(rawLift);
-    const currentE1rm = row ? Number(row.bestE1rm) : null;
-    const bestDate = row?.bestDate || null;
-    const goalUnit = String(descriptor.unit || unit) === 'lbs' || String(descriptor.unit || unit) === 'lb' ? 'lb' : 'kg';
-    const id = String(descriptor.id || `goal-${goalType}-${identity}-${index}`);
-    if (goalType === 'actual') {
-      const targetWeight = Number(descriptor.weight ?? descriptor.targetWeight ?? descriptor.weightKg);
-      const targetReps = Number.parseInt(descriptor.reps ?? descriptor.targetReps, 10);
-      if (!(targetWeight > 0) || !(targetReps >= 1)) return;
-      const performance = actualPerformance(rawLift, targetReps);
-      const achieved = !!(performance.achievedSet
-        && performance.achievedSet.weight >= targetWeight
-        && performance.achievedSet.reps >= targetReps);
-      const bestAtReps = performance.bestAtReps;
-      const pct = achieved
-        ? 100
-        : bestAtReps
-          ? Math.max(0, Math.min(100, Math.round((bestAtReps.weight / targetWeight) * 1000) / 10))
-          : 0;
-      const targetText = `${targetWeight} ${goalUnit} × ${targetReps}`;
-      const actualNote = achieved && performance.achievedSet
-        ? `Observed ${performance.achievedSet.weight} ${goalUnit} × ${performance.achievedSet.reps} on ${performance.achievedSet.date}`
-        : bestAtReps
-          ? `Best observed at ${targetReps}+ reps: ${bestAtReps.weight} ${goalUnit} × ${bestAtReps.reps} on ${bestAtReps.date}`
-          : `No observed ${targetReps}-rep working set yet`;
-      goals.push({
-        id, lift: name, canonicalLift: canonicalName, rawLift, identity,
-        goalType: 'actual', type: 'actual', legacy: false,
-        label: `${name} ${targetWeight} ${goalUnit} × ${targetReps}`,
-        targetWeight, targetReps, targetE1rm: null, targetText,
-        unit: goalUnit,
-        currentE1rm, bestDate, hasData: currentE1rm != null || !!performance.bestAtReps,
-        currentActual: bestAtReps,
-        achievedEvidence: achieved ? performance.achievedSet : null,
-        achieved, pct: Math.round(pct * 10) / 10,
-        status: achieved ? 'achieved' : bestAtReps ? 'in_progress' : 'no_evidence',
-        statusLabel: achieved ? 'Achieved' : 'Not achieved',
-        actualNote,
-        e1rmNote: currentE1rm != null
-          ? `Best est. 1RM ${Math.round(currentE1rm * 10) / 10} ${goalUnit} (estimate; does not satisfy an actual rep goal)`
-          : '',
-        setupLabel: performance.setupLabel,
-        source: 'workout/exercise-history.js',
+    const actual = ['actual', 'rep', 'reps'].includes(String(descriptor.type || descriptor.kind || '').toLowerCase());
+    const goalType = actual ? 'actual' : 'estimated_1rm';
+    const reps = actual ? Number(descriptor.reps ?? descriptor.targetReps) : null;
+    if (actual && (!Number.isInteger(reps) || reps < 1)) return;
+    const targetKg = descriptor.weightKg != null ? Number(descriptor.weightKg)
+      : toCanonicalWeight(descriptor.weight ?? descriptor.targetWeight ?? descriptor.targetE1rm ?? descriptor.target, descriptor.unit || 'kg');
+    if (!Number.isFinite(targetKg) || !(targetKg > 0)) return;
+    const setup = activeSetupContext(state, canonicalName);
+    if (!historyByLift.has(identity)) {
+      const sessions = exercisePerformanceHistory(state, canonicalName, {
+        setupId: setup.setupId, beforeDate: throughISO,
       });
-      return;
+      const entries = sessions.flatMap(session => session.workingSets.map(set => {
+        const piece = canonicalRecordView(set);
+        return { date: session.date, weight: Number(piece?.w), reps: Number(piece?.r),
+          estimate: estimatedE1rmForSet(canonicalName, set), cohort: setCalculationCohort(set) };
+      }));
+      // As in exercise detail, never pool unlike load conventions.
+      const latest = entries.reduce((a, b) => !a || b.date > a.date ? b : a, null);
+      historyByLift.set(identity, entries.filter(x => x.cohort === latest?.cohort));
     }
-    const targetE1rm = Number(descriptor.weight ?? descriptor.targetE1rm ?? descriptor.target ?? descriptor.weightKg);
-    if (!(targetE1rm > 0)) return;
-    const pct = currentE1rm != null ? Math.max(0, Math.min(100, (currentE1rm / targetE1rm) * 100)) : 0;
-    const achieved = currentE1rm != null && currentE1rm >= targetE1rm;
+    const evidence = historyByLift.get(identity);
+    const candidates = actual ? evidence.filter(e => Number.isFinite(e.weight) && e.weight > 0 && Number.isInteger(e.reps) && e.reps >= reps) : evidence;
+    const best = (list, field) => list.reduce((a, b) => b[field] > 0 && (!a || b[field] > a[field]
+      || (b[field] === a[field] && b.date < a.date)) ? b : a, null);
+    const field = actual ? 'weight' : 'estimate';
+    const record = best(candidates, field);
+    const estimate = best(evidence, 'estimate');
+    const before = startISO ? best(candidates.filter(e => e.date < startISO), field) : null;
+    const inRange = startISO ? best(candidates.filter(e => e.date >= startISO), field) : null;
+    const currentKg = record?.[field] ?? null;
+    const achieved = currentKg != null && currentKg >= targetKg;
+    const pct = achieved ? 100 : Math.min(99.9, Math.round(1000 * (currentKg ?? 0) / targetKg) / 10);
+    const targetWeight = display(targetKg);
+    const currentE1rm = display(estimate?.estimate);
+    const currentActual = actual && record ? { date: record.date, weight: display(record.weight), reps: record.reps } : null;
+    const name = String(descriptor.label || '').trim() || canonicalName;
+    const targetText = actual ? `${targetWeight} ${unit} × ${reps}` : `${targetWeight} ${unit} estimated 1RM`;
+    const actualNote = !actual ? '' : currentActual
+      ? `${achieved ? 'Observed' : 'Best observed at ' + reps + '+ reps:'} ${currentActual.weight} ${unit} × ${record.reps} on ${record.date}`
+      : `No observed ${reps}-rep working set yet`;
+    const periodNote = !startISO ? '' : !inRange ? 'No qualifying sets in period'
+      : !before ? 'First qualifying evidence in period'
+      : inRange[field] > before[field] ? `Improved by ${display(inRange[field] - before[field])} ${unit} in period` : 'No new best in period';
     goals.push({
-      id, lift: name, canonicalLift: canonicalName, rawLift, identity,
-      goalType: 'estimated_1rm', type: 'estimated_1rm', legacy: false,
-      label: `${name} ${targetE1rm} ${goalUnit} estimated 1RM`,
-      targetWeight: targetE1rm, targetReps: null, targetE1rm, targetText: `${targetE1rm} ${goalUnit} estimated 1RM`,
-      unit: goalUnit,
-      currentE1rm, bestDate, hasData: currentE1rm != null,
-      achieved, pct: Math.round(pct * 10) / 10,
-      status: achieved ? 'achieved' : currentE1rm != null ? 'in_progress' : 'no_evidence',
-      statusLabel: achieved ? 'Achieved' : 'Not achieved',
-      actualNote: '',
-      e1rmNote: 'Epley estimated 1RM from valid comparable working sets — not a tested maximum.',
-      setupLabel: row?.setupLabel || '',
-      source: 'strength/pr-index.js',
+      id: String(descriptor.id || `goal-${goalType}-${identity}-${index}`),
+      lift: name, canonicalLift: canonicalName, rawLift, identity, goalType, type: goalType, legacy,
+      label: `${name} ${targetText}`, targetWeight, targetReps: reps, targetE1rm: actual ? null : targetWeight,
+      targetText, unit, currentE1rm, bestDate: record?.date || null, hasData: !!record,
+      currentActual, achievedEvidence: achieved ? currentActual : null, achieved, pct, throughISO, periodNote,
+      status: achieved ? 'achieved' : record ? 'in_progress' : 'no_evidence',
+      statusLabel: achieved ? 'Achieved' : 'Not achieved', actualNote,
+      e1rmNote: actual ? (estimate ? `Best est. 1RM ${currentE1rm} ${unit} (estimate only)` : '')
+        : legacy ? 'Existing prGoals target: estimated 1RM.' : 'Estimated 1RM from comparable working sets.',
+      setupLabel: setup.label || setup.displayLabel || '', source: actual ? 'workout/exercise-history.js' : 'strength/e1rm.js',
     });
-  });
-
-  for (const [liftName, targetValue] of Object.entries(state?.prGoals || {})) {
-    const target = Number(targetValue);
-    if (!(target > 0)) continue;
-    const { canonicalName, identity } = canonicalLiftIdentity(liftName);
-    const { row } = rowFor(liftName);
-    const current = row ? Number(row.bestE1rm) : null;
-    const pct = current != null ? Math.max(0, Math.min(100, (current / target) * 100)) : 0;
-    const achieved = current != null && current >= target;
-    goals.push({
-      id: `legacy-prgoal-${identity}`,
-      lift: canonicalName,
-      canonicalLift: canonicalName,
-      rawLift: liftName,
-      identity,
-      goalType: 'estimated_1rm', type: 'estimated_1rm', legacy: true,
-      label: `${canonicalName} ${target} ${unit} estimated 1RM`,
-      targetWeight: target, targetReps: null, targetE1rm: target,
-      targetText: `${target} ${unit} estimated 1RM`,
-      unit,
-      currentE1rm: current,
-      targetE1rm: target,
-      bestDate: row?.bestDate || null,
-      hasData: current != null,
-      achieved,
-      pct: Math.round(pct * 10) / 10,
-      status: achieved ? 'achieved' : current != null ? 'in_progress' : 'no_evidence',
-      statusLabel: achieved ? 'Achieved' : 'Not achieved',
-      actualNote: '',
-      e1rmNote: 'Existing prGoals target: interpreted as an estimated 1RM target, preserving the original goal semantics.',
-      setupLabel: row?.setupLabel || '',
-      source: 'strength/pr-index.js',
-    });
+  }
+  if (Array.isArray(state?.strengthGoals)) state.strengthGoals.forEach((goal, i) => add(goal, i));
+  for (const [exercise, weightKg] of Object.entries(state?.prGoals || {})) {
+    add({ id: 'legacy-prgoal-' + canonicalLiftIdentity(exercise).identity, exercise, weightKg }, 0, true);
   }
   return goals;
 }
@@ -1005,7 +925,7 @@ function buildAnalyticalModules(ctx) {
       label: goal.label,
       value: goal.goalType === 'actual'
         ? (goal.currentActual ? `${goal.currentActual.weight} ${goal.unit} × ${goal.currentActual.reps}` : '—')
-        : (goal.currentE1rm != null ? `${Math.round(goal.currentE1rm * 10) / 10} ${goal.unit} est. 1RM` : '—'),
+        : (goal.currentE1rm != null ? `${goal.currentE1rm} ${goal.unit} est. 1RM` : '—'),
       note: `${goal.statusLabel} · ${goal.goalType === 'actual' ? goal.actualNote : `target ${goal.targetE1rm} ${goal.unit} est. 1RM`}`,
       achieved: goal.achieved,
       goalType: goal.goalType,
@@ -1893,7 +1813,7 @@ function buildProgressSection({
     const valueText = goal
       ? (goal.goalType === 'actual'
         ? (goal.currentActual ? `${goal.currentActual.weight} ${unit} × ${goal.currentActual.reps}` : '—')
-        : (goal.currentE1rm != null ? `${Math.round(goal.currentE1rm * 10) / 10} ${unit}` : '—'))
+        : (goal.currentE1rm != null ? `${goal.currentE1rm} ${unit}` : '—'))
       : (latestPoint ? String(latestPoint.value) : '—');
     return {
       id: metricId,
@@ -1909,7 +1829,7 @@ function buildProgressSection({
         ? (goal.goalType === 'actual' ? `${unit} × ${goal.targetReps}` : `${unit} est. 1RM`)
         : (latestPoint ? `${unit} × ${latestPoint.reps ?? '—'}` : ''),
       sub: goal
-        ? `${goal.statusLabel} · target ${goal.targetText}${goal.goalType === 'actual' && goal.currentE1rm != null ? ` · est. 1RM ${Math.round(goal.currentE1rm * 10) / 10} ${unit} (not this goal)` : ''}`
+        ? `${goal.statusLabel} · target ${goal.targetText}${goal.goalType === 'actual' && goal.currentE1rm != null ? ` · est. 1RM ${goal.currentE1rm} ${unit} (not this goal)` : ''}`
         : (best ? `Best est. 1RM ${Math.round(Number(best.e1rm) * 10) / 10} ${unit}${best.top?.text ? ` · ${best.top.text}` : ''}` : `No ${shortLiftLabel(liftName).toLowerCase()} working sets in this range`),
       change,
       points,
@@ -2539,7 +2459,7 @@ function buildTodayPerformanceIndicators(ctx) {
         value: isActual ? (goal.currentActual?.weight ?? null) : goal.currentE1rm,
         valueText: isActual
           ? (goal.currentActual ? `${goal.currentActual.weight} ${goal.unit} × ${goal.currentActual.reps}` : '—')
-          : (goal.currentE1rm != null ? `${Math.round(goal.currentE1rm * 10) / 10} ${goal.unit}` : '—'),
+          : (goal.currentE1rm != null ? `${goal.currentE1rm} ${goal.unit}` : '—'),
         unit: isActual ? '' : 'est. 1RM',
         sub: `${goal.statusLabel} · target ${goal.targetText}`,
         detail: isActual ? goal.actualNote : `Best est. 1RM ${goal.currentE1rm ?? '—'} ${goal.unit}`,

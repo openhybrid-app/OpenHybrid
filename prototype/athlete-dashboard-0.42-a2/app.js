@@ -5,6 +5,7 @@
 // Read-only preview over the Phase A.1 + A.2 pure models and canonical owners.
 // No production imports that mutate app state; no durable writes; no network.
 // =============================================================================
+import { fromCanonicalWeight } from '../../js/metrics/weight-unit.js';
 import { addDaysISO } from '../../js/dates.js';
 import {
   applyStudio3Tokens, STUDIO3_ACCENTS, defaultStudio3Prefs, normalizeHexColor,
@@ -390,24 +391,31 @@ function activityArt(topic = 'strength') {
   const defs = `<defs><linearGradient id="adArtBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ad-art-sky-1)"/><stop offset="1" stop-color="var(--ad-art-sky-2)"/></linearGradient></defs>`;
   let art = '';
   if (key === 'strength') {
-    art = `<g>
-      <ellipse cx="244" cy="112" rx="104" ry="72" fill="var(--ad-art-ridge-2)" opacity=".45"/>
-      <path d="M24 196h312" stroke="var(--ad-art-ridge-4)" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-      <path d="M190 190h98v-16h-98z" fill="var(--ad-art-ridge-4)"/>
-      <path d="M204 174h16v-32h-16zM252 174h16v-32h-16z" fill="var(--ad-art-ridge-5)"/>
-      <g transform="rotate(-10 220 112)">
-        <rect x="54" y="103" width="270" height="16" rx="8" fill="var(--ad-art-moon)"/>
-        <rect x="72" y="96" width="20" height="30" rx="5" fill="var(--ad-art-ridge-4)"/>
-        <rect x="96" y="78" width="30" height="66" rx="10" fill="var(--ad-art-moon)"/>
-        <rect x="130" y="88" width="18" height="46" rx="7" fill="var(--ad-ridge-3)" style="fill:var(--ad-art-ridge-3)"/>
-        <rect x="256" y="88" width="18" height="46" rx="7" style="fill:var(--ad-art-ridge-3)"/>
-        <rect x="280" y="78" width="30" height="66" rx="10" fill="var(--ad-art-moon)"/>
-        <rect x="314" y="96" width="20" height="30" rx="5" fill="var(--ad-art-ridge-4)"/>
-      </g>
-      <circle cx="62" cy="48" r="3" fill="var(--ad-art-star)" opacity=".7"/>
-      <circle cx="120" cy="32" r="2" fill="var(--ad-art-star)" opacity=".6"/>
-      <path d="M258 36l12 6-12 6z" fill="var(--ad-hero-pill)"/>
-    </g>`;
+    art = `<g transform="translate(54 -7) scale(.55)">
+<defs>
+<linearGradient id="rim" x2=".7" y2="1"><stop stop-color="#ecffed"/><stop offset=".14" stop-color="#6ce3c3"/><stop offset=".32" stop-color="#255449"/><stop offset=".59" stop-color="#0e2825"/><stop offset="1" stop-color="#030b10"/></linearGradient>
+<linearGradient id="metal" x2="0" y2="1"><stop stop-color="#3b6966"/><stop offset=".16" stop-color="#edfefa"/><stop offset=".26" stop-color="#8fadaa"/><stop offset=".4" stop-color="#27433e"/><stop offset=".68" stop-color="#081a1e"/><stop offset=".8" stop-color="#59867d"/><stop offset="1" stop-color="#0a1519"/></linearGradient>
+<linearGradient id="face" x2="1" y2=".8"><stop stop-color="#54877f"/><stop offset=".34" stop-color="#203934"/><stop offset=".72" stop-color="#091d1e"/><stop offset="1" stop-color="#34786c"/></linearGradient>
+<pattern id="lines" width="4" height="5" patternUnits="userSpaceOnUse"><path d="M0 0V5" stroke="#061718" opacity=".6" stroke-width="2"/></pattern>
+
+<g id="disc"><path d="M-77-180H0V180H-77A132 180 0 0 1-77-180" fill="url(#rim)" stroke="#0d2823" stroke-width="4"/><ellipse rx="133" ry="180" fill="url(#rim)"/><ellipse rx="130" ry="176" fill="url(#face)"/><g transform="scale(.73 1)"><circle r="163" fill="none" stroke="#081413" stroke-width="5"/><circle r="159" fill="none" stroke="#63988c"/><circle r="120" fill="url(#rim)"/><circle r="115" fill="url(#face)" stroke="#071717" stroke-width="6"/><circle r="66" fill="#091a1a" stroke="url(#rim)" stroke-width="9"/><circle r="45" fill="url(#metal)"/></g></g>
+</defs>
+<g transform="translate(265 226) rotate(18)"><rect x="-350" y="-12" width="360" height="24" fill="url(#metal)"/><use href="#disc" x="-85"/><use href="#disc"/><g transform="scale(.73 1)"><g data-plate-brand="OPENHYBRID 20 KG" fill="none" stroke="#a4daca" stroke-width="5" stroke-linejoin="round">
+<path transform="rotate(-45.0) translate(0 -145)" d="M-7-5Q-7-10 0-10T7-5V5Q7 10 0 10T-7 5Z"/>
+<path transform="rotate(-35.0) translate(0 -145)" d="M-6 10V-10H1Q7-10 7-4T1 2H-6"/>
+<path transform="rotate(-25.0) translate(0 -145)" d="M7-10H-6V10H7M-6 0H4"/>
+<path transform="rotate(-15.0) translate(0 -145)" d="M-7 10V-10L7 10V-10"/>
+<path transform="rotate(-5.0) translate(0 -145)" d="M-7-10V10M7-10V10M-7 0H7"/>
+<path transform="rotate(5.0) translate(0 -145)" d="M-7-10L0 1L7-10M0 1V10"/>
+<path transform="rotate(15.0) translate(0 -145)" d="M-6-10H1Q7-10 7-5T1 0H-6M1 0Q7 0 7 5T1 10H-6V-10"/>
+<path transform="rotate(25.0) translate(0 -145)" d="M-6 10V-10H1Q7-10 7-4T1 2H-6M0 2L7 10"/>
+<path transform="rotate(35.0) translate(0 -145)" d="M0-10V10"/>
+<path transform="rotate(45.0) translate(0 -145)" d="M-6-10H0Q7-10 7-3V3Q7 10 0 10H-6Z"/>
+<path transform="rotate(160.0) translate(0 -145)" d="M-7-6Q-5-12 3-10Q10-7 3 0L-7 10H7"/>
+<path transform="rotate(170.0) translate(0 -145)" d="M-7-5Q-7-10 0-10T7-5V5Q7 10 0 10T-7 5Z"/>
+<path transform="rotate(190.0) translate(0 -145)" d="M-7-10V10M7-10L-7 2M-1-3L8 10"/>
+<path transform="rotate(200.0) translate(0 -145)" d="M7-7Q2-12-4-9Q-8-7-7 2Q-7 12 6 9V1H0"/>
+</g></g><rect x="0" y="-28" width="180" height="56" fill="url(#metal)"/><rect x="0" y="-28" width="180" height="56" fill="url(#lines)"/><rect x="131" y="-28" width="6" height="56" fill="#26393b"/><ellipse cx="180" rx="20" ry="28" fill="url(#rim)"/><ellipse cx="180" rx="16" ry="24" fill="#071815" stroke="#6c9289" stroke-width="2"/></g></g>`;
   } else if (key === 'running') {
     art = `<g>
       <circle cx="286" cy="60" r="36" fill="var(--ad-art-moon)" opacity=".9"/>
@@ -599,6 +607,8 @@ function renderReadinessPanel(model, { titleId = 'adReadinessTitle' } = {}) {
 function renderTrainingBrief(model) {
   const today = model.today;
   const brief = today.brief;
+  const first = brief.state === 'ready' && today.decision?.preview?.[0];
+  const heading = first?.name ? [first.name, first.sets && first.reps ? `${first.sets} × ${first.reps}` : ''].filter(Boolean).join(' · ') : brief.title;
   const mode = today.trainingMode;
   const target = brief.programmeTarget || {};
   const next = target.nextSession;
@@ -606,7 +616,7 @@ function renderTrainingBrief(model) {
   const programme = [target.programName || 'No active plan', target.weekLabel, target.phaseLabel].filter(Boolean).join(' · ');
   const facts = (brief.reasons || []).slice(0, 3).map((reason) => `<span class="ad-brief__fact"><b>${esc(reason.label)}</b> ${esc(reason.value)}</span>`).join('');
   return `<section class="ad-panel ad-brief ad-brief--compact" data-brief-state="${esc(brief.state)}" aria-labelledby="adBriefTitle">
-    <div class="ad-row ad-row--wrap"><div><div class="ad-eyebrow">Training Brief</div><h2 id="adBriefTitle">${esc(brief.title)}</h2></div><button type="button" class="ad-link" data-action="open-briefing">Why this brief ↗</button></div>
+    <div class="ad-row ad-row--wrap"><div><div class="ad-eyebrow">Training Brief</div><h2 id="adBriefTitle">${esc(heading)}</h2></div><button type="button" class="ad-link" data-action="open-briefing">Why this brief ↗</button></div>
     ${mode.reduced ? `<div class="ad-banner ad-banner--reduced"><b>${esc(mode.label)}.</b> ${esc(mode.note)}</div>` : ''}
     <p class="ad-brief__summary">${esc(brief.summary)}</p>
     ${facts ? `<div class="ad-brief__facts">${facts}</div>` : ''}
@@ -1261,11 +1271,12 @@ function niceTicks(min, max, count = 4) {
   const norm = raw / mag;
   const step = (norm >= 5 ? 10 : norm >= 2 ? 5 : norm >= 1 ? 2 : 1) * mag;
   const start = Math.floor(min / step) * step;
-  const ticks = [];
-  for (let value = start; value <= max + step * 0.5 && ticks.length < 8; value += step) {
-    if (value >= min - step * 0.5) ticks.push(Number(value.toFixed(6)));
-  }
-  if (ticks.length < 2) ticks.push(start + step);
+  // Both series must fit, even when the closest tick lies inside the data.
+  const intervals = Math.max(1, Math.ceil(max / step) - Math.floor(min / step));
+  const ticks = Array.from({ length: intervals + 1 }, (_, i) =>
+    Number((start + i * step).toPrecision(12)));
+  ticks[0] = Math.min(min, ticks[0]);
+  ticks[intervals] = Math.max(max, ticks[intervals]);
   return ticks;
 }
 function renderInteractiveChart(chart) {
@@ -1292,7 +1303,7 @@ function renderInteractiveChart(chart) {
       <div class="ad-empty"><strong>${esc(chart.emptyHeadline || 'No data in this range')}</strong>${esc(chart.description || '')}</div>
     </article>`;
   }
-  const W = 620; const H = 230; const left = 50; const right = 14; const top = 16; const bottom = 34;
+  const W = 620; const H = 230; const left = 88; const right = 14; const top = 30; const bottom = 34;
   const plotW = W - left - right; const plotH = H - top - bottom;
   const n = points.length;
   const xAt = (index) => n === 1 ? left + plotW / 2 : left + (index * plotW) / (n - 1);
@@ -1346,10 +1357,7 @@ function renderInteractiveChart(chart) {
   const summaryLabel = `Unit: ${chart.unitLabel || '—'} · ${n} point${n === 1 ? '' : 's'}${chart.gaps ? ` · ${chart.gaps} gap${chart.gaps === 1 ? '' : 's'}` : ''}${chart.previous ? ` · previous ${chart.previous.startISO || ''} to ${chart.previous.endISO || ''}` : ''}`;
   return `<article class="ad-chart" data-chart-wrap data-chart-id="${esc(chart.id)}" data-chart-title="${esc(chart.title)}" data-chart-active-series="${activeIndex}">
     <div class="ad-chart__head"><h3>${esc(chart.title)}</h3>
-      <div class="ad-chart__controls">
-        ${chart.previous ? `<button type="button" class="ad-filter ad-chart__compare-btn" data-action="chart-compare" data-chart="${esc(chart.id)}" aria-pressed="${compareEnabled}">${compareEnabled ? 'Compare previous ✓' : 'Compare previous'}</button>` : ''}
-        <button type="button" class="ad-filter" data-action="chart-drilldown" data-chart="${esc(chart.id)}">${esc(chart.drilldownLabel || 'Open period detail')}</button>
-      </div>
+
     </div>
     <div class="ad-chart__metrics" role="group" aria-label="Select supporting metric for ${esc(chart.title)}">${metricButtons}</div>
     <div class="ad-chart__legend" aria-label="Legend">${legendItems}</div>
@@ -1358,7 +1366,7 @@ function renderInteractiveChart(chart) {
         <title>${esc(chart.title)}</title>
         ${grid}
         <line x1="${left}" y1="${top}" x2="${left}" y2="${top + plotH}" class="ad-chart__axis"/><line x1="${left}" y1="${top + plotH}" x2="${W - right}" y2="${top + plotH}" class="ad-chart__axis"/>
-        <text x="12" y="${top - 4}" class="ad-chart__axis-label">${esc(chart.yLabel || chart.unitLabel || '')}</text>
+        <text x="${left + 6}" y="${top - 7}" class="ad-chart__axis-label">${esc(chart.yLabel || chart.unitLabel || '')}</text>
         <g data-chart-series="primary">${pathFor(primary, color, 'ad-chart__line', 'data-chart-primary-line')}${dots(primary, color, 'ad-chart__dot', 'data-chart-dot')}</g>
         ${overlay ? `<g data-chart-series="overlay">${pathFor(secondary, overlayColor, 'ad-chart__line', 'data-chart-overlay-line')}${dots(secondary, overlayColor, 'ad-chart__dot', 'data-chart-overlay-dot')}</g>` : ''}
         ${chart.previous && compareEnabled && previousHasData ? `<g data-chart-series="previous">${pathFor(previousValues, previousColor, 'ad-chart__line ad-chart__line--previous', 'data-chart-previous-line')}${dots(previousValues, previousColor, 'ad-chart__dot ad-chart__dot--previous', 'data-chart-prev-dot')}</g>` : ''}
@@ -1372,6 +1380,10 @@ function renderInteractiveChart(chart) {
         ${xLabels}
       </svg>
     </div>
+      <div class="ad-chart__controls">
+        ${chart.previous ? `<button type="button" class="ad-filter ad-chart__compare-btn" data-action="chart-compare" data-chart="${esc(chart.id)}" aria-pressed="${compareEnabled}">${compareEnabled ? 'Compare previous ✓' : 'Compare previous'}</button>` : ''}
+        <button type="button" class="ad-filter" data-action="chart-drilldown" data-chart="${esc(chart.id)}">${esc(chart.drilldownLabel || 'Open period detail')}</button>
+      </div>
     <div class="ad-chart__slider-row"><label for="adChartSlider-${esc(chart.id)}">Inspect point</label><input id="adChartSlider-${esc(chart.id)}" class="ad-chart__slider" type="range" min="0" max="${Math.max(0, n - 1)}" step="1" value="${Math.max(0, selectedIndex)}" data-chart-slider data-chart="${esc(chart.id)}" aria-label="Inspect ${esc(chart.title)} data point (use arrow keys)" aria-valuetext="${esc(selectedPoint ? `${chartPointDatesText(selectedPoint)}: ${chartFieldValue(selectedPoint, primaryField) == null ? 'no value' : chartFieldDisplay(selectedPoint, primaryField)}` : 'No point')}"></div>
     <div class="ad-chart__xstrip" role="group" aria-label="Data points for ${esc(chart.title)}">${pointButtons}</div>
     <div class="ad-chart-readout" data-chart-readout aria-live="polite">${readout}</div>
@@ -1414,7 +1426,7 @@ function updateChartSelectionDom(wrapper, chart, index) {
   const selectedG = svg?.querySelector('[data-chart-selected]');
   if (!svg || !selectedG) return;
   selectedG.removeAttribute('visibility');
-  const W = 620; const H = 230; const left = 50; const right = 14; const top = 16; const bottom = 34;
+  const W = 620; const H = 230; const left = 88; const right = 14; const top = 30; const bottom = 34;
   const plotW = W - left - right; const plotH = H - top - bottom; const n = points.length;
   const x = n === 1 ? left + plotW / 2 : left + (index * plotW) / (n - 1);
   const line = selectedG.querySelector('[data-chart-selected-line]');
@@ -2065,24 +2077,26 @@ function openWeekReviewSheet(trigger) {
 function openLiftSheet(goalId, legacyLift, trigger) {
   const model = getModel();
   const progress = model.progress;
-  const goal = progress.strength.goals.find((entry) => entry.id === goalId
+  const goals = ui.screen === 'analytics' ? model.analytics.areas.overview.goals : progress.strength.goals;
+  const goal = goals.find((entry) => entry.id === goalId
     || (!goalId && (entry.rawLift === legacyLift || entry.lift === legacyLift)));
   if (!goal) return;
-  const events = (progress.strength.records.allEvents || []).filter((event) => (
+  const events = (progress.strength.records.allEvents || []).filter((event) => event.date <= goal.throughISO && (
     event.lift === goal.rawLift || event.lift === goal.canonicalLift
     || event.lift === goal.lift
   )).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 5);
+  const recordWeight = kg => kg == null ? '—' : Number(fromCanonicalWeight(kg, goal.unit).toFixed(goal.unit === 'lbs' ? 1 : 2));
   const isActual = goal.goalType === 'actual';
   const current = isActual
     ? (goal.currentActual ? `${goal.currentActual.weight} ${goal.unit} × ${goal.currentActual.reps}` : '—')
-    : (goal.currentE1rm != null ? `${Math.round(goal.currentE1rm * 10) / 10} ${goal.unit}` : '—');
+    : (goal.currentE1rm != null ? `${goal.currentE1rm} ${goal.unit}` : '—');
   const facts = isActual
     ? [
       ['Goal type', 'Actual rep-specific performance'],
       ['Target', `${goal.targetWeight} ${goal.unit} × ${goal.targetReps}`],
       ['Observed best at reps', current],
       ['Status', goal.statusLabel],
-      ['Best est. 1RM (context)', goal.currentE1rm != null ? `${Math.round(goal.currentE1rm * 10) / 10} ${goal.unit}` : '—'],
+      ['Best est. 1RM (context)', goal.currentE1rm != null ? `${goal.currentE1rm} ${goal.unit}` : '—'],
       ['Latest goal lift date', goal.bestDate ? shortDate(goal.bestDate) : '—'],
     ]
     : [
@@ -2093,11 +2107,12 @@ function openLiftSheet(goalId, legacyLift, trigger) {
       ['Best date', goal.bestDate ? shortDate(goal.bestDate) : '—'],
     ];
   showSheet(sheetBody(goal.label, `
+    <p>As of ${esc(goal.throughISO)}${goal.periodNote ? " · " + esc(goal.periodNote) : ""}</p>
     <p><strong>${esc(current)}</strong>${isActual ? ` observed actual performance · target <strong>${esc(goal.targetWeight)} ${esc(goal.unit)} × ${esc(goal.targetReps)}</strong>` : ` estimated best / target <strong>${esc(goal.targetE1rm)} ${esc(goal.unit)} estimated 1RM</strong>`}${goal.hasData ? ` · ${esc(goal.pct)}% of target` : ''}</p>
     <div class="ad-bar-track" style="margin:.75rem 0"><span class="ad-bar-fill" style="width:${Math.max(0, Math.min(100, goal.pct))}%"></span></div>
     ${goal.hasData ? factGrid(facts) : `<div class="ad-empty"><strong>No comparable evidence yet</strong>${isActual ? `No observed working set at ${goal.targetReps} reps has been logged for this lift yet.` : 'This target stays empty until valid comparable working sets exist.'}</div>`}
     ${isActual ? `<div class="ad-dialog__section"><h3>Actual vs estimated</h3><p>${esc(goal.actualNote)}</p>${goal.e1rmNote ? `<p class="ad-tiny">${esc(goal.e1rmNote)}</p>` : ''}<p class="ad-tiny">Observed working sets are compared only within the current exercise setup; estimated 1RM is shown for context and can never satisfy a rep-specific goal.</p></div>` : '<p class="ad-tiny">Estimated 1RM is calculated from valid comparable working sets in one setup and convention; it is not a tested 1RM. First-ever performances are baseline, not records.</p>'}
-    ${events.length ? `<div class="ad-dialog__section"><h3>Recent record events (estimated 1RM)</h3>${kvRows(events.map((event) => [`${shortDate(event.date)} · previous ${event.previousBest ?? '—'} ${esc(goal.unit)}`, `${event.e1rm} ${esc(goal.unit)} est.`]))}</div>` : ''}
+    ${events.length ? `<div class="ad-dialog__section"><h3>Recent record events (estimated 1RM)</h3>${kvRows(events.map((event) => [`${shortDate(event.date)} · previous ${recordWeight(event.previousBest)} ${esc(goal.unit)}`, `${recordWeight(event.e1rm)} ${esc(goal.unit)} est.`]))}</div>` : ''}
   `, { eyebrow: isActual ? 'Strength goal · actual' : 'Strength goal · estimated', actions: '<button type="button" class="ad-cta" data-action="close-sheet">Close</button>' }), { trigger, sheet: { type: 'lift', id: goalId || '', lift: legacyLift || '' } });
 }
 
@@ -2842,7 +2857,7 @@ function chartIndexFromPointer(event, svg) {
   const rect = svg.getBoundingClientRect();
   if (!rect.width) return -1;
   const frac = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-  const plotLeft = 50 / 620; const plotRight = 1 - 14 / 620;
+  const plotLeft = 88 / 620; const plotRight = 1 - 14 / 620;
   const t = Math.max(0, Math.min(1, (frac - plotLeft) / (plotRight - plotLeft)));
   return Math.round(t * (chart.points.length - 1));
 }

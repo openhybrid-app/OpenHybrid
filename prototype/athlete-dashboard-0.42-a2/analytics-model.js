@@ -502,7 +502,7 @@ function buildContext(state, options) {
   const strengthTotals = strengthRangeTotals(index, range);
   const previousStrengthTotals = previous ? strengthRangeTotals(index, previous) : null;
   const recordIndex = buildRecordIndex(state, { feedLimit: 60 });
-  const goals = buildStrengthGoalModel(state, todayISO, recordIndex);
+  const goals = buildStrengthGoalModel(state, range.endISO < todayISO ? range.endISO : todayISO, recordIndex, range.startISO);
   const liftOptions = buildAllLiftOptions(index, recordIndex, goals);
   const program = Array.isArray(state?.customPrograms)
     ? state.customPrograms.find((entry) => entry?.id === state?.activeProgramId) || null
@@ -597,7 +597,7 @@ function buildOverviewArea(ctx) {
     { label: 'Sessions', value: fmtNumber(totals.sessionCount), note: `${totals.ratedSessions} rated · ${totals.unratedSessions} unrated` },
     { label: 'External volume', value: `${fmtVolumeValue(strengthTotals.volumeKg)} kg`, note: `${fmtNumber(strengthTotals.workingSets)} working sets · working-set volume only` },
     { label: 'Active days', value: fmtNumber(totals.activeDays), note: `${range.days ? `${Math.round((totals.activeDays / range.days) * 100)}% of ${range.days} days` : 'All-time range'}` },
-    { label: 'Strength goals', value: `${achievedGoals} of ${goals.length}`, note: goals.length ? 'Actual rep goals require observed sets; estimated targets use estimated 1RM' : 'No goals set' },
+    { label: 'Strength goals', value: `${achievedGoals} of ${goals.length}`, note: goals.length ? 'Current targets assessed at period end' : 'No goals set' },
   ];
 
   const meaningfulChanges = [
@@ -613,8 +613,8 @@ function buildOverviewArea(ctx) {
       label: goal.label,
       value: goal.goalType === 'actual'
         ? (goal.currentActual ? `${goal.currentActual.weight} ${goal.unit} × ${goal.currentActual.reps}` : '—')
-        : (goal.currentE1rm != null ? `${Math.round(goal.currentE1rm * 10) / 10} ${goal.unit} est. 1RM` : '—'),
-      note: `${goal.statusLabel} · ${goal.goalType === 'actual' ? `target ${goal.targetWeight} ${goal.unit} × ${goal.targetReps}` : `target ${goal.targetE1rm} ${goal.unit} estimated 1RM`}`,
+        : (goal.currentE1rm != null ? `${goal.currentE1rm} ${goal.unit} est. 1RM` : '—'),
+      note: `${goal.statusLabel} as of ${goal.throughISO} · ${goal.periodNote} · ${goal.goalType === 'actual' ? `target ${goal.targetWeight} ${goal.unit} × ${goal.targetReps}` : `target ${goal.targetE1rm} ${goal.unit} estimated 1RM`}`,
     })),
   ];
 
@@ -673,7 +673,7 @@ function buildOverviewArea(ctx) {
     disclosure: disclosure({
       source: 'activities/accounting.js · analytics/range-summary.js · strength/pr-index.js · workout/exercise-history.js',
       calculation: 'Training time and sessions are sums over canonical sessions; known load is summed only where both RPE and duration exist (unknown otherwise); external volume/working sets come from the canonical range-summary owner; goals from the canonical goal evaluator.',
-      aggregate: 'Sum for training time, sessions, known load, external volume, working sets; period-end goal status.',
+      aggregate: 'Sum for training time, sessions, known load, external volume, working sets; period-end evidence against current targets. Target creation dates are unknown.',
       freshness: totals.sessions[0]?.localDate ? `Latest session in range ${totals.sessions[0].localDate}` : 'No session in range',
       coverage: `${loadDisplay.coverageText} · ${totals.sessionCount} sessions`,
       limitations: ['RPE load requires both RPE and duration; missing effort stays unknown and is never zero.', 'External volume is logged working-set volume; it is not a total physiological load.'],
@@ -1114,8 +1114,8 @@ function buildStrengthArea(ctx, options) {
       label: goal.label,
       value: goal.goalType === 'actual'
         ? (goal.currentActual ? `${goal.currentActual.weight} ${goal.unit} × ${goal.currentActual.reps}` : '—')
-        : (goal.currentE1rm != null ? `${Math.round(goal.currentE1rm * 10) / 10} ${goal.unit} est. 1RM` : '—'),
-      note: `${goal.statusLabel} · ${goal.goalType === 'actual' ? goal.actualNote : 'estimated-strength goal'}`,
+        : (goal.currentE1rm != null ? `${goal.currentE1rm} ${goal.unit} est. 1RM` : '—'),
+      note: `${goal.statusLabel} as of ${goal.throughISO} · ${goal.periodNote} · ${goal.goalType === 'actual' ? goal.actualNote : 'estimated-strength goal'}`,
     })),
     ...(blockReviewSummaryForStrength(state, ctx) ? [blockReviewSummaryForStrength(state, ctx)] : []),
   ];

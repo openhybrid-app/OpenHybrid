@@ -12,7 +12,7 @@
 //   • Actual goals require observed working sets at the target load/reps; an
 //     estimated 1RM never satisfies them (evaluation owner lives elsewhere).
 //   • Dashboard preferences are device-local: merge keeps the current device's
-//     preferences; Android mirror/export/restore round-trips validated fields.
+//     preferences; same-device mirror retains them. Portable transfer requires opt-in at both ends.
 //   • Malformed entries are quarantined with reasons, never crash the app and
 //     never delete valid entries. Inputs are never mutated.
 //   • Rollback is a plain snapshot restore; Android mirror restore is atomic:
@@ -212,14 +212,14 @@ export function applyAdditiveContract(state) {
   };
 }
 
-export function exportAdditivePayload(state) {
+export function exportAdditivePayload(state, { includeLayout = false } = {}) {
   const goalResult = normalizeStrengthGoals(state?.strengthGoals ?? []);
   const prefResult = normalizeDashboardPreferences(state?.settings?.ui?.dashboard ?? {});
   return JSON.stringify({
     contract: CONTRACT_ID,
     schemaVersion: CONTRACT_SCHEMA_VERSION,
     strengthGoals: goalResult.goals,
-    dashboardPreferences: prefResult.preferences,
+    ...(includeLayout === true ? { dashboardPreferences: prefResult.preferences } : {}),
     legacyPrGoals: isPlainObject(state?.prGoals) ? clone(state.prGoals) : {},
   });
 }
@@ -229,9 +229,9 @@ export function exportAdditivePayload(state) {
  * training history or rewriting legacy numeric prGoals.
  * @param {string} rawPayload
  * @param {any} localState
- * @param {{ mode?: 'merge'|'restore' }} [options]
+ * @param {{ mode?: 'merge'|'restore', restoreLayout?: boolean }} [options]
  */
-export function importAdditivePayload(rawPayload, localState, { mode = 'merge' } = {}) {
+export function importAdditivePayload(rawPayload, localState, { mode = 'merge', restoreLayout = false } = {}) {
   const base = isPlainObject(localState) ? clone(localState) : null;
   if (!base) return { ok: false, error: 'local-state-not-object', state: null, quarantined: { goals: [], preferences: [] }, conflicts: [] };
   if (base.schemaVersion !== CONTRACT_SCHEMA_VERSION) {
@@ -283,7 +283,7 @@ export function importAdditivePayload(rawPayload, localState, { mode = 'merge' }
   base.strengthGoals = mergedGoals;
 
   // Preferences are device-local. Merge preserves the current device's prefs;
-  // restore applies validated incoming prefs only when the payload supplies them.
+  // restore requires explicit consent and a validated incoming layout.
   const localPrefs = normalizeDashboardPreferences(base.settings?.ui?.dashboard ?? {});
   quarantined.preferences.push(...localPrefs.quarantined.map((entry) => ({ ...entry, source: 'local' })));
   const hasIncomingPrefs = isPlainObject(payload.dashboardPreferences);
@@ -291,7 +291,7 @@ export function importAdditivePayload(rawPayload, localState, { mode = 'merge' }
   if (hasIncomingPrefs) quarantined.preferences.push(...incomingPrefs.quarantined.map((entry) => ({ ...entry, source: 'payload' })));
   base.settings = isPlainObject(base.settings) ? base.settings : {};
   base.settings.ui = isPlainObject(base.settings.ui) ? base.settings.ui : {};
-  if (mode === 'restore' && hasIncomingPrefs) {
+  if (mode === 'restore' && restoreLayout === true && hasIncomingPrefs && !incomingPrefs.quarantined.length) {
     base.settings.ui.dashboard = incomingPrefs.preferences;
   } else {
     base.settings.ui.dashboard = localPrefs.preferences;

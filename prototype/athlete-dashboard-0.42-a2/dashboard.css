@@ -1200,7 +1200,7 @@ button.ad-support-metric:hover { border-color: var(--ad-accent); }
   .ad-today .ad-hero--contextual h2 { font-size: clamp(1.65rem, 7.6vw, 1.95rem); margin-top: .25rem; }
   .ad-today .ad-hero--contextual .ad-hero__actions { margin-top: .65rem; }
   .ad-today .ad-brief.ad-brief--compact { padding: .65rem .85rem; }
-  .ad-today .ad-brief--compact .ad-brief__summary { -webkit-line-clamp: 1; margin-top: .2rem; }
+  .ad-today .ad-brief--compact .ad-brief__summary { -webkit-line-clamp: unset; margin-top: .2rem; }
   .ad-today .ad-brief__meta { display: none; }
   .ad-today .ad-brief--compact .ad-brief__actions { margin-top: .35rem; }
   .ad-today .ad-today-mid { gap: .55rem; margin-bottom: .55rem; }
@@ -1209,7 +1209,6 @@ button.ad-support-metric:hover { border-color: var(--ad-accent); }
   .ad-today .ad-panel--readiness .ad-signal__row { padding: .2rem 0; }
   .ad-today .ad-ready__fresh { font-size: .62rem; }
   .ad-today .ad-strip-panel { padding: .55rem .75rem; }
-  .ad-today .ad-week-strip .ad-day__icon { display: none; }
   .ad-today .ad-week-strip .ad-day { padding: .34rem .05rem; gap: .12rem; }
   .ad-today .ad-strip-panel .ad-row .ad-link { min-height: 40px; font-size: .78rem; }
   .ad-today .ad-strip-panel .ad-row h2 { font-size: 1.05rem; }
@@ -1226,4 +1225,27 @@ button.ad-support-metric:hover { border-color: var(--ad-accent); }
   .ad-analytics .ad-chart__legend { margin-top: .2rem; }
   .ad-analytics .ad-chart__stage { margin-top: .2rem; }
   .ad-analytics .ad-chart__plot { min-height: 150px; }
+}
+
+/* Keep the complete area picker visible without a horizontal swipe. */
+.ad-area-tabs { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.ad-area-tab { justify-content: center; padding-inline: .2rem; white-space: normal; overflow-wrap: anywhere; }
+.ad-chart__tick, .ad-chart__axis-label { font-size: 13px; }
+@media (max-width: 1150px) {
+  .ad-area-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 750px) {
+  .ad-area-tab .ad-ic { display: none; }
+  .ad-chart__tick, .ad-chart__axis-label { font-size: 19px; }
+  .ad-range-title { flex: 1 1 110px; }
+  .ad-analytics .ad-chart__head h3 { flex: 1 1 110px; }
+}
+.ad-chart__controls { margin-top: .4rem; }
+@media (max-width: 750px) {
+  .ad-today .ad-week-strip { margin-top: .12rem; }
+  .ad-today .ad-week-strip .ad-day { padding-block: .18rem; }
+  .ad-today .ad-strip-panel { padding-block: .25rem; }
+  .ad-today .ad-hero.ad-hero--contextual { padding-block: .5rem; }
+  .ad-today .ad-brief.ad-brief--compact { padding-block: .4rem; }
+  .ad-today .ad-strip-panel .ad-row .ad-link { min-height: 44px; }
 }

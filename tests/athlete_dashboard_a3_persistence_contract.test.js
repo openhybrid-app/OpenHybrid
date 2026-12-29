@@ -206,7 +206,7 @@ test('R7 export/import merge keeps device-local prefs, preserves legacy goals an
   // Make a true id conflict on an existing local goal ID.
   remote.strengthGoals[2].id = 'goal-actual-bench';
   const localBefore = JSON.stringify(local);
-  const exported = JSON.parse(exportAdditivePayload(remote));
+  const exported = JSON.parse(exportAdditivePayload(remote, { includeLayout: true }));
   assert.equal(exported.schemaVersion, 24);
   assert.equal(exported.contract, CONTRACT_ID);
   assert.deepEqual(exported.legacyPrGoals, remote.prGoals);
@@ -257,7 +257,12 @@ test('R7 restore supports older v24 payloads, round-trips prefs/goals, rejects m
     prGoals: { 'Barbell Bench Press': 150, remoteLegacy: 120 },
   });
   const rollback = createRollbackSnapshot(local);
-  const restored = importAdditivePayload(exportAdditivePayload(remote), local, { mode: 'restore' });
+  assert.equal("dashboardPreferences" in JSON.parse(exportAdditivePayload(remote)), false);
+  const portable = exportAdditivePayload(remote, { includeLayout: true });
+  const kept = importAdditivePayload(portable, local, { mode: "restore" });
+  assert.equal(kept.ok, true);
+  assert.deepEqual(kept.state.settings.ui.dashboard.performance.indicators, [{ id: 'local-ind', kind: 'load', hidden: false }]);
+  const restored = importAdditivePayload(exportAdditivePayload(remote, { includeLayout: true }), local, { mode: 'restore', restoreLayout: true });
   assert.equal(restored.ok, true);
   assert.deepEqual(restored.state.strengthGoals.map((goal) => goal.id), ['goal-remote']);
   assert.deepEqual(restored.state.settings.ui.dashboard.performance.indicators, [{ id: 'remote-ind', kind: 'running', hidden: false }]);

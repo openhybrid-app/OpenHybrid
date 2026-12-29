@@ -103,9 +103,11 @@ async function main() {
     assert.equal(await page.locator('.ad-hero').getAttribute('data-art-topic'), 'strength');
     assert.equal(await page.locator('.ad-hero__art').getAttribute('data-artwork-topic'), 'strength');
     assert.ok(await page.locator('.ad-hero__art rect').count() >= 5, 'barbell artwork drawn with bar/plates');
+    assert.equal(await page.locator('.ad-hero__art use[href="#disc"]').count(), 2);
     const brief = await inner('.ad-brief');
+    assert.doesNotMatch(brief, /Upper A is today’s session/i);
     assert.match(brief, /Training Brief/i);
-    assert.match(brief, /Upper A is today’s session/i);
+    assert.match(brief, /Barbell Bench Press · 4 × 5/i);
     assert.match(brief, /Readiness 82 \/ 100/i);
     assert.match(brief, /Load balance 0\.48× usual/i);
     assert.match(brief, /Next: Lower A · 31 Dec/i);
@@ -190,6 +192,7 @@ async function main() {
         assert.ok(fit.heroTop < fit.navTop, `${width}/${area}: selected metric starts above fixed nav`);
         assert.ok(fit.plotTop < fit.navTop, `${width}/${area}: chart plot starts in first view`);
         assert.ok(fit.plotBottom <= fit.navTop + 4, `${width}/${area}: chart plot fits above fixed nav (${Math.round(fit.plotBottom)} <= ${Math.round(fit.navTop)})`);
+        assert.equal(await page.locator("[data-chart-plot] circle.ad-chart__dot").evaluateAll(dots => dots.every(dot => Number(dot.getAttribute("cy")) >= 30 && Number(dot.getAttribute("cy")) <= 196)), true, "Current and previous points stay within the plot");
         assert.equal(await overflow(), 0, `${width}/${area}: no horizontal overflow`);
       }
     }

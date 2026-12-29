@@ -81,7 +81,7 @@ Normalised stored shape:
   never merged from another device. In `merge` mode the local device's
   preferences are preserved (incoming preferences reported as a conflict); in
   `restore` mode validated incoming preferences are applied only when the
-  payload supplies them. Resetting dashboard preferences clears only
+  payload supplies them and the owner opts in with `restoreLayout: true`. Resetting dashboard preferences clears only
   `settings.ui.dashboard` (other UI prefs, goals, legacy prGoals and training
   history remain).
 
@@ -90,10 +90,10 @@ Normalised stored shape:
 | Operation | Contract |
 |---|---|
 | **Apply/normalise** | `applyAdditiveContract(state)` returns a cloned v24 state with validated goals/preferences, quarantined reports, preserved `legacyPrGoals`; idempotent; rejects non-object/wrong schema without mutation |
-| **Export** | `exportAdditivePayload(state)` deterministic JSON with `contract`, `schemaVersion: 24`, normalised `strengthGoals`, `dashboardPreferences`, copied `legacyPrGoals` |
+| **Export** | `exportAdditivePayload(state)` deterministic JSON with `contract`, `schemaVersion: 24`, normalised `strengthGoals`, optional `dashboardPreferences` with `includeLayout: true`, copied `legacyPrGoals` |
 | **Import validation** | JSON/contract/schema check; malformed JSON/wrong contract/future schema fails closed and returns untouched local state; malformed goal/pref entries quarantined while valid siblings import |
 | **Merge** | Local goal IDs win conflicts (reported); unique incoming goals appended up to limit; device-local preferences preserved; legacy `prGoals` local keys win conflicts, missing incoming keys filled; training history untouched |
-| **Restore** | Validated incoming goals replace local goals when payload supplies an array; validated incoming preferences replace local preferences when payload supplies them; missing additive fields keep local goals/prefs; legacy local keys still preserved, missing filled; training history untouched |
+| **Restore** | Validated incoming goals replace local goals when payload supplies an array; validated incoming preferences replace local preferences only with explicit restoreLayout opt-in and a valid supplied layout; missing additive fields keep local goals/prefs; legacy local keys still preserved, missing filled; training history untouched |
 | **Rollback** | `createRollbackSnapshot`/`restoreRollbackSnapshot` validate JSON + schema and restore exact pre-operation snapshot; corrupt/wrong schema fails closed |
 | **Android app-private mirror** | `androidMirrorRoundTrip` normalises + serialises full v24 state and verifies JSON round-trip; `restoreAndroidMirror` validates schema/normalisation and returns either validated state or the untouched fallback state on corrupt/unsupported mirror (atomic contract) |
 | **Device-local reset** | `resetDeviceLocalDashboardPreferences` resets only dashboard preferences; goals/legacy targets/training untouched |
