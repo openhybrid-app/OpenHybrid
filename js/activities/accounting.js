@@ -292,7 +292,7 @@ function buildSessionFromRow(state, row, linkedManual) {
       strengthVolume: category === 'strength',
       humanDistance: humanDistanceM != null && humanDistanceM > 0 && !def.motorized,
     },
-    completeness: { ...completeness, score: Math.round((completenessCount / 5) * 100) },
+    completeness: { ...completeness, score: Math.round((completenessCount / Object.keys(completeness).length) * 100) },
   };
 }
 

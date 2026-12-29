@@ -190,6 +190,8 @@ export interface AppState {
   streakData: StreakData;
   goalData: GoalData;
   prGoals: Record<string, any>;
+  /** Additive actual/estimated strength goals; legacy numeric prGoals above stay untouched. */
+  strengthGoals?: Array<{ id: string; exercise: string; label?: string; type: 'actual' | 'estimated_1rm'; weightKg: number; unit: 'kg'; reps?: number }>;
   loadMetrics: LoadMetrics;
   healthConnect: HealthConnectState;
   /** Garmin Connect Personal API provider store (no credentials live here). */

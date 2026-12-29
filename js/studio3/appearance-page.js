@@ -18,7 +18,7 @@ import {
   normalizeStudio3Prefs, studio3PrefsFromState, normalizeHexColor, seasonDefinition,
   defaultStudio3Prefs,
 } from '../theme/tokens.studio3.js';
-import { homeSectionGroups, moveHomeSection, setHomeSectionVisible, resetSurface, normalizeUi } from '../ui/customize.js';
+import { homeSectionGroups, moveHomeSection, setHomeSectionVisible, resetSurface, normalizeUi, normalizeDashboardUi, dashboardExperience } from '../ui/customize.js';
 import { settingsStore } from '../settings/store.js';
 import { appIconSvg, seasonGlyphSvg, STUDIO3_SEASON_ART } from './art.js';
 import { updateStudio3Prefs, setStudio3SeasonPreview, studio3PreviewSeason, syncNativeLauncherIconPreference } from './runtime.js';
@@ -147,6 +147,11 @@ function appearanceHtml(state, prefs) {
       ${recent.length ? `<div class="s3-recent" aria-label="Recent custom colours"><span>Recent</span>${recent.map((hex) => `<button type="button" class="s3-recent__chip" data-s3-recent="${escapeHtml(hex)}" aria-label="Use recent colour ${escapeHtml(hex)}" style="background:${escapeHtml(hex)}"></button>`).join('')}</div>` : ''}
       <div class="s3-actions"><button type="button" class="s3-btn s3-btn--quiet" data-s3-custom-reset="1">Reset to Teal</button><button type="button" class="s3-btn s3-btn--quiet" data-s3-custom-cancel="1">Cancel</button><button type="button" class="s3-btn s3-btn--primary" data-s3-custom-apply="1" ${normalizeHexColor(ui.hexDraft || customHex) ? '' : 'disabled'}>Apply colour</button></div>
     </div>` : '';
+  const dashExperience = dashboardExperience(state?.settings);
+  const dashControls = segButtons('Dashboard experience', [
+    { id: 'classic', label: 'Classic' },
+    { id: 'next', label: 'New dashboard' },
+  ], dashExperience, 'data-s3-dashboard', 'radiogroup');
   const links = settingsGroup({
     label: 'Personalisation',
     plain: true,
@@ -172,7 +177,9 @@ function appearanceHtml(state, prefs) {
         ${customPanel}
         ${recent.length && !ui.customOpen ? `<div class="s3-recent" aria-label="Recent custom colours"><span>Recent</span>${recent.map((hex) => `<button type="button" class="s3-recent__chip" data-s3-custom-open="1" data-s3-recent-open="${escapeHtml(hex)}" aria-label="Edit recent custom colour ${escapeHtml(hex)}" style="background:${escapeHtml(hex)}"></button>`).join('')}</div>` : ''}
       </section>
-      <section class="s3-card s3-links"><div class="s3-card__head"><h2>Personalise further</h2></div>${links}<div class="s3-actions"><button type="button" class="s3-btn s3-btn--quiet" data-s3-appearance-reset="1">${icon('reset', { size: 16 })}Reset appearance defaults</button></div></section>
+      <section class="s3-card s3-links"><div class="s3-card__head"><h2>Personalise further</h2></div>${links}
+        <div class="s3-line"><div><strong>Dashboard experience</strong><small>New Today + Analytics candidate; classic remains the reversible fallback. Both use the same records and goals.</small></div>${dashControls}</div>
+        <div class="s3-actions"><button type="button" class="s3-btn s3-btn--quiet" data-s3-appearance-reset="1">${icon('reset', { size: 16 })}Reset appearance defaults</button></div></section>
     </div>
     <p class="s3-hint s3-hint--lock">${icon('lock', { size: 14 })} Appearance preferences stay on this device and work offline.</p>
   </div>`;
@@ -281,6 +288,23 @@ function bind(host, pageId, state, prefs) {
   const q = (sel) => host.querySelector(sel);
   const qa = (sel) => [...host.querySelectorAll(sel)];
   const on = (el, ev, fn) => el?.addEventListener(ev, fn);
+  qa('[data-s3-dashboard]').forEach((el) => on(el, 'click', () => {
+    const mode = el.dataset.s3Dashboard === 'next' ? 'next' : 'classic';
+    const state = currentState();
+    if (!state?.settings) return;
+    const nextUi = normalizeUi(state.settings.ui);
+    const dashboard = /** @type {any} */ (normalizeDashboardUi(nextUi.dashboard)) || {};
+    dashboard.experience = mode;
+    nextUi.dashboard = normalizeDashboardUi(dashboard) || { experience: mode };
+    try {
+      const store = settingsStore();
+      if (store?.get('ui') !== undefined) store.set('ui', nextUi, { save: true, source: 'dashboard-experience' });
+      else state.settings.ui = nextUi;
+    } catch { showToast('Could not save dashboard experience', true); return; }
+    document.dispatchEvent(new CustomEvent('app:dashboard-experience-changed'));
+    showToast(mode === 'next' ? 'New dashboard enabled' : 'Classic dashboard restored');
+    refresh(`[data-s3-dashboard="${mode}"]`);
+  }));
   qa('[data-s3-mode]').forEach((el) => on(el, 'click', () => commit((p) => ({ ...p, appearance: { ...p.appearance, mode: el.dataset.s3Mode } }), `[data-s3-mode="${el.dataset.s3Mode}"]`)));
   qa('[data-s3-surface]').forEach((el) => on(el, 'click', () => commit((p) => ({ ...p, appearance: { ...p.appearance, surfaceStyle: el.dataset.s3Surface } }), `[data-s3-surface="${el.dataset.s3Surface}"]`)));
   qa('[data-s3-accent]').forEach((el) => on(el, 'click', () => commit((p) => ({ ...p, appearance: { ...p.appearance, accent: el.dataset.s3Accent } }), `[data-s3-accent="${el.dataset.s3Accent}"]`)));

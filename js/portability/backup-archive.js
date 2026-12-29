@@ -23,7 +23,7 @@ import {
 import {
   sanitizeActivityStreamRecord, STREAM_LIMITS,
 } from '../state/activity-stream-portability.js';
-import { stripDeviceLocalMapConsentForExport } from '../map/map-preferences.js';
+import { stripDeviceLocalForExport } from './export-sanitize.js';
 import {
   buildBackupCoverage, buildBackupPreview, normalizeBackupCoverage, normalizeBackupPreview,
   normalizeBackupKind, snapshotStats,
@@ -315,7 +315,7 @@ export async function writeBackupArchive(state, sink, deps = {}) {
   }
   // Device-local map tile consent is never exported in a backup; a restore
   // preserves only the destination device's own local consent.
-  const exportState = stripDeviceLocalMapConsentForExport(state);
+  const exportState = stripDeviceLocalForExport(state);
   await addSection('state', exportState, 1, 'state');
 
   // ---- routes -------------------------------------------------------------

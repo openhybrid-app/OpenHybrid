@@ -224,6 +224,148 @@ export function setHomePreviewDensity(settings, value) {
 }
 
 /** Coerce persisted UI settings into the current card catalogue. */
+const DASHBOARD_EXPERIENCES = new Set(['classic', 'next']);
+const DASHBOARD_NAV_OPTIONS = new Set(['five', 'four']);
+const DASHBOARD_TODAY_STYLES = new Set(['performance', 'athletic', 'overview']);
+const DASHBOARD_INDICATOR_KINDS = new Set([
+  'load', 'lift', 'goal', 'running', 'conditioning', 'cycling',
+  'bodyweight', 'recovery', 'consistency', 'motorsport',
+]);
+const DASHBOARD_INDICATOR_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
+const DASHBOARD_CARD_IDS = new Set(['brief', 'readiness', 'weekStrip', 'indicators', 'upcoming', 'context']);
+
+/**
+ * Normalise the additive device-local athlete-dashboard preferences. Returns
+ * null when no explicit dashboard preference object exists so legacy state
+ * shape and exact normalizeUi comparisons remain unchanged.
+ * @param {any} value
+ */
+export function normalizeDashboardUi(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const out = {};
+  if (DASHBOARD_EXPERIENCES.has(value.experience)) out.experience = value.experience;
+  const presentation = value.presentation && typeof value.presentation === 'object' && !Array.isArray(value.presentation)
+    ? value.presentation : null;
+  if (presentation) {
+    const p = {};
+    if (DASHBOARD_NAV_OPTIONS.has(presentation.nav)) p.nav = presentation.nav;
+    if (DASHBOARD_TODAY_STYLES.has(presentation.todayStyle)) p.todayStyle = presentation.todayStyle;
+    if (typeof presentation.artwork === 'boolean') p.artwork = presentation.artwork;
+    if (Object.keys(p).length) out.presentation = p;
+  }
+  const performance = value.performance && typeof value.performance === 'object' && !Array.isArray(value.performance)
+    ? value.performance : null;
+  if (performance && Array.isArray(performance.indicators)) {
+    const seen = new Set();
+    const indicators = [];
+    for (const raw of performance.indicators) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+      const id = String(raw.id == null ? '' : raw.id).trim();
+      if (!DASHBOARD_INDICATOR_ID.test(id) || seen.has(id)) continue;
+      const kind = String(raw.kind == null ? '' : raw.kind).trim();
+      if (!DASHBOARD_INDICATOR_KINDS.has(kind)) continue;
+      const entry = { id, kind, hidden: raw.hidden === true };
+      if (kind === 'lift') {
+        const lift = String(raw.lift == null ? '' : raw.lift).trim().slice(0, 80);
+        if (!lift) continue;
+        entry.lift = lift;
+      }
+      if (kind === 'goal') {
+        const goalId = String(raw.goalId == null ? '' : raw.goalId).trim().slice(0, 80);
+        if (!goalId) continue;
+        entry.goalId = goalId;
+      }
+      seen.add(id);
+      indicators.push(entry);
+      if (indicators.length >= 16) break;
+    }
+    if (performance.custom === true) out.performance = { indicators, custom: true };
+    else out.performance = { indicators };
+  }
+  if (value.cards && typeof value.cards === 'object' && !Array.isArray(value.cards)) {
+    const orderRaw = Array.isArray(value.cards.order) ? value.cards.order : null;
+    const hiddenRaw = Array.isArray(value.cards.hidden) ? value.cards.hidden : null;
+    if (orderRaw || hiddenRaw) {
+      const cards = {};
+      if (orderRaw) {
+        const seenCards = new Set();
+        const order = [];
+        for (const id of orderRaw) {
+          if (typeof id !== 'string' || !DASHBOARD_CARD_IDS.has(id) || seenCards.has(id)) continue;
+          seenCards.add(id);
+          order.push(id);
+        }
+        cards.order = order;
+      }
+      if (hiddenRaw) {
+        const hidden = [];
+        const seenHidden = new Set();
+        for (const id of hiddenRaw) {
+          if (typeof id !== 'string' || !DASHBOARD_CARD_IDS.has(id) || seenHidden.has(id)) continue;
+          seenHidden.add(id);
+          hidden.push(id);
+        }
+        cards.hidden = hidden;
+      }
+      out.cards = cards;
+    }
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** Resolve the dashboard experience flag. Classic is the rollback default. */
+export function dashboardExperience(settings) {
+  return normalizeDashboardUi(settings?.ui?.dashboard)?.experience === 'next' ? 'next' : 'classic';
+}
+
+/** Persist the optional reversible experience switch on settings.ui. */
+export function setDashboardExperience(settings, experience) {
+  if (!settings || typeof settings !== 'object') return null;
+  const ui = normalizeUi(settings.ui);
+  const current = normalizeDashboardUi(settings.ui?.dashboard) || {};
+  const next = { ...current, experience: experience === 'next' ? 'next' : 'classic' };
+  const dashboard = normalizeDashboardUi(next);
+  ui.dashboard = dashboard || { experience: next.experience };
+  settings.ui = ui;
+  return settings.ui;
+}
+
+/**
+ * Strip device-local dashboard presentation preferences from an exported
+ * snapshot. Portable layout transfer is a separate explicit opt-in action.
+ * @param {any} state
+ */
+export function stripDeviceLocalDashboardForExport(state) {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return state;
+  const rawSettings = state.settings;
+  if (!rawSettings || typeof rawSettings !== 'object' || Array.isArray(rawSettings)) return state;
+  const rawUi = rawSettings.ui;
+  if (!rawUi || typeof rawUi !== 'object' || Array.isArray(rawUi)
+    || !Object.prototype.hasOwnProperty.call(rawUi, 'dashboard')) return state;
+  const { dashboard: _localDashboard, ...restUi } = rawUi;
+  return { ...state, settings: { ...rawSettings, ui: restUi } };
+}
+
+/**
+ * Preserve only this device's validated dashboard preferences after an import
+ * or replace restore. Incoming device-local layout is never adopted implicitly.
+ * @param {any} nextState
+ * @param {any} localState
+ */
+export function restoreDashboardPrefsForDevice(nextState, localState) {
+  if (!nextState || typeof nextState !== 'object' || Array.isArray(nextState)) return nextState;
+  if (!nextState.settings || typeof nextState.settings !== 'object' || Array.isArray(nextState.settings)) nextState.settings = {};
+  const local = normalizeDashboardUi(localState?.settings?.ui?.dashboard);
+  const rawUi = nextState.settings.ui && typeof nextState.settings.ui === 'object' && !Array.isArray(nextState.settings.ui)
+    ? nextState.settings.ui : {};
+  if (local) nextState.settings.ui = { ...rawUi, dashboard: local };
+  else if (Object.prototype.hasOwnProperty.call(rawUi, 'dashboard')) {
+    const { dashboard: _incomingDashboard, ...restUi } = rawUi;
+    nextState.settings.ui = restUi;
+  }
+  return nextState;
+}
+
 export function normalizeUi(value) {
   const input = value && typeof value === 'object' ? value : {};
 
@@ -283,6 +425,9 @@ export function normalizeUi(value) {
   // is `30d`, so absence simply means default rather than a stored value.
   const range = normalizeProgressRangeSelection(input?.progress?.range);
   if (range) out.progress.range = range;
+
+  const dashboard = normalizeDashboardUi(input.dashboard);
+  if (dashboard) out.dashboard = dashboard;
 
   return out;
 }

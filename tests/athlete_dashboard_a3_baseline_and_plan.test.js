@@ -78,7 +78,7 @@ test('A3 representative production workflows executed against the unchanged app 
   const scripts = new Set(BROWSER_CHECK_INVENTORY.map((entry) => entry.script));
   for (const workflow of workflows.workflows) {
     assert.equal(workflow.status, 'pass', `${workflow.id} passed`);
-    assert.ok(scripts.has(workflow.script), `${workflow.script} is in the preserved 99-check production inventory`);
+    assert.ok(scripts.has(workflow.script), `${workflow.script} is in the preserved production browser inventory`);
     assert.ok(Array.isArray(workflow.representativeCapabilities) && workflow.representativeCapabilities.length > 0);
   }
   assert.equal(new Set(workflows.workflows.map((workflow) => workflow.script)).size, 10, 'ten distinct existing production checks');

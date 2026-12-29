@@ -16,7 +16,7 @@
 // (a node --test), so a newly-added, offline-reachable module can never again
 // be silently omitted from the cache.
 // ==========================================
-const CACHE_NAME = 'openhybrid-v122-merge-h10d98212571e';
+const CACHE_NAME = 'openhybrid-v122-merge-hae5e407161b9';
 
 // GENERATED — do not hand-edit. Run: node scripts/gen-precache.mjs
 const REQUIRED_ASSETS = [
@@ -27,6 +27,7 @@ const REQUIRED_ASSETS = [
   "./css/analytics.css",
   "./css/brand-consistency.css",
   "./css/connected-services.css",
+  "./css/dashboard-next.css",
   "./css/demo.css",
   "./css/home-train.css",
   "./css/hybrid-score.css",
@@ -217,6 +218,16 @@ const REQUIRED_ASSETS = [
   "./js/build-info.js",
   "./js/coaching/effective-day.js",
   "./js/constants.js",
+  "./js/dashboard/analytics-model.js",
+  "./js/dashboard/athlete-model.js",
+  "./js/dashboard/dashboard-model.js",
+  "./js/dashboard/layout-transfer.js",
+  "./js/dashboard/period.js",
+  "./js/dashboard/persistence-contract.js",
+  "./js/dashboard/state.js",
+  "./js/dashboard/strength-accounting.js",
+  "./js/dashboard/strength-model.js",
+  "./js/dashboard/view.js",
   "./js/dates.js",
   "./js/db.js",
   "./js/debug.js",
@@ -332,6 +343,7 @@ const REQUIRED_ASSETS = [
   "./js/portability/backup-retention.js",
   "./js/portability/backup-status.js",
   "./js/portability/csv-export.js",
+  "./js/portability/export-sanitize.js",
   "./js/portability/export-service.js",
   "./js/portability/import-body-csv.js",
   "./js/portability/import-fit.js",

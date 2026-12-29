@@ -32,7 +32,8 @@ import { isSetupId } from '../workout/setup-id.js';
 import { normalizeCustomProfile } from '../exercises/custom-exercises.js';
 
 import { isCanonicalShareStudioPrefs, normalizeShareStudioPrefs } from '../share/studio-prefs.js';
-import { normalizeProgressRangeSelection, normalizeUi } from '../ui/customize.js';
+import { normalizeDashboardUi, normalizeProgressRangeSelection, normalizeUi } from '../ui/customize.js';
+import { normalizeStrengthGoals } from '../dashboard/persistence-contract.js';
 import { normalizeStudio3Prefs } from '../theme/tokens.studio3.js';
 import { sanitizeActivityTitles } from '../activities/titles.js';
 import { sanitizeActivityRecordings } from '../activities/recordings.js';
@@ -95,6 +96,15 @@ export function sanitizeImportedStateDetailed(state) {
   // v0.21 additive activity history metadata. Custom titles and recording
   // summaries are bounded/sanitized maps; streams remain IndexedDB-owned.
   out.activityTitles = sanitizeActivityTitles(out.activityTitles, { dropped });
+  if (Object.prototype.hasOwnProperty.call(out, 'strengthGoals')) {
+    const goals = normalizeStrengthGoals(out.strengthGoals);
+    for (const entry of goals.quarantined) {
+      dropped.push({ kind: 'strength-goal', id: String(entry.id || ''), reason: `invalid strength goal: ${entry.reason}` });
+    }
+    out.strengthGoals = goals.goals;
+  } else {
+    delete out.strengthGoals;
+  }
   out.activityRecordings = sanitizeActivityRecordings(out.activityRecordings, { dropped });
   out.manualActivities = sanitizeManualActivities(out.manualActivities, { dropped });
   if (!isRecord(out.plannedActivityLinks)) out.plannedActivityLinks = {};
@@ -295,11 +305,30 @@ export function sanitizeImportedStateDetailed(state) {
       s.ui = { ...s.ui, progress };
     }
     if (isRecord(s.ui)) {
+      // Device-local dashboard presentation preferences are validated against
+      // the additive allowlist; malformed entries are dropped and reported.
+      if (Object.hasOwn(s.ui, 'dashboard')) {
+        const rawDashboard = s.ui.dashboard;
+        const dashboard = normalizeDashboardUi(rawDashboard);
+        if (dashboard) {
+          s.ui = { ...s.ui, dashboard };
+          if (rawDashboard != null && JSON.stringify(dashboard) !== JSON.stringify(rawDashboard)) {
+            dropped.push({ kind: 'preference', id: 'dashboard', reason: 'invalid or unknown dashboard preferences repaired' });
+          }
+        } else {
+          const { dashboard: _dropped, ...restUi } = s.ui;
+          s.ui = restUi;
+          if (rawDashboard != null) dropped.push({ kind: 'preference', id: 'dashboard', reason: 'invalid dashboard preferences repaired' });
+        }
+      }
       // Canonicalise the shared Home/Progress layout on import: the weekly
       // calendar stays pinned first while other saved relative order, hidden
       // choices and valid Progress preferences survive; unknown ids drop.
       const normalized = normalizeUi(s.ui);
-      s.ui = { ...s.ui, home: normalized.home, progress: normalized.progress };
+      const nextUi = { ...s.ui, home: normalized.home, progress: normalized.progress };
+      if (normalized.dashboard) nextUi.dashboard = normalized.dashboard;
+      else delete nextUi.dashboard;
+      s.ui = nextUi;
     }
     if (s.avatarDataUrl != null && !isSafeImageDataUrl(s.avatarDataUrl)) {
       delete s.avatarDataUrl; // drop hostile/oversized avatar rather than import it

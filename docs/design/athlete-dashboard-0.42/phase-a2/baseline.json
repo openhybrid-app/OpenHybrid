@@ -2,16 +2,16 @@
   "schema": "openhybrid.athlete-dashboard-042-a2.baseline",
   "schemaVersion": 1,
   "generatedBy": "scripts/athlete-dashboard-042-a2-baseline.mjs",
-  "packageVersion": "0.41.2",
+  "packageVersion": "0.42.0",
   "sourceCommitNote": "Recompute from the checkout rather than trusting a stored commit; --check fails on drift.",
   "syntheticDataOnly": true,
   "readOnlyPreview": true,
   "productionGuard": {
-    "shippedAssetCount": 596,
-    "shippedAssetAggregateSha256": "1ff23041c4155a4df4053563d1dd6f0fe04abf3cf8fc81e72d352f7478b940ac",
-    "packageVersion": "0.41.2",
-    "androidVersionCode": 1664,
-    "note": "Any change to a shipped/precached production asset, package version or versionCode changes this guard; Phase A.2 must leave all of them untouched."
+    "shippedAssetCount": 608,
+    "shippedAssetAggregateSha256": "909b630684c80b5adbc30c1a835507112e11a0f88a749f0b001a5807e402ac2f",
+    "packageVersion": "0.42.0",
+    "androidVersionCode": 1665,
+    "note": "Any change to a shipped/precached production asset, package version or versionCode changes this guard; compare against the preserved Phase A.2/A.3 evidence. Phase B production integration is documented separately under docs/design/athlete-dashboard-0.42/phase-b/."
   },
   "counts": {
     "destinations": 140,
@@ -42,8 +42,8 @@
     "settingsCategories": 7,
     "modules": 4,
     "progressSections": 9,
-    "browserCheckInventory": 99,
-    "browserInventoryFingerprint": "fnv1a-41c5592d",
+    "browserCheckInventory": 100,
+    "browserInventoryFingerprint": "fnv1a-0c5b5b8b",
     "capabilities": 731,
     "capabilitiesByStatus": {
       "preview-only-simulated": 39,
@@ -6250,6 +6250,10 @@
       {
         "script": "scripts/all-lifts-browser-check.mjs",
         "seconds": 18.7
+      },
+      {
+        "script": "scripts/athlete-dashboard-042-production-browser-check.mjs",
+        "seconds": 85
       },
       {
         "script": "scripts/backup-import-browser-check.mjs",

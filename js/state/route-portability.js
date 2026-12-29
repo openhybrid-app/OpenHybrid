@@ -16,7 +16,7 @@
 import { makeRouteRecord, isReservedRouteId } from './route-identity.js';
 import { sanitizeGpsQuality } from '../gps/route-quality.js';
 import { sanitizeActivityStreams } from './activity-stream-portability.js';
-import { stripDeviceLocalMapConsentForExport } from '../map/map-preferences.js';
+import { stripDeviceLocalForExport } from '../portability/export-sanitize.js';
 
 export const EXPORT_FORMAT = 'openhybrid-export';
 export const EXPORT_VERSION = 4;
@@ -300,7 +300,7 @@ export function wrapExport(state, routePayload = {}, meta = {}) {
     schemaVersion: Number.isInteger(state?.schemaVersion) ? state.schemaVersion : null,
     exportedAt: new Date().toISOString(),
     appVersion: meta.appVersion || null,
-    state: stripDeviceLocalMapConsentForExport(state),
+    state: stripDeviceLocalForExport(state),
     routeRecords,
     routes,
     routeCoverage: {

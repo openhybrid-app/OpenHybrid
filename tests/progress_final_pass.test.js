@@ -122,12 +122,12 @@ test('record book isolates all-time rows and PR counts by calculation convention
   const legacyDetail = buildExerciseDetailModel(state, 'Dumbbell Bench Press', {
     range: 'all', now, setupId: null, cohort: 'legacy',
   });
-  assert.ok(legacyDetail.sessions.some((row) => row.date === legacyRow.bestDate && row.e1rm === Math.round(legacyRow.bestE1rm)));
+  assert.ok(legacyDetail.sessions.some((row) => row.date === legacyRow.bestDate && row.e1rm === Math.round(legacyRow.bestE1rm * 10) / 10));
   assert.equal(legacyDetail.sessions.some((row) => row.date === '2026-11-06'), false);
   const currentDetail = buildExerciseDetailModel(state, 'Dumbbell Bench Press', {
     range: 'all', now, setupId: null, cohort: currentRow.cohort,
   });
-  assert.ok(currentDetail.sessions.some((row) => row.date === currentRow.bestDate && row.e1rm === Math.round(currentRow.bestE1rm)));
+  assert.ok(currentDetail.sessions.some((row) => row.date === currentRow.bestDate && row.e1rm === Math.round(currentRow.bestE1rm * 10) / 10));
   assert.equal(currentDetail.sessions.some((row) => row.date === '2026-11-04'), false);
 });
 

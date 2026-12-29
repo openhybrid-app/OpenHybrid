@@ -46,7 +46,7 @@ function productionGuard() {
     shippedAssetAggregateSha256: digest.digest('hex'),
     packageVersion: pkg.version,
     androidVersionCode: pkg.androidVersionCode,
-    note: 'Any change to a shipped/precached production asset, package version or versionCode changes this guard; Phase A.2 must leave all of them untouched.',
+    note: 'Any change to a shipped/precached production asset, package version or versionCode changes this guard; compare against the preserved Phase A.2/A.3 evidence. Phase B production integration is documented separately under docs/design/athlete-dashboard-0.42/phase-b/.',
   };
 }
 

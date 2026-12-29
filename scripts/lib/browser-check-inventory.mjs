@@ -87,6 +87,9 @@ export const BROWSER_CHECK_TIMEOUT_SECONDS = Object.freeze({
   // Studio 3.0 production appearance, Home customisation, icons and seasons
   // boot several synthetic contexts plus a 320px/200% pass.
   'scripts/studio3-browser-check.mjs': 300,
+  // Production 0.42 dashboard matrix boots classic/next, mobile/desktop,
+  // themes, 200% text, nine Analytics areas and persistence/transfer flows.
+  'scripts/athlete-dashboard-042-production-browser-check.mjs': 300,
 });
 
 /**
@@ -235,6 +238,10 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   // in-place imported activity RPE/notes/class-focus editing and timed
   // conditioning quick-start recording without GPS.
   { script: 'scripts/training-integrity-browser-check.mjs', seconds: 35 },
+  // 0.42 Phase B: shipped production Athlete Dashboard behind the reversible
+  // switch — Today, personalisation/persistence, portable layout transfer,
+  // nine Analytics areas/ranges/charts/muscle map, states, responsive, themes.
+  { script: 'scripts/athlete-dashboard-042-production-browser-check.mjs', seconds: 85 },
 
   // Share Studio: recap entry, six templates in the real 1080×1920/1080 canvas,
   // PNG + multi-page ZIP downloads, presets across reopen, Escape/Back focus

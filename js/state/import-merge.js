@@ -34,8 +34,9 @@ import { mergeShareStudioPrefs } from '../share/studio-prefs.js';
 import { isValidRoutine, isValidRoutineFolder } from './import-validate.js';
 import {
   isHomePreviewDensity, isProgressStoryMetric, normalizeHomePreviewPreference, normalizeProgressRangeSelection,
-  normalizeUi, setHomePreviewDensity,
+  normalizeUi, normalizeDashboardUi, setHomePreviewDensity,
 } from '../ui/customize.js';
+import { MAX_STRENGTH_GOALS, normalizeStrengthGoals } from '../dashboard/persistence-contract.js';
 import { isValidWorkingSet } from '../set-utils.js';
 import { hasPerformedIndependentSide } from '../workout/set-calculator.js';
 import { resolveExercise, sanitizeExerciseName } from '../exercises/catalog.js';
@@ -839,6 +840,7 @@ export function mergeStates(current, imported) {
     exercises: tally(), routines: tally(), folders: tally(), settings: tally(), preferences: tally(),
     programLibrary: tally(), fasting: tally(), activityTitles: tally(), activityRecordings: tally(),
     manualActivities: tally(), garmin: tally(), activations: tally(), trainingMaxes: tally(),
+    strengthGoals: tally(),
   };
   /** @type {Array<{kind:string,id:string,reason:string}>} */
   const dropped = [];
@@ -996,6 +998,16 @@ export function mergeStates(current, imported) {
   const currentSettings = isRecord(current?.settings) ? current.settings : {};
   if (isRecord(imported?.settings)) {
     state.settings = mergeSettings(currentSettings, imported.settings, counts.settings, dropped);
+    // Dashboard/presentation preferences are device-local: merge keeps the
+    // current device's validated object and never adopts the incoming one.
+    const localDashboard = normalizeDashboardUi(currentSettings?.ui?.dashboard);
+    if (isRecord(state.settings.ui)) {
+      if (localDashboard) state.settings.ui = { ...state.settings.ui, dashboard: localDashboard };
+      else {
+        const { dashboard: _ignoredDashboard, ...restUi } = state.settings.ui;
+        state.settings.ui = restUi;
+      }
+    }
     for (const key of ['exercisePrefs', 'favouriteExercises', 'restOverrides', 'musclePriorities', 'equipmentProfiles']) {
       if (!(key in imported.settings)) continue;
       const merged = key === 'exercisePrefs'
@@ -1041,6 +1053,22 @@ export function mergeStates(current, imported) {
     }
   }
   state.prGoals = mergePreferenceMap(current?.prGoals, imported?.prGoals, counts.preferences);
+  // Additive strength goals are keyed by stable id: the local definition wins
+  // an id conflict and unique incoming goals append up to the contract limit.
+  {
+    const localGoals = normalizeStrengthGoals(current?.strengthGoals ?? []);
+    for (const entry of localGoals.quarantined) dropped.push({ kind: 'strength-goal', id: String(entry.id || ''), reason: `invalid local strength goal: ${entry.reason}` });
+    const mergedGoals = [...localGoals.goals];
+    const goalIds = new Set(mergedGoals.map((goal) => goal.id));
+    for (const goal of normalizeStrengthGoals(imported?.strengthGoals ?? []).goals) {
+      if (goalIds.has(goal.id)) { counts.strengthGoals.skipped += 1; continue; }
+      if (mergedGoals.length >= MAX_STRENGTH_GOALS) { counts.strengthGoals.skipped += 1; dropped.push({ kind: 'strength-goal', id: goal.id, reason: 'strength goal capacity reached' }); continue; }
+      goalIds.add(goal.id);
+      mergedGoals.push(goal);
+      counts.strengthGoals.added += 1;
+    }
+    state.strengthGoals = mergedGoals;
+  }
   state.programLibrary = mergeProgramLibrary(current?.programLibrary, imported?.programLibrary, counts.programLibrary);
   state.fastingSession = mergeFasting(current?.fastingSession, imported?.fastingSession, counts.fasting);
   state.activityTitles = mergeActivityTitles(current?.activityTitles, imported?.activityTitles, counts.activityTitles);

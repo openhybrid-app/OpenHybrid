@@ -100,7 +100,7 @@ test('registry keys are unique and every entry is renderable metadata', () => {
 });
 
 test('settings-like root values are named so they cannot hide', () => {
-  assert.deepEqual([...NON_SETTINGS_STATE_KEYS], ['thresholdPaceSeconds', 'healthConnect.stepGoal', 'prGoals']);
+  assert.deepEqual([...NON_SETTINGS_STATE_KEYS], ['thresholdPaceSeconds', 'healthConnect.stepGoal', 'prGoals', 'strengthGoals']);
 });
 
 

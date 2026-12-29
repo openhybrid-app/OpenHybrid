@@ -49,8 +49,8 @@ const STAT_GROUPS = Object.freeze([
   },
 ]);
 
-function metricModel(state, history, id, through) {
-  return buildRunningMetricDetail(state, id, { history, today: through, includeSeries: false });
+function metricModel(state, history, id, through, referenceToday) {
+  return buildRunningMetricDetail(state, id, { history, today: through, referenceToday, includeSeries: false });
 }
 
 function compactScope(model) {
@@ -96,10 +96,10 @@ function overviewHero(model) {
   </button>`;
 }
 
-function renderOverview(body, state, history, through) {
-  const vdot = metricModel(state, history, 'running.vdot', through);
-  const weeklyDistance = metricModel(state, history, 'running.weekly-distance', through);
-  const bestPace = metricModel(state, history, 'running.best-pace', through);
+function renderOverview(body, state, history, through, referenceToday) {
+  const vdot = metricModel(state, history, 'running.vdot', through, referenceToday);
+  const weeklyDistance = metricModel(state, history, 'running.weekly-distance', through, referenceToday);
+  const bestPace = metricModel(state, history, 'running.best-pace', through, referenceToday);
   const primaryInsight = weeklyDistance?.empty
     ? 'Your first dated run will unlock calendar-week distance, comparisons and exact activity evidence.'
     : weeklyDistance?.interpretation;
@@ -127,12 +127,12 @@ function renderOverview(body, state, history, through) {
     </button>`;
 }
 
-function renderStats(body, state, history, through) {
+function renderStats(body, state, history, through, referenceToday) {
   body.innerHTML = STAT_GROUPS.map((group) => `
     <section class="running-metric-group" aria-labelledby="running-${group.title.toLowerCase().replace(/[^a-z]+/g, '-')}">
       <h2 id="running-${group.title.toLowerCase().replace(/[^a-z]+/g, '-')}" class="section-header">${esc(group.title)}</h2>
       <div class="grid-2-col gap-2 mb-4">
-        ${group.ids.map((id) => metricCard(metricModel(state, history, id, through))).join('')}
+        ${group.ids.map((id) => metricCard(metricModel(state, history, id, through, referenceToday))).join('')}
       </div>
     </section>`).join('');
 }
@@ -153,8 +153,8 @@ export function renderRunningAnalytics(data, getState) {
   section.innerHTML = screenTabBar(_runningTab) + '<div id="running-tab-body"></div>';
   const body = document.getElementById('running-tab-body');
   if (!body) return;
-  if (_runningTab === 'stats') renderStats(body, state, history, through);
-  else renderOverview(body, state, history, through);
+  if (_runningTab === 'stats') renderStats(body, state, history, through, today);
+  else renderOverview(body, state, history, through, today);
   mountScreenTabs('analytics-running', (tab) => {
     _runningTab = tab;
     renderRunningAnalytics(data, getState);

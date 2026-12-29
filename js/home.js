@@ -3,6 +3,8 @@
 // ==========================================
 import { isCardVisible, orderedCards } from './ui/customize.js';
 import { getProgramById, saveStateToLocalStorage } from './state.js';
+import { dashboardExperience } from './ui/customize.js';
+import { renderDashboardHome } from './dashboard/view.js';
 import { computeHybridScore } from './brain/hybrid-score/hybrid-score.js';
 import { recordDailyScore } from './brain/hybrid-score/history.js';
 import { buildMorningBriefing } from './brain/morning-briefing.js';
@@ -693,6 +695,9 @@ function applyHomeCardVisibility(appState) {
 }
 
 export function renderHome() {
+  // Reversible 0.42 dashboard experience: any direct production refresh keeps
+  // the active experience instead of painting the classic Home over it.
+  if (dashboardExperience(_getState?.()?.settings) === 'next' && renderDashboardHome()) return;
   const appState = _getState();
   const renderDay = todayKey();
   // Home is a calendar-today surface. The cockpit's selected day is navigation

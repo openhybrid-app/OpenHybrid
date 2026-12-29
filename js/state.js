@@ -37,6 +37,8 @@ import { ensureRoutines } from './routines/store.js';
 import { defaultShareStudioPrefs, normalizeShareStudioPrefs } from './share/studio-prefs.js';
 import { defaultGarminState, sanitizeGarminState } from './health/garmin-model.js';
 import { normalizeMapPrefs } from './map/map-preferences.js';
+import { normalizeDashboardUi } from './ui/customize.js';
+import { normalizeStrengthGoals } from './dashboard/persistence-contract.js';
 import { ensureTrainingMaxStore } from './progression/training-max-store.js';
 import { planCustomExercise } from './exercises/custom.js';
 import { rebindRestSourceRow } from './timers.js';
@@ -1906,6 +1908,8 @@ export async function pullEngineDataFromStorage() {
     streakData: { current: 0, longest: 0, lastActivityDate: null },
     goalData: { milestones: [], completedCount: 0 },
     prGoals: {},
+    // Additive athlete-dashboard goals (schema v24; legacy numeric prGoals above stay untouched).
+    strengthGoals: [],
     loadMetrics: { atl: 0, ctl: 0 },
     healthConnect: { connected: false, lastSync: null, hrv: [], restingHR: [], sleep: [], steps: [], vo2max: [], stepGoal: 10000, syncFields: { steps: true, restingHR: true, hrv: true, sleep: true }, fieldStatus: {} },
     garmin: defaultGarminState(),
@@ -1983,6 +1987,22 @@ settings: { name: '', sex: null, studio3: defaultStudio3Prefs(), weightUnit: 'kg
   if (!appState.wellnessLog) appState.wellnessLog = [];
   if (!appState.fastingSession) appState.fastingSession = { active: false, startTime: null, goal: 16, history: [] };
   if (!appState.prGoals) appState.prGoals = {};
+  // Additive dashboard goals and device-local presentation preferences are
+  // normalised on every load without a schema bump; malformed entries never
+  // block boot or erase valid siblings. Legacy numeric prGoals stay verbatim.
+  appState.strengthGoals = normalizeStrengthGoals(appState.strengthGoals ?? []).goals;
+  if (appState.settings && typeof appState.settings === 'object') {
+    const rawUi = appState.settings.ui && typeof appState.settings.ui === 'object' && !Array.isArray(appState.settings.ui)
+      ? appState.settings.ui : null;
+    if (rawUi && Object.prototype.hasOwnProperty.call(rawUi, 'dashboard')) {
+      const dashboard = normalizeDashboardUi(rawUi.dashboard);
+      if (dashboard) appState.settings.ui = { ...rawUi, dashboard };
+      else {
+        const { dashboard: _droppedDashboard, ...rest } = rawUi;
+        appState.settings.ui = rest;
+      }
+    }
+  }
   if (!appState.profileSections) appState.profileSections = { order: null, hidden: [] };
   if (!appState.dashboardTiles) appState.dashboardTiles = { order: null, hidden: null };
   // One-time migration of dashboard tile layout from the legacy standalone

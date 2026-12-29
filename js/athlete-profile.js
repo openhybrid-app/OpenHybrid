@@ -14,7 +14,7 @@ import { isSafeImageDataUrl } from './state/import-validate.js';
 import { screenTabBar, mountScreenTabs } from './analytics/views/screen-kit.js';
 import { buildActivityHistory } from './activities/model.js';
 import { buildProgramProgress } from './programs/program-progress.js';
-import { addDaysISO } from './dates.js';
+import { addDaysISO, localDayKey } from './dates.js';
 import { buildRunningMetricDetail, collectRunningHistory } from './analytics/running-detail.js';
 
 // V2-6 — curated Overview | Stats split (no user customiser): the lean glance vs
@@ -90,7 +90,7 @@ export function renderAthleteProfile(targetId = 'profileContent') {
   const runningPBs    = _computeRunningPBs(state, days, runningHistory);
   const hasRunningData = runningHistory.records.some((record) => record.distanceKm > 0);
   const runningMetric = (id) => runningHistory
-    ? buildRunningMetricDetail(state, id, { history: runningHistory, includeSeries: false })
+    ? buildRunningMetricDetail(state, id, { history: runningHistory, includeSeries: false, referenceToday: localDayKey(new Date()) })
     : null;
 
   // New athlete: nothing logged yet → show a focused onboarding card instead of
