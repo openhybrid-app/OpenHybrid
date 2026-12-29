@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenHybrid 0.42 Phase B — production previews & A.3.1 comparisons</title>
+<style>
+  :root { color-scheme: dark; --bg:#151614; --panel:#20231f; --text:#f3f2ed; --muted:#a0a79d; --accent:#9fe4cf; --line:rgba(255,255,255,.12); }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, sans-serif; }
+  h1 { font-size:1.4rem; letter-spacing:-.02em; } h2 { margin-top:28px; font-size:1.05rem; }
+  p { color:var(--muted); max-width:80ch; }
+  a { color:var(--accent); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px; }
+  figure { margin:0; min-width:0; }
+  figure img { width:100%; height:auto; display:block; border-radius:10px; border:1px solid var(--line); background:#000; }
+  figcaption { font-size:.78rem; color:var(--muted); padding-top:6px; }
+  .single { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:99px; border:1px solid var(--line); font-size:.7rem; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>OpenHybrid 0.42 Phase B — production dashboard gallery</h1>
+  <p>Real production renders with synthetic fixtures only. Right/after images are the shipped 0.42.0 review candidate behind the reversible New dashboard switch; paired A.3.1 images are the approved visual-direction preview. Reference archive parity remains blocked/unverified (R0).</p>
+
+  <h2>Today: A.3.1 direction → Phase B production</h2>
+  <div class="grid">
+    <div class="pair">
+      <figure><img src="../../phase-a3/preview-31/today-390.png" alt="A.3.1 preview Today at 390px"><figcaption>Before · A.3.1 preview (390, performance)</figcaption></figure>
+      <figure><img src="next-home-390-dark.png" alt="Phase B production Today at 390px Studio dark"><figcaption>After · production Today (390, Studio dark)</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="../../phase-a3/preview-31/today-1440.png" alt="A.3.1 preview Today at 1440px"><figcaption>Before · A.3.1 preview (1440)</figcaption></figure>
+      <figure><img src="next-home-1440-dark.png" alt="Phase B production Today at 1440px"><figcaption>After · production Today (1440, Studio dark)</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="../../phase-a3/preview-31/strength-390.png" alt="A.3.1 preview Strength at 390px"><figcaption>Before · A.3.1 Strength preview (390)</figcaption></figure>
+      <figure><img src="next-analytics-strength-390.png" alt="Phase B production Strength at 390px"><figcaption>After · production Strength (390): actual rep goal leads observed set</figcaption></figure>
+    </div>
+  </div>
+
+  <h2>Phase B production states and appearance</h2>
+  <div class="grid">
+    <figure class="single"><img src="classic-home-390.png" alt="Classic production Home at 390px"><figcaption><span class="tag">Rollback default</span> Classic Home unchanged (390)</figcaption></figure>
+    <figure class="single"><img src="next-home-412-light.png" alt="Production Today Light 412px"><figcaption>New Today · Light · 412×915</figcaption></figure>
+    <figure class="single"><img src="next-home-390-black.png" alt="Production Today AMOLED black 390px"><figcaption>New Today · AMOLED black · 390×844</figcaption></figure>
+    <figure class="single"><img src="next-home-empty-390.png" alt="Production Today empty state 390px"><figcaption>New Today · empty/no-plan honest state</figcaption></figure>
+    <figure class="single"><img src="next-home-200text-390.png" alt="Production Today at 200% text"><figcaption>New Today · 200% text reflow</figcaption></figure>
+    <figure class="single"><img src="next-analytics-overview-390.png" alt="Production Analytics overview 390px"><figcaption>Analytics Overview · 390 (chart-first first view)</figcaption></figure>
+    <figure class="single"><img src="next-analytics-load-1440.png" alt="Production Analytics Load 1440px Light"><figcaption>Analytics Load · 1440 Light</figcaption></figure>
+    <figure class="single"><img src="next-personalise-1440.png" alt="Production Personalise dialog"><figcaption>Personalise · indicators/cards/goals/transfer/reset/switch</figcaption></figure>
+  </div>
+</main>
+</body>
+</html>

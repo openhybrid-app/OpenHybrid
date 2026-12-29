@@ -128,3 +128,21 @@ can be added as an optional settings-like preference in a later additive
 sanitized shape if approved; no migration is required for the read-only
 foundation. Historical sessions remain readable through the same canonical
 accounting path.
+
+## Phase B production promotion (0.42.0 candidate)
+
+The proposed pure view-model layers above are implemented in production under
+`js/dashboard/` (`period.js`, `strength-accounting.js`, `strength-model.js`,
+`dashboard-model.js`, `analytics-model.js`, `athlete-model.js`) with a DOM
+renderer in `js/dashboard/view.js` and additive persistence contract in
+`js/dashboard/persistence-contract.js` + `js/dashboard/layout-transfer.js`.
+The production experience is gated by the reversible
+`settings.ui.dashboard.experience` preference (default `classic`), preserves
+all existing Progress/History destination IDs, and adds bounded
+content-fingerprinted read-model caches that invalidate on any state/options
+change. No new store, backend, sync service, framework or schema version was
+added: `appState` remains the single mutable v24 state with additive root
+`strengthGoals` and device-local `settings.ui.dashboard`. See
+[`phase-b/01-architecture-and-persistence.md`](phase-b/01-architecture-and-persistence.md)
+for the exact module map, privacy boundaries, merge/restore/rollback rules and
+manual gates.

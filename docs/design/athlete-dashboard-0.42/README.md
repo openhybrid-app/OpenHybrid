@@ -1,9 +1,13 @@
 # OpenHybrid 0.42.0 — Athlete Dashboard foundation
 
 *Design and architecture specification prepared during the 0.41.2 Training
-Integrity release. This is a proposed foundation, not a shipped feature. Nothing
-under this folder is imported by the runtime or included in the offline
-precache.*
+Integrity release, now implemented for review in the Phase B production
+candidate (0.42.0, branch `opencode/athlete-dashboard-0.42-b`) behind the
+reversible Classic / New dashboard switch. Files under this `docs/design/`
+folder remain documentation/evidence only and are never imported by the
+runtime or included in the offline precache. See
+[`phase-b/README.md`](phase-b/README.md) for the production implementation,
+persistence, verification, rollback and manual gates.*
 
 ## Purpose
 
@@ -233,3 +237,32 @@ Docs/evidence: [`phase-a3/README.md`](phase-a3/README.md),
 **Stop point:** independent review of the corrected PR #45 exact head before
 any Phase B production integration; no merge/deploy/tag/publication.
 
+
+## Phase B — production implementation review candidate (0.42.0 / 1665)
+
+Phase B promotes the accepted A.3.1 direction and supplied B1 core into
+production `js/dashboard/` modules and a reversible experience switch in
+Settings → Appearance (default remains Classic). Highlights:
+
+- **Production implementation:** Today, nine-area Analytics, History
+  navigation via the existing exact-record overlay, configurable indicators and
+  Today cards, actual + estimated goals, Studio 3 theme/accent link, explicit
+  portable goals/layout transfer, reset and lossless rollback.
+- **Additive persistence (schema v24):** root `state.strengthGoals` and nested
+  device-local `settings.ui.dashboard`; legacy numeric `prGoals` preserved
+  read-only as estimated 1RM; malformed entries quarantined; general backups
+  strip device-local layout; explicit layout restore requires opt-in; merge
+  keeps local prefs and reports conflicts; Android mirror/split storage retain
+  additive fields. No destructive migration; see
+  [`phase-b/01-architecture-and-persistence.md`](phase-b/01-architecture-and-persistence.md).
+- **Verification:** production goldens + 3-year synthetic history, persistence
+  contract tests, new permanent production browser check added to the
+  authoritative inventory (100 checks: 99 preserved + 1 new), build-id/precache
+  regeneration and full gate results recorded in
+  [`phase-b/05-verification.md`](phase-b/05-verification.md).
+- **Visual evidence:** real production renders + A.3.1 paired gallery at
+  [`phase-b/previews/index.html`](phase-b/previews/index.html); R0 external
+  reference archive remains missing/HTTP 401 and parity is explicitly blocked.
+- **Manual gates:** physical Pixel 8 Pro, signed in-place upgrade, live
+  Garmin/Health Connect validation and store/publication remain manual owner
+  gates; no merge/deploy/tag/publication is performed.
