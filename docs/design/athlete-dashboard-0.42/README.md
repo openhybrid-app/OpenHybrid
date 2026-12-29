@@ -138,3 +138,48 @@ changed, and nothing was merged, deployed, tagged or published.**
 **Stop point:** independent review of Phase A.1 is required before any Phase B
 production work. Start with `10-correction-register.md`,
 `11-remaining-limitations.md` and `12-production-sequence.md`.
+
+## Phase A.2 — five-item/four-tab proposals, Today styles, Analytics hub & expanded evidence (isolated review)
+
+Phase A.2 continues on a **separate isolated worktree/branch** from the reviewed
+Phase A.1 head; it does not modify Phase A.1 preview files and makes **no
+production, schema, version, signing or release change**. It adds:
+
+- **P0 baseline + feature parity matrix:** [`phase-a2/baseline.json`](phase-a2/baseline.json),
+  [`phase-a2/feature-parity-matrix.md`](phase-a2/feature-parity-matrix.md) with
+  live 140 destinations / 552 action intents / 87 settings / 9 Progress sections /
+  99 browser-checks, 731 capabilities, diff guard and production asset hash guard.
+- **Two navigation proposals:** five items (`Home/Train/History/Analytics/Plans`)
+  and four tabs (`Home/Train/Analytics/Plans`, Analytics as the Progress label with internal Progress IDs/deep links preserved) with prominent History and Settings
+  gear; recommended Option B with evidence, fifth tab not assumed approved;
+  internal Progress/History IDs and deep links preserved.
+- **Today styles & local Brief:** Performance/Athletic/Overview, activity artwork
+  on/off, deterministic Training Brief + Why sheet with provenance/last sync,
+  active resume, reduced mode, configurable indicators/cards, 12 synthetic states.
+- **History:** planned vs recorded mixed days, week semantics, source links,
+  day/activity contribution sheets, Back restoring date/scroll/focus.
+- **Analytics:** nine working areas, 7D/30D/3M/1Y/All + 4/8/12/26/52 completed
+  weeks, custom dates, prev/next/latest, equal-previous comparisons, partial
+  labelling, interactive accessible charts (click/tap/drag/keyboard, readout,
+  comparison toggle, gaps, All values, drilldown), licensed front/back muscle map
+  with direct/indirect credits + contributing exercises + accessible table.
+- **Verification:** 63 focused preview tests (32 A.1 + 31 A.2), 17 real-Chromium
+  check groups, P0 diff guard, 68 new A.2 PNG captures (~33 MiB) with
+  before/reference/after indexed gallery, `npm run verify` pass (4,913 tests,
+  0 fail), privacy/isolation guards. Details: [`phase-a2/06-verification.md`](phase-a2/06-verification.md).
+- **Reference blocked:** the Phase A.2 reference archive
+  (`OpenHybrid-042-Reference.zip`) was not supplied and the live preview URL
+  returns HTTP 401; **new A.2 visual parity is unverified**. The gallery and docs
+  explicitly mark this blocked and use only preserved A.1 mockup/preview as
+  historical before context — no reference imagery was fabricated.
+- **Docs, persistence proposals, Phase B plan & traceability:**
+  [`phase-a2/README.md`](phase-a2/README.md),
+  [`phase-a2/03-navigation-and-today.md`](phase-a2/03-navigation-and-today.md),
+  [`phase-a2/04-analytics-and-ranges.md`](phase-a2/04-analytics-and-ranges.md),
+  [`phase-a2/05-calculations-and-owners.md`](phase-a2/05-calculations-and-owners.md),
+  [`phase-a2/07-phase-b-plan.md`](phase-a2/07-phase-b-plan.md),
+  [`phase-a2/08-traceability.md`](phase-a2/08-traceability.md);
+  visual gallery [`phase-a2/previews/index.html`](phase-a2/previews/index.html).
+
+**Stop point:** independent review of the Phase A.2 draft PR exact head before
+any Phase B production integration; no merge/deploy/tag/publication.
