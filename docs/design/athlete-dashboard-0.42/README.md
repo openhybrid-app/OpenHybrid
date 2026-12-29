@@ -265,14 +265,24 @@ Highlights:
   artwork/Brief/Analytics hierarchy and readable measured chart labels;
   dependency/revision caching with lazy Analytics (10-year initial ~47%
   faster, cached repeats <0.01 ms); 766-capability register (731 + 35 new;
-  144/144 Critical meaningful evidence); new-dashboard-enabled critical
-  workflows; fresh-install defaults/existing intro; 60-entry indexed gallery (51 screenshots + 9 comparison/contact sheets) + 12 accents; full verification evidence.
+  153/153 Critical verified after B.1.1 with per-capability metadata); new-dashboard-enabled critical
+  workflows; fresh-install defaults/existing intro; 62-entry indexed gallery (53 screenshots + 9 comparison/contact sheets) + 12 accents; full verification evidence.
+- **B.1.1 hardening R10–R15:** `strengthGoals` missing/null/malformed/`[]`
+  persistence boundaries (fails closed with accurate reasons, explicit empty
+  confirmation, mirror/bridge/snapshot/split/rollback coverage); 153 Critical
+  register with 37 executable New-shell navigation/return checks; targeted
+  visual polish (3×3 mobile/tablet Analytics grid, grouped Strength controls,
+  multi-session weekly strip); private signed Android 0.42.0/1665 candidate and
+  emulator upgrade/WebView evidence; consolidated main-target PR #46 candidate.
 - **Verification:** production goldens + 3-year/10-year synthetic history,
-  persistence/cache/intro/integrity tests, three permanent production browser
-  checks added to the authoritative inventory (**102 checks**: 99 preserved +
-  3 new), build-id/precache regeneration and gate results recorded in
-  [`phase-b/05-verification.md`](phase-b/05-verification.md); correction
-  register [`phase-b/11-b1-correction-register.md`](phase-b/11-b1-correction-register.md).
+  persistence/cache/intro/integrity tests, four permanent production
+  dashboard/navigation browser checks added to the authoritative inventory
+  (**103 checks**: 99 preserved + 4 new), build-id/precache regeneration and
+  gate results recorded in [`phase-b/05-verification.md`](phase-b/05-verification.md);
+  correction registers
+  [`phase-b/11-b1-correction-register.md`](phase-b/11-b1-correction-register.md)
+  and [`phase-b/13-b11-correction-register.md`](phase-b/13-b11-correction-register.md);
+  Android evidence [`phase-b/14-android-candidate-and-upgrades.md`](phase-b/14-android-candidate-and-upgrades.md).
 - **Visual evidence:** real production renders + A.3.1 paired gallery at
   [`phase-b/previews/index.html`](phase-b/previews/index.html); R0 external
   reference archive remains missing/HTTP 401 and parity is explicitly blocked.

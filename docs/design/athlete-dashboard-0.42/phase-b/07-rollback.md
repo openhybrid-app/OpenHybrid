@@ -1,4 +1,4 @@
-# Phase B — rollback procedure (B.1 updated)
+# Phase B — rollback procedure (B.1.1 updated)
 
 ## 1. Experience rollback (no data migration required)
 
@@ -52,17 +52,33 @@
 - **Empty goals confirmation:** restore with empty `strengthGoals` over existing
   local goals requires an explicit confirmation action (`confirmClearGoals`);
   cancel or any validation failure leaves goals/layout unchanged.
-- **Android mirror/split storage:** state remains v24; corrupt/malformed
-  additive mirror content fails closed to the caller's fallback state; split
-  slices carry root additive fields unchanged; round-trip verified.
+- **Missing vs null vs empty (R10):** missing `strengthGoals` (older v24
+  backup/mirror) preserves local goals; `null`, wrong type, malformed or mixed
+  arrays are rejected with accurate reasons (`goals-null`, `goals-not-array`,
+  row reasons) before any mutation on replace, portable restore, merge evidence,
+  snapshot restore and Android mirror/bridge recovery. Explicit `[]` over
+  local goals requires dedicated confirmation; cancel leaves all bytes
+  unchanged. Legacy `prGoals` is never rewritten.
+- **Android mirror/split storage:** state remains v24; missing additive fields
+  are accepted as legacy, malformed additive mirror content fails closed to the
+  caller's fallback state without overwriting a raw invalid mirror during
+  recovery; split slices carry root additive fields unchanged; round-trip
+  verified.
 - **Rollback snapshot:** `createRollbackSnapshot`/`restoreRollbackSnapshot` in
-  `js/dashboard/persistence-contract.js` validate JSON/schema; malformed or
-  wrong-schema snapshots fail closed.
+  `js/dashboard/persistence-contract.js` validate JSON/schema and additive
+  fields (R10); malformed/wrong-schema/malformed-additive snapshots fail closed
+  with an accurate reason and return no state.
+- **Rollback verification evidence:** `tests/athlete_dashboard_b1_r10_strength_goals_boundaries.test.js`
+  (7 tests) and the browser R10 group in
+  `scripts/athlete-dashboard-042-b1-regression-browser-check.mjs` cover restore,
+  merge, archive/snapshot, mirror/bridge, split, rollback and quota/reload.
 
 ## 4. Release/publication rollback
 
-This candidate is not merged, deployed, tagged or published. If a future
-approved release has a regression, revert to the previous signed/verified build
-and previous Worker deployment per `docs/DEPLOYMENT.md`; do not rewrite or
-delete athlete data. Release/publication actions require separate owner
-approval.
+This candidate is not merged, deployed, publicly tagged or published. If a
+future approved release has a regression, revert to the previous
+signed/verified build and previous Worker deployment per `docs/DEPLOYMENT.md`;
+do not rewrite or delete athlete data. Private Android review artifacts live
+outside Git under `OpenHybrid-Private-Migration/candidate-0.42.0-1665/` and
+prior release/candidate artifacts are preserved. Release/publication actions
+require separate owner approval.

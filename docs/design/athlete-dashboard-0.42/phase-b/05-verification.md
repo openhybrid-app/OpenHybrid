@@ -1,20 +1,24 @@
-# Phase B — verification record (B.1 updated)
+# Phase B — verification record (B.1.1 updated)
 
 *Branch `opencode/athlete-dashboard-0.42-b` (review candidate only; not merged,
 tagged, deployed or published). Environment: macOS arm64, Node 22.23.5,
-Playwright Chromium; Android JDK 21 used for Gradle (project targets JDK 17).*
+Playwright Chromium; Android JDK 21 used for Gradle (project targets JDK 17).
+Final B.1.1 state: build-id `bad6c1ba508c1`, precache regenerated, inventory
+103, 153/153 Critical verified, Android 0.42.0/1665 private candidate verified.*
 
 ## Static / Node / build guards
 
 | Command | Result | Evidence |
 |---|---|---|
-| `npm run verify` | **PASS** | privacy check **0 findings**; typecheck passed; version check **0.42.0 / Android versionCode 1665**; build-id **`bb916aae818af`** current; precache `sw.js` current; workflow gates passed; theme guard **1,311 legacy literals, no file above ceiling**; capability register check passed (**766** capabilities · 144/144 Critical meaningful); Studio 3 evidence guard passed; **4,989 Node tests passed, 0 failed** (35 new B.1 tests + 4,954 preserved tests, including supplied B1 core, production goldens, R1 11, R2/R3 8, R5 4, R7 5, critical actions 2, capability register 3, visual gallery 2); `SMOKE OK`. |
-| `npm run contrast:audit` | **PASS** | **1,515 text runs** measured at 390 px across light/midnight/slate/forest/ember; P0/P1/P2 = **0/0/0**; measurable image backdrops skipped 0; no new low-contrast rows. |
-| `npm run perf:baseline` | **PASS** | First paint not render-blocked online/offline (108 ms measured, budget 3,000 ms); DOM bounded as history grows (393 → 79 nodes, 0.20×); offline render + 30/30 legacy offline hydrations; interrupted/resumed cache upgrade passed. |
-| `npm run tap:map` | **PASS** | 65/65 origins reached · 443 taps probed · 129 declared · **0 defects** (classic production crawl). |
-| `node scripts/athlete-dashboard-042-b1-capability-register.mjs --check` | **PASS** | Machine-readable register current: **766 = 731 preserved + 35 Phase B**; **144/144 Critical meaningful**; 107 Critical with next-dashboard-enabled evidence; all critical evidence paths exist. |
-| `node scripts/athlete-dashboard-042-production-capture.mjs` | **PASS** | Final recapture after token-layer move/visual fixes: 60 indexed entries across 38 groups (51 production screenshots + 9 comparison/contact sheets) covering all 37 numbered evidence areas + 12 accent renders + gallery/manifest; screenshots inspected visually and defects fixed. Guarded by `tests/athlete_dashboard_b1_visual_gallery.test.js` (2 tests). |
+| `npm run verify` | **PASS** | privacy check **0 findings**; typecheck passed; version check **0.42.0 / Android versionCode 1665**; build-id **`bad6c1ba508c1`** current; precache `sw.js` current; workflow gates passed; theme guard **1,311 legacy literals, no file above ceiling**; capability register check passed (**766** capabilities · **153/153 Critical meaningful**); Studio 3 evidence guard passed; **4,996 Node tests passed, 0 failed** (B.1.1 added R10 boundary suite + register/gallery/navigation updates; includes R1 11, R2/R3 8, R10 7, R5 4, R7 5, critical actions 2, capability register 3, visual gallery 2); `SMOKE OK`. |
+| `npm run contrast:audit` | **PASS** | **1,515 text runs** measured at 390 px across light/midnight/slate/forest/ember; P0/P1/P2 = **0/0/0**; measurable image backdrops skipped 0; no new low-contrast rows. Re-run after R12 polish: PASS. |
+| `npm run perf:baseline` | **PASS** | First paint not render-blocked online/offline (online 112 ms / offline 140 ms measured, budget 3,000 ms); DOM bounded as history grows (393 → 79 nodes, 0.20×); offline render + 30/30 legacy offline hydrations; interrupted/resumed cache upgrade passed. Re-run after R12 polish: PASS. |
+| `npm run tap:map` | **PASS** | 65/65 origins reached · 443 taps probed · 129 declared · **0 defects** (classic production crawl; re-run after R12). |
+| `node scripts/athlete-dashboard-042-b1-capability-register.mjs --check` | **PASS** | Machine-readable register current: **766 = 731 preserved + 35 Phase B**; **153/153 Critical verified** (144 baseline + 9 Phase B); 116 direct next-dashboard workflow + 37 New navigation/return; explicit 9 new Critical results; per-Critical metadata complete; all evidence paths exist. |
+| `node scripts/athlete-dashboard-042-production-capture.mjs` | **PASS** | Final B.1.1 recapture after R12 polish: **62 indexed entries** across 38 groups (**53 production screenshots + 9 comparison/contact sheets**) covering all 37 numbered evidence areas + 12 accent renders + gallery/manifest; 3×3 mobile/tablet category grid, grouped Strength controls, multi-session weekly strip inspected at 320–1440/themes/200%/states/all nine areas. Guarded by `tests/athlete_dashboard_b1_visual_gallery.test.js` (2 tests). |
 | `node scripts/athlete-dashboard-042-b1-performance.mjs` | **PASS** | Before/after benchmark serialized to [`performance-b1.json`](performance-b1.json); see [`12-b1-performance-and-cache.md`](12-b1-performance-and-cache.md). 10y initial 2101.85 → 1103.76 ms; cached repeat 33.59 → <0.01 ms; large GPS repeat 160.35 → <0.01 ms. |
+| **Full Chromium inventory** `npm run browser:verify -- --concurrency=4` | **PASS** | **103/103 checks passed** in 1254.1 s (4 bounded timeout retries passed unchanged; no assertion weakened). Includes 99 preserved checks + 4 dashboard/navigation checks (production dashboard, B.1 regression 7 groups, B.1 next-dashboard workflows 5 groups, B.1.1 new-navigation 4 groups). |
+| **B.1.1 Android private candidate** | **PASS (private)** | 99/99 unit tests; lint 0 errors/88 warnings; 29 instrumentation tests 0 failed/3 seed gates skipped then 5/5 restart/upgrade phases PASS; signed APK/AAB artifact verification OK; signed upgrades public 0.41.1 and private 0.41.2 → 0.42.0; WebView dashboard/nav/History Back/Resume/Back PASS. See [`14-android-candidate-and-upgrades.md`](14-android-candidate-and-upgrades.md). |
 
 ## New B.1 tests and evidence
 
@@ -41,9 +45,12 @@ Playwright Chromium; Android JDK 21 used for Gradle (project targets JDK 17).*
   active fast start/end/history edits validate and update canonical history
   (fasting owner gap).
 - `tests/athlete_dashboard_b1_capability_register.test.js` — **3/3 pass**:
-  766 register completeness/metadata preservation; 144/144 Critical meaningful
-  real evidence with existing paths and next-mode coverage threshold; generated
-  register/markdown in sync and wired into `npm run verify`.
+  766 register metadata; 153/153 Critical (144 baseline + 9 Phase B) meaningful
+  real evidence with existing paths and per-Critical metadata; 37 New-shell
+  navigation/return rows; explicit 9 Phase B Critical results; no generic/
+  inventory/file-only evidence; generated register/markdown in sync and wired
+  into `npm run verify`. (See B.1.1 tests section below for the R10/R11
+  additions.)
 - `tests/athlete_dashboard_b1_visual_gallery.test.js` — **2/2 pass**:
   manifest/index counts (60 entries = 51 screenshots + 9 sheets, 12 accents, 38
   groups), all 37 numbered evidence areas, unique names/paths, local-only media,
@@ -66,6 +73,25 @@ Playwright Chromium; Android JDK 21 used for Gradle (project targets JDK 17).*
     detail/editor edit; next Settings Data export/import merge + Connected
     services destinations; Personalise reset preserves goals/training.
 
+## B.1.1 hardening tests and evidence (R10–R15)
+
+- `tests/athlete_dashboard_b1_r10_strength_goals_boundaries.test.js` — **7/7
+  pass**: missing vs null (`goals-null`) vs malformed (`goals-not-array`) vs
+  explicit empty; exact portable/validation/merge/archive/snapshot/mirror/
+  split/rollback matrix; legacy `prGoals` verbatim; quota rollback/reload.
+- `tests/athlete_dashboard_b1_capability_register.test.js` — **3/3 pass**:
+  766 register metadata, 153/153 Critical full fields, 116 direct + 37
+  navigation-return, explicit 9 Phase B Critical results, no generic evidence,
+  generated outputs in sync, inventory 103.
+- `tests/athlete_dashboard_a2_baseline.test.js` — **4/4 pass** after
+  recomputing inventory fingerprint for 103 checks.
+- Browser regression script now **7 groups** (R1, R2/R3, R10, R7, R4 chart, R4
+  responsive, R12 polish); new navigation script **4 groups**; both are in the
+  authoritative 103-check inventory. Full Chromium suite result above.
+- Android candidate evidence/logs and WebView JSON/screenshots are stored
+  outside Git in `OpenHybrid-Private-Migration/candidate-0.42.0-1665/evidence/`;
+  summary in [`14-android-candidate-and-upgrades.md`](14-android-candidate-and-upgrades.md).
+
 ### Existing-check compatibility note (R7)
 
 `scripts/browser-runtime.mjs` applies an explicit `experience:'classic'` to
@@ -81,16 +107,16 @@ rewritten by the harness.
 ## Full browser inventory
 
 The authoritative inventory in `scripts/lib/browser-check-inventory.mjs`
-contains **102 checks**: 99 pre-existing checks preserved + 3 permanent
-production dashboard checks (production dashboard, B.1 regression, B.1
-next-dashboard workflows). Phase A.2 baseline recomputed and
-`tests/athlete_dashboard_a2_baseline.test.js` records 102/fingerprint; 140
+contains **103 checks**: 99 pre-existing checks preserved + 4 permanent
+production dashboard/navigation checks (production dashboard, B.1 regression,
+B.1 next-dashboard workflows, B.1.1 new-navigation). Phase A.2 baseline recomputed and
+`tests/athlete_dashboard_a2_baseline.test.js` records 103/fingerprint; 140
 destinations, 552 action intents, 87 settings/14 pages/7 categories, 4 modules,
 9 Progress sections, 5,718 exercises and schema v24 are unchanged.
 
-### Local full `npm run browser:verify -- --concurrency=4` (102 checks)
+### Local full `npm run browser:verify -- --concurrency=4` (103 checks)
 
-**PASS** — all **102 required checks passed locally in 1202.1 s** at concurrency 4. 99 pre-existing checks preserved + 3 new dashboard checks (production dashboard 8 groups, B.1 regression 5 groups, B.1 next-dashboard workflows 5 groups). Three load-induced 180 s timeout retries (volume-guide, tap-audit, history) passed their retry unchanged; no assertion was weakened. An earlier full run exposed and led to fixes for three real integration points before this final green run: split-storage fail-closed byte preservation for compact envelopes (test harness no longer injects into split envelopes), onboarding finish now materialises the active week scaffold before first save, and demo/onboarding checks accept the R7 New-dashboard default with dedicated assertions. `tests/athlete_dashboard_b1_visual_gallery.test.js` also verifies the final 60-entry gallery manifest/index after recapture.
+**PASS** — all **103 required checks passed locally in 1254.1 s** at concurrency 4. 99 pre-existing checks preserved + 4 dashboard/navigation checks (production dashboard 8 groups, B.1 regression 7 groups, B.1 next-dashboard workflows 5 groups, B.1.1 new-navigation 4 groups). Four bounded timeout retries passed their retry unchanged; no assertion was weakened. `tests/athlete_dashboard_b1_visual_gallery.test.js` verifies the final 62-entry gallery manifest/index after recapture.
 
 ### Exact-head CI follow-up (Linux portability)
 

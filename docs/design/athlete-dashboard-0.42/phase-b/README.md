@@ -79,13 +79,20 @@ a store.
   motion and 44 px controls are verified. Screenshots and the paired
   A.3.1 comparison gallery are in [`previews/index.html`](previews/index.html)
   and [`04-visual-review-and-gallery.md`](04-visual-review-and-gallery.md).
-- **B8 — Review candidate evidence (B.1).** Production unit/model goldens,
-  additive persistence/rollback tests, R5 cache tests + benchmark, 766-entry
-  capability register (144/144 Critical meaningful evidence), and three
-  permanent real-Chromium dashboard checks (production dashboard 8 groups,
-  B.1 regression 5 groups, new-dashboard critical workflows 5 groups — inventory
-  **102**) are recorded in [`05-verification.md`](05-verification.md). B.1
-  correction status: [`11-b1-correction-register.md`](11-b1-correction-register.md);
+- **B8 — Review candidate evidence (B.1 / B.1.1).** Production unit/model
+  goldens, additive persistence/rollback tests (incl. R10 `strengthGoals`
+  missing/null/malformed/`[]` boundaries), R5 cache tests + benchmark,
+  766-entry capability register (**153/153 Critical verified** with full
+  per-capability metadata + explicit 9 Phase B Critical results; 116 direct
+  next-dashboard workflow + 37 New-shell navigation/return), and four permanent
+  real-Chromium dashboard/navigation checks (production dashboard 8 groups,
+  B.1 regression 7 groups, new-dashboard critical workflows 5 groups, B.1.1
+  new-navigation 4 groups — inventory **103**) are recorded in
+  [`05-verification.md`](05-verification.md). B.1 corrections:
+  [`11-b1-correction-register.md`](11-b1-correction-register.md) and
+  [`13-b11-correction-register.md`](13-b11-correction-register.md); Android
+  private candidate evidence:
+  [`14-android-candidate-and-upgrades.md`](14-android-candidate-and-upgrades.md);
   performance: [`12-b1-performance-and-cache.md`](12-b1-performance-and-cache.md);
   register: [`capability-register.md`](capability-register.md) /
   `.json`. Limitations, manual physical/provider/signing gates, rollback steps
@@ -107,7 +114,9 @@ a store.
 | [10-interactive-synthetic-demo.md](10-interactive-synthetic-demo.md) | Isolated `/demo` (now New dashboard), A.3.1 preview workbench and automated synthetic paths |
 | [11-b1-correction-register.md](11-b1-correction-register.md) | R1–R9 correction register, defect reproductions and hard boundaries |
 | [12-b1-performance-and-cache.md](12-b1-performance-and-cache.md) | R5 dependency/revision cache design, before/after benchmark and invalidation matrix |
-| [capability-register.md](capability-register.md) / [capability-register.json](capability-register.json) | Machine-readable 766-capability register (731 baseline + 35 Phase B; all 144 Critical meaningful evidence) |
+| [13-b11-correction-register.md](13-b11-correction-register.md) | B.1.1 hardening correction register (R10–R15), null-goal reproduction and complete restore/transfer matrix |
+| [14-android-candidate-and-upgrades.md](14-android-candidate-and-upgrades.md) | Private Android 0.42.0/1665 candidate artifacts, signing identity and upgrade/WebView evidence |
+| [capability-register.md](capability-register.md) / [capability-register.json](capability-register.json) | Machine-readable 766-capability register (731 baseline + 35 Phase B; all 153 Critical verified with metadata) |
 
 ## Hard stops preserved
 

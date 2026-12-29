@@ -1,14 +1,14 @@
-# Phase B — visual review, comparisons and gallery (B.1 updated)
+# Phase B — visual review, comparisons and gallery (B.1.1 updated)
 
 ## Render review
 
 Real production renders were captured with Playwright from shipped
 `index.html`/`js/app.js` using synthetic fixtures only
-(`scripts/athlete-dashboard-042-production-capture.mjs`). Final B.1 capture:
-**60 indexed entries (51 production screenshots + 9 comparison/contact
+(`scripts/athlete-dashboard-042-production-capture.mjs`). Final B.1.1 capture:
+**62 indexed entries (53 production screenshots + 9 comparison/contact
 sheets) + 12 accent renders**, with [`previews/index.html`](previews/index.html) and
-[`previews/manifest.json`](previews/manifest.json) (60 capture entries across
-38 groups covering all 37 required evidence areas). Screenshots were opened and
+[`previews/manifest.json`](previews/manifest.json) (62 capture entries across
+38 groups covering all 37 required evidence areas plus the R12 captures). Screenshots were opened and
 inspected with image review, not just generated.
 
 ### Inspected and corrected in B.1
@@ -51,7 +51,7 @@ inspected with image review, not just generated.
   `accents-contact-sheet.png`, `themes-light-dark-amoled-sheet.png` plus the
   saved reference comparison sheets (R0 archive unavailable → reference column
   labelled directional preview-31, not parity).
-- **Accessibility/responsive breadth:** the 51 production screenshots include 320/360/390/412
+- **Accessibility/responsive breadth:** the 53 production screenshots include 320/360/390/412
   phone, 768/1024 tablet, 1440 desktop, landscape 844×390, Light/Studio
   dark/AMOLED, 12 accents, 200% text, long names, large values, reduced motion,
   empty/active/rest/stale/reduced states, nine Analytics areas, comparison
@@ -98,3 +98,28 @@ status explicitly.
 - B.1 next-dashboard workflows: next shell usable at phone/desktop with zero
   console/page errors and zero external requests across workout, History,
   Plans, Settings/backup/connections, Personalise.
+
+
+## B.1.1 R12 targeted visual polish (inspected)
+
+- **Analytics categories:** mobile and tablet use a 3×3 grid (desktop 9-column
+  row at ≥900 px) with full wrapped names, `aria-label` full category + current
+  marker, `aria-current="page"`, ≥44 px targets and focus outline. Chart stays
+  first/visible above fixed nav at phone widths; no horizontal document
+  overflow at 320/390/412/448/768/1024/1440.
+- **Strength controls:** Exercise/Goal/Metric are one bordered, labelled group
+  (`role="group" aria-label="Strength exercise, goal and metric controls"`);
+  mobile 390 uses Exercise full-width + Goal/Metric paired (readable text,
+  44 px), 320 uses compact 2-column pair, tablet/desktop 3 columns. R1 selected
+  metric behavior unchanged (browser R1 + all-nine audit re-passed).
+- **Weekly activity strip:** states are explicit (`Logged`, `Done`, `Planned`,
+  `Missed`, `Active`, `Open`, `Rest`), icons reflect recorded/planned modality,
+  durations are total minutes, multi-session days show a `2×` badge and total
+  `30m · 2×`, plus a full accessible label/title and day sheet listing each
+  session (e.g. `Recorded sessions (2 · 30 min total)`). Tap targets ≥44 px at
+  320/390; focus-visible outline and reduced-motion transition preserved.
+- **Inspection matrix:** 320/390/412/448/768/1024/1440, Light/Studio dark/AMOLED,
+  200% text, long names, large values, empty/active/reduced/stale/rest,
+  all nine Analytics areas and light/dark/black Strength were regenerated and
+  visually inspected. New captures: `b1-analytics-strength-320.png`,
+  `b1-weekly-strip-multisession-390.png`; sheets updated to 9 (62 total).

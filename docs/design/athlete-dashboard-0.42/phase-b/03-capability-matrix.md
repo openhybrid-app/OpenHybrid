@@ -1,5 +1,7 @@
 # Phase B — capability matrix and preservation inventory (B.1 updated)
 
+> **B.1.1 supersedes B.1 counts below:** inventory is **103** checks, register has **153/153 Critical** verified (144 baseline + 9 Phase B; 116 direct next-workflow + 37 New-shell navigation/return), gallery is **62 entries (53 screenshots + 9 sheets)** + 12 accents. The rows below are the historical B.1 milestone record; see R10–R15 rows and [`13-b11-correction-register.md`](13-b11-correction-register.md).
+
 ## Preserved baseline (recomputed from the checkout)
 
 | Inventory | Baseline | Current candidate | Notes |
@@ -10,17 +12,19 @@
 | Modules | 4 | **4 unchanged** | Module gates preserved in projections |
 | Progress sections | 9 | **9 unchanged** | Internal Progress IDs/deep links preserved; Analytics areas added inside next experience |
 | Capabilities (A.3 baseline) | 731 | **731 preserved + 35 new Phase B = 766 register** | [`capability-register.json`](capability-register.json) / `.md` generated and guarded by `npm run dashboard:register:check` |
-| Critical capabilities with meaningful evidence | A.3 30/144 real-workflow | **144/144 real executable evidence** | 107 with next-dashboard-enabled evidence; remaining real classic-owner browser/Node evidence reachable through reversible switch; no Critical is inventory-only |
+| Critical capabilities with meaningful evidence | A.3 30/144 real-workflow | **153/153 real executable evidence** | 144 baseline + 9 new Phase B Critical; 116 direct next-dashboard workflow evidence + 37 New-shell navigation/return checks; 0 Critical lack next evidence |
 | Exercises | 5,718 (163 reviewed core + 5,555 imported; 185 reviewed instruction sets) | **unchanged** | No exercise data changes |
-| Browser check inventory | 99 existing | **102** (99 preserved + production dashboard + B.1 regression + B.1 next-dashboard workflows) | Added to authoritative `scripts/lib/browser-check-inventory.mjs`; inventory fingerprint updated in Phase A.2 baseline |
+| Browser check inventory | 99 existing | **103** (99 preserved + production dashboard + B.1 regression + B.1 next-dashboard workflows + B.1.1 new-navigation check) | Added to authoritative `scripts/lib/browser-check-inventory.mjs`; inventory fingerprint recomputed in Phase A.2 baseline |
 | Schema / migration | v24 | **v24 unchanged** | Additive fields normalised without destructive migration |
-| Version / Android code | 0.41.2 / 1664 (Phase A candidate) | **0.42.0 / 1665** | Deterministic production candidate bump; unpublished review candidate |
+| Version / Android code | 0.41.2 / 1664 (Phase A candidate) | **0.42.0 / 1665** | Deterministic production candidate bump; unpublished review candidate; private signed candidate verified (R13) |
 
 Inventory counts are source-derived coverage; the machine-readable register
-maps all 144 Critical and all 35 new Phase B capabilities to specific shipped
-browser checks/Node tests. It remains a coverage ledger, not proof that every
-capability ran independently; `npm run browser:verify` (102 checks) and
-`npm run verify` remain required.
+maps all **153 Critical** (144 baseline + 9 Phase B) and all 35 new Phase B
+capabilities to specific shipped browser checks/Node tests with stable ID,
+owner, entry point, Classic/New availability, evidence type, status and manual
+gate. It remains a coverage ledger, not proof that every capability ran
+independently; `npm run browser:verify` (103 checks) and `npm run verify`
+remain required.
 
 ## Phase B.1 correction matrix (R1–R9)
 
@@ -34,6 +38,17 @@ capability ran independently; `npm run browser:verify` (102 checks) and
 | **R7 defaults/introduction/demo** | `js/ui/customize.js` resolution/intro helpers, `js/state.js` fresh boot, onboarding finish, `js/demo/dataset.js`, `view.js` intro dialog | `athlete_dashboard_b1_default_intro.test.js` (5), browser R7 group (existing/fresh/demo/explicit/active/Escape/switch/reload) | **DONE**. Fresh installs default New; existing stay Classic until clear dismissible introduction; explicit prefs always win; classic reversible; demo uses New |
 | **R8 gallery + inspection** | `scripts/athlete-dashboard-042-production-capture.mjs`, `previews/index.html`, `manifest.json` | 60 indexed entries across 38 groups (51 screenshots + 9 comparison/contact sheets; all 37 evidence areas) + 12 accent renders | **DONE**. Screenshots inspected; defects fixed (strip clipping, label overlap/default gap, hero CTA accent, appearance scroll); R0 remains blocked/unverified |
 | **R9 verification/push/PR/CI** | Verification commands + docs + logical commits + PR #46 exact-head CI | [`05-verification.md`](05-verification.md), [`11-b1-correction-register.md`](11-b1-correction-register.md), PR #46 comment/CI | **IN PROGRESS → record exact results after final commit/push**; manual gates remain open |
+
+## Phase B.1.1 hardening corrections (R10–R15)
+
+| Requirement | Implemented surface/owners | Production evidence | Status / notes |
+|---|---|---|---|
+| **R10 `strengthGoals` boundaries** | `persistence-contract.js`, `import-validate.js`, `import-merge.js`, `settings.js`, `state/mirror.js`, `state.js`, `layout-transfer.js`; Node + Chromium regressions | `athlete_dashboard_b1_r10_strength_goals_boundaries.test.js` (7), browser R10 group (general JSON null/malformed/mixed/missing/empty confirmation/quota/reload), archive/snapshot/mirror/split/rollback matrix | **DONE**. Missing preserves local; null rejects with `goals-null`; malformed/mixed reject replacement and report merge deterministically; `[]` requires explicit confirmation; actual Android mirror path fails closed; legacy `prGoals` read-only; schema v24 |
+| **R11 153 Critical register + New nav/return** | register generator + coverage map + `athlete-dashboard-042-b1-new-navigation-browser-check.mjs` | `capability-register.{json,md}` (153/153 Critical verified; 116 direct + 37 navigation/return; explicit 9 Phase B Critical results); inventory **103**; guard tests updated | **DONE**. Each Critical has stable ID/owner/production entry point/Classic+New availability/specific executable tests/evidence type/status/manual gate; 37 formerly Classic-only capabilities verified through New Shell/reversible switch; no generic/inventory references |
+| **R12 targeted visual polish** | `js/dashboard/view.js`, `css/dashboard-next.css`, `scripts/athlete-dashboard-042-production-capture.mjs` | R12 browser group (3×3 mobile/tablet category grid, 9-col desktop, full accessible/current names, chart-first, grouped Strength 2+2/3/1 controls, multi-session weekly strip, 200% reflow); gallery **62 entries (53 screenshots + 9 sheets)**, 38 groups, 12 accents | **DONE**. All nine areas, 320–1440, themes/200%/states inspected; R0 reference parity remains blocked |
+| **R13 private Android candidate** | Existing signing identity, Gradle builds, instrumentation, WebView CDP check, signed upgrades | [`14-android-candidate-and-upgrades.md`](14-android-candidate-and-upgrades.md): 99/99 unit tests, lint 0/88, 29 instrumented (3 skipped gates then restart/upgrade PASS), signed APK/AAB verify OK, upgrades 0.41.1→0.42.0 and private 0.41.2→0.42.0, WebView dashboard/nav/resume/Back PASS | **DONE (private, publication stopped)**. Artifacts outside Git; fixed cert/package/Garmin preserved; no secrets committed |
+| **R14 main-target consolidation** | Public main 0.41.2 `fb284d36`; branch linear descendant; PR #46 retargeted to `main`; #44/#45 preserved open | PR #46 consolidated 0.42.0 candidate; main-target workflows include Required verification, privacy/static/Android/browser shards 1–3 and security scans (CodeQL/Semgrep/dependency review) | **DONE (exact-head CI recorded on PR)**; no merge/close/force/gate change; owner merge permission/approval remains owner decision |
+| **R15 final verification** | Full local + Chromium + Android + main-target CI | [`05-verification.md`](05-verification.md): verify 4,996 tests PASS; 103/103 browser checks PASS; contrast/perf/tap; exact-head CI | **Local DONE; CI exact-head recorded pending final push**; manual gates remain honest |
 
 ## Legacy Phase B implementation matrix (B1–B8)
 

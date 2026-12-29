@@ -1,4 +1,4 @@
-# OpenHybrid 0.42.0 — Athlete Dashboard review candidate (B.1 corrections)
+# OpenHybrid 0.42.0 — Athlete Dashboard review candidate (B.1.1 hardening)
 
 *Draft release notes for independent review. Version 0.42.0 · Android
 versionCode 1665 · schema v24 (unchanged). Not merged, tagged, deployed or
@@ -64,6 +64,27 @@ Home/Progress remain available as the lossless rollback path.
   tile consent stays device-local; no backend, account, telemetry, remote font
   or remote media added; offline PWA/Android WebView contract preserved;
   browser workflows assert zero external requests.
+- **B.1.1 persistence hardening (R10):** `strengthGoals` missing ≠ `null`/
+  malformed ≠ explicit `[]`. Missing (older v24) preserves local goals; `null`,
+  wrong type and malformed/mixed arrays fail closed with accurate reasons
+  (`goals-null`, `goals-not-array`, row reasons) on replace, portable restore,
+  Android mirror/bridge recovery, rollback snapshot and merge; merge reports
+  duplicates deterministically; explicit `[]` over local goals requires a
+  dedicated confirmation; quota/save failures roll back atomically; legacy
+  `prGoals` stays read-only estimated 1RM. Every restore/transfer/mirror/split/
+  rollback boundary is covered by 7 permanent Node tests and a browser matrix.
+- **B.1.1 Critical register (R11):** all **153 Critical** capabilities (144
+  baseline + 9 Phase B) have stable ID, owner, production entry point, Classic
+  and New availability, specific executable tests, evidence type, status and
+  manual gate. **116** have direct next-dashboard workflow evidence and **37**
+  formerly Classic-only capabilities have executable New-shell navigation/
+  return verification (no inventory/file/static/generic evidence).
+- **B.1.1 visual polish (R12):** 3×3 mobile/tablet Analytics category grid
+  (9-column desktop) with full accessible/current names and 44 px targets;
+  tighter grouped Strength Exercise/Goal/Metric controls without R1 regression;
+  weekly strip explicit state/icon/total duration/`2×` multi-session badge,
+  richer day sheet and accessible labels; chart remains in phone first view;
+  gallery regenerated to **62 entries (53 screenshots + 9 sheets)**, 12 accents.
 
 ## Compatibility
 
@@ -71,19 +92,25 @@ Schema remains v24 with no destructive migration; existing history, plans,
 routines, backups, maps consent, provider connections, calculation snapshots,
 exercise catalogue and signing identity are unchanged. Older v24 backups remain
 readable; backups without additive goals keep local goals on restore. Existing
-99 browser checks and earlier A.1–A.3.1 preview evidence are preserved; three
-permanent production dashboard checks are added (production dashboard, B.1
-regression, new-dashboard-enabled critical workflows) — **inventory 102**.
-Capability register covers **731 preserved + 35 new Phase B = 766** with real
-evidence for all 144 Critical capabilities (see `capability-register.json`).
+99 browser checks and earlier A.1–A.3.1 preview evidence are preserved; four
+permanent production dashboard/navigation checks are added (production
+dashboard, B.1 regression, new-dashboard-enabled critical workflows, B.1.1
+new-navigation return) — **inventory 103**. Capability register covers **731
+preserved + 35 new Phase B = 766** with real executable evidence for all **153
+Critical** capabilities (144 baseline + 9 Phase B; see
+`capability-register.json`).
 
 ## Verification and outstanding gates
 
 See [`05-verification.md`](05-verification.md),
 [`11-b1-correction-register.md`](11-b1-correction-register.md),
+[`13-b11-correction-register.md`](13-b11-correction-register.md),
+[`14-android-candidate-and-upgrades.md`](14-android-candidate-and-upgrades.md),
 [`08-physical-device-checklist.md`](08-physical-device-checklist.md) and
 [`09-limitations-register.md`](09-limitations-register.md). R0 reference
-archive parity is blocked/unverified; physical Pixel 8 Pro acceptance, signed
-in-place upgrade, live Garmin/Health Connect validation and store/publication
-actions remain separate manual owner gates. Nothing is merged, deployed, tagged
-or published by this candidate.
+archive parity is blocked/unverified; physical Pixel 8 Pro acceptance, live
+Garmin/Health Connect validation, public Android release publication and
+store/publication actions remain separate manual owner gates. Private signed
+Android 0.42.0/1665 candidate evidence and emulator upgrade/WebView checks are
+recorded in [`14-android-candidate-and-upgrades.md`](14-android-candidate-and-upgrades.md);
+nothing is merged, deployed, publicly tagged or published by this candidate.
