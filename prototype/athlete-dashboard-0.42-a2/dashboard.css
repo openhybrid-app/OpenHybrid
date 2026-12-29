@@ -1249,3 +1249,8 @@ button.ad-support-metric:hover { border-color: var(--ad-accent); }
   .ad-today .ad-brief.ad-brief--compact { padding-block: .4rem; }
   .ad-today .ad-strip-panel .ad-row .ad-link { min-height: 44px; }
 }
+
+/* A.3.1 recovery/mobile first-view: keep the chart plot above the fixed nav at 390px */
+@media (max-width: 400px) {
+  .ad-analytics .ad-chart__plot { min-height: 136px; }
+}
