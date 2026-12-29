@@ -52,7 +52,7 @@ Final B.1.1 state: build-id `bad6c1ba508c1`, precache regenerated, inventory
   into `npm run verify`. (See B.1.1 tests section below for the R10/R11
   additions.)
 - `tests/athlete_dashboard_b1_visual_gallery.test.js` — **2/2 pass**:
-  manifest/index counts (60 entries = 51 screenshots + 9 sheets, 12 accents, 38
+  manifest/index counts (62 entries = 53 screenshots + 9 sheets, 12 accents, 38
   groups), all 37 numbered evidence areas, unique names/paths, local-only media,
   R0 blocked/unverified wording and key comparison/contact sheets exist.
 - Browser suites (all third-party blocked via harness, zero external requests,
@@ -61,12 +61,16 @@ Final B.1.1 state: build-id `bad6c1ba508c1`, precache regenerated, inventory
     groups (classic reversible switch, Today goldens/responsive, personalisation
     persistence/transfer, nine Analytics areas, mobile first view, scenario
     states, themes/200%/reduced motion, History integration).
-  - `scripts/athlete-dashboard-042-b1-regression-browser-check.mjs` — **5/5**
-    next-mode groups: R1 strength metric integrity/units/multiple goals; R2/R3
+  - `scripts/athlete-dashboard-042-b1-regression-browser-check.mjs` — B.1
+    established groups: R1 strength metric integrity/units/multiple goals; R2/R3
     malformed replacement/empty confirmation/truthful layout/save rollback; R7
     introduction/default/dismissal/Classic switch/explicit pref/fresh/demo; R4
     chart rendered-label/no-overlap/bounds across 5 widths × 9 areas; R4
     responsive/themes/accents/200%/reduced-motion/long-names/large-values/1040-day.
+    B.1.1 expands this script to **7/7 groups**, adding R10 general backup
+    null/malformed/missing/empty-confirm/quota/reload and R12 visual polish
+    (3×3 mobile/tablet category grid, 9-col desktop, grouped Strength controls,
+    multi-session weekly strip, 200% reflow).
   - `scripts/athlete-dashboard-042-b1-new-dashboard-workflows.mjs` — **5/5**
     next-mode groups: Today → planned workout log/warm-up/drop/set-sheet/finish;
     active resume → discard → Undo; next History edit/delete/Undo; next Plans
@@ -139,6 +143,37 @@ production defects):
 Both checks were re-run individually green locally before the follow-up push;
 exact-head CI results on the final commit are recorded on PR #46.
 
+### Final exact-head main-target CI (B.1.1 candidate)
+
+Exact-head run [`52605315610`](https://github.com/openhybrid-app/OpenHybrid/actions/runs/52605315610)
+on **`8d5b8cbaaf2aec6bd78fc6f53b822548b237a2e7`** (PR #46 base `main`
+`fb284d36`):
+
+| Check | Result |
+|---|---|
+| Classify changes | **pass** (11 s; full non-docs diff) |
+| Privacy audit | **pass** (20 s) |
+| Web static verification | **pass** (2 m 29 s; includes `npm run verify` + version-bump guard) |
+| Android verification | **pass** (2 m 15 s) |
+| Browser checks (1/3) | **pass** (15 m 8 s) |
+| Browser checks (2/3) | **pass** (12 m 38 s) |
+| Browser checks (3/3) | **pass** (10 m 43 s) |
+| Required verification aggregate | **pass** (14 s) |
+| Analyze JavaScript (CodeQL) | **pass** (2 m 44 s) |
+| Semgrep security scan | **pass** (57 s) |
+| dependency-review | **pass** (18 s) |
+| CodeQL code-scanning result | **pass** (3 s) |
+
+The preceding exact-head run on `831830b6` passed Required verification's
+classify/privacy/static/Android/browser jobs and security scans, but the
+CodeQL code-scanning check reported two high-severity
+`js/incomplete-sanitization` alerts in `prototype/athlete-dashboard-0.42-a2/app.js`
+(chart-wrapper selector escaped `"` but not `\`). Both were fixed by escaping
+backslashes first in `8d5b8cba`; the full exact-head main-target suite above
+then passed green without changing any gate or test. A docs/evidence-only
+commit follows this implementation head and is re-verified by the docs-only
+exact-head CI path; results are recorded on PR #46.
+
 ## Android build/lint/unit/instrumentation
 
 Environment: cached Gradle 9.1.0 under `~/.gradle/wrapper/dists`, Android SDK at
@@ -161,17 +196,23 @@ before packaging.
   `gradle --offline connectedDebugAndroidTest` — **BUILD SUCCESSFUL in 33s; 29
   instrumented tests, 0 failed, 3 skipped** (3 manual process-restart/upgrade
   seed/verify gates requiring separate invocations). Emulator killed after run.
-- Physical Pixel 8 Pro acceptance, signed in-place upgrade from public 0.41.1/
-  0.41.2, live Garmin/Health Connect validation and store submission remain
-  manual owner gates (see [`08-physical-device-checklist.md`](08-physical-device-checklist.md)).
-  No signing key/identity was added or changed.
+- B.1.1 R13 additionally verified signed in-place upgrades in the local
+  emulator from public 0.41.1 (1663) and the private 0.41.2 base (1664) to
+  0.42.0 (1665), restart seed/verify and Android WebView dashboard/nav/History
+  Back/Resume/Back; see [`14-android-candidate-and-upgrades.md`](14-android-candidate-and-upgrades.md).
+- Physical Pixel 8 Pro acceptance, signed in-place upgrade on a physical device,
+  live Garmin/Health Connect validation, public Android release publication and
+  store submission remain manual owner gates (see
+  [`08-physical-device-checklist.md`](08-physical-device-checklist.md)). No
+  signing key/identity was added or changed.
 
 ## Outstanding manual / blocked gates
 
 - R0 external reference archive missing / HTTP 401 — visual parity **blocked**
   (A.3.1 preview-31 used directionally only; no reference asset fabricated).
-- Physical Pixel 8 Pro / Android WebView acceptance, signed in-place upgrade,
-  live Garmin/Health Connect validation and store publication — **manual owner
-  gates**, not claimed by automated evidence.
+- Physical Pixel 8 Pro / Android WebView acceptance, physical-device signed
+  in-place upgrade, live Garmin/Health Connect validation, public Android
+  release publication and store publication — **manual owner gates**, not
+  claimed by automated/emulator evidence.
 - No merge, deployment, tag, publication, signing change or branch-protection
   change is performed by this candidate.

@@ -116,6 +116,7 @@ a store.
 | [12-b1-performance-and-cache.md](12-b1-performance-and-cache.md) | R5 dependency/revision cache design, before/after benchmark and invalidation matrix |
 | [13-b11-correction-register.md](13-b11-correction-register.md) | B.1.1 hardening correction register (R10–R15), null-goal reproduction and complete restore/transfer matrix |
 | [14-android-candidate-and-upgrades.md](14-android-candidate-and-upgrades.md) | Private Android 0.42.0/1665 candidate artifacts, signing identity and upgrade/WebView evidence |
+| [15-consolidated-final-report.md](15-consolidated-final-report.md) | Consolidated B.1.1 final report: identity, R10–R15 evidence, release sequence, rollback and stop boundary |
 | [capability-register.md](capability-register.md) / [capability-register.json](capability-register.json) | Machine-readable 766-capability register (731 baseline + 35 Phase B; all 153 Critical verified with metadata) |
 
 ## Hard stops preserved

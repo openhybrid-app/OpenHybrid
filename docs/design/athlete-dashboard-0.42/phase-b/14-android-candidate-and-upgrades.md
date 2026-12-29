@@ -17,10 +17,15 @@ were left untouched.
   only from the maintainer-controlled private migration directory; not copied
   into the repo or artifacts).
 - Shipped web build: version 0.42.0, build-id `bad6c1ba508c1`, precache `sw.js`
-  regenerated; source candidate is the B.1.1 commit on branch
-  `opencode/athlete-dashboard-0.42-b` (exact commit SHA is recorded in the
-  final handoff/private evidence file after the docs+code commit; the APK/AAB
-  were built from that exact shipped tree).
+  regenerated; source candidate is the B.1.1 commit
+  `831830b68b7b8a312d6870b267e378a2348bf925` on branch
+  `opencode/athlete-dashboard-0.42-b`. The release artifacts were rebuilt after
+  that commit with deterministic identical hashes; follow-up head
+  `8d5b8cbaaf2aec6bd78fc6f53b822548b237a2e7` changed only the unshipped
+  `prototype/` selector escaping (CodeQL) and subsequent evidence updates are
+  docs-only, so the shipped web/Android tree and build-id are identical. Exact
+  source commit, artifact SHA-256 and verification summary are also written to
+  the private `evidence/RELEASE-EVIDENCE-SUMMARY.md`.
 
 ## Artifacts (private, not for publication)
 
