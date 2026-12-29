@@ -95,6 +95,10 @@ export const BROWSER_CHECK_TIMEOUT_SECONDS = Object.freeze({
   // 0.42 Phase B.1: new-dashboard-enabled critical workflows (workout,
   // History, Plans, Settings backup/connections, Personalise).
   'scripts/athlete-dashboard-042-b1-new-dashboard-workflows.mjs': 300,
+  // 0.42 Phase B.1.1 R11: New-shell navigation/return for classic-owner
+  // Critical capabilities (Train/GPS/Fasting/sheets, Plans/Routines, Settings,
+  // Profile/measures/equipment and the reversible New↔Classic switch).
+  'scripts/athlete-dashboard-042-b1-new-navigation-browser-check.mjs': 240,
 });
 
 /**
@@ -254,6 +258,9 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   // 0.42 Phase B.1 new-dashboard-enabled critical workflows across Today,
   // workout logging/finish/discard, History, Plans, Settings and Personalise.
   { script: 'scripts/athlete-dashboard-042-b1-new-dashboard-workflows.mjs', seconds: 90 },
+  // 0.42 Phase B.1.1 R11: New-shell navigation/return to classic-owner
+  // surfaces plus the reversible New↔Classic switch.
+  { script: 'scripts/athlete-dashboard-042-b1-new-navigation-browser-check.mjs', seconds: 45 },
 
   // Share Studio: recap entry, six templates in the real 1080×1920/1080 canvas,
   // PNG + multi-page ZIP downloads, presets across reopen, Escape/Back focus

@@ -14,7 +14,7 @@ This is a **read-only Phase A.2/A.3 preview audit**: production routes, IDs, dat
 | Settings registry | 87 entries / 14 pages / 6 subpages / 7 categories | Profile, Training, Connected apps, Notifications, Appearance, Data & privacy, About |
 | Modules | 4 | Running & GPS, Fasting, Health Connect, Recovery & Load |
 | Progress sections | 9 | Pulse, Readiness, Main exercises, Muscles, Body, Reviews, Balance, Endurance, Fasting |
-| Production browser-check inventory | 102 | fingerprint `fnv1a-33ad094c` |
+| Production browser-check inventory | 103 | fingerprint `fnv1a-d4ee8146` |
 | Capabilities in JSON | 731 | status: preview-only-simulated 39, preview-represented-readonly 82, preview-simulated-readonly 30, production-preserved 580 · coverage: inventory-only 580, simulated-preview 151 |
 
 ## Reference availability (blocked / unverified)
@@ -388,7 +388,7 @@ Every action ID is present in `baseline.json` under `capabilities[id="intent:...
 - **Progress section `balance`** — Balance
 - **Progress section `endurance`** — Endurance · children: `enduranceRunning`, `enduranceProjections`
 - **Progress section `fasting`** — Fasting
-- **Browser-check inventory** — 102 scripts; fingerprint `fnv1a-33ad094c`; this preview never edits or replaces the inventory.
+- **Browser-check inventory** — 103 scripts; fingerprint `fnv1a-d4ee8146`; this preview never edits or replaces the inventory.
 
 ## Verification boundary
 

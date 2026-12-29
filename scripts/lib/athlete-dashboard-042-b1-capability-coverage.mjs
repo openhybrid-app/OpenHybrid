@@ -404,12 +404,22 @@ const NEW_PHASE_B_CAPABILITIES = [
   {
     id: 'phase-b:personalise-goals-legacy-prgoals', label: 'Personalise additive actual/e1RM goals with legacy prGoals preserved', type: 'production-capability',
     owner: 'js/dashboard/persistence-contract.js + js/dashboard/view.js', risk: 'Critical',
-    evidence: [N(B1_PERSIST, 'goals restored/merged/by-ID, malformed goals quarantined, legacy prGoals preserved'), BR('R2 goal restore confirmation and UI checks'), PB('actual+estimated goal add and legacy read-only row')],
+    evidence: [
+      N(B1_PERSIST, 'goals restored/merged/by-ID, malformed goals quarantined, legacy prGoals preserved'),
+      N('tests/athlete_dashboard_b1_r10_strength_goals_boundaries.test.js', 'R10 missing/null/malformed/empty/mixed/duplicate/capacity goal boundaries preserve legacy prGoals and rich state'),
+      BR('R2 goal restore confirmation and UI checks; R10 null/malformed rejection, missing-field preservation, explicit empty confirmation and quota rollback'),
+      PB('actual+estimated goal add and legacy read-only row'),
+    ],
   },
   {
     id: 'phase-b:personalise-transfer-fail-closed', label: 'Portable goals/layout transfer fail-closed, explicit layout opt-in and rollback', type: 'production-capability',
     owner: 'js/dashboard/persistence-contract.js + js/dashboard/layout-transfer.js + js/dashboard/view.js', risk: 'Critical',
-    evidence: [N(B1_PERSIST, 'invalid/mixed/empty/missing/duplicate/oversized payloads fail closed; save-false/throw rollback; split/mirror'), BR('R2/R3 malformed replacement, empty goal confirmation, truthful layout result and save-failure rollback'), PB('portable transfer import/restore without layout opt-in')],
+    evidence: [
+      N(B1_PERSIST, 'invalid/mixed/empty/missing/duplicate/oversized payloads fail closed; save-false/throw rollback; split/mirror'),
+      N('tests/athlete_dashboard_b1_r10_strength_goals_boundaries.test.js', 'R10 portable transfer matrix incl. null goals-null, exact field preservation, rollback/quota and split/mirror recovery'),
+      BR('R2/R3 malformed replacement, null rejection, empty goal confirmation, truthful layout result and save-failure rollback'),
+      PB('portable transfer import/restore without layout opt-in'),
+    ],
   },
   {
     id: 'phase-b:personalise-reset-preserves-training', label: 'Dashboard personalisation reset preserves training and goals', type: 'production-capability',
@@ -449,7 +459,13 @@ const NEW_PHASE_B_CAPABILITIES = [
   {
     id: 'phase-b:persistence-schema-additive', label: 'Schema v24 additive persistence across boot/import/merge/restore/mirror', type: 'production-capability',
     owner: 'js/dashboard/persistence-contract.js + js/state.js + js/state/import-merge.js + js/settings.js', risk: 'Critical',
-    evidence: [N(B1_PERSIST, 'v24 additive contract, older backups keep local, restore/rollback, split storage and Android mirror'), N('tests/athlete_dashboard_b_production.test.js', 'v24 contract export/import/merge/device-local prefs'), N('tests/athlete_dashboard_a3_persistence_contract.test.js', 'A.3 additive contract baseline')],
+    evidence: [
+      N(B1_PERSIST, 'v24 additive contract, older backups keep local, restore/rollback, split storage and Android mirror'),
+      N('tests/athlete_dashboard_b1_r10_strength_goals_boundaries.test.js', 'R10 all-boundary matrix: general validation/merge, archive, snapshots, rollback, split storage, Android mirror helper and actual recovery bridge'),
+      N('tests/athlete_dashboard_b_production.test.js', 'v24 contract export/import/merge/device-local prefs'),
+      BR('R10 general backup restore rejects null/malformed/mixed goals, preserves missing-field local goals, confirms explicit empty, rolls back quota failure and survives reload'),
+      N('tests/athlete_dashboard_a3_persistence_contract.test.js', 'A.3 additive contract baseline'),
+    ],
   },
   {
     id: 'phase-b:local-only-privacy-offline', label: 'Device-local privacy boundary and zero external requests', type: 'production-capability',
@@ -463,6 +479,54 @@ const NEW_PHASE_B_CAPABILITIES = [
   },
 ];
 
+/**
+ * R11: executable New-shell navigation/return verification for the 37 baseline
+ * Critical capabilities whose action owner remains in the preserved classic
+ * surfaces. The path script performs every assertion named here through a real
+ * Chromium session with the New dashboard enabled (direct New routes or the
+ * reversible New→Classic→New switch).
+ */
+const NEW_NAVIGATION_EVIDENCE_PATH = 'scripts/athlete-dashboard-042-b1-new-navigation-browser-check.mjs';
+const CLASSIC_ONLY_NEW_NAVIGATION = Object.freeze({
+  'dest:sheet/quick-run': 'New Train quick-start Run opens the quick-run/GPS owner screen; Cancel returns to Train and New Home',
+  'dest:sheet/workout-settings': 'New shell enters the cockpit via Train; Workout settings sheet opens/closes and returns to New Home',
+  'dest:sheet/fit-time': 'New shell enters the cockpit via Train; Fit to time sheet opens/closes and returns to New Home',
+  'intent:delete-bw-row': 'Reversible New→Classic→New switch exposes the classic Bodyweight sheet delete-bw-row control and returns to New dashboard',
+  'intent:delete-ms-row': 'Reversible New→Classic→New switch exposes the classic Measures owner controls and returns to New dashboard',
+  'intent:delete-photo': 'Reversible New→Classic→New switch exposes the classic Measures/photo owner and returns to New dashboard',
+  'intent:delete-routine': 'New Plans → Routines menu exposes delete-routine; cancelling preserves the routine and returns to New Home',
+  'intent:delete-routine-folder': 'New Plans → Routines folder menu exposes delete-routine-folder; cancelling preserves the folder and returns to New Home',
+  'intent:execute-reset': 'New Settings Data & privacy exposes the reset-all-data execution confirmation; cancel returns with New data preserved',
+  'intent:equipment-profile-delete': 'New Settings Equipment page exposes equipment-profile-delete and returns to New dashboard',
+  'intent:reset-settings-page': 'New Settings Workout page exposes reset-settings-page confirmation; cancel returns to New dashboard',
+  'intent:reset-customize': 'Reversible New→Classic switch exposes classic Home Customize reset-customize; returns to New dashboard',
+  'intent:reset-all-data': 'New Settings Data & privacy exposes reset-all-data confirmation; cancel returns with New data preserved',
+  'intent:measures-delete': 'Reversible New→Classic→New switch exposes classic Measures/photo owner controls and returns to New dashboard',
+  'intent:pick-avatar': 'New Settings Profile panel exposes pick-avatar and returns to New dashboard',
+  'intent:request-notifications': 'New Settings Notifications/Reminders exposes notification controls and returns to New dashboard',
+  'intent:gps-start': 'New Train quick-start Run opens the GPS/quick-run owner screen; cancel returns to New Home',
+  'intent:ob-notif-enable': 'New Settings Notifications/Reminders route is reachable from the New shell; classic onboarding check executes ob-notif-enable',
+  'intent:apply-lighter-week': 'Reversible New↔Classic switch and New shell return verified; classic Progress lighter-week owner action is exercised by classic browser evidence',
+  'intent:apply-suggested-load': 'Reversible New↔Classic switch and New shell return verified; classic cockpit suggestion action is exercised by classic browser evidence',
+  'intent:confirm-pr-goal': 'Reversible New↔Classic switch and New shell return verified; classic Progress PR-goal owner action is exercised by classic browser evidence',
+  'intent:edit-bw-row': 'Reversible New→Classic→New switch exposes the classic Bodyweight sheet edit-bw-row control and returns to New dashboard',
+  'intent:edit-ms-row': 'Reversible New→Classic→New switch exposes the classic Measures owner edit controls and returns to New dashboard',
+  'intent:edit-routine-note': 'New Plans → Routines menu exposes edit-routine-note; closing the menu returns to New Home',
+  'intent:equipment-plates-reset': 'New Settings Equipment page exposes equipment-plates-reset and returns to New dashboard',
+  'intent:fast-edit-end-time': 'New Train quick-start Fast opens the fasting sheet; End-time panel opens/cancels and returns to New Home',
+  'intent:fast-edit-history': 'New Train quick-start Fast opens the fasting sheet; history edit panel opens/cancels and returns to New Home',
+  'intent:fast-edit-start-time': 'New Train quick-start Fast opens the fasting sheet; start-time panel opens/cancels and returns to New Home',
+  'intent:ms-sheet-photo-remove': 'Reversible New→Classic→New switch exposes the classic Measures/photo owner; classic photo evidence executes photo removal',
+  'intent:remove-machine-stack': 'New Settings Equipment page with a seeded stack exposes remove-machine-stack and returns to New dashboard',
+  'intent:apply-experience-preset': 'New Settings Modules applies a live experience preset and keeps the New dashboard shell',
+  'intent:restore-experience-layout': 'New Settings Modules restores the previous custom layout after a preset and returns to New dashboard',
+  'intent:set-theme': 'New Settings Appearance toggles light→dark mode and returns to New dashboard',
+  'intent:set-unit': 'New Settings Units toggles weightUnit lbs→kg and returns to New dashboard',
+  'intent:set-week-start': 'New Settings Plan & schedule toggles weekStartDay sun→mon and returns to New dashboard',
+  'intent:set-weight-goal': 'Reversible New→Classic→New switch exposes the classic Bodyweight goal editor/save control; classic evidence saves the goal',
+  'intent:route-map-reset': 'New Train quick-start Run reaches the GPS/run-map owner and returns; classic map evidence executes route-map-reset',
+});
+
 /** @param {Evidence[]} evidence */
 const validateEvidence = (evidence) => {
   if (!Array.isArray(evidence) || evidence.length === 0) return ['missing evidence'];
@@ -470,4 +534,4 @@ const validateEvidence = (evidence) => {
     .map((entry) => `invalid evidence entry: ${JSON.stringify(entry)}`);
 };
 
-export { CRITICAL_COVERAGE, NEW_PHASE_B_CAPABILITIES, validateEvidence };
+export { CRITICAL_COVERAGE, NEW_PHASE_B_CAPABILITIES, NEW_NAVIGATION_EVIDENCE_PATH, CLASSIC_ONLY_NEW_NAVIGATION, validateEvidence };

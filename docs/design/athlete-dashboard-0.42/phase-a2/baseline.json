@@ -8,7 +8,7 @@
   "readOnlyPreview": true,
   "productionGuard": {
     "shippedAssetCount": 610,
-    "shippedAssetAggregateSha256": "ba4514885f383e0a7ad09acf68c4bc0d7ffc530815b1157cf729f63adca3e10d",
+    "shippedAssetAggregateSha256": "4c57a53784d91b4c0085c3db6a8bdef74569888145c269cb7489c0e095faaaa5",
     "packageVersion": "0.42.0",
     "androidVersionCode": 1665,
     "note": "Any change to a shipped/precached production asset, package version or versionCode changes this guard; compare against the preserved Phase A.2/A.3 evidence. Phase B production integration is documented separately under docs/design/athlete-dashboard-0.42/phase-b/."
@@ -42,8 +42,8 @@
     "settingsCategories": 7,
     "modules": 4,
     "progressSections": 9,
-    "browserCheckInventory": 102,
-    "browserInventoryFingerprint": "fnv1a-33ad094c",
+    "browserCheckInventory": 103,
+    "browserInventoryFingerprint": "fnv1a-d4ee8146",
     "capabilities": 731,
     "capabilitiesByStatus": {
       "preview-only-simulated": 39,
@@ -6254,6 +6254,10 @@
       {
         "script": "scripts/athlete-dashboard-042-b1-new-dashboard-workflows.mjs",
         "seconds": 90
+      },
+      {
+        "script": "scripts/athlete-dashboard-042-b1-new-navigation-browser-check.mjs",
+        "seconds": 45
       },
       {
         "script": "scripts/athlete-dashboard-042-b1-regression-browser-check.mjs",
