@@ -334,7 +334,7 @@ test('production additive contract keeps schema v24, preserves legacy prGoals an
   });
   assert.equal(prefs.preferences.experience, 'next');
   assert.equal(prefs.preferences.presentation.nav, 'four');
-  assert.equal(prefs.preferences.indicators ?? true, true);
+  assert.equal(Object.prototype.hasOwnProperty.call(prefs.preferences, 'indicators'), false, 'indicators stay under performance');
   assert.deepEqual(prefs.preferences.performance.indicators, [{ id: 'ind-run', kind: 'running', hidden: false }]);
   assert.deepEqual(prefs.preferences.cards.order, ['brief', 'weekStrip']);
   assert.ok(prefs.quarantined.some((entry) => entry.reason === 'unknown-kind'));

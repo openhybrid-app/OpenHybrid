@@ -464,7 +464,7 @@ test('A3 R2 Load historical previous snapshots use the full-history owner and ra
     assert.ok(previousLast && previousLast.value != null, 'previous overlay has a final snapshot');
     assert.ok(Math.abs(previousLast.value - ownerPrevious.atl) < 0.1, 'previous overlay final ATL equals full-history owner');
     assert.ok(Math.abs(previousLast.value2 - ownerPrevious.ctl) < 0.1, 'previous overlay final CTL equals full-history owner');
-    assert.ok(Math.abs(previousLast.value - previousLast.value3) < 0.001 || true);
+    assert.ok(Math.abs((previousLast.value2 - previousLast.value) - previousLast.value3) < 0.001, 'previous overlay TSB = CTL − ATL');
     const balance = area.charts.find((chart) => chart.id === 'load-form');
     const balancePrev = balance.previous.points.at(-1);
     assert.ok(Math.abs(balancePrev.value - (ownerPrevious.ctl - ownerPrevious.atl)) < 0.1, 'previous balance = CTL − ATL');

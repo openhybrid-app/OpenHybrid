@@ -327,7 +327,7 @@ test('B1 R3/R2: apply/commit is atomic, rolls back on quota/save failure, preser
   assert.deepEqual(live.customPrograms, [{ id: 'keep-program' }]);
   const reloaded = JSON.parse(storage);
   assert.deepEqual(reloaded.strengthGoals.map((g) => g.id), ['goal-restored']);
-  assert.equal(reloaded.settings.ui.dashboard.experience, 'local' in reloaded ? reloaded.settings.ui.dashboard.experience : 'next');
+  assert.equal(reloaded.settings.ui.dashboard.experience, 'next');
 
   // Failed save (false): live state and persistent snapshot roll back exactly.
   const liveFail = clone(local);

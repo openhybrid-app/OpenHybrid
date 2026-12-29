@@ -131,9 +131,10 @@ test('R10 normalizeStrengthGoals: missing field vs null vs malformed vs empty ar
   assert.deepEqual(result.goals.map((entry) => entry.id), ['ok']);
   assert.deepEqual(result.quarantined.map((entry) => entry.reason), ['invalid-weight', 'duplicate-id']);
   assert.equal(applyAdditiveContract(richState({ strengthGoals: null })).quarantined.goals[0].reason, 'goals-null');
-  const missingApplied = applyAdditiveContract(richState({ strengthGoals: undefined }));
-  delete missingApplied.state.strengthGoals;
-  assert.equal(Object.prototype.hasOwnProperty.call(applyAdditiveContract((() => { const s = richState(); delete s.strengthGoals; return s; })()).state, 'strengthGoals'), false, 'missing additive field remains absent');
+  const missingState = richState();
+  delete missingState.strengthGoals;
+  const missingApplied = applyAdditiveContract(missingState);
+  assert.equal(Object.prototype.hasOwnProperty.call(missingApplied.state, 'strengthGoals'), false, 'missing additive field remains absent');
   assert.deepEqual(validateAdditiveStateFields(richState({ strengthGoals: null })).quarantined.goals.map((entry) => entry.reason), ['goals-null']);
   assert.equal(validateAdditiveStateFields((() => { const s = richState(); delete s.strengthGoals; return s; })()).ok, true, 'legacy missing field is valid');
 });
@@ -268,7 +269,7 @@ test('R10 general JSON validation/sanitizer reports null/malformed/mixed/duplica
   assert.deepEqual(explicitEmpty.state.strengthGoals, []);
   assert.equal(explicitEmpty.dropped.some((entry) => entry.kind === 'strength-goal'), false);
 
-  for (const [value, reason] of [[null, 'goals-null'], ('bad', 'goals-not-array'), ({}, 'goals-not-array')]) {
+  for (const [value, reason] of [[null, 'goals-null'], ['bad', 'goals-not-array'], [{}, 'goals-not-array']]) {
     const sanitized = sanitizeImportedStateDetailed(richState({ strengthGoals: value }));
     assert.deepEqual(sanitized.state.strengthGoals, []);
     assert.equal(sanitized.dropped.filter((entry) => entry.kind === 'strength-goal').length, 1);
@@ -285,12 +286,13 @@ test('R10 general JSON validation/sanitizer reports null/malformed/mixed/duplica
       { id: 'bad-type', exercise: 'Barbell Bench Press', type: 'future', weightKg: 100, reps: 5 },
     ],
   });
+  const mixedJson = JSON.stringify(mixed);
   const sanitizedMixed = sanitizeImportedStateDetailed(mixed);
   assert.deepEqual(sanitizedMixed.state.strengthGoals.map((entry) => entry.id), ['goal-valid']);
   assert.deepEqual(sanitizedMixed.dropped.filter((entry) => entry.kind === 'strength-goal').map((entry) => entry.reason), [
     'invalid strength goal: invalid-weight', 'invalid strength goal: invalid-type',
   ]);
-  assert.equal(JSON.stringify(mixed.strengthGoals.length), '3', 'input not mutated');
+  assert.equal(JSON.stringify(mixed), mixedJson, 'input not mutated');
 
   const duplicates = validateImport(richState({
     strengthGoals: [goal('dup', 100, 5), goal('dup', 110, 5), goal('ok', 120, 5)],

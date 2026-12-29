@@ -71,7 +71,7 @@ test('A2 mixed week golden: 1,455 sRPE / 315 min / 6 sessions, unrated walk and 
   assert.equal(totals.loadDisplay.coverageText, '4 of 6 sessions rated · 2 unrated (effort unknown)');
   const area = analytics.selectedArea;
   assert.equal(area.headline, '5h 15m');
-  assert.equal(area.metricRows || true, true);
+  assert.ok(Array.isArray(area.metrics) && area.metrics.length > 0, 'overview metric rows are present');
   assert.ok(area.metrics.some((row) => row.label === 'Training time' && row.value === '5h 15m'));
   assert.ok(area.metrics.some((row) => row.label === 'Known load' && row.value === '1,455 pts known'));
   const summary = area.chart.points.reduce((sum, point) => sum + (Number(point.value) || 0), 0);
