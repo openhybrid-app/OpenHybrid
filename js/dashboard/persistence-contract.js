@@ -41,6 +41,24 @@ const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 const isPlainObject = (value) => value != null && typeof value === 'object' && !Array.isArray(value);
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const cleanText = (value, maxLength = 80) => String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLength);
+const NUMERIC_INPUT_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+/**
+ * Strictly parse a numeric goal field before conversion. Numbers and clean
+ * decimal numeric strings (documented legacy compatibility) are accepted;
+ * booleans, arrays, objects, blank/whitespace strings, hex/Infinity/NaN and
+ * other coercible non-numeric inputs are rejected. Returns null when invalid.
+ * @param {unknown} value
+ * @returns {number | null}
+ */
+function parseFiniteNumericInput(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed || !NUMERIC_INPUT_PATTERN.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 export function defaultDashboardPreferences() {
   const defaultNav = 'five';
@@ -71,33 +89,48 @@ export function normalizeStrengthGoals(input, { limit = MAX_STRENGTH_GOALS } = {
   }
   input.forEach((raw, index) => {
     if (!isPlainObject(raw)) { quarantined.push({ index, reason: 'not-object' }); return; }
-    const id = String(raw.id == null ? '' : raw.id).trim();
+    if (typeof raw.id !== 'string') { quarantined.push({ index, reason: 'invalid-id' }); return; }
+    const id = raw.id.trim();
     if (!ID_PATTERN.test(id)) { quarantined.push({ index, reason: 'invalid-id', id: id.slice(0, 64) }); return; }
     if (seen.has(id)) { quarantined.push({ index, reason: 'duplicate-id', id }); return; }
-    const type = String(raw.type == null ? '' : raw.type).trim();
+    if (typeof raw.type !== 'string') { quarantined.push({ index, reason: 'invalid-type', id }); return; }
+    const type = raw.type.trim();
     if (!GOAL_TYPES.has(type)) { quarantined.push({ index, reason: 'invalid-type', id }); return; }
+    if (typeof raw.exercise !== 'string') { quarantined.push({ index, reason: 'invalid-exercise', id }); return; }
     const exerciseRaw = cleanText(raw.exercise, 80);
     if (!exerciseRaw) { quarantined.push({ index, reason: 'missing-exercise', id }); return; }
     const resolved = resolveExercise(exerciseRaw);
     const exercise = resolved?.name || exerciseRaw;
-    let unit = raw.unit == null ? 'kg' : String(raw.unit).trim().toLowerCase();
-    if (unit === 'lb' || unit === 'pounds') unit = 'lbs';
-    if (unit !== 'kg' && unit !== 'lbs') { quarantined.push({ index, reason: 'invalid-unit', id }); return; }
-    const rawWeight = raw.weightKg != null ? Number(raw.weightKg) : Number(raw.weight);
-    if (!Number.isFinite(rawWeight) || rawWeight <= 0) { quarantined.push({ index, reason: 'invalid-weight', id }); return; }
-    const weightKg = raw.weightKg != null ? Math.round(rawWeight * 100) / 100 : toCanonicalWeight(rawWeight, unit);
+    /** @type {string} */
+    let rawLabel = '';
+    if (raw.label != null) {
+      if (typeof raw.label !== 'string') { quarantined.push({ index, reason: 'invalid-label', id }); return; }
+      rawLabel = raw.label;
+    }
+    /** @type {string} */
+    let unit = 'kg';
+    if (raw.unit != null) {
+      if (typeof raw.unit !== 'string') { quarantined.push({ index, reason: 'invalid-unit', id }); return; }
+      unit = raw.unit.trim().toLowerCase();
+      if (unit === 'lb' || unit === 'pounds') unit = 'lbs';
+      if (unit !== 'kg' && unit !== 'lbs') { quarantined.push({ index, reason: 'invalid-unit', id }); return; }
+    }
+    const hasWeightKg = raw.weightKg != null;
+    const rawWeight = hasWeightKg ? parseFiniteNumericInput(raw.weightKg) : parseFiniteNumericInput(raw.weight);
+    if (rawWeight == null || rawWeight <= 0) { quarantined.push({ index, reason: 'invalid-weight', id }); return; }
+    const weightKg = hasWeightKg ? Math.round(rawWeight * 100) / 100 : toCanonicalWeight(rawWeight, unit);
     if (!Number.isFinite(weightKg) || weightKg <= 0 || weightKg > 2000) { quarantined.push({ index, reason: 'invalid-weight', id }); return; }
     const goal = {
       id,
       exercise,
-      label: cleanText(raw.label, 80) || (resolved?.name || exerciseRaw),
+      label: cleanText(rawLabel, 80) || (resolved?.name || exerciseRaw),
       type,
       weightKg,
       unit: 'kg',
     };
     if (type === 'actual') {
-      const reps = Number(raw.reps);
-      if (!Number.isInteger(reps) || reps < 1 || reps > 10000) { quarantined.push({ index, reason: 'invalid-reps', id }); return; }
+      const reps = parseFiniteNumericInput(raw.reps);
+      if (reps == null || !Number.isInteger(reps) || reps < 1 || reps > 10000) { quarantined.push({ index, reason: 'invalid-reps', id }); return; }
       goal.reps = reps;
     } else if (raw.reps != null && raw.reps !== '') {
       quarantined.push({ index, reason: 'reps-not-allowed-for-estimated', id });
@@ -424,6 +457,7 @@ export function importAdditivePayload(rawPayload, localState, { mode = 'merge', 
   if (effectiveMode === 'restore' && goalFieldPresent && incomingGoalsResult.quarantined.length > 0) {
     return failImport(base, effectiveMode, 'invalid-goal-data', {
       quarantined,
+      reason: incomingGoalsResult.quarantined[0].reason,
       goals: { ...baseImportResult(base, effectiveMode).goals, rejected: incomingGoalsResult.quarantined.length },
       conflicts: incomingGoalsResult.quarantined.map((entry) => ({ field: 'strengthGoals', reason: entry.reason, id: entry.id || null })),
     });
@@ -463,6 +497,11 @@ export function importAdditivePayload(rawPayload, localState, { mode = 'merge', 
   }
 
   // ── Goals ─────────────────────────────────────────────────────────────────
+  if (effectiveMode === 'merge') {
+    for (const entry of incomingGoalsResult.quarantined) {
+      conflicts.push({ field: 'strengthGoals', reason: entry.reason, id: entry.id || null });
+    }
+  }
   let finalGoals;
   if (effectiveMode === 'restore' && goalFieldPresent) {
     if (incomingGoals.length === 0 && localGoals.length > 0 && confirmClearGoals !== true) {

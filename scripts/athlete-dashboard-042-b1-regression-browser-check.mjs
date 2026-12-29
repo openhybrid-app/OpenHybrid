@@ -430,6 +430,34 @@ async function main() {
         await wait(250);
         assertRichPreserved(await stored(page), before, before.strengthGoals);
 
+        // R16 malformed primitive types must fail closed with accurate reasons
+        // (booleans/arrays are never coerced by Number()/String()) and preserve
+        // the complete local state, including for mixed valid+malformed files.
+        const r16Cases = [
+          ['r16-bool-goals.json', { id: 'bad-bool', exercise: 'Barbell Bench Press', type: 'actual', weightKg: true, reps: true }, /malformed strength-goal data.*invalid-weight/i],
+          ['r16-array-goals.json', { id: 'bad-array', exercise: 'Barbell Bench Press', type: 'actual', weightKg: [120], reps: [5] }, /malformed strength-goal data.*invalid-weight/i],
+          ['r16-reps-goals.json', { id: 'bad-reps', exercise: 'Barbell Bench Press', type: 'actual', weightKg: 120, reps: true }, /malformed strength-goal data.*invalid-reps/i],
+          ['r16-label-goals.json', { id: 'bad-label', exercise: 'Barbell Bench Press', type: 'actual', weightKg: 120, reps: 5, label: true }, /malformed strength-goal data.*invalid-label/i],
+          ['r16-mixed-goals.json', null, /malformed strength-goal data.*invalid-weight/i],
+        ];
+        for (const [fileName, row, toastPattern] of r16Cases) {
+          await uploadBackup(backup((copy) => {
+            copy.strengthGoals = row
+              ? [...copy.strengthGoals, row]
+              : [
+                  { id: 'r16-valid-new', exercise: 'Barbell Bench Press', type: 'actual', weightKg: '130', reps: '5' },
+                  { id: 'r16-bad-array', exercise: 'Barbell Bench Press', type: 'actual', weightKg: [130], reps: [5] },
+                ];
+          }), fileName);
+          await page.evaluate(() => { const t = document.getElementById('sysToast'); if (t) t.textContent = ''; });
+          await chooseReplace();
+          await page.waitForFunction((pattern) => new RegExp(pattern, 'i').test(document.getElementById('sysToast')?.innerText || ''), toastPattern.source, { timeout: 10000 });
+          await wait(250);
+          assert.equal(await page.locator('#importSheet.active').count(), 0, `${fileName}: rejected replace closes the sheet`);
+          assertRichPreserved(await stored(page), before, before.strengthGoals);
+          assert.equal((await stored(page)).settings.ui.dashboard.experience, 'next', `${fileName}: device-local layout preserved`);
+        }
+
         // Older v24 backup with no strengthGoals field preserves local goals; reload keeps them.
         await page.waitForSelector('#settingsPageHost');
         await uploadBackup(backup((copy) => { delete copy.strengthGoals; }), 'older-missing-goals.json');
