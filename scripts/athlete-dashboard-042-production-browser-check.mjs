@@ -65,9 +65,8 @@ function makeState({ scenario = 'experienced', experience = 'next', mutate = nul
   const ui = state.settings.ui && typeof state.settings.ui === 'object' ? state.settings.ui : {};
   if (experience === 'next') {
     state.settings.ui = { ...ui, dashboard: { ...(ui.dashboard || {}), experience: 'next' } };
-  } else if (ui.dashboard) {
-    const { dashboard: _ignored, ...rest } = ui;
-    state.settings.ui = rest;
+  } else {
+    state.settings.ui = { ...ui, dashboard: { ...(ui.dashboard || {}), experience: 'classic' } };
   }
   if (typeof mutate === 'function') mutate(state);
   return state;
@@ -143,12 +142,12 @@ async function main() {
   };
 
   try {
-    // ── 1. Classic default preserved, Settings Appearance switch, five-item nav ──
-    await check('reversible switch: classic default → New dashboard via Settings Appearance → five-item navigation → back to classic', async () => {
+    // ── 1. Explicit Classic preference preserved, Settings Appearance switch, five-item nav ──
+    await check('reversible switch: explicit Classic preference → New dashboard via Settings Appearance → five-item navigation → back to classic', async () => {
       const { context, page, errors, external } = await openState({ experience: 'classic', width: 1440, height: 900 });
       try {
         assert.equal(await page.locator('.nav-item').count(), 4, 'classic preserves four primary navigation items');
-        assert.equal(await page.locator('.dsh').count(), 0, 'new dashboard is off by default');
+        assert.equal(await page.locator('.dsh').count(), 0, 'explicit Classic keeps the new dashboard off');
         assert.equal(await page.evaluate(() => document.documentElement.dataset.dashboardExperience), 'classic');
         await page.locator('.bottom-nav [data-action="open-settings"]').first().click();
         await page.waitForSelector('#settingsOverlay.active');
@@ -515,13 +514,36 @@ async function main() {
         assert.ok(await estimatedGoal.count() >= 1);
         assert.match(await page.locator('[data-dsh-goal]').filter({ hasText: /estimated 1RM/i }).first().innerText(), /estimated 1RM/i);
         assert.ok(await page.locator('[data-dsh-observed-reps]').count() === 1);
+        // B1 R1: actual goal leads observed performance; metric and goal selection stay on one metric.
+        assert.equal(await page.locator('[data-dsh-change="strength-metric"]').inputValue(), 'actual_reps');
+        assert.match(await txt(page, '.dsh-area-hero'), /105 kg × 5/);
+        const metricSelect = page.locator('[data-dsh-change="strength-metric"]');
+        const metricValues = await metricSelect.locator('option').evaluateAll((opts) => opts.map((o) => o.value));
+        for (const id of ['actual_reps', 'e1rm', 'volume', 'sets', 'reps', 'top_set', 'sessions']) assert.ok(metricValues.includes(id), `strength metric ${id} selectable`);
+        await metricSelect.selectOption('e1rm');
+        await wait(260);
+        assert.match(await txt(page, '.dsh-area-hero'), /122\.5 kg/);
+        assert.match(await txt(page, '.dsh-chart-title'), /Estimated 1RM/);
+        assert.match(await txt(page, '.dsh-readout'), /Estimated 1RM/);
+        await metricSelect.selectOption('volume');
+        await wait(260);
+        assert.match(await txt(page, '.dsh-area-hero'), /kg/);
+        assert.match(await txt(page, '.dsh-chart-title'), /Working volume/);
+        await metricSelect.selectOption('actual_reps');
+        await wait(220);
+        const goalSelect = page.locator('[data-dsh-change="strength-goal"]');
+        const goalValues = await goalSelect.locator('option').evaluateAll((opts) => opts.map((o) => o.value));
+        assert.ok(goalValues.length >= 2, 'goal selection options available');
+        await goalSelect.selectOption('none');
+        await wait(260);
         const repSelect = page.locator('[data-dsh-change="strength-reps"]');
         assert.ok(await repSelect.locator('option').count() >= 2);
         const targetOptions = await repSelect.locator('option').evaluateAll((opts) => opts.map((o) => o.value));
-        const chosen = targetOptions.find((v) => v !== 'all');
+        const chosen = targetOptions.find((v) => v !== '5') || targetOptions[0];
         await repSelect.selectOption(chosen);
         await wait(260);
-        assert.match(await txt(page, '[data-dsh-observed-reps]'), new RegExp(`${chosen}\\+`));
+        assert.match(await txt(page, '[data-dsh-observed-reps]'), new RegExp(`${chosen}-rep observed performance`));
+        assert.match(await txt(page, '[data-dsh-observed-reps]'), /exact|qualifying/i);
         const exerciseSelect = page.locator('[data-dsh-change="exercise"]');
         await exerciseSelect.selectOption('Barbell Back Squat');
         await wait(400);

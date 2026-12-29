@@ -27,7 +27,7 @@
     "workflow:check": "node scripts/verify-workflow-gates.mjs",
     "vendor:fit": "node scripts/vendor-fit.mjs",
     "fit:diagnose": "node scripts/diagnose-fit.mjs",
-    "verify": "npm run privacy:check && npm run typecheck && npm run version:check && npm run build-id:check && npm run precache:check && npm run workflow:check && npm run theme:guard && npm run studio3:evidence:check && npm test && npm run smoke",
+    "verify": "npm run privacy:check && npm run typecheck && npm run version:check && npm run build-id:check && npm run precache:check && npm run workflow:check && npm run theme:guard && npm run dashboard:register:check && npm run studio3:evidence:check && npm test && npm run smoke",
     "preflight": "npm run verify && npm run browser:verify",
     "theme:guard": "node scripts/theme-literal-check.mjs",
     "studio3:evidence:check": "node scripts/studio3-evidence-check.mjs",
@@ -38,7 +38,9 @@
     "privacy:check": "node scripts/privacy-check.mjs",
     "privacy:staged": "node scripts/privacy-check.mjs --staged",
     "privacy:setup": "node scripts/install-privacy-hooks.mjs",
-    "privacy:setup:check": "node scripts/install-privacy-hooks.mjs --check"
+    "privacy:setup:check": "node scripts/install-privacy-hooks.mjs --check",
+    "dashboard:register": "node scripts/athlete-dashboard-042-b1-capability-register.mjs",
+    "dashboard:register:check": "node scripts/athlete-dashboard-042-b1-capability-register.mjs --check"
   },
   "devDependencies": {
     "buffer": "^6.0.3",

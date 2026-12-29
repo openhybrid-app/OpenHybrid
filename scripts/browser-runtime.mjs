@@ -94,7 +94,42 @@ export function pinClock(epochMs) {
  * measures online and externally-blocked starts as separate scenarios.
  */
 export async function createBrowserContext(browser, options = {}) {
-  const context = await browser.newContext(options);
+  const { preserveDashboardPreference = false, ...contextOptions } = options;
+  const context = await browser.newContext(contextOptions);
+  if (!preserveDashboardPreference && typeof context.addInitScript === 'function') {
+    // Existing regression fixtures model an established profile. B.1 R7
+    // deliberately introduces a one-time New-dashboard dialog for established
+    // profiles without an explicit preference; legacy checks expect the
+    // Classic surface they were written against, so their seeded state gets an
+    // explicit Classic preference unless a check opts out to exercise R7.
+    await context.addInitScript((storageKey) => {
+      try {
+        const originalSetItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function setItemWithClassicDefault(name, value) {
+          if (String(name) === storageKey && typeof value === 'string') {
+            try {
+              const parsed = JSON.parse(value);
+              const isSplitEnvelope = !!(parsed && typeof parsed === 'object'
+                && (parsed.storageSplitVersion || parsed.storageSliceToken || parsed.storageSliceCounts));
+              if (!isSplitEnvelope && parsed && typeof parsed === 'object' && (parsed.settings !== undefined || parsed.weeks)) {
+                const state = parsed;
+                if (state) {
+                  const settings = state.settings && typeof state.settings === 'object' ? state.settings : {};
+                  const ui = settings.ui && typeof settings.ui === 'object' ? settings.ui : {};
+                  const dashboard = ui.dashboard && typeof ui.dashboard === 'object' ? ui.dashboard : null;
+                  if (!dashboard || (!dashboard.experience && !dashboard.introduction)) {
+                    state.settings = { ...settings, ui: { ...ui, dashboard: { ...(dashboard || {}), experience: 'classic' } } };
+                    value = JSON.stringify(state);
+                  }
+                }
+              }
+            } catch { /* leave non-JSON untouched */ }
+          }
+          return originalSetItem.call(this, name, value);
+        };
+      } catch { /* storage unavailable */ }
+    }, 'hybrid_engine_v2_state');
+  }
   await context.route('**/*', async (route) => {
     const requestUrl = new URL(route.request().url());
     const isLocalHttp = (requestUrl.protocol === 'http:' || requestUrl.protocol === 'https:')

@@ -107,9 +107,24 @@ async function demoState(page) {
   }, STORAGE_KEY);
 }
 
-async function editDemoName(page, name) {
-  await page.locator('#homeSettingsBtn').click();
+/** Read the visible Home greeting from either the New dashboard or Classic. */
+async function greetingText(page) {
+  const next = page.locator('.dsh-home h1');
+  if (await next.count()) return next.first().innerText();
+  return page.locator('#homeGreeting').innerText();
+}
+
+/** Open Settings from whichever Home surface is active. */
+async function openDemoSettings(page) {
+  if (await page.locator('#settingsOverlay.active').count()) return;
+  const nextGear = page.locator('.dsh-home [data-action="open-settings"]:visible');
+  if (await nextGear.count()) await nextGear.first().click();
+  else await page.locator('#homeSettingsBtn').click();
   await page.waitForSelector('#settingsOverlay.active', { timeout: 10000 });
+}
+
+async function editDemoName(page, name) {
+  await openDemoSettings(page);
   const profileCard = page.locator('#settingsOverlay [data-action="open-settings-profile"]').first();
   if (await profileCard.count()) await profileCard.click();
   await page.waitForSelector('#settingsNameInput', { timeout: 10000 });
@@ -129,10 +144,7 @@ async function backToSettingsHome(page) {
   await page.waitForSelector('#settingsPageHost .s-home', { timeout: 5000 });
 }
 async function openSettingsLeaf(page, id) {
-  if (!(await page.locator('#settingsOverlay.active').count())) {
-    await page.locator('#homeSettingsBtn').click();
-    await page.waitForSelector('#settingsOverlay.active', { timeout: 10000 });
-  }
+  await openDemoSettings(page);
   await backToSettingsHome(page);
   const category = settingsCategoryForPage(id);
   if (!category) throw new Error(`No settings category for ${id}`);
@@ -221,9 +233,9 @@ try {
   ok(demoPage.url().endsWith('/demo'), 'direct /demo URL stays on the clean shareable path');
   ok(await demoPage.locator('#demoModeChip').isVisible(), 'persistent Demo mode indicator is visible');
   ok(await demoPage.locator('#onboardingOverlay.active').count() === 0, 'demo bypasses onboarding');
-  ok(/Maya/.test(await demoPage.locator('#homeGreeting').innerText()), 'demo home greets the fictional athlete');
+  ok(/Maya/.test(await greetingText(demoPage)), 'demo home greets the fictional athlete');
   ok(/Start workout/.test(await demoPage.locator('#view-home').innerText()), 'demo home presents today’s planned workout');
-  ok(/Recovery/.test(await demoPage.locator('#view-home').innerText()), 'demo home includes recovery/readiness context');
+  ok(/Recovery|Readiness/i.test(await demoPage.locator('#view-home').innerText()), 'demo home includes recovery/readiness context');
   ok(await demoPage.evaluate(() => localStorage.getItem('openhybrid:real-marker')) === null, 'demo cannot read the real localStorage marker');
   const namedIsolation = await demoPage.evaluate(() => ({
     prop: localStorage['openhybrid:real-marker'],
@@ -282,7 +294,7 @@ try {
   let demo = await demoState(demoPage);
   ok(demo?.settings?.name === 'Riley Demo', 'demo profile name edits persist in the isolated demo namespace');
   await openDemo(demoPage);
-  ok(/Riley/.test(await demoPage.locator('#homeGreeting').innerText()), 'reopening the demo preserves the demo edit');
+  ok(/Riley/.test(await greetingText(demoPage)), 'reopening the demo preserves the demo edit');
   ok(await demoPage.locator('#demoModeChip').isVisible(), 'Demo mode indicator returns after reload');
 
   // Personalisation preference changes stay in the demo namespace and survive
@@ -345,7 +357,7 @@ try {
   await demoPage.locator('[data-demo-action="reset"]').click();
   await demoPage.waitForFunction(() => document.getElementById('view-home')?.classList.contains('active'), null, { timeout: 25000 });
   await demoPage.waitForSelector('#demoModeChip', { state: 'visible', timeout: 10000 });
-  ok(/Maya/.test(await demoPage.locator('#homeGreeting').innerText()), 'Reset demo restores the original sample athlete');
+  ok(/Maya/.test(await greetingText(demoPage)), 'Reset demo restores the original sample athlete');
   demo = await demoState(demoPage);
   ok(!demo?.weeks?.[demo.currentWeek]?.lifts?.wed?.Plank?.[0]?.c, 'Reset demo clears demo workout edits');
   ok(demo?.settings?.experiencePreset === 'hybrid' && demo?.settings?.workoutPresentation === 'standard'
@@ -387,7 +399,7 @@ try {
   await context.setOffline(true);
   await demoPage.reload({ waitUntil: 'load' });
   await demoPage.waitForSelector('#demoModeChip', { state: 'visible', timeout: 25000 });
-  await demoPage.waitForFunction(() => /Maya/.test(document.getElementById('homeGreeting')?.textContent || ''), null, { timeout: 20000 });
+  await demoPage.waitForFunction(() => /Maya/.test((document.querySelector('.dsh-home h1, #homeGreeting')?.textContent) || ''), null, { timeout: 20000 });
   ok(await demoPage.locator('#demoModeChip').isVisible(), 'demo boots offline from the service-worker shell');
   await context.setOffline(false);
 
@@ -406,7 +418,7 @@ try {
   ok(await demoPage.evaluate(async () => (await caches.keys()).some((name) => name === 'openhybrid-demo-update-check')),
     'service-worker update installs the new cache for the demo shell');
   demo = await demoState(demoPage);
-  ok(/Maya/.test(await demoPage.locator('#homeGreeting').innerText()) && demo?.settings?.experiencePreset === 'hybrid',
+  ok(/Maya/.test(await greetingText(demoPage)) && demo?.settings?.experiencePreset === 'hybrid',
     'service-worker update preserves the demo namespace and seeded preferences');
   const afterSwUpdate = await snapshotReal(realPage);
   ok(afterSwUpdate.rawState === before.rawState && JSON.stringify(afterSwUpdate.marker) === JSON.stringify(before.marker),
@@ -416,7 +428,7 @@ try {
   // ── 6. Separate demo tab gets its own fresh namespace ────────────────────
   const demoTab2 = await context.newPage();
   await openDemo(demoTab2);
-  ok(/Maya/.test(await demoTab2.locator('#homeGreeting').innerText()), 'a new demo tab starts from a fresh sample dataset');
+  ok(/Maya/.test(await greetingText(demoTab2)), 'a new demo tab starts from a fresh sample dataset');
 
   // ── 7. Exit demo returns the existing user to their real profile ─────────
   const demoNamespacesBeforeExit = await realPage.evaluate(() =>
@@ -428,7 +440,7 @@ try {
     demoPage.locator('[data-demo-action="exit"]').click(),
   ]);
   await demoPage.waitForFunction(() => document.getElementById('view-home')?.classList.contains('active'), null, { timeout: 20000 });
-  ok(/Real/.test(await demoPage.locator('#homeGreeting').innerText()), 'Exit demo returns to the existing real profile');
+  ok(/Real/.test(await greetingText(demoPage)), 'Exit demo returns to the existing real profile');
   const demoNamespacesAfterExit = await realPage.evaluate(() =>
     [...new Set(Object.keys(localStorage).map((key) => /^ohdemo:(d_[a-z0-9]{8,32}):/.exec(key)?.[1]).filter(Boolean))]);
   ok(demoNamespacesBeforeExit.length >= 2 && demoNamespacesAfterExit.length === demoNamespacesBeforeExit.length - 1,
@@ -443,11 +455,11 @@ try {
   // the untouched real profile (also exercises bfcache restore safety).
   await demoPage.goBack({ waitUntil: 'load' });
   await demoPage.waitForSelector('#demoModeChip', { state: 'visible', timeout: 20000 });
-  await demoPage.waitForFunction(() => /Maya/.test(document.getElementById('homeGreeting')?.textContent || ''), null, { timeout: 20000 });
-  ok(/Maya/.test(await demoPage.locator('#homeGreeting').innerText()), 'Back re-enters a fresh isolated demo');
+  await demoPage.waitForFunction(() => /Maya/.test((document.querySelector('.dsh-home h1, #homeGreeting')?.textContent) || ''), null, { timeout: 20000 });
+  ok(/Maya/.test(await greetingText(demoPage)), 'Back re-enters a fresh isolated demo');
   await demoPage.goForward({ waitUntil: 'load' });
   await demoPage.waitForFunction(() => document.getElementById('view-home')?.classList.contains('active'), null, { timeout: 20000 });
-  ok(/Real/.test(await demoPage.locator('#homeGreeting').innerText()), 'Forward returns to the real profile');
+  ok(/Real/.test(await greetingText(demoPage)), 'Forward returns to the real profile');
   ok(await demoPage.locator('#demoModeChip').count() === 0, 'Demo indicator does not appear after Forward to real app');
   const afterForward = await snapshotReal(realPage);
   ok(afterForward.rawState === before.rawState && JSON.stringify(afterForward.marker) === JSON.stringify(before.marker),
@@ -550,7 +562,7 @@ try {
   await freshContext.addInitScript(pinClock, CLOCK);
   const fresh = await freshContext.newPage();
   await openDemo(fresh);
-  ok(/Maya/.test(await fresh.locator('#homeGreeting').innerText()), 'fresh visitor direct /demo enters the populated demo');
+  ok(/Maya/.test(await greetingText(fresh)), 'fresh visitor direct /demo enters the populated demo');
   await fresh.locator('#demoModeChip').click();
   await fresh.waitForSelector('#demoModeSheet.active', { timeout: 10000 });
   await Promise.all([

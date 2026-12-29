@@ -160,6 +160,7 @@ const fixture = (weeks, currentWeek) => ({
   settings: { sex: 'male',
     name: 'Perf', theme: 'dark', weightUnit: 'kg', distanceUnit: 'km', weekStartDay: 'mon',
     onboardingComplete: true, fitnessGoal: 'hybrid', fitnessLevel: 'intermediate', equipmentTier: 'gym',
+    ui: { dashboard: { experience: 'classic' } },
   },
   activations: [{ id: 'act_0', programId: 'hybrid_engine', startWeek: 1, status: 'active', startedAt: new Date(CLOCK).toISOString() }],
   weeks,
