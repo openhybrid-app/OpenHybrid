@@ -52,7 +52,7 @@ import {
 } from './map/map-preferences.js';
 import { stripDeviceLocalForExport } from './portability/export-sanitize.js';
 import { restoreDashboardPrefsForDevice } from './ui/customize.js';
-import { normalizeStrengthGoals } from './dashboard/persistence-contract.js';
+import { normalizeStrengthGoalsField } from './dashboard/persistence-contract.js';
 import { releaseWorkoutWakeLock } from './workout/keep-awake.js';
 import { parseWorkoutCsv, previewWorkoutCsvImport, applyWorkoutCsvImport, CSV_IMPORT_LIMITS, decodeCsvBytes } from './portability/import-workout-csv.js';
 import { moduleEnabled, setModuleEnabled, applyModuleVisibility, hybridTrainingEnabled, setHybridTraining } from './modules.js';
@@ -3888,13 +3888,13 @@ async function _importRawText(rawText, options = {}) {
   }
 }
 
-async function _importRawTextNow(rawText, { skipConfirm = false, fileName = '', fileSize = 0, restoreContext = 'settings' } = {}) {
+async function _importRawTextNow(rawText, { skipConfirm = false, fileName = '', fileSize = 0, restoreContext = 'settings', confirmClearGoals = false } = {}) {
   const prepared = await _prepareImport(rawText, { fileName, fileSize });
   if (!prepared) return false;
-  return _importPreparedNow(prepared, { skipConfirm, fileName, fileSize, restoreContext });
+  return _importPreparedNow(prepared, { skipConfirm, fileName, fileSize, restoreContext, confirmClearGoals });
 }
 
-async function _importPreparedNow(prepared, { skipConfirm = false, fileName = '', fileSize = 0, restoreContext = 'settings' } = {}) {
+async function _importPreparedNow(prepared, { skipConfirm = false, fileName = '', fileSize = 0, restoreContext = 'settings', confirmClearGoals = false } = {}) {
   const current = _getState();
   if (!current) { showToast('Training data is not ready yet.', true); return false; }
   const revisionAtStart = stateRevision(current);
@@ -3996,16 +3996,47 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
     if (!choice) { closeImportSheet(); return false; }
     mode = onboardingRestore ? 'replace' : choice.mode;
     selectedMergeCategories = mode === 'merge' ? choice.categories : null;
-    setImportBusy(onboardingRestore ? 'Restoring your backup…' : mode === 'replace' ? 'Replacing your data…' : 'Merging your backup…');
   }
 
   // Additive strength goals are fail-closed replacement data: if the backup
-  // carried malformed/incomplete goal rows, repair-dropping them must never
-  // silently remove the athlete's valid local goals. Merge still imports its
-  // valid siblings and reports rejects in the result sheet.
-  if (mode === 'replace' && Array.isArray(prepared.dropped)
-    && prepared.dropped.some((entry) => entry?.kind === 'strength-goal')) {
-    return _stopReplace('This backup contains malformed strength-goal data, so it was not restored. Your existing goals and training were left unchanged.');
+  // carried malformed/incomplete goal rows (including null or a non-array),
+  // repair-dropping them must never silently remove valid local goals. Merge
+  // still imports its valid siblings and reports rejects in the result sheet.
+  const malformedGoals = mode === 'replace' && Array.isArray(prepared.dropped)
+    ? prepared.dropped.filter((entry) => entry?.kind === 'strength-goal')
+    : [];
+  const directGoalFieldInvalid = mode === 'replace'
+    && Object.prototype.hasOwnProperty.call(prepared.state, 'strengthGoals')
+    && !Array.isArray(prepared.state.strengthGoals);
+  if (malformedGoals.length || directGoalFieldInvalid) {
+    const detail = malformedGoals[0]?.reason
+      ? ` (${malformedGoals[0].reason})`
+      : directGoalFieldInvalid && prepared.state.strengthGoals === null ? ' (goals-null)' : '';
+    return _stopReplace(`This backup contains malformed strength-goal data${detail}, so it was not restored. Your existing goals and training were left unchanged.`);
+  }
+
+  // An explicit empty list is an intentional clear, not a legacy omission.
+  // Replacing local goals with it requires a dedicated confirmation; missing
+  // strengthGoals (older v24 backup) keeps local goals below instead.
+  const incomingExplicitEmptyGoals = Object.prototype.hasOwnProperty.call(prepared.state, 'strengthGoals')
+    && Array.isArray(prepared.state.strengthGoals)
+    && prepared.state.strengthGoals.length === 0;
+  const localGoalsCount = normalizeStrengthGoalsField(current).goals.length;
+  if (mode === 'replace' && incomingExplicitEmptyGoals && localGoalsCount > 0 && confirmClearGoals !== true) {
+    const approved = await confirmModal({
+      title: 'Clear strength goals?',
+      message: `This backup contains an empty strength-goal list. Replacing will remove ${localGoalsCount} existing goal${localGoalsCount === 1 ? '' : 's'} on this device. Your training history, programmes, routines, settings and legacy PR goals in the backup follow the restore's normal scope.`,
+      confirmLabel: 'Replace and clear goals',
+      cancelLabel: 'Cancel',
+      danger: true,
+    });
+    if (!approved) {
+      return _stopReplace('Replace cancelled. Your existing strength goals and training data were left unchanged.');
+    }
+  }
+
+  if (!skipConfirm) {
+    setImportBusy(onboardingRestore ? 'Restoring your backup…' : mode === 'replace' ? 'Replacing your data…' : 'Merging your backup…');
   }
 
   // A GPS recording owns the route/state write path. Replacing underneath it
@@ -4091,7 +4122,8 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
   // Older backups predate additive strength goals. A replace/restore must not
   // erase goals already on this device when the file has no additive field.
   if (mode === 'replace' && !Object.prototype.hasOwnProperty.call(nextState, 'strengthGoals')) {
-    nextState.strengthGoals = normalizeStrengthGoals(current?.strengthGoals ?? []).goals;
+    const localGoals = normalizeStrengthGoalsField(current);
+    nextState.strengthGoals = localGoals.present ? localGoals.goals : [];
   }
   // JSON never carries photo bytes. A Replace keeps the local, addressable
   // metadata verbatim and never adopts the file's metadata-only references.

@@ -36,7 +36,7 @@ import {
   isHomePreviewDensity, isProgressStoryMetric, normalizeHomePreviewPreference, normalizeProgressRangeSelection,
   normalizeUi, normalizeDashboardUi, setHomePreviewDensity,
 } from '../ui/customize.js';
-import { MAX_STRENGTH_GOALS, normalizeStrengthGoals } from '../dashboard/persistence-contract.js';
+import { MAX_STRENGTH_GOALS, normalizeStrengthGoalsField } from '../dashboard/persistence-contract.js';
 import { isValidWorkingSet } from '../set-utils.js';
 import { hasPerformedIndependentSide } from '../workout/set-calculator.js';
 import { resolveExercise, sanitizeExerciseName } from '../exercises/catalog.js';
@@ -1056,21 +1056,28 @@ export function mergeStates(current, imported) {
   // Additive strength goals are keyed by stable id: the local definition wins
   // an id conflict and unique incoming goals append up to the contract limit.
   {
-    const localGoals = normalizeStrengthGoals(current?.strengthGoals ?? []);
-    for (const entry of localGoals.quarantined) dropped.push({ kind: 'strength-goal', id: String(entry.id || ''), reason: `invalid local strength goal: ${entry.reason}` });
-    const incomingGoals = normalizeStrengthGoals(imported?.strengthGoals ?? []);
-    for (const entry of incomingGoals.quarantined) {
+    const localField = normalizeStrengthGoalsField(current);
+    for (const entry of localField.quarantined) dropped.push({ kind: 'strength-goal', id: String(entry.id || ''), reason: `invalid local strength goal: ${entry.reason}` });
+    const incomingField = normalizeStrengthGoalsField(imported);
+    for (const entry of incomingField.quarantined) {
       dropped.push({ kind: 'strength-goal', id: String(entry.id || ''), reason: `invalid imported strength goal: ${entry.reason}` });
       counts.strengthGoals.skipped += 1;
     }
-    const mergedGoals = [...localGoals.goals];
+    const mergedGoals = [...localField.goals];
     const goalIds = new Set(mergedGoals.map((goal) => goal.id));
     const goalIdentities = new Map(mergedGoals.map((goal) => [
       [goal.exercise, goal.type, goal.type === 'actual' ? goal.reps : '', Number(goal.weightKg).toFixed(2)].join('|'),
       goal.id,
     ]));
-    for (const goal of incomingGoals.goals) {
-      if (goalIds.has(goal.id)) { counts.strengthGoals.skipped += 1; continue; }
+    for (const goal of incomingField.goals) {
+      if (goalIds.has(goal.id)) {
+        counts.strengthGoals.skipped += 1;
+        const existing = mergedGoals.find((item) => item.id === goal.id);
+        if (!existing || JSON.stringify(existing) !== JSON.stringify(goal)) {
+          dropped.push({ kind: 'strength-goal', id: goal.id, reason: 'strength goal id conflict; local preserved' });
+        }
+        continue;
+      }
       const identity = [goal.exercise, goal.type, goal.type === 'actual' ? goal.reps : '', Number(goal.weightKg).toFixed(2)].join('|');
       if (goalIdentities.has(identity)) {
         counts.strengthGoals.skipped += 1;

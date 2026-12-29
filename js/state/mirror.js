@@ -12,6 +12,8 @@
 // it can never overwrite a newer browser copy.
 // =============================================================================
 
+import { validateAdditiveStateFields } from '../dashboard/persistence-contract.js';
+
 const REGISTRY = '__openhybridStateMirrorCB';
 const CALLBACK_PREFIX = 'state_mirror_';
 const DEFAULT_TIMEOUT_MS = 4000;
@@ -155,21 +157,35 @@ export function mirrorImportNotice(outcome) {
   return 'Training is saved on this device, but the Android recovery copy could not be confirmed. Keep the app open and export a backup.';
 }
 
+/**
+ * Parse and shape-check a state document from either storage or the mirror.
+ * Additive strength goals and dashboard preferences are validated with the same
+ * fail-closed contract as imports: a null/malformed goal field or malformed
+ * preference must not be silently normalised into a destructive replacement.
+ * @param {string|null|undefined} raw
+ */
+function parseMirrorRecord(raw) {
+  if (typeof raw !== 'string' || !raw) return { state: null, error: 'missing-state', reason: null };
+  let parsed;
+  try { parsed = JSON.parse(raw); }
+  catch { return { state: null, error: 'invalid-json', reason: null }; }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)
+    || !parsed.weeks || typeof parsed.weeks !== 'object' || Array.isArray(parsed.weeks)) {
+    return { state: null, error: 'invalid-shape', reason: null };
+  }
+  const additive = validateAdditiveStateFields(parsed);
+  if (!additive.ok) {
+    const reason = additive.quarantined.goals[0]?.reason
+      || additive.quarantined.preferences[0]?.reason
+      || additive.error;
+    return { state: null, error: 'malformed-additive-state', reason, quarantined: additive.quarantined };
+  }
+  return { state: parsed, error: null, reason: null };
+}
+
 /** Parse and shape-check a state document from either storage or the mirror. */
 export function parseMirrorState(raw) {
-  if (typeof raw !== 'string' || !raw) return null;
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed
-      && typeof parsed === 'object'
-      && !Array.isArray(parsed)
-      && parsed.weeks
-      && typeof parsed.weeks === 'object'
-      ? parsed
-      : null;
-  } catch {
-    return null;
-  }
+  return parseMirrorRecord(raw).state;
 }
 
 /**
@@ -179,10 +195,19 @@ export function parseMirrorState(raw) {
  * @param {{ localRaw?: string|null, localSavedAt?: string|null, mirrorJson?: string|null, mirrorSavedAt?: string|null }} [options]
  */
 export function chooseMirrorRestore({ localRaw, localSavedAt, mirrorJson, mirrorSavedAt } = {}) {
-  const mirror = parseMirrorState(mirrorJson);
-  if (!mirror) return { restore: false, reason: 'mirror-invalid', state: null };
-  const local = parseMirrorState(localRaw);
-  if (!local) return { restore: true, reason: 'local-missing-or-invalid', state: mirror };
+  const mirrorRecord = parseMirrorRecord(mirrorJson);
+  if (!mirrorRecord.state) {
+    return {
+      restore: false, reason: 'mirror-invalid', state: null,
+      error: mirrorRecord.error, detail: mirrorRecord.reason || null,
+      quarantined: mirrorRecord.quarantined || null,
+    };
+  }
+  const mirror = mirrorRecord.state;
+  const local = parseMirrorRecord(localRaw).state;
+  if (!local) {
+    return { restore: true, reason: 'local-missing-or-invalid', state: mirror };
+  }
   const localAt = Date.parse(localSavedAt || '');
   const mirrorAt = Date.parse(mirrorSavedAt || '');
   // A valid local copy without its marker could be one written in the crash
@@ -221,7 +246,16 @@ export async function restoreStateMirror({
     mirrorJson: mirror.json,
     mirrorSavedAt: mirror.savedAt,
   });
-  if (!choice.restore) return { restored: false, reason: choice.reason, state: null };
+  if (!choice.restore) {
+    return {
+      restored: false,
+      reason: choice.reason,
+      state: null,
+      ...(choice.error ? { error: choice.error } : {}),
+      ...(choice.detail ? { detail: choice.detail } : {}),
+      ...(choice.reason === 'mirror-invalid' ? { raw: mirror.json } : {}),
+    };
+  }
 
   let wroteLocalStorage = false;
   try {

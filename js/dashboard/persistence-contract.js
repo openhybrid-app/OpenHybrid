@@ -57,7 +57,14 @@ export function normalizeStrengthGoals(input, { limit = MAX_STRENGTH_GOALS } = {
   const quarantined = [];
   const goals = [];
   const seen = new Set();
-  if (input == null) return { goals, quarantined };
+  if (input === null) {
+    quarantined.push({ index: -1, reason: 'goals-null' });
+    return { goals, quarantined };
+  }
+  if (input === undefined) {
+    quarantined.push({ index: -1, reason: 'goals-missing' });
+    return { goals, quarantined };
+  }
   if (!Array.isArray(input)) {
     quarantined.push({ index: -1, reason: 'goals-not-array' });
     return { goals, quarantined };
@@ -101,6 +108,44 @@ export function normalizeStrengthGoals(input, { limit = MAX_STRENGTH_GOALS } = {
     goals.push(goal);
   });
   return { goals, quarantined };
+}
+
+/**
+ * Distinguish an absent additive field from a present-but-invalid value.
+ * Missing is the legacy/older-v24 shape: callers preserve local goals and never
+ * treat the absence as an explicit clear. Null and malformed values keep the
+ * accurate quarantine reason so destructive replacement paths can fail closed.
+ * @param {unknown} source
+ */
+export function normalizeStrengthGoalsField(source) {
+  if (!isPlainObject(source) || !Object.prototype.hasOwnProperty.call(source, 'strengthGoals')) {
+    return { present: false, goals: [], quarantined: [] };
+  }
+  const record = /** @type {Record<string, any>} */ (source);
+  return { present: true, ...normalizeStrengthGoals(record.strengthGoals) };
+}
+
+/**
+ * Inspect additive fields on any stored/imported state without mutating it.
+ * Used by the Android recovery mirror path, which must reject malformed goals
+ * or device preferences instead of silently normalising them away.
+ * @param {unknown} state
+ */
+export function validateAdditiveStateFields(state) {
+  const quarantined = { goals: [], preferences: [] };
+  if (!isPlainObject(state)) return { ok: false, error: 'state-not-object', quarantined };
+  const record = /** @type {Record<string, any>} */ (state);
+  if (Object.prototype.hasOwnProperty.call(record, 'strengthGoals')) {
+    const goals = normalizeStrengthGoals(record.strengthGoals);
+    quarantined.goals = goals.quarantined;
+  }
+  const ui = isPlainObject(record.settings) && isPlainObject(record.settings.ui) ? record.settings.ui : null;
+  if (ui && Object.prototype.hasOwnProperty.call(ui, 'dashboard')) {
+    const prefs = normalizeDashboardPreferences(ui.dashboard);
+    quarantined.preferences = prefs.quarantined;
+  }
+  const ok = quarantined.goals.length === 0 && quarantined.preferences.length === 0;
+  return { ok, error: ok ? null : 'malformed-additive-state', quarantined };
 }
 
 /**
@@ -231,10 +276,11 @@ export function applyAdditiveContract(state) {
     return { ok: false, error: 'unsupported-schema', state: null, quarantined: { goals: [], preferences: [] } };
   }
   const next = clone(state);
-  const goalResult = normalizeStrengthGoals(next.strengthGoals ?? []);
+  const goalField = normalizeStrengthGoalsField(next);
   const prefInput = next.settings?.ui?.dashboard ?? {};
   const prefResult = normalizeDashboardPreferences(prefInput);
-  next.strengthGoals = goalResult.goals;
+  if (goalField.present) next.strengthGoals = goalField.goals;
+  else delete next.strengthGoals;
   next.settings = isPlainObject(next.settings) ? next.settings : {};
   next.settings.ui = isPlainObject(next.settings.ui) ? next.settings.ui : {};
   next.settings.ui.dashboard = prefResult.preferences;
@@ -242,18 +288,18 @@ export function applyAdditiveContract(state) {
     ok: true,
     schemaVersion: CONTRACT_SCHEMA_VERSION,
     state: next,
-    quarantined: { goals: goalResult.quarantined, preferences: prefResult.quarantined },
+    quarantined: { goals: goalField.quarantined, preferences: prefResult.quarantined },
     legacyPrGoals: clone(state.prGoals ?? {}),
   };
 }
 
 export function exportAdditivePayload(state, { includeLayout = false } = {}) {
-  const goalResult = normalizeStrengthGoals(state?.strengthGoals ?? []);
+  const goalField = normalizeStrengthGoalsField(state);
   const prefResult = normalizeDashboardPreferences(state?.settings?.ui?.dashboard ?? {});
   return JSON.stringify({
     contract: CONTRACT_ID,
     schemaVersion: CONTRACT_SCHEMA_VERSION,
-    strengthGoals: goalResult.goals,
+    strengthGoals: goalField.present ? goalField.goals : [],
     ...(includeLayout === true ? { dashboardPreferences: prefResult.preferences } : {}),
     legacyPrGoals: isPlainObject(state?.prGoals) ? clone(state.prGoals) : {},
   });
@@ -264,7 +310,7 @@ function goalSemanticKey(goal) {
 }
 
 function baseImportResult(base, mode, error = null) {
-  const localGoals = normalizeStrengthGoals(base?.strengthGoals ?? []).goals;
+  const localGoals = normalizeStrengthGoalsField(base).goals;
   const localPrefs = normalizeDashboardPreferences(base?.settings?.ui?.dashboard ?? {}).preferences;
   const result = {
     ok: error == null,
@@ -351,20 +397,25 @@ export function importAdditivePayload(rawPayload, localState, { mode = 'merge', 
 
   const conflicts = [];
   const quarantined = { goals: [], preferences: [] };
-  const localGoalsResult = normalizeStrengthGoals(base.strengthGoals ?? []);
+  const localGoalsResult = normalizeStrengthGoalsField(base);
   quarantined.goals.push(...localGoalsResult.quarantined.map((entry) => ({ ...entry, source: 'local' })));
   const localGoals = localGoalsResult.goals;
 
   const goalFieldPresent = Object.prototype.hasOwnProperty.call(payload, 'strengthGoals');
   if (goalFieldPresent && !Array.isArray(payload.strengthGoals)) {
-    quarantined.goals.push({ source: 'payload', index: -1, reason: 'goals-not-array' });
+    const reason = payload.strengthGoals === null ? 'goals-null'
+      : payload.strengthGoals === undefined ? 'goals-missing' : 'goals-not-array';
+    quarantined.goals.push({ source: 'payload', index: -1, reason });
     return failImport(base, effectiveMode, 'invalid-goal-data', {
       quarantined,
       goals: { ...baseImportResult(base, effectiveMode).goals, rejected: 1 },
-      conflicts: [{ field: 'strengthGoals', reason: 'goals-not-array' }],
+      conflicts: [{ field: 'strengthGoals', reason }],
+      reason,
     });
   }
-  const incomingGoalsResult = normalizeStrengthGoals(goalFieldPresent ? payload.strengthGoals : []);
+  const incomingGoalsResult = goalFieldPresent
+    ? normalizeStrengthGoals(payload.strengthGoals)
+    : { goals: [], quarantined: [] };
   quarantined.goals.push(...incomingGoalsResult.quarantined.map((entry) => ({ ...entry, source: 'payload' })));
   const incomingGoals = incomingGoalsResult.goals;
 
@@ -546,6 +597,13 @@ export function restoreRollbackSnapshot(snapshot, expectedSchemaVersion = CONTRA
     if (!isPlainObject(parsed) || parsed.schemaVersion !== expectedSchemaVersion) {
       return { ok: false, error: 'invalid-snapshot', state: null };
     }
+    const additive = validateAdditiveStateFields(parsed);
+    if (!additive.ok) {
+      const reason = additive.quarantined.goals[0]?.reason
+        || additive.quarantined.preferences[0]?.reason
+        || additive.error;
+      return { ok: false, error: 'invalid-additive-snapshot', reason, state: null, quarantined: additive.quarantined };
+    }
     return { ok: true, state: parsed };
   } catch {
     return { ok: false, error: 'invalid-snapshot-json', state: null };
@@ -562,6 +620,9 @@ export function androidMirrorRoundTrip(state) {
   }
   const normalized = applyAdditiveContract(state);
   if (!normalized.ok) return { ok: false, error: normalized.error, serialized: null, state: null };
+  if (normalized.quarantined.goals.length || normalized.quarantined.preferences.length) {
+    return { ok: false, error: 'malformed-additive-state', serialized: null, state: null, quarantined: normalized.quarantined };
+  }
   const serialized = JSON.stringify(normalized.state);
   try {
     const restored = JSON.parse(serialized);
@@ -584,7 +645,8 @@ export function restoreAndroidMirror(serialized, fallbackState) {
     // payload is malformed/quarantined, fail closed to the fallback rather than
     // silently rewriting goals or preferences during recovery.
     if (normalized.quarantined.goals.length || normalized.quarantined.preferences.length) {
-      return { ok: false, error: 'malformed-additive-mirror', state: fallbackState, quarantined: normalized.quarantined };
+      const reason = normalized.quarantined.goals[0]?.reason || normalized.quarantined.preferences[0]?.reason || null;
+      return { ok: false, error: 'malformed-additive-mirror', reason, state: fallbackState, quarantined: normalized.quarantined };
     }
     return { ok: true, state: normalized.state };
   } catch {

@@ -38,7 +38,7 @@ import { defaultShareStudioPrefs, normalizeShareStudioPrefs } from './share/stud
 import { defaultGarminState, sanitizeGarminState } from './health/garmin-model.js';
 import { normalizeMapPrefs } from './map/map-preferences.js';
 import { normalizeDashboardUi } from './ui/customize.js';
-import { normalizeStrengthGoals } from './dashboard/persistence-contract.js';
+import { normalizeStrengthGoalsField } from './dashboard/persistence-contract.js';
 import { markDashboardStateChanged } from './dashboard/cache-keys.js';
 import { ensureTrainingMaxStore } from './progression/training-max-store.js';
 import { planCustomExercise } from './exercises/custom.js';
@@ -1862,13 +1862,18 @@ export async function pullEngineDataFromStorage() {
     console.info('Restored app state from the Android private mirror.');
   }
   // No readable local copy and no valid mirror: stop before onboarding or any
-  // convenience save can overwrite bytes that may still be recoverable. The
-  // recovery screen can export the preserved blob (including an empty stored
-  // value, which must not read as a brand-new account).
-  if (corruptDetected && !(mirrorRestore && mirrorRestore.restored && mirrorRestore.state)) {
+  // convenience save can overwrite bytes that may still be recoverable. This
+  // includes an Android mirror that exists but fails additive validation: it
+  // may still hold recoverable history, so show the recovery gate instead of
+  // treating the device as a fresh install or overwriting the mirror copy.
+  const invalidMirrorNeedsRecovery = !localData
+    && mirrorRestore && !mirrorRestore.restored
+    && mirrorRestore.reason === 'mirror-invalid' && !!mirrorRestore.raw;
+  if ((corruptDetected || invalidMirrorNeedsRecovery) && !(mirrorRestore && mirrorRestore.restored && mirrorRestore.state)) {
     if (typeof document !== 'undefined') {
+      const mirrorRecoveryRaw = invalidMirrorNeedsRecovery ? mirrorRestore.raw : null;
       showMigrationRecovery({ corrupt: true }, document, () => location.reload(), {
-        getRawState: () => recoveryRawState(_defaultStorage(), STORAGE_KEY),
+        getRawState: () => recoveryRawState(_defaultStorage(), STORAGE_KEY) || mirrorRecoveryRaw,
         onStartFresh: () => {
           cancelPendingLocalSave();
           setPersistenceSuspended(true);
@@ -1996,7 +2001,8 @@ settings: { name: '', sex: null, studio3: defaultStudio3Prefs(), weightUnit: 'kg
   // Additive dashboard goals and device-local presentation preferences are
   // normalised on every load without a schema bump; malformed entries never
   // block boot or erase valid siblings. Legacy numeric prGoals stay verbatim.
-  appState.strengthGoals = normalizeStrengthGoals(appState.strengthGoals ?? []).goals;
+  const bootGoals = normalizeStrengthGoalsField(appState);
+  appState.strengthGoals = bootGoals.present ? bootGoals.goals : [];
   if (appState.settings && typeof appState.settings === 'object') {
     const rawUi = appState.settings.ui && typeof appState.settings.ui === 'object' && !Array.isArray(appState.settings.ui)
       ? appState.settings.ui : null;
