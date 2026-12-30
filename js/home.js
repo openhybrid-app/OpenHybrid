@@ -74,8 +74,9 @@ export { openFastingDetail, closeFastingDetail, openHistoryEditPanel, closeHisto
 // now lives in Progress. Home only shows a compact supporting row when the
 // score has enough real-data confidence to be useful.
 // ==========================================
-function renderHybridScoreHome(appState, model) {
+function renderHybridScoreHome(appState, model, { persist = true } = {}) {
   const result = computeHybridScore(model, appState, _getDays(), getProgramById(appState.activeProgramId));
+  if (!persist) return result;
   try {
     const { changed, milestones } = recordDailyScore(appState, result, model);
     if (changed) saveStateToLocalStorage(true);
@@ -694,11 +695,49 @@ function applyHomeCardVisibility(appState) {
   }
 }
 
+/** Restore shared Home nodes to their classic parents before rendering. */
+function restoreClassicHomeNodes() {
+  const over = document.getElementById('homeOvertrainingCard');
+  const alerts = document.getElementById('homeAlerts');
+  if (over && alerts && over.parentElement !== alerts) alerts.appendChild(over);
+  const modules = document.getElementById('homeModules');
+  const layout = document.querySelector('#view-home .hm-layout');
+  if (modules && layout && modules.parentElement !== layout) layout.appendChild(modules);
+  const nudge = document.getElementById('homeBackupNudge');
+  const view = document.getElementById('view-home');
+  if (nudge && view && nudge.parentElement !== view && nudge.parentElement?.id === 'dshHomeExtras') view.appendChild(nudge);
+  const firstRun = document.getElementById('homeFirstRun');
+  if (firstRun && view && firstRun.parentElement !== view && firstRun.parentElement?.id === 'dshHomeExtras') view.appendChild(firstRun);
+}
+
+/** Present the canonical classic Home modules and live alerts inside New Today. */
+function attachClassicHomeNodesToDashboard(appState) {
+  const extras = document.getElementById('dshHomeExtras');
+  if (!extras) return;
+  // Keep a single DOM owner for every interactive node (no duplicate IDs or
+  // event targets): move rendered classic nodes into the New mount.
+  const over = document.getElementById('homeOvertrainingCard');
+  if (over && over.style.display !== 'none') extras.appendChild(over);
+  const nudge = document.getElementById('homeBackupNudge');
+  if (nudge && !nudge.hidden) extras.appendChild(nudge);
+  const firstRun = document.getElementById('homeFirstRun');
+  if (firstRun && !firstRun.hidden) extras.appendChild(firstRun);
+  const modules = document.getElementById('homeModules');
+  const mount = document.getElementById('dshLegacyModulesMount');
+  const details = document.getElementById('dshLegacyModules');
+  if (modules && mount) {
+    mount.appendChild(modules);
+    const hasModules = !modules.hidden && (modules.childElementCount > 0 || (modules.textContent || '').trim().length > 0);
+    if (details) details.hidden = !hasModules;
+  }
+}
+
 export function renderHome() {
-  // Reversible 0.42 dashboard experience: any direct production refresh keeps
-  // the active experience instead of painting the classic Home over it.
   const experienceState = _getState?.();
-  if (dashboardExperience(experienceState?.settings, experienceState) === 'next' && renderDashboardHome()) return;
+  const nextExperience = dashboardExperience(experienceState?.settings, experienceState) === 'next';
+  // Classic DOM stays live under the New mount so legacy modules, alerts and
+  // backup/reminder surfaces keep their one canonical implementation.
+  restoreClassicHomeNodes();
   const appState = _getState();
   const renderDay = todayKey();
   // Home is a calendar-today surface. The cockpit's selected day is navigation
@@ -725,7 +764,7 @@ export function renderHome() {
   // bank on 7-day tiers — before the model computes the streak below.
   try {
     const { changed } = reconcileStreakFreezes(appState, DEFAULT_DAYS);
-    if (changed) saveStateToLocalStorage(true);
+    if (changed && !nextExperience) saveStateToLocalStorage(true);
   } catch (e) { console.warn('Streak freeze reconcile failed (non-fatal):', e); }
 
   // One shared brain pass — the header, Today summary and every optional card
@@ -743,7 +782,7 @@ export function renderHome() {
   const firstRunCard = document.getElementById('homeFirstRun');
   if (firstRunCard) firstRunCard.hidden = !firstRun;
 
-  const scoreResult = renderHybridScoreHome(appState, model);
+  const scoreResult = renderHybridScoreHome(appState, model, { persist: !nextExperience });
 
   // Overtraining escalation assessed ONCE here (or reused from the shared
   // model pass) and reused below.
@@ -875,6 +914,11 @@ export function renderHome() {
   // disappearance.
   renderSafely('home:overtraining-card',
     () => renderOvertrainingCard(appState, model, otAssessment), false);
+
+  if (nextExperience) {
+    renderDashboardHome();
+    attachClassicHomeNodesToDashboard(appState);
+  }
 }
 
 // ==========================================

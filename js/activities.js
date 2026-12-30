@@ -29,6 +29,7 @@ import { openManagedModal, closeManagedModal, modalStackDepth } from './ui/modal
 import { captureReturn, goBack, navigationOrigin, pushNavigation, retireNavigation } from './navigation/history.js';
 import { destinationById, TAB_TARGETS } from './navigation/destinations.js';
 import { icon } from './ui/icons.js';
+import { dashboardExperience } from './ui/customize.js';
 import { openActivityRenameModal, openActivityTypeModal } from './activities/rename-dialog.js';
 import {
   activeWorkoutTitleKey, dayCustomActivityTitle, getCustomActivityTitle, resetActivityTitle,
@@ -203,6 +204,13 @@ export function isActivitiesOpen() {
   return !!screen && screen.style.display !== 'none';
 }
 
+/** The New five-item shell promotes History to a genuine persistent root destination. */
+export function historyPrimaryMode() {
+  const state = _getState?.();
+  if (!state || dashboardExperience(state.settings, state) !== 'next') return false;
+  return state.settings?.ui?.dashboard?.presentation?.nav !== 'four';
+}
+
 export function closeActivityMenu(traverse = true) {
   const menu = document.getElementById('activityActionMenu');
   if (!menu || menu.hidden) return false;
@@ -223,25 +231,53 @@ export function requestActivitiesBack() {
 }
 
 function focusHistoryBack() {
-  document.getElementById('activitiesBack')?.focus({ preventScroll: true });
+  const primary = historyPrimaryMode();
+  const rootList = primary && document.getElementById('activitiesScreen')?.getAttribute('data-view') !== 'detail';
+  const target = rootList ? document.getElementById('activitiesTitle') : document.getElementById('activitiesBack');
+  if (target instanceof HTMLElement) {
+    if (rootList && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  }
 }
 
 /** The History destination keeps its own list/detail Back and shared sheets. */
 function presentActivities(screen, trigger) {
+  const primary = historyPrimaryMode();
   if (!isActivitiesOpen()) {
-    const background = [...document.querySelectorAll('#app-root, .bottom-nav')];
-    _historyOrigin = {
-      trigger: trigger || document.activeElement,
-      scroll: window.scrollY,
-      background: background.map((element) => ({ element, inert: element.hasAttribute('inert') })),
-    };
-    for (const element of background) element.setAttribute('inert', '');
+    if (primary) {
+      // Primary destination: hide the previous root panel without inerting the
+      // persistent bottom navigation. History stays a normal page under the dock.
+      const activeView = document.querySelector('.view-container.active');
+      _historyOrigin = {
+        primary: true,
+        trigger: trigger || document.activeElement,
+        pageScroll: window.scrollY,
+        activeView,
+      };
+      if (activeView) activeView.classList.remove('active');
+      document.documentElement.dataset.dashboardHistory = 'open';
+    } else {
+      const background = [...document.querySelectorAll('#app-root, .bottom-nav')];
+      _historyOrigin = {
+        trigger: trigger || document.activeElement,
+        scroll: window.scrollY,
+        background: background.map((element) => ({ element, inert: element.hasAttribute('inert') })),
+      };
+      for (const element of background) element.setAttribute('inert', '');
+    }
   }
   screen.removeAttribute('inert');
   screen.setAttribute('aria-hidden', 'false');
   screen.style.display = 'block';
-  screen.scrollTop = 0;
+  if (primary) {
+    screen.scrollTop = 0;
+    window.scrollTo(0, 0);
+    document.documentElement.dataset.dashboardHistory = 'open';
+  } else {
+    screen.scrollTop = 0;
+  }
   renderActivities();
+  document.dispatchEvent(new CustomEvent('app:history-changed', { detail: { open: true } }));
   focusHistoryBack();
 }
 
@@ -279,6 +315,26 @@ export function openActivities(options = {}, trigger = null) {
     document.dispatchEvent(new CustomEvent('app:dismiss-settings'));
   }
   closeHistoryDaySheet();
+  if (isActivitiesOpen() && historyPrimaryMode() && !options.date && !options.exact && !options.filter && !options.view) {
+    // Re-tapping the selected History tab returns to the exact-record list top
+    // instead of stacking a duplicate Back entry.
+    closeActivityMenu(false);
+    _selected = null;
+    _selectedDetail = null;
+    _detailToken += 1;
+    _dateFilter = null;
+    _activationFilter = null;
+    _activationLabel = null;
+    _filter = 'all';
+    _typeFilter = 'all';
+    _view = 'list';
+    _search = '';
+    _listLimit = HISTORY_PAGE_SIZE;
+    renderActivities();
+    window.scrollTo(0, 0);
+    focusHistoryBack();
+    return;
+  }
   const source = activeHistorySource(trigger);
   let restoreList;
   let restoreListPosition;
@@ -342,7 +398,9 @@ export function closeActivities(options = {}) {
   const screen = document.getElementById('activitiesScreen');
   if (!screen || !isActivitiesOpen()) return;
   // Programmatic departures (such as Repeat) dismiss the whole History stack.
-  for (const entry of _historyEntries) retireNavigation(entry);
+  if (!options.keepNavigation) {
+    for (const entry of _historyEntries) retireNavigation(entry);
+  }
   _historyEntries.clear();
   _selected = null;
   _selectedDetail = null;
@@ -352,13 +410,22 @@ export function closeActivities(options = {}) {
   screen.style.display = 'none';
   screen.setAttribute('aria-hidden', 'true');
   screen.setAttribute('inert', '');
+  delete document.documentElement.dataset.dashboardHistory;
   const origin = _historyOrigin;
   _historyOrigin = null;
-  if (!origin) return;
-  for (const { element, inert } of origin.background) element.toggleAttribute('inert', inert);
+  if (!origin) {
+    document.dispatchEvent(new CustomEvent('app:history-changed', { detail: { open: false } }));
+    return;
+  }
+  if (origin.primary) {
+    if (!options.keepNavigation && origin.activeView?.isConnected) origin.activeView.classList.add('active');
+  } else {
+    for (const { element, inert } of origin.background) element.toggleAttribute('inert', inert);
+  }
+  document.dispatchEvent(new CustomEvent('app:history-changed', { detail: { open: false } }));
   if (options.restoreFocus === false) return;
   if (origin.trigger instanceof HTMLElement) origin.trigger.focus({ preventScroll: true });
-  window.scrollTo(0, origin.scroll);
+  window.scrollTo(0, origin.primary ? origin.pageScroll : origin.scroll);
 }
 
 function renderRow(row) {
@@ -554,7 +621,16 @@ function renderList() {
   if (title) title.textContent = 'History';
   if (back) {
     back.textContent = '‹';
-    back.setAttribute('aria-label', 'Close history');
+    if (historyPrimaryMode()) {
+      back.style.display = 'none';
+      back.setAttribute('aria-hidden', 'true');
+      back.setAttribute('tabindex', '-1');
+    } else {
+      back.style.display = '';
+      back.removeAttribute('aria-hidden');
+      back.removeAttribute('tabindex');
+      back.setAttribute('aria-label', 'Close history');
+    }
   }
   if (actions) {
     actions.innerHTML = `<button type="button" class="history-view-btn" data-action="open-manual-activity-log" aria-label="Log a non-strength activity">Log activity</button><button type="button" class="history-view-btn" data-action="log-past-session" aria-label="Log a past session">Log past</button>`;
@@ -944,6 +1020,9 @@ function paintDetail() {
   if (title) title.textContent = 'History';
   if (back) {
     back.textContent = '‹';
+    back.style.display = '';
+    back.removeAttribute('aria-hidden');
+    back.removeAttribute('tabindex');
     back.setAttribute('aria-label', `Back to ${navigationOrigin('history') || 'History'}`);
   }
   const recording = resolveSelectedRecording(state, _selected);

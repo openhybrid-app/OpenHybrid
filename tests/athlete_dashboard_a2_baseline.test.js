@@ -25,7 +25,7 @@ const JSON_URL = new URL('../docs/design/athlete-dashboard-0.42/phase-a2/baselin
 const MD_URL = new URL('../docs/design/athlete-dashboard-0.42/phase-a2/feature-parity-matrix.md', import.meta.url);
 const REQUIRED_CAPABILITY_FIELDS = ['id', 'type', 'label', 'newPath', 'owner', 'reads', 'writes', 'entry', 'return', 'evidence', 'status', 'verification'];
 
-test('A2 P0 baseline recomputes the live registries: 140 destinations, 552 action intents, 87 settings, 9 sections, 103 browser checks', () => {
+test('A2 P0 baseline recomputes the live registries: 140 destinations, 552 action intents, 87 settings, 9 sections, 104 browser checks', () => {
   const baseline = buildBaseline();
   assert.equal(DESTINATIONS.length, 140);
   assert.equal(Object.keys(ACTION_INTENTS).length, 552);
@@ -34,7 +34,7 @@ test('A2 P0 baseline recomputes the live registries: 140 destinations, 552 actio
   assert.equal(SETTINGS_CATEGORIES.length, 7);
   assert.equal(MODULES.length, 4);
   assert.equal(PROGRESS_SECTIONS.length, 9);
-  assert.equal(BROWSER_CHECK_INVENTORY.length, 103);
+  assert.equal(BROWSER_CHECK_INVENTORY.length, 104);
   assert.equal(baseline.counts.browserInventoryFingerprint, browserInventoryFingerprint());
   assert.deepEqual(baseline.counts.destinationsByKind, { face: 5, screen: 74, sheet: 57, tab: 4 });
   assert.deepEqual(baseline.counts.destinationsByStatus, { alias: 4, live: 125, orphan: 11 });
@@ -46,7 +46,7 @@ test('A2 P0 baseline recomputes the live registries: 140 destinations, 552 actio
   assert.equal(baseline.registries.destinations.length, 140);
   assert.equal(baseline.registries.actionIntents.length, 552);
   assert.equal(baseline.registries.settings.entries.length, 87);
-  assert.equal(baseline.registries.browserCheckInventory.length, 103);
+  assert.equal(baseline.registries.browserCheckInventory.length, 104);
 });
 
 test('A2 P0 baseline files are current and the diff guard fails on drift', () => {

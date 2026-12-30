@@ -99,6 +99,7 @@ export const BROWSER_CHECK_TIMEOUT_SECONDS = Object.freeze({
   // Critical capabilities (Train/GPS/Fasting/sheets, Plans/Routines, Settings,
   // Profile/measures/equipment and the reversible New↔Classic switch).
   'scripts/athlete-dashboard-042-b1-new-navigation-browser-check.mjs': 240,
+  'scripts/athlete-dashboard-0421-remediation-browser-check.mjs': 300,
 });
 
 /**
@@ -261,6 +262,9 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   // 0.42 Phase B.1.1 R11: New-shell navigation/return to classic-owner
   // surfaces plus the reversible New↔Classic switch.
   { script: 'scripts/athlete-dashboard-042-b1-new-navigation-browser-check.mjs', seconds: 45 },
+  // 0.42.1 remediation: full-width layout measurements, unified range system,
+  // primary History destination and restoration of detailed Progress reports.
+  { script: 'scripts/athlete-dashboard-0421-remediation-browser-check.mjs', seconds: 60 },
 
   // Share Studio: recap entry, six templates in the real 1080×1920/1080 canvas,
   // PNG + multi-page ZIP downloads, presets across reopen, Escape/Back focus

@@ -62,6 +62,7 @@ import { setFavourite } from './exercises/favourites.js';
 let _getState;
 let _getDays;
 let _analyticsContext = 'weekly-summary';
+let _forceLegacyHub = false;
 let _analyticsOrigin = 'insights';
 let _analyticsEntity = null;
 let _analyticsParentContext = null;
@@ -132,7 +133,7 @@ export function captureAnalyticsPosition() {
     _analyticsContext, _analyticsOrigin, _analyticsEntity, _analyticsParentContext,
     _analyticsParentOrigin, _analyticsGrandparentContext, _analyticsBandOrigin,
     _progressRangeSpec ? { ..._progressRangeSpec } : null, _progressFocus, _progressGrouping, _progressMuscle,
-    _progressMapMuscle, _progressMuscleFilter, _measuresMode, _measuresSite, _measuresRange,
+    _progressMapMuscle, _progressMuscleFilter, _measuresMode, _measuresSite, _measuresRange, _forceLegacyHub,
   ];
   const week = getCalendarWeekOffset();
   const tabs = [getReviewTab(), getStrengthTab(), getRunningTab(), getRecoveryTab(), getStrengthVolumeTab()];
@@ -141,8 +142,13 @@ export function captureAnalyticsPosition() {
       _analyticsContext, _analyticsOrigin, _analyticsEntity, _analyticsParentContext,
       _analyticsParentOrigin, _analyticsGrandparentContext, _analyticsBandOrigin,
       _progressRangeSpec, _progressFocus, _progressGrouping, _progressMuscle,
-      _progressMapMuscle, _progressMuscleFilter, _measuresMode, _measuresSite, _measuresRange,
+      _progressMapMuscle, _progressMuscleFilter, _measuresMode, _measuresSite, _measuresRange, _forceLegacyHub,
     ] = position;
+    const restoredView = typeof document !== 'undefined' ? document.getElementById('view-analytics') : null;
+    if (restoredView) {
+      if (_forceLegacyHub) restoredView.dataset.dshLegacyHub = '1';
+      else delete restoredView.dataset.dshLegacyHub;
+    }
     _pendingBandReturn = null;
     restoreCalendarWeekOffset(week);
     setReviewTab(tabs[0]);
@@ -154,6 +160,12 @@ export function captureAnalyticsPosition() {
 }
 
 export function setAnalyticsContext(ctx, options = {}) {
+  _forceLegacyHub = options.legacyHub === true;
+  const analyticsView = typeof document !== 'undefined' ? document.getElementById('view-analytics') : null;
+  if (analyticsView) {
+    if (_forceLegacyHub) analyticsView.dataset.dshLegacyHub = '1';
+    else delete analyticsView.dataset.dshLegacyHub;
+  }
   const previousOrigin = _analyticsOrigin;
   const previousParentContext = _analyticsParentContext;
   _analyticsContext = ctx || 'weekly-summary';
@@ -1109,7 +1121,8 @@ function renderRangeChip() {
     return;
   }
   const range = activeProgressRange();
-  chip.textContent = `Progress · ${range?.label || '30D'}${range?.spanLabel ? ` · ${range.spanLabel}` : ''}`;
+  const chipPrefix = dashboardExperience(_getState?.()?.settings, _getState?.()) === 'next' ? 'Analytics' : 'Progress';
+  chip.textContent = `${chipPrefix} · ${range?.label || '30D'}${range?.spanLabel ? ` · ${range.spanLabel}` : ''}`;
 }
 
 export function renderAnalytics() {
@@ -1120,9 +1133,14 @@ export function renderAnalytics() {
   // classic markup (dataset marker cleared), so it must render classic below.
   const analyticsView = typeof document !== 'undefined' ? document.getElementById('view-analytics') : null;
   const experienceState = _getState?.();
-  if (dashboardExperience(experienceState?.settings, experienceState) === 'next'
-    && analyticsView?.dataset.dshNext === '1'
-    && renderDashboardAnalytics()) return;
+  const nextExperience = dashboardExperience(experienceState?.settings, experienceState) === 'next';
+  if (nextExperience) {
+    // New Analytics owns only the top-level hub. Every explicit report/detail
+    // context renders its complete canonical screen inside the preserved
+    // #view-analytics DOM (dataset legacy) — never a generic category substitute.
+    if (!_forceLegacyHub && renderDashboardAnalytics(_analyticsContext)) return;
+    if (analyticsView) analyticsView.dataset.dshNext = 'legacy';
+  }
 
   updateWeekNavDisplay(_getState);
 
@@ -1145,11 +1163,14 @@ export function renderAnalytics() {
 
   const backBtn = document.querySelector('#view-analytics .subview-back-btn');
   if (backBtn) {
-    const destination = analyticsBackDestination(
+    let destination = analyticsBackDestination(
       context, _analyticsOrigin, _analyticsParentContext,
       _analyticsGrandparentContext, _analyticsParentOrigin,
       _analyticsBandOrigin,
     );
+    if (!destination && _forceLegacyHub && context === 'hub') {
+      destination = { action: 'open-analytics', context: 'hub', label: '← Back to Analytics' };
+    }
     if (!destination) {
       // The hub is now a top-level nav destination — the bottom nav is the way
       // out, so no back button is needed on the index itself.
@@ -1157,7 +1178,8 @@ export function renderAnalytics() {
     } else {
       backBtn.style.display = '';
       backBtn.setAttribute('data-action', destination.action);
-      backBtn.textContent = analyticsBackLabel(context, destination, navigationOrigin('analytics'));
+      const backText = analyticsBackLabel(context, destination, navigationOrigin('analytics'));
+      backBtn.textContent = nextExperience ? backText.replace(/Progress/g, 'Analytics') : backText;
       if (destination.context) backBtn.setAttribute('data-context', destination.context);
       else backBtn.removeAttribute('data-context');
       if (destination.parentContext) backBtn.setAttribute('data-parent-context', destination.parentContext);

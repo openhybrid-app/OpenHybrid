@@ -137,6 +137,7 @@ test('B1.1 R11 register outputs are in sync, inventory is recomputed and new-das
   assert.match(pkg.scripts.verify, /dashboard:register:check/);
   assert.match(pkg.scripts['dashboard:register:check'], /athlete-dashboard-042-b1-capability-register\.mjs --check/);
   // Inventory recomputed after adding the navigation/return check.
-  assert.equal(BROWSER_CHECK_INVENTORY.length, 103);
+  assert.equal(BROWSER_CHECK_INVENTORY.length, 104);
   assert.equal(BROWSER_CHECK_INVENTORY.some((entry) => entry.script === 'scripts/athlete-dashboard-042-b1-new-navigation-browser-check.mjs'), true);
+  assert.equal(BROWSER_CHECK_INVENTORY.some((entry) => entry.script === 'scripts/athlete-dashboard-0421-remediation-browser-check.mjs'), true);
 });

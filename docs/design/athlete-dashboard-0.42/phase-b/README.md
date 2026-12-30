@@ -92,7 +92,7 @@ was performed. Final release evidence is in
   next-dashboard workflow + 37 New-shell navigation/return), and four permanent
   real-Chromium dashboard/navigation checks (production dashboard 8 groups,
   B.1 regression 7 groups, new-dashboard critical workflows 5 groups, B.1.1
-  new-navigation 4 groups — inventory **103**) are recorded in
+  new-navigation 4 groups — inventory **103** at 0.42.0 (104 with the 0.42.1 remediation check)) are recorded in
   [`05-verification.md`](05-verification.md). B.1 corrections:
   [`11-b1-correction-register.md`](11-b1-correction-register.md) and
   [`13-b11-correction-register.md`](13-b11-correction-register.md); Android

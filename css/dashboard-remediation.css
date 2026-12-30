@@ -1,0 +1,284 @@
+/* ==========================================================================
+   OpenHybrid 0.42.1 — Athlete Dashboard remediation
+   Full-width New shell, real primary History, restored detailed reports,
+   coherent range controls and flatter editorial surfaces (Studio tokens).
+   Loaded after dashboard-next.css; scoped to the New experience/history states.
+   ========================================================================== */
+
+/* ── New mounts preserve the classic DOM underneath ─────────────────────── */
+#view-home[data-dsh-next="1"] > :not(#dshHomeRoot),
+#view-analytics[data-dsh-next="1"] > :not(#dshAnalyticsRoot) { display: none !important; }
+#view-analytics[data-dsh-next="legacy"] > #dshAnalyticsRoot { display: none !important; }
+#dshHomeRoot:empty, #dshAnalyticsRoot:empty { display: none !important; }
+
+/* ── Full-width shell and safe-area gutters ─────────────────────────────── */
+html[data-dashboard-experience="next"] body #view-home,
+html[data-dashboard-experience="next"] body #view-home.v7-surface.active,
+html[data-dashboard-experience="next"] body #view-analytics {
+  width: 100%;
+  max-width: none !important;
+  max-inline-size: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legacy"] {
+  padding: calc(12px + var(--safe-top)) max(14px, var(--safe-left)) calc(92px + var(--safe-bottom)) max(14px, var(--safe-right)) !important;
+}
+html[data-dashboard-experience="next"] body .dsh {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: calc(10px + var(--safe-top)) max(14px, var(--safe-left)) calc(92px + var(--safe-bottom)) max(14px, var(--safe-right));
+}
+html[data-dashboard-experience="next"] body .dsh-has-more { padding-bottom: calc(32px + var(--safe-bottom)); }
+
+/* ── Unified mobile header/hero rhythm, full-bleed artwork ──────────────── */
+@media (max-width: 759px) {
+  html[data-dashboard-experience="next"] body .dsh-home > .dsh-home-grid {
+    margin-left: calc(-1 * max(14px, var(--safe-left)));
+    margin-right: calc(-1 * max(14px, var(--safe-right)));
+    gap: 8px;
+  }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-hero {
+    margin: 0;
+    width: 100%;
+    min-height: 168px;
+    padding: 18px max(18px, var(--safe-right)) 18px max(18px, var(--safe-left));
+    border-radius: 0 0 22px 22px;
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+  }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-brief {
+    margin-left: max(14px, var(--safe-left));
+    margin-right: max(14px, var(--safe-right));
+  }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-hero .dsh-art { opacity: .96; }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-hero .dsh-hero__copy { max-width: 88%; }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-hero__actions { flex-wrap: wrap; }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-hero__actions .dsh-cta,
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-hero__actions .dsh-ghost { padding-inline: 11px; font-size: .74rem; white-space: nowrap; }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-header {
+    padding-top: calc(2px + var(--safe-top));
+    margin-bottom: 6px;
+  }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 0;
+    margin-bottom: 8px;
+  }
+  /* Align classic root tab headers with the New shell's 14px gutter. */
+  html[data-dashboard-experience="next"] body #view-workout.active,
+  html[data-dashboard-experience="next"] body #view-program.active {
+    max-inline-size: none !important;
+    margin-inline: 0 !important;
+    padding: calc(10px + var(--safe-top)) max(14px, var(--safe-left)) calc(92px + var(--safe-bottom)) max(14px, var(--safe-right)) !important;
+  }
+}
+
+/* ── Today quick actions and preserved Home modules ─────────────────────── */
+.dsh-quick-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.dsh-quick-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 11px;
+  border: 1px solid var(--divider); border-radius: 999px;
+  background: var(--surface-1); color: var(--text-2);
+  font: inherit; font-size: .74rem; font-weight: 650; cursor: pointer;
+  white-space: nowrap;
+}
+.dsh-quick-chip:hover, .dsh-quick-chip:focus-visible { color: var(--text); border-color: var(--border-strong); }
+.dsh-quick-chip--active { border-color: var(--accent); color: var(--accent-text); background: var(--accent-subtle); }
+.dsh-quick-chip .ic { inline-size: 16px; block-size: 16px; }
+.dsh-home-more { margin-top: 12px; min-width: 0; }
+.dsh-home-alerts { display: grid; gap: 8px; margin: 0 0 8px; }
+.dsh-home-alerts > * { margin: 0 !important; }
+.dsh-legacy-modules { margin: 8px 0 0; }
+.dsh-legacy-modules[hidden] { display: none !important; }
+.dsh-legacy-modules__grid { margin-top: 6px; min-width: 0; }
+.dsh-legacy-modules__grid #homeModules { width: 100%; max-width: none; padding: 0; border: 0; margin: 0; }
+.dsh-legacy-modules__grid #homeModules > .home-module { min-width: 0; }
+html[data-dashboard-experience="next"] .dsh-home .dsh-panel {
+  background: var(--surface-1);
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+}
+
+/* ── Analytics: one range control system, no chip scroller ──────────────── */
+.dsh-range-bar {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px;
+  margin: 4px 0 2px;
+}
+.dsh-range-bar .dsh-range-chips {
+  flex: 1 1 280px;
+  flex-wrap: wrap;
+  overflow: visible;
+  padding-bottom: 0;
+  gap: 4px;
+  min-width: 0;
+}
+.dsh-range-bar .dsh-range-chips .dsh-chip { flex: 0 0 auto; min-width: 44px; padding: 0 10px; min-height: 44px; }
+.dsh-range-advanced {
+  flex: 0 1 210px;
+  min-width: 154px;
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: .62rem;
+  color: var(--text-3);
+}
+.dsh-range-advanced .dsh-select { width: 100%; min-height: 44px; font-size: .74rem; }
+.dsh-report-links {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px;
+  margin: 2px 0 8px;
+  border-bottom: 1px solid var(--divider);
+}
+.dsh-report-link {
+  display: inline-flex; align-items: center;
+  min-height: 44px; padding: 0 2px;
+  border: 0; background: transparent;
+  color: var(--accent-text); font: inherit; font-size: .74rem; font-weight: 680;
+  cursor: pointer; text-align: left;
+}
+.dsh-report-link:hover, .dsh-report-link:focus-visible { text-decoration: underline; }
+
+/* Flatter analytical chrome: separators and typography instead of card stacks */
+.dsh-analytics .dsh-chart {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--divider) !important;
+  border-radius: 0 !important;
+  padding: 12px 0 4px !important;
+  margin: 0 0 10px !important;
+}
+.dsh-analytics .dsh-chart-stage {
+  background: var(--surface-1);
+  border: 1px solid var(--divider);
+  border-radius: 14px;
+  padding: 4px 5px 0;
+}
+.dsh-analytics .dsh-support-grid {
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 0;
+  margin: 0 0 10px;
+  border-top: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+}
+.dsh-analytics .dsh-support {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 10px 12px 10px 0;
+  min-width: 0;
+}
+.dsh-analytics .dsh-support + .dsh-support { border-left: 1px solid var(--divider) !important; padding-left: 12px; }
+.dsh-analytics .dsh-support strong { font-variant-numeric: tabular-nums; }
+.dsh-analytics .dsh-area-hero { padding-left: 0; padding-right: 0; }
+.dsh-analytics .dsh-controls.dsh-strength-controls { background: var(--surface-1); }
+.dsh-analytics .dsh-observed, .dsh-analytics .dsh-goals-panel, .dsh-analytics .dsh-muscle { border-radius: 16px; }
+
+/* ── New Analytics detailed legacy screens in the New shell ─────────────── */
+html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legacy"] .analytics-section,
+html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legacy"] .analytics-section.active {
+  max-width: none;
+  max-inline-size: none;
+}
+html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legacy"] .an-topline { margin-top: 0; }
+html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legacy"] .hub-head h2.hub-title { font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.035em; }
+
+/* ── History as a genuine primary destination with persistent navigation ── */
+html[data-dashboard-experience="next"] body #activitiesScreen {
+  position: static !important;
+  inset: auto !important;
+  z-index: auto !important;
+  display: none;
+  width: 100% !important;
+  max-width: none !important;
+  max-inline-size: none !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  overscroll-behavior: auto;
+  background: var(--bg);
+  padding: calc(10px + var(--safe-top)) max(14px, var(--safe-left)) calc(94px + var(--safe-bottom)) max(14px, var(--safe-right)) !important;
+}
+html[data-dashboard-experience="next"] body #activitiesScreen[style*="display: block"],
+html[data-dashboard-experience="next"] body #activitiesScreen[style*="display:block"] { display: block !important; }
+html[data-dashboard-experience="next"] #activitiesScreen .activities-topbar {
+  top: 0;
+  margin: 0 0 10px;
+  padding: 4px 0 8px;
+  border-bottom: 1px solid var(--divider);
+  background: var(--bg);
+  backdrop-filter: none;
+}
+html[data-dashboard-experience="next"] #activitiesScreen .activities-topbar h1 { font-size: 1.45rem; text-align: left; letter-spacing: -.035em; }
+html[data-dashboard-experience="next"] #activitiesScreen .activities-topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+html[data-dashboard-experience="next"] #activitiesScreen .activities-topbar .subview-back-btn[style*="display: none"] { display: none !important; }
+html[data-dashboard-experience="next"] .bottom-nav #navHistoryItem.active,
+html[data-dashboard-experience="next"] .bottom-nav #navHistoryItem[aria-current="page"] { color: var(--accent-text); font-weight: 750; }
+html[data-dashboard-experience="next"] .bottom-nav #navHistoryItem[aria-current="page"]::before { content: ''; }
+
+/* ── Desktop spacing uses available width, never cumulative gutters ─────── */
+@media (min-width: 760px) {
+  html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legacy"] {
+    padding: calc(18px + var(--safe-top)) clamp(20px, 3vw, 40px) calc(56px + var(--safe-bottom)) !important;
+  }
+  html[data-dashboard-experience="next"] body .dsh {
+    padding: calc(18px + var(--safe-top)) clamp(20px, 3vw, 40px) calc(58px + var(--safe-bottom));
+  }
+  html[data-dashboard-experience="next"] body #activitiesScreen {
+    padding: calc(18px + var(--safe-top)) calc(clamp(20px, 3vw, 40px) + var(--safe-right)) calc(60px + var(--safe-bottom)) calc(var(--studio-nav-width, 0px) + clamp(20px, 3vw, 40px) + var(--safe-left)) !important;
+  }
+  html[data-dashboard-experience="next"] body #activitiesScreen .activities-topbar { top: 0; }
+  html[data-dashboard-experience="next"] .dsh-quick-actions { margin-bottom: 12px; }
+}
+@media (max-width: 759px) {
+  html[data-dashboard-experience="next"] body #activitiesScreen {
+    padding-top: calc(4px + var(--safe-top)) !important;
+  }
+
+}
+
+/* 200% / narrow text reflow: keep controls wrapping rather than clipped. */
+@media (max-width: 380px) {
+  .dsh-range-bar .dsh-range-chips .dsh-chip { padding: 0 8px; }
+  .dsh-quick-chip { font-size: .7rem; padding: 0 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-dashboard-experience="next"] * { scroll-behavior: auto !important; }
+}
+
+/* Compact, readable date-range and strength controls keep the chart in view. */
+.dsh-range-bar { margin-top: 2px; gap: 4px 10px; }
+.dsh-range-advanced {
+  flex-direction: row; align-items: center; gap: 6px;
+  min-height: 44px; min-width: 148px;
+}
+.dsh-range-advanced > span { flex: 0 0 auto; max-width: 9.5em; line-height: 1.15; }
+.dsh-range-advanced .dsh-select { flex: 1 1 auto; min-width: 0; width: auto; font-size: .7rem; }
+@media (max-width: 759px) {
+  .dsh-analytics .dsh-area-tabs { margin: 3px 0; gap: 3px; }
+  .dsh-analytics .dsh-area-hero { padding-top: 0; padding-bottom: 2px; margin-bottom: 3px; }
+  .dsh-analytics .dsh-controls { margin-top: 2px; }
+  .dsh-analytics .dsh-controls .dsh-select-label,
+  .dsh-analytics .dsh-strength-controls .dsh-select-label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    font-size: .54rem;
+    letter-spacing: .03em;
+    line-height: 1.12;
+    white-space: normal;
+  }
+  .dsh-analytics .dsh-strength-controls { padding: 3px 5px; gap: 3px 5px; }
+  .dsh-analytics .dsh-strength-controls .dsh-select { padding: 0 4px; font-size: .66rem; }
+}
+.dsh-hero__alt { background: color-mix(in srgb, var(--dsh-hero-overlay, var(--surface-1)) 68%, transparent) !important; border-color: color-mix(in srgb, var(--dsh-hero-ink, var(--text)) 26%, transparent) !important; color: var(--dsh-hero-ink, var(--text)) !important; }
+.dsh-hero.has-art .dsh-hero__alt { background: color-mix(in srgb, var(--dsh-hero-overlay) 72%, transparent); }
+.dsh-home-more__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; border-top: 1px solid var(--divider); padding-top: 4px; }
+.dsh-home-more__head .dsh-eyebrow { margin: 0; }
+
+html[data-dashboard-experience="next"] #activitiesTitle:focus { outline: none; }

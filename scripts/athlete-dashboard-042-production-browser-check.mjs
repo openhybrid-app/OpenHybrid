@@ -27,7 +27,8 @@ const MIME = {
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
 };
 const AREAS = ['overview', 'strength', 'load', 'conditioning', 'running', 'recovery', 'body', 'motorsport', 'consistency'];
-const RANGE_LABELS = ['7D', '30D', '3M', '1Y', 'All', '4W', '8W', '12W', '26W', '52W', 'Custom'];
+const RANGE_LABELS = ['1W', '1M', '3M', '6M', '1Y', 'All', 'Custom'];
+const WEEK_RANGE_LABELS = ['', '4w', '8w', '12w', '26w', '52w'];
 const CLOCK_MS = Date.parse(`${PREVIEW_TODAY}T10:00:00+11:00`);
 
 function startServer() {
@@ -172,7 +173,10 @@ async function main() {
         await page.locator('#navHistoryItem').click();
         await page.waitForSelector('#activitiesScreen', { state: 'visible' });
         assert.match(await txt(page, '#activitiesScreen'), /History|activities|Upper A|F45/i);
-        await page.locator('#activitiesBack').click();
+        assert.equal(await page.locator('.bottom-nav').isVisible(), true, 'History keeps persistent bottom navigation');
+        assert.equal(await page.locator('.bottom-nav').evaluate((el) => el.hasAttribute('inert')), false);
+        assert.equal(await page.locator('#navHistoryItem').getAttribute('aria-current'), 'page', 'History is the active primary destination');
+        await page.keyboard.press('Escape');
         await page.waitForSelector('#activitiesScreen', { state: 'hidden' });
         // Reversible back to classic from the next dashboard Personalise sheet.
         await page.locator('[data-dsh-action="open-customise"]').first().click();
@@ -182,6 +186,10 @@ async function main() {
         assert.equal(await page.locator('.dsh').count(), 0, 'classic restored losslessly');
         assert.equal(await page.locator('.nav-item').count(), 4);
         assert.equal(await page.locator('#homeGreeting').isVisible(), true);
+        assert.equal(await page.locator('#view-home > #homeFirstRun').count(), 1, 'classic first-run node returned to classic Home');
+        assert.equal(await page.locator('#view-home > #homeBackupNudge').count(), 1, 'classic backup nudge returned to classic Home');
+        assert.equal(await page.locator('#homeAlerts > #homeOvertrainingCard').count(), 1, 'classic overtraining card returned to alerts');
+        assert.equal(await page.locator('#view-home .hm-layout > #homeModules').count(), 1, 'classic Home modules returned to classic layout');
         assert.equal((await storedState(page)).settings.ui.dashboard.experience, 'classic');
         assert.equal(await overflow(page), 0);
         assert.deepEqual(errors, []);
@@ -426,7 +434,8 @@ async function main() {
         }
         // Range controls: completed weeks, previous/next/latest, custom validation.
         await openAnalyticsArea(page, 'overview');
-        await page.locator('[data-dsh-action="range"][data-range="8w"]').click();
+        assert.deepEqual(await page.locator('[data-dsh-change="range-weeks"] option').evaluateAll((opts) => opts.map((o) => o.value)), WEEK_RANGE_LABELS);
+        await page.locator('[data-dsh-change="range-weeks"]').selectOption('8w');
         await wait(280);
         assert.match(await txt(page, '.dsh-range-title'), /8 completed weeks/);
         const beforePrev = await txt(page, '.dsh-range-title');
@@ -452,7 +461,7 @@ async function main() {
         await wait(350);
         assert.match(await txt(page, '.dsh-range-title'), /21–27 Dec|21 Dec – 27 Dec/);
         assert.equal(await page.locator('.dsh-analytics').getAttribute('data-range-id'), 'custom');
-        await page.locator('[data-dsh-action="range"][data-range="12w"]').click();
+        await page.locator('[data-dsh-change="range-weeks"]').selectOption('12w');
         await wait(350);
 
         // Overview chart interactions + drilldown focus return + accessible table.
@@ -715,8 +724,10 @@ async function main() {
         await page.waitForSelector('#activitiesScreen', { state: 'visible' });
         assert.equal(await page.locator('#dshDialog').evaluate((d) => d.open), false);
         assert.match(await txt(page, '#activitiesScreen'), /History|activities|Rest|Upper A|F45/i);
-        await page.locator('#activitiesBack').click();
+        await page.keyboard.press('Escape');
         await page.waitForSelector('#activitiesScreen', { state: 'hidden' });
+        // Existing open-analytics action/deep link renders the full canonical
+        // Strength screen inside the New Analytics shell (not a generic summary).
         // Existing open-analytics action/deep link still resolves in the next experience.
         await page.evaluate(() => {
           const link = document.createElement('button');
@@ -731,7 +742,9 @@ async function main() {
         });
         await wait(650);
         assert.equal(await page.locator('#view-analytics.active').count(), 1);
-        assert.equal(await page.locator('.dsh-analytics').getAttribute('data-selected-area'), 'strength', 'open-analytics context maps to Strength area');
+        assert.equal(await page.locator('#view-analytics').getAttribute('data-dsh-next'), 'legacy', 'explicit legacy context opens the complete canonical report in the New shell');
+        assert.equal(await page.locator('#analytics-strength.active').isVisible(), true, 'full Strength report is interactive in New');
+        assert.equal(await page.locator('.bottom-nav').isVisible(), true, 'bottom navigation persists in detailed reports');
         // An unmapped legacy Progress context falls back to the classic owner surface.
         await page.evaluate(() => {
           const link = document.createElement('button');
@@ -746,7 +759,8 @@ async function main() {
         });
         await wait(800);
         assert.equal(await page.locator('#view-analytics.active').count(), 1);
-        assert.equal(await page.locator('.dsh-analytics').count(), 0, 'unmapped context uses classic renderer');
+        assert.equal(await page.locator('.dsh-analytics').isVisible(), false, 'legacy detail hides the summary mount while keeping classic DOM intact');
+        assert.equal(await page.locator('#view-analytics').getAttribute('data-dsh-next'), 'legacy');
         assert.equal(await page.locator('#analytics-hybrid-score.active').count(), 1, 'legacy Hybrid Score destination preserved');
         assert.deepEqual(errors, []);
       } finally { await context.close(); }

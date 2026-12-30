@@ -68,6 +68,11 @@ Dashboard release** (tag `v0.42.0`, commit
 public 1663/0.41.1 and the 1664 source baseline; package version is **0.42.0**
 and schema remains **v24**. Production web serves 0.42.0.
 
+The **0.42.1 Critical UX remediation candidate** uses explicit **1666**
+(version **0.42.1**, schema **v24** unchanged) so it upgrades over public
+0.42.0/1665. It is a draft review candidate only: not merged, deployed, tagged
+or published.
+
 ## Increment rules
 
 - Production web/Android changes require a newer `version` and a strictly

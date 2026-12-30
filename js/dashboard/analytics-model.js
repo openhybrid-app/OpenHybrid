@@ -80,14 +80,18 @@ export const COMPLETED_WEEK_RANGES = Object.freeze([
 ]);
 
 export const ANALYTICS_RANGE_OPTIONS = Object.freeze([
-  { id: '7d', label: '7D', longLabel: 'Last 7 days' },
-  { id: '30d', label: '30D', longLabel: 'Last 30 days' },
+  { id: '7d', label: '1W', longLabel: 'Last 7 days' },
+  { id: '30d', label: '1M', longLabel: 'Last 30 days' },
   { id: '3m', label: '3M', longLabel: 'Last 3 months' },
+  { id: '6m', label: '6M', longLabel: 'Last 6 months' },
   { id: '1y', label: '1Y', longLabel: 'Last 1 year' },
   { id: 'all', label: 'All', longLabel: 'All time' },
   ...COMPLETED_WEEK_RANGES.map((entry) => ({ id: entry.id, label: entry.label, longLabel: entry.longLabel })),
   { id: 'custom', label: 'Custom', longLabel: 'Custom dates' },
 ]);
+
+/** Primary rolling/custom controls shown first; completed-week ranges are secondary. */
+export const PRIMARY_ANALYTICS_RANGE_IDS = Object.freeze(['7d', '30d', '3m', '6m', '1y', 'all', 'custom']);
 
 const DAY_MS = 86400000;
 const round1 = (value) => Math.round((Number(value) || 0) * 10) / 10;
@@ -181,14 +185,14 @@ export function resolveAnalyticsRange(spec, todayISO, {
       offset: 0,
     };
   } else {
-    const id = ['7d', '30d', '3m', '1y', 'all'].includes(String(spec)) ? String(spec) : '30d';
+    const id = ['7d', '30d', '3m', '6m', '1y', 'all'].includes(String(spec)) ? String(spec) : '30d';
     const earliest = earliestISO ? localDayKey(earliestISO) : null;
     const { resolveRange } = { resolveRange: null };
     void resolveRange;
     // Standard ranges are resolved here so anchor offsets can shift the whole
-    // window without changing canonical range vocabulary. 7d is rolling days;
-    // 30d/3m/1y can be historical with previous/next/latest.
-    let days = id === '7d' ? 7 : id === '30d' ? 30 : id === '3m' ? 90 : id === '1y' ? 365 : null;
+    // window without changing canonical range vocabulary. 7d/30d/3m/6m/1y are
+    // fixed-length rolling windows that can be historical with previous/next.
+    let days = id === '7d' ? 7 : id === '30d' ? 30 : id === '3m' ? 90 : id === '6m' ? 180 : id === '1y' ? 365 : null;
     let endISO = today;
     let startISO;
     if (id === 'all') {

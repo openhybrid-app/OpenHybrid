@@ -307,6 +307,16 @@ document.addEventListener('app:navigate', (e) => {
   else openAnalyticsView(target);
 });
 
+document.addEventListener('app:history-changed', () => {
+  const active = document.querySelector('.view-container.active');
+  syncPrimaryNavigation(active?.id?.slice(5) || activeTab);
+});
+
+document.addEventListener('app:open-analytics-context', (e) => {
+  const context = e.detail?.context;
+  if (context) openAnalyticsView(context, null, { origin: 'insights', legacyHub: e.detail?.legacyHub === true });
+});
+
 document.addEventListener('app:open-metric', (e) => {
   const metricId = e.detail?.metricId;
   if (!metricId) return;
@@ -422,19 +432,31 @@ function syncWorkoutResume() {
 }
 
 function syncPrimaryNavigation(targetViewID) {
+  const historyOpen = isActivitiesOpen() && document.documentElement.dataset.dashboardHistory === 'open';
   document.querySelectorAll('.nav-item[data-target]').forEach((item) => {
-    const isActive = item.getAttribute('data-target') === targetViewID;
+    const isActive = !historyOpen && item.getAttribute('data-target') === targetViewID;
     item.classList.toggle('active', isActive);
     if (isActive) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   });
+  const historyItem = document.getElementById('navHistoryItem');
+  if (historyItem) {
+    historyItem.classList.toggle('active', historyOpen);
+    if (historyOpen) historyItem.setAttribute('aria-current', 'page');
+    else historyItem.removeAttribute('aria-current');
+  }
 }
 
+const _tabScrollPositions = new Map();
 export function switchGlobalAppTab(targetViewID, options = {}) {
+  const nextExperience = document.documentElement.dataset.dashboardExperience === 'next';
   // Profile is no longer a tab: it is a sub-page of the Settings route.
   if (targetViewID === 'profile') { openSettings('profile'); return; }
   if (document.documentElement.classList.contains('settings-route')) {
     closeSettings({ replaceHash: true });
+  }
+  if (isActivitiesOpen() && document.documentElement.dataset.dashboardHistory === 'open') {
+    closeActivities({ force: true, restoreFocus: false, keepNavigation: targetViewID !== 'history' });
   }
   if (activeTab === 'workout' && _trainFace === 'cockpit'
     && (targetViewID !== 'workout' || (options.trainFace && options.trainFace !== 'cockpit'))) {
@@ -448,8 +470,12 @@ export function switchGlobalAppTab(targetViewID, options = {}) {
     try { commitWorkoutUIState(); } catch(e) { console.warn(e); }
   }
   
+  if (nextExperience && options.resetScroll !== false && !options.suppressTabScrollMemory) {
+    _tabScrollPositions.set(activeTab, window.scrollY);
+  }
   document.querySelectorAll('.view-container').forEach(v => v.classList.remove('active'));
   
+  const previousTab = activeTab;
   setActiveTab(targetViewID);
   if (options.trainFace) setTrainFace(options.trainFace);
   if (targetViewID !== 'workout' || _trainFace !== 'cockpit' || options.datedWorkoutPreview != null) {
@@ -466,7 +492,10 @@ export function switchGlobalAppTab(targetViewID, options = {}) {
   
   if (!options.deferHydration) hydrateCurrentView({ deferTrainDetail: options.deferTrainDetail });
   syncWorkoutResume();
-  if (options.resetScroll !== false) window.scrollTo(0, 0);
+  if (options.resetScroll !== false) {
+    const remembered = nextExperience && previousTab !== targetViewID ? _tabScrollPositions.get(targetViewID) : null;
+    window.scrollTo(0, Number.isFinite(remembered) ? remembered : 0);
+  }
 }
 
 // Quick-start bottom sheet. The visible entry point lives in Train so planned
@@ -2022,9 +2051,9 @@ export function hydrateCurrentView({ deferTrainDetail = false } = {}) {
   verifyWeekStorageSchema(appState.currentWeek);
 
   if (activeTab === 'home') {
-    if (!safeRenderExecution(renderDashboardHome, "Dashboard Today Render", { fallback: true })) {
-      safeRenderExecution(renderHome, "Home Dashboard Render");
-    }
+    // renderHome keeps the classic DOM live and delegates to the New mount when
+    // the next experience is active, preserving old Home modules/alerts there.
+    safeRenderExecution(renderHome, "Home Dashboard Render");
   }
   else if (activeTab === 'workout') {
     // Both faces stay rendered so switching between them is instant and the

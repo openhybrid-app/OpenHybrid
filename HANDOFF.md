@@ -2,6 +2,16 @@
 
 *Current baseline snapshot: 30 December 2026.*
 
+## Draft candidate · 0.42.1 Critical UX remediation and feature restoration (not merged)
+
+Branch `opencode/remediation-0.42.1` from public `main`
+`f2dc9a42da3a3fd538859f6a95a479787df5ae84`. Version **0.42.1**, Android
+`versionCode` **1666**, schema **v24 unchanged**. Full audit, defect register,
+A/B/C feature parity, navigation/layout measurements, restored Analytics
+reports, indexed gallery, journey/calculation evidence and deferred manual gates
+are in [`docs/design/athlete-dashboard-0.42.1/`](docs/design/athlete-dashboard-0.42.1/README.md).
+This is a draft PR only — do not merge, deploy, tag or publish without owner
+review.
 ## Current baseline · 0.42.0 (versionCode 1665, schema v24) · 30 December 2026
 
 **Released, deployed, tagged and publicly published.** Release title
@@ -78,7 +88,7 @@ Android `versionCode` **1665**, schema **v24 unchanged**, internal build
   Browser shards 1/2/3, CodeQL/Analyze JavaScript, Semgrep and dependency
   review (run `52631189733`). Clean release worktree `npm ci` + `npm run
   verify` passed (5,000 Node tests, schema v24, build/cache checks, guards and
-  smoke). Local real-Chromium inventory **103/103**. Android candidate
+  smoke). Local real-Chromium inventory **103/103** (0.42.0 baseline; 0.42.1 candidate inventory is **104** — see the candidate section below). Android candidate
   verification: unit 99/99, lint 0 errors/88 warnings, instrumentation 29 tests
   0 failed with 3 manual seed/restart gates then 5/5 PASS, signed in-place
   upgrades public 0.41.1/1663 and private 0.41.2/1664 → 0.42.0/1665, debug

@@ -328,8 +328,9 @@ async function main() {
         assert.ok(await page.locator('.activity-history-row').count() >= beforeCount);
         const restored = await stored(page);
         assert.ok(restored.manualActivities.some((entry) => entry.id === 'manual_b1_next_verify'));
-        // Close History returns to the new Today dashboard.
-        await page.locator('#activitiesBack').click();
+        // Primary History tab: tapping Home returns to the new Today dashboard.
+        assert.equal(await page.locator('#activitiesBack').isVisible(), false, 'root History tab has no overlay back button');
+        await page.locator('.bottom-nav [data-target="home"]').click();
         await page.waitForSelector('.dsh-home');
         assert.equal((await stored(page)).settings.ui.dashboard.experience, 'next');
         assert.deepEqual(errors, []);
