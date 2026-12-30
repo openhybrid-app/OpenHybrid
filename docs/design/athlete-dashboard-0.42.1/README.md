@@ -91,6 +91,15 @@ delivered and verified:
 - **D · final refined 0.42.1** — final candidate commit recorded in
   [`verification.md`](verification.md) and PR #48.
 
+## Final candidate verification status
+
+Code/candidate commit `a86ebddcca2cc359503a30409d9e524432c11915` passed local
+`npm run verify` (5,004 tests), the full 104-check local Chromium inventory,
+contrast/performance/tap-map audits, Android unit/lint/instrumentation, signed
+upgrade with preserved athlete data, Android WebView checks and all exact-head
+GitHub CI checks including security scanning and dependency review. See
+[`verification.md`](verification.md) and [`android-candidate.md`](android-candidate.md).
+
 ## Stop boundary
 
 This work is delivered as a **draft PR for independent Codex and owner review**

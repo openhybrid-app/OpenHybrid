@@ -54,24 +54,25 @@ shipped-asset digest; the guards pass (`shippedAssetCount 611`).
 
 ## Existing browser suite
 
-- **Full local `npm run browser:verify -- --concurrency=4` (1,233s, 104 checks):**
-  **103/104 passed** on commit `baa3fc6a`; the only failure was
-  `scripts/athlete-dashboard-042-b1-regression-browser-check.mjs` group 07
-  asserting the existing requirement that the mobile category picker keeps a
-  **3×3 grid at 200% text**. Our first refinement had used auto-fit columns
-  (collapsing to one column at 200%). The assertion was preserved unchanged;
-  CSS was corrected to keep 3 columns/3 rows with viewport-capped readable
-  labels (verified `cols 3`, `rows 3`, `overflow 0`, `font 16.185px`, and the
-  gallery picker capture was regenerated). The B1 regression script then passed
-  standalone **7/7 groups** (`b1reg-refined2.log`). The two bounded timeout
-  retries in the full run (`theme-visibility`, `copy-program`) both passed on
-  retry. The full 104-check inventory is run again on the exact final head by
-  required CI; a final local full-suite rerun result is recorded below if
-  completed.
-- **Earlier targeted final-tree checks:** production dashboard **8/8**,
-  remediation **7/7** (including the new nine-area readability/control check),
-  B.1 workflows **5/5**, B.1 navigation **4/4**; full suite checks that depend
-  on the picker/200% behavior are re-verified by CI on the final commit.
+- **Final-tree full local `npm run browser:verify -- --concurrency=4` (1,280.4s):**
+  **All 104 required browser checks passed.** Four bounded timeout retries
+  (`theme-visibility`, `copy-program`, `core-ergonomics`, and one loaded
+  check in the run) all passed on retry; no timeout was ignored and no
+  assertion was weakened. Log: `evidence/browser-verify-final.log`.
+- **Earlier failure caught and corrected:** the first full local run on
+  commit `baa3fc6a` passed 103/104; the existing B.1 regression guard failed
+  only because our initial 200% picker fix auto-fitted to one column, breaking
+  the required 3×3 category grid. The assertion was preserved unchanged; CSS
+  was corrected in `a86ebddc` to keep 3 columns/3 rows with viewport-capped
+  readable labels (measured 3 columns, 3 rows, 0 overflow, 16.185px labels at
+  simulated 200% text) and the 200% picker gallery capture was regenerated.
+  The B1 regression script passed standalone **7/7 groups**
+  (`evidence/b1reg-refined2.log`) and the final-tree full rerun above confirms
+  all 104 checks.
+- **Final-tree targeted regression additions:** production dashboard check
+  **8/8**, remediation check **7/7** (including the new nine-area readability
+  and control-layout group), B.1 new-dashboard workflows **5/5**, B.1
+  navigation **4/4**, all included in the 104-check full pass.
 
 ## Additional audits
 
@@ -79,8 +80,9 @@ shipped-asset digest; the guards pass (`shippedAssetCount 611`).
   measured at 390px across light, midnight, slate, forest and ember; P0 0 ·
   P1 0 · P2 0; 0 measurable image backdrops skipped).
 - **Performance baseline:** `npm run perf:baseline` — **PASS** (30/30 offline
-  legacy hydrations; first paint and DOM/offline/cache checks pass against the
-  same budgets; see `perf-final.log` evidence).
+  legacy hydrations; first paint online 96ms / offline 120ms against the 3000ms
+  budget; DOM bounded 393 → 79 nodes; fully offline render; upgrade/cache
+  checks pass).
 - **Tap-map audit:** `npm run tap:map` — **PASS**: **65/65 origins reached ·
   443 probed · 129 declared · 0 defects**.
 
@@ -99,9 +101,17 @@ state mirror; Android WebView final check PASS with 26 CDP screenshots,
 
 ## Exact-head GitHub CI
 
-The draft PR head is verified by the repository's protected checks: Required
-verification aggregate (privacy audit, static verification, three real-Chromium
-browser shards, Android verification), Analyze JavaScript/CodeQL, Semgrep
-security scan and dependency-review. Final exact-head commit SHA, run IDs and
-statuses are appended here after the push and exact-head CI completion; nothing
-is merged, deployed, tagged or published.
+Candidate commit `a86ebddcca2cc359503a30409d9e524432c11915` — **ALL PASS**:
+
+- **Required verification run `52720418184`:** Classify changes, Privacy audit,
+  Web static verification, Android verification, Browser checks **1/3, 2/3,
+  3/3** and the Required verification aggregate — all **pass**.
+- **Security scanning run `52720418183`:** Analyze JavaScript, CodeQL and
+  Semgrep security scan — all **pass**.
+- **Dependency review run `52720418180`:** **pass**.
+
+The final documentation commit following `a86ebddc` edits only evidence
+markdown/verification records (no shipped asset, version or calculation
+change); its exact-head required checks, security scanning and dependency
+review are confirmed on PR #48 and in the delivery report. Nothing is merged,
+deployed, tagged or published.
