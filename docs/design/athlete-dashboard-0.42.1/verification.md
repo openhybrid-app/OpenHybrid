@@ -10,9 +10,9 @@ published.
 `npm run verify` — **PASS** on the final refined tree:
 
 - privacy check / typecheck / version check (`0.42.1`, Android 1666)
-- build-id check (`bf7cecc8fd921`)
+- build-id check (`b08c427802d94`)
 - precache check (`dashboard-remediation.css` included; final cache
-  `openhybrid-v122-merge-hcd141ba0fdcf`)
+  `openhybrid-v122-merge-h291c04edb239`)
 - workflow/theme/register/completion guards
 - **5,004 Node tests passed, 0 failed** (includes
   `tests/athlete_dashboard_0421_remediation.test.js` with 6M/range semantics,
@@ -54,9 +54,24 @@ shipped-asset digest; the guards pass (`shippedAssetCount 611`).
 
 ## Existing browser suite
 
-Full local `npm run browser:verify -- --concurrency=4` result and the final-tree
-targeted checks are recorded here after completion (see appended section
-below). The exact-head CI run executes the full inventory on the pushed tree.
+- **Full local `npm run browser:verify -- --concurrency=4` (1,233s, 104 checks):**
+  **103/104 passed** on commit `baa3fc6a`; the only failure was
+  `scripts/athlete-dashboard-042-b1-regression-browser-check.mjs` group 07
+  asserting the existing requirement that the mobile category picker keeps a
+  **3×3 grid at 200% text**. Our first refinement had used auto-fit columns
+  (collapsing to one column at 200%). The assertion was preserved unchanged;
+  CSS was corrected to keep 3 columns/3 rows with viewport-capped readable
+  labels (verified `cols 3`, `rows 3`, `overflow 0`, `font 16.185px`, and the
+  gallery picker capture was regenerated). The B1 regression script then passed
+  standalone **7/7 groups** (`b1reg-refined2.log`). The two bounded timeout
+  retries in the full run (`theme-visibility`, `copy-program`) both passed on
+  retry. The full 104-check inventory is run again on the exact final head by
+  required CI; a final local full-suite rerun result is recorded below if
+  completed.
+- **Earlier targeted final-tree checks:** production dashboard **8/8**,
+  remediation **7/7** (including the new nine-area readability/control check),
+  B.1 workflows **5/5**, B.1 navigation **4/4**; full suite checks that depend
+  on the picker/200% behavior are re-verified by CI on the final commit.
 
 ## Additional audits
 
@@ -64,20 +79,19 @@ below). The exact-head CI run executes the full inventory on the pushed tree.
   measured at 390px across light, midnight, slate, forest and ember; P0 0 ·
   P1 0 · P2 0; 0 measurable image backdrops skipped).
 - **Performance baseline:** `npm run perf:baseline` — **PASS** (30/30 offline
-  legacy hydrations; first paint online 116ms / offline 108ms against 3000ms
-  budget; DOM bounded 393 → 79 nodes; fully offline render; upgrade/cache
-  checks pass).
+  legacy hydrations; first paint and DOM/offline/cache checks pass against the
+  same budgets; see `perf-final.log` evidence).
 - **Tap-map audit:** `npm run tap:map` — **PASS**: **65/65 origins reached ·
   443 probed · 129 declared · 0 defects**.
 
 ## Android candidate
 
 See [`android-candidate.md`](android-candidate.md): final refined private
-candidate build id `bf7cecc8fd921`; debug unit **99/99**, lint **0 errors/88
+candidate build id `b08c427802d94`; debug unit **99/99**, lint **0 errors/88
 warnings**, instrumentation **29 tests 0 failed/0 errors/3 skipped**;
 signed release verification PASS (APK
-`fdec2901465968785efff521857a2137dffda45ec37057e8f639b5cb9634ec38`, AAB
-`457bcbe0a3fddf1731190fb36998755889dc2ab5721c90e2d1309c18871b95f3`);
+`48add6db354a23df603f3aeb87114e1eabb74cb61927fe4aa1d8893cb1d8f8ac`, AAB
+`efad81a12bc810f08acee1d3fe5ac02899e8d79699ca3d249dbed008cf719ead`);
 signed in-place upgrade public 0.42.0/1665 → 0.42.1/1666 with preserved
 `firstInstallTime`, certificate and identical on-device synthetic athlete
 state mirror; Android WebView final check PASS with 26 CDP screenshots,

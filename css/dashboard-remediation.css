@@ -617,12 +617,11 @@ html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .
 }
 @media (max-width: 600px) {
   .dsh-analytics #dshAreas {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.2em), 1fr));
-    font-size: .79rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .dsh-analytics #dshAreas .dsh-area-tab {
-    font-size: 1em;
-    overflow-wrap: normal;
+    font-size: min(.79rem, 4.15vw);
+    overflow-wrap: anywhere;
     word-break: normal;
   }
 }

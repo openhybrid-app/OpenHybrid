@@ -14,14 +14,14 @@ candidates and public releases are unchanged.
   compiled (`-Popenhybrid.garminPersonal=true`).
 - Signing certificate SHA-256 (existing project identity, unchanged):
   `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
-- Shipped web build: version 0.42.1, build-id **`bf7cecc8fd921`**, schema v24,
-  regenerated precache (`openhybrid-v122-merge-hcd141ba0fdcf`, including
+- Shipped web build: version 0.42.1, build-id **`b08c427802d94`**, schema v24,
+  regenerated precache (`openhybrid-v122-merge-h291c04edb239`, including
   `css/dashboard-remediation.css`).
 
 | Artifact (private) | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `OpenHybrid-0.42.1.apk` | 5,145,741 | `fdec2901465968785efff521857a2137dffda45ec37057e8f639b5cb9634ec38` |
-| `openhybrid-0.42.1-build1666.aab` | 6,149,482 | `457bcbe0a3fddf1731190fb36998755889dc2ab5721c90e2d1309c18871b95f3` |
+| `OpenHybrid-0.42.1.apk` | 5,145,745 | `48add6db354a23df603f3aeb87114e1eabb74cb61927fe4aa1d8893cb1d8f8ac` |
+| `openhybrid-0.42.1-build1666.aab` | 6,149,476 | `efad81a12bc810f08acee1d3fe5ac02899e8d79699ca3d249dbed008cf719ead` |
 | `OpenHybrid-0.42.0.apk` (upgrade base, published public build) | 5,134,827 | `38ca64e493d11453e3c03ea116bee484a92967e4da93677638345ff8f684df4a` |
 
 Artifact hashes are recorded in the private candidate `SHA256SUMS.txt`; the AAB
@@ -47,7 +47,9 @@ stays private and unpublished.
   failed, 0 errors, 3 skipped** (the 3 skipped are the manual
   process-restart/upgrade seed/verify gates); animations disabled on the
   settled emulator. Log: `evidence/gradle-connected.log`,
-  `evidence/instrumentation.xml`.
+  `evidence/instrumentation.xml` (a prior attempt while the signed release was
+  installed reported the expected signature mismatch; uninstalling the release
+  before the debug gate produced the passing run).
 - **Signed in-place upgrade from public 0.42.0 (1665) with existing athlete
   data preserved:**
   - Clean public 0.42.0 APK (hash above) installed and launched.
@@ -58,14 +60,14 @@ stays private and unpublished.
     (screenshot-on-device check), then stopped.
   - `adb install -r OpenHybrid-0.42.1.apk` succeeded; package reports
     `versionName=0.42.1 versionCode=1666`, same `firstInstallTime`
-    (`2026-12-30 19:10:33`), same signing certificate, MainActivity resumed, no
+    (`2026-12-30 20:12:09`), same signing certificate, MainActivity resumed, no
     FATAL EXCEPTION in logcat.
-  - On-device mirror before vs after upgrade: identical byte size (513,208
-    bytes), identical JSON for `schemaVersion` (24), `activeProgramId` (still
+  - On-device mirror before vs after upgrade: identical byte size (513,209
+    bytes; SHA-256 `acef7db320be…`), identical JSON for `schemaVersion` (24), `activeProgramId` (still
     `preview_hybrid_build`), `currentWeek` (5), `settings.name` ("Upgrade
     Athlete"), 146 week entries, 42 bodyweight entries, 21 wellness entries,
     244 manual activities, 3 strength goals and fasting-session data all equal.
-  - Log: `evidence/signed-upgrade.log`. (Headless-emulator `adb screencap`
+  - Logs: `evidence/signed-upgrade.log`, `evidence/upgrade-data-preservation.txt`. (Headless-emulator `adb screencap`
     displayed a compositor tile duplication of the WebView surface; CDP
     captures show the actual WebView render correctly, so final visual evidence
     uses CDP screenshots rather than the corrupted emulator `screencap` frames.)
