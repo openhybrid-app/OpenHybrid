@@ -948,7 +948,10 @@ async function main() {
         } finally { await context.close(); }
       }
 
-      // 200% text reflow for the 3×3 category grid and grouped strength controls.
+      // 200% text reflow for the category grid and grouped strength controls.
+      // Normal 390px keeps 3×3 (asserted above); at 200% text the picker must
+      // enlarge labels to a true 25px+ (never viewport-capped) and reflow
+      // accessibly to 2 columns without overflow or clipped labels.
       const zoomCtx = await openState({ state: baseNext('experienced'), width: 390, height: 844, reducedMotion: 'reduce' });
       try {
         await zoomCtx.page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
@@ -958,7 +961,8 @@ async function main() {
         await openArea(zoomCtx.page, 'strength');
         await revealAreas(zoomCtx.page);
         const zoomed = await zoomCtx.page.evaluate(() => {
-          const tabs = [...document.querySelectorAll('.dsh-area-tabs .dsh-area-tab')].map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), h: r.height, w: r.width }; });
+          const tabEls = [...document.querySelectorAll('.dsh-area-tabs .dsh-area-tab')];
+          const tabs = tabEls.map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), h: r.height, w: r.width, sw: el.scrollWidth, cw: el.clientWidth }; });
           const controls = document.querySelector('.dsh-strength-controls');
           const selects = [...document.querySelectorAll('.dsh-strength-controls select')];
           return {
@@ -966,15 +970,20 @@ async function main() {
             tabCols: new Set(tabs.map((r) => r.x)).size,
             tabRows: new Set(tabs.map((r) => r.y)).size,
             tabShort: tabs.filter((r) => r.h < 43.5).length,
+            tabClipped: tabEls.filter((el) => el.scrollWidth > el.clientWidth + 2).length,
+            tabFont: parseFloat(getComputedStyle(tabEls[0]).fontSize) || 0,
             controlsRight: controls?.getBoundingClientRect().right || 0,
             innerWidth,
             selectShort: selects.filter((el) => el.getBoundingClientRect().height < 43.5).length,
             chart: !!document.querySelector('.dsh-chart-svg'),
+            count: tabEls.length,
           };
         });
         assert.equal(zoomed.overflow, 0, '200%: no horizontal overflow');
-        assert.equal(zoomed.tabCols, 3, '200%: category grid retains 3 columns');
-        assert.equal(zoomed.tabRows, 3, '200%: category grid keeps all 3 rows');
+        assert.ok(zoomed.tabCols >= 2 && zoomed.tabCols <= 3, `200%: category grid reflows compactly (${zoomed.tabCols} columns)`);
+        assert.equal(zoomed.tabRows, Math.ceil(zoomed.count / zoomed.tabCols), '200%: all nine categories flow into the reflowed grid');
+        assert.ok(zoomed.tabFont >= 24.9, `200%: category text really enlarges (${zoomed.tabFont}px)`);
+        assert.equal(zoomed.tabClipped, 0, '200%: category labels are not clipped');
         assert.equal(zoomed.tabShort, 0, '200%: category targets >=44px');
         assert.ok(zoomed.controlsRight <= zoomed.innerWidth + 1, '200%: strength controls stay in viewport');
         assert.equal(zoomed.selectShort, 0, '200%: strength selects >=44px');

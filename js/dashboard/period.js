@@ -20,6 +20,7 @@ export function loadDisplaySummary({ knownLoad, sessionCount, loadKnownSessions,
   const unknown = Math.max(0, total - known);
   const knownValue = round1(knownLoad);
   const unrated = Math.max(0, Number(unratedSessions) || 0);
+  const missingDuration = Math.max(0, unknown - unrated);
   const ratedWording = known === rated
     ? `${known} of ${total} session${total === 1 ? '' : 's'} rated`
     : `${known} of ${total} sessions with known load`;
@@ -27,9 +28,12 @@ export function loadDisplaySummary({ knownLoad, sessionCount, loadKnownSessions,
   if (total === 0) state = 'empty';
   else if (known === 0) state = 'unknown';
   else if (unknown > 0) state = 'partial';
+  const coverageParts = [];
+  if (unrated > 0) coverageParts.push(`${unrated} unrated (effort unknown)`);
+  if (missingDuration > 0) coverageParts.push(`${missingDuration} missing duration`);
   const coverageText = total === 0
     ? 'No sessions recorded'
-    : `${ratedWording}${unknown > 0 ? ` · ${unknown} unrated (effort unknown)` : ''}`;
+    : `${ratedWording}${coverageParts.length ? ` · ${coverageParts.join(' · ')}` : ''}`;
   if (state === 'empty') {
     return {
       state, hasKnownLoad: false, knownLoad: knownValue, sessionCount: total,
@@ -42,23 +46,26 @@ export function loadDisplaySummary({ knownLoad, sessionCount, loadKnownSessions,
   if (state === 'unknown') {
     const parts = [];
     if (unrated > 0) parts.push(`${unrated} unrated`);
-    if (unknown > unrated) parts.push(`${unknown - unrated} missing duration`);
+    if (missingDuration > 0) parts.push(`${missingDuration} missing duration`);
     return {
       state, hasKnownLoad: false, knownLoad: knownValue, sessionCount: total,
       loadKnownSessions: known, ratedSessions: rated, unratedSessions: unrated,
       unknownSessions: unknown, coverageText, headline: 'Load unknown',
-      valueText: 'Unknown', unit: '', detail: `Effort unknown — ${parts.join(', ') || 'no rated sessions'}.`,
+      valueText: 'Unknown', unit: '', detail: `Load unknown — ${parts.join(', ') || 'no rated sessions'}.`,
       tooltip: `Load is unknown, not zero: 0 of ${total} sessions have both RPE and duration.`,
     };
   }
   if (state === 'partial') {
+    const unknownParts = [];
+    if (unrated > 0) unknownParts.push(`${unrated} unrated (effort unknown)`);
+    if (missingDuration > 0) unknownParts.push(`${missingDuration} missing duration`);
     return {
       state, hasKnownLoad: true, knownLoad: knownValue, sessionCount: total,
       loadKnownSessions: known, ratedSessions: rated, unratedSessions: unrated,
       unknownSessions: unknown, coverageText, headline: formatNumberText(knownValue),
       valueText: formatNumberText(knownValue), unit: 'pts known',
-      detail: `Partially known total — ${unknown} session${unknown === 1 ? '' : 's'} still unrated (effort unknown).`,
-      tooltip: `Known sRPE load from ${known} of ${total} sessions; missing effort is unknown, not zero.`,
+      detail: `Partially known total — ${unknownParts.join(' · ') || `${unknown} session${unknown === 1 ? '' : 's'} without known load`}.`,
+      tooltip: `Known sRPE load from ${known} of ${total} sessions; missing effort or duration is unknown, not zero.`,
     };
   }
   return {

@@ -159,7 +159,7 @@ html[data-dashboard-experience="next"] .dsh-home .dsh-panel {
   padding: 4px 5px 0;
 }
 .dsh-analytics .dsh-support-grid {
-  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(8.25rem, 100%), 1fr));
   gap: 0;
   margin: 0 0 10px;
   border-top: 1px solid var(--divider);
@@ -172,6 +172,7 @@ html[data-dashboard-experience="next"] .dsh-home .dsh-panel {
   padding: 10px 12px 10px 0;
   min-width: 0;
 }
+.dsh-analytics .dsh-support > * { min-width: 0; overflow-wrap: anywhere; }
 .dsh-analytics .dsh-support + .dsh-support { border-left: 1px solid var(--divider) !important; padding-left: 12px; }
 .dsh-analytics .dsh-support strong { font-variant-numeric: tabular-nums; }
 .dsh-analytics .dsh-area-hero { padding-left: 0; padding-right: 0; }
@@ -405,6 +406,7 @@ html[data-dashboard-history="open"] #activitiesScreen[data-view="list"] #activit
 .dsh-analytics .dsh-chart-actions { margin: 8px 0; }
 .dsh-analytics .dsh-report-links { scroll-margin-block: 100px; padding-block: 10px; }
 .dsh-analytics .dsh-report-links button { font-size: .85rem; }
+#dshAnalyticsRoot { container: analytics / inline-size; }
 @media (max-width: 900px) {
   .dsh-analytics .dsh-analytics-head h1 {
     text-transform: uppercase;
@@ -432,6 +434,7 @@ html[data-dashboard-history="open"] #activitiesScreen[data-view="list"] #activit
     overflow-wrap: anywhere;
     cursor: pointer;
   }
+  .dsh-heading-group .dsh-picker:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
   .dsh-picker span {
     width: 10px; height: 10px; flex: none; transform: rotate(45deg);
     border: solid var(--accent-text); border-width: 0 2px 2px 0; margin-bottom: 4px;
@@ -620,14 +623,29 @@ html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .dsh-analytics #dshAreas .dsh-area-tab {
-    font-size: min(.79rem, 4.15vw);
+    /* No viewport cap: 200% text must really enlarge, then the grid reflows
+       to 2 or 1 columns via the container query below. */
+    font-size: .79rem;
+    line-height: 1.25;
+    padding: 6px 4px;
     overflow-wrap: anywhere;
     word-break: normal;
+    hyphens: auto;
   }
+}
+@container analytics (max-width: 16rem) {
+  .dsh-analytics #dshAreas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container analytics (max-width: 11rem) {
+  .dsh-analytics #dshAreas { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Wide period/value tables scroll inside their disclosure instead of
-   squeezing the date column into one word per line. */
+   squeezing the date column into one word per line. Keep the scroll container
+   itself shrinkable at 320px/200% text so long missing-data labels never widen
+   the page. */
+.dsh-analytics .dsh-scroll-x { min-width: 0; max-width: 100%; width: 100%; }
+.dsh-analytics .dsh-details { min-width: 0; max-width: 100%; }
 .dsh-analytics .dsh-scroll-x .dsh-table { min-width: 560px; }
 .dsh-analytics .dsh-scroll-x .dsh-table th:first-child,
 .dsh-analytics .dsh-scroll-x .dsh-table td:first-child { white-space: nowrap; }

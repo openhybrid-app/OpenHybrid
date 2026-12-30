@@ -329,6 +329,94 @@ function makeComparison(current, previous, { lowerIsBetter = false, kind = 'sum'
   };
 }
 
+/**
+ * Duration evidence for a session list: a recorded session with no recorded
+ * duration is "duration unknown", never a recorded zero-minute session.
+ * @param {any[]|null|undefined} sessions
+ */
+function durationFacts(sessions) {
+  const list = Array.isArray(sessions) ? sessions.filter(Boolean) : [];
+  const known = list.filter((session) => Number(session?.durationSec) > 0);
+  return { total: list.length, known: known.length, unknown: Math.max(0, list.length - known.length) };
+}
+
+/**
+ * Compare recorded duration without collapsing "no sessions" or "duration
+ * not recorded" into a zero-minute total.
+ */
+function makeDurationComparison({
+  currentMinutes, previousMinutes, currentSessions, previousSessions,
+  hasPrevious = true, unit = 'minutes', subject = 'activity',
+}) {
+  const current = durationFacts(currentSessions);
+  const previous = durationFacts(previousSessions);
+  const base = {
+    hasPrevious: !!hasPrevious, isComparable: false, direction: 'none', kind: 'sum', unit,
+    current: current.known ? currentMinutes : null,
+    previous: previous.known ? previousMinutes : null,
+  };
+  if (!hasPrevious) return { ...base, text: 'No previous period to compare' };
+  const currentAny = current.total > 0;
+  const previousAny = previous.total > 0;
+  if (!currentAny && !previousAny) return { ...base, text: `No recorded ${subject} in either period` };
+  const currentUnknown = currentAny && !current.known;
+  const previousUnknown = previousAny && !previous.known;
+  if (currentUnknown && previousUnknown) return { ...base, text: 'Recorded duration unknown in both periods' };
+  if (currentUnknown) {
+    return { ...base, text: previousAny
+      ? 'Recorded duration unknown in this period'
+      : 'Recorded duration unknown in this period; no recorded activity in previous period' };
+  }
+  if (previousUnknown) {
+    return { ...base, text: currentAny
+      ? 'Recorded duration unknown in previous period'
+      : 'No recorded activity in this period; recorded duration unknown in previous period' };
+  }
+  if (!currentAny) return { ...base, text: `No recorded ${subject} in this period` };
+  if (!previousAny) return { ...base, text: `No recorded ${subject} in previous period` };
+  return { ...makeComparison(currentMinutes, previousMinutes, { kind: 'sum', unit }), hasPrevious: true };
+}
+
+/** Compare values with explicit presence, so an empty observation window is not zero. */
+function makePresenceComparison({
+  currentValue, previousValue, currentPresent, previousPresent, hasPrevious = true,
+  kind = 'sum', unit = '', lowerIsBetter = false,
+  noCurrentText = 'No recorded observations in this period',
+  noPreviousText = 'No recorded observations in previous period',
+  noBothText = 'No recorded observations in either period',
+}) {
+  const base = {
+    hasPrevious: !!hasPrevious, isComparable: false, direction: 'none', kind,
+    current: currentPresent ? currentValue : null,
+    previous: previousPresent ? previousValue : null,
+  };
+  if (!hasPrevious) return { ...base, text: 'No previous period to compare' };
+  if (!currentPresent && !previousPresent) return { ...base, text: noBothText };
+  if (!currentPresent) return { ...base, text: noCurrentText };
+  if (!previousPresent) return { ...base, text: noPreviousText };
+  const unitSuffix = unit === '%' ? '%' : unit ? ` ${unit}` : '';
+  const currentNumber = Number(currentValue);
+  const previousNumber = Number(previousValue);
+  // Presence is explicit above, so a genuine recorded zero is comparable
+  // data rather than the same thing as an empty window.
+  if (currentNumber === 0 && previousNumber === 0) {
+    return {
+      ...base, hasPrevious: true, isComparable: true, direction: 'flat', favourable: false,
+      absoluteChange: 0, percentageChange: null,
+      text: `Unchanged vs previous period (0${unitSuffix} recorded in both periods)`,
+    };
+  }
+  if (previousNumber === 0) {
+    const diff = currentNumber;
+    return {
+      ...base, hasPrevious: true, isComparable: false, direction: diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat',
+      absoluteChange: diff, percentageChange: null,
+      text: `${diff > 0 ? '+' : '−'}${fmtNumber(Math.abs(diff))}${unitSuffix} vs previous period (0${unitSuffix} recorded)`,
+    };
+  }
+  return { ...makeComparison(currentValue, previousValue, { kind, unit, lowerIsBetter }), hasPrevious: true, kind };
+}
+
 function disclosure({ source, calculation, aggregate, freshness, coverage, limitations = [], missing = [] }) {
   return {
     source,
@@ -493,6 +581,7 @@ function point(value, fields = {}) {
     sideText: fields.sideText,
     activityId: fields.activityId,
     sessionIds: fields.sessionIds || [],
+    missingText: fields.missingText || '',
     detail: fields.detail || { title: fields.fullLabel || fields.label || '', lines: [], rows: [] },
   };
 }
@@ -542,11 +631,15 @@ function buildOverviewArea(ctx) {
   const mixRows = mixOrder.map((category) => {
     const bucket = totals.categories[category] || {};
     const prev = prevTotals?.categories?.[category] || {};
+    const categorySessions = totals.sessions.filter((session) => session.category === category);
+    const facts = durationFacts(categorySessions);
     return {
       category,
       label: categoryLabel[category] || category,
       minutes: round1(bucket.minutes || 0),
       sessions: int(bucket.sessions || 0),
+      durationKnown: facts.known > 0,
+      durationUnknown: facts.unknown,
       loadKnown: round1(bucket.load || 0),
       ratedMinutes: round1(bucket.ratedMin || 0),
       unratedMinutes: round1(bucket.unratedMin || 0),
@@ -555,25 +648,75 @@ function buildOverviewArea(ctx) {
     };
   }).filter((row) => row.minutes > 0 || row.sessions > 0);
 
+  const overviewFacts = durationFacts(totals.sessions);
+  const overviewHasSessions = overviewFacts.total > 0;
+  const overviewHasDuration = overviewFacts.known > 0;
+  const overviewHasWorkingSets = Number(strengthTotals.workingSets) > 0;
+  const overviewVolumeText = overviewHasWorkingSets
+    ? `${fmtVolumeValue(strengthTotals.volumeKg)} kg`
+    : 'No working sets';
+  const overviewHeadline = !overviewHasSessions
+    ? 'No sessions recorded'
+    : !overviewHasDuration
+      ? 'Duration unknown'
+      : formatDurationMinutes(totals.totalMinutes);
+  const overviewHeadlineLabel = !overviewHasSessions
+    ? `${range.label} · no recorded sessions`
+    : !overviewHasDuration
+      ? `${range.label} · ${fmtNumber(totals.sessionCount)} recorded session${totals.sessionCount === 1 ? '' : 's'} · duration not recorded`
+      : `${range.label} · ${fmtNumber(totals.sessionCount)} session${totals.sessionCount === 1 ? '' : 's'}${overviewFacts.unknown ? ` · ${overviewFacts.unknown} duration unknown` : ''}`;
+
   const points = buckets.map((bucket) => {
     const bucketSessions = totals.sessions.filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
     const bucketDays = accounting.daily.filter((row) => row.date >= bucket.startISO && row.date <= bucket.endISO);
+    const facts = durationFacts(bucketSessions);
     const time = bucketSessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0);
     const known = bucketSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
     const unknown = bucketSessions.filter((session) => !(session.rpe != null && Number(session.durationSec) > 0));
     const knownLoad = known.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
     const isFuture = bucket.startISO > todayISO;
     const volume = bucketDays.reduce((sum, row) => sum + (Number(row.categories?.strength?.min) || 0), 0);
-    const sessionList = bucketSessions.map((session) => ({
-      id: session.id, title: session.title, date: session.localDate,
-      minutes: Math.round((Number(session.durationSec) || 0) / 60),
-      rated: session.rpe != null, rpe: session.rpe, load: session.rpe != null && Number(session.durationSec) > 0 ? round1(session.load) : null,
-      category: session.category,
-    }));
+    const strengthFacts = durationFacts(bucketSessions.filter((session) => session.category === 'strength'));
+    const sessionList = bucketSessions.map((session) => {
+      const durationKnown = Number(session.durationSec) > 0;
+      return {
+        id: session.id, title: session.title, date: session.localDate,
+        durationKnown,
+        minutes: durationKnown ? Math.round(Number(session.durationSec) / 60) : null,
+        rated: session.rpe != null, rpe: session.rpe,
+        load: durationKnown && session.rpe != null ? round1(session.load) : null,
+        category: session.category,
+      };
+    });
     const hasBucketSessions = bucketSessions.length > 0;
-    return point(isFuture || !hasBucketSessions ? null : round1(time), {
+    const hasKnownDuration = facts.known > 0;
+    const missingText = isFuture
+      ? 'Future period — no sessions yet'
+      : !hasBucketSessions
+        ? 'No sessions recorded in this period'
+        : !hasKnownDuration
+          ? `Duration unknown for ${facts.total} recorded session${facts.total === 1 ? '' : 's'}`
+          : '';
+    const durationLine = isFuture
+      ? 'Future period — no sessions yet'
+      : !hasBucketSessions
+        ? 'No sessions recorded in this period'
+        : !hasKnownDuration
+          ? `Duration unknown for ${facts.total} recorded session${facts.total === 1 ? '' : 's'} — no training time claimed`
+          : `Training time ${formatDurationMinutes(time)} across ${facts.total} session${facts.total === 1 ? '' : 's'}${facts.unknown ? ` · ${facts.unknown} duration unknown` : ''}`;
+    const bucketUnrated = bucketSessions.filter((session) => session.rpe == null).length;
+    const ratedMissingDuration = bucketSessions.filter((session) => session.rpe != null && !(Number(session.durationSec) > 0)).length;
+    const loadLine = !hasBucketSessions
+      ? 'No training load recorded in this period'
+      : `${known.length} rated with duration${ratedMissingDuration ? ` · ${ratedMissingDuration} rated without duration` : ''}${bucketUnrated ? ` · ${bucketUnrated} unrated` : ''} · ${known.length ? `${fmtNumber(knownLoad)} pts known` : 'load unknown'}`;
+    const strengthLine = hasBucketSessions
+      ? (volume > 0 ? `Strength category duration ${formatDurationMinutes(volume)}`
+        : (strengthFacts.total && !strengthFacts.known ? 'Strength session duration not recorded' : ''))
+      : '';
+    return point(isFuture || !hasKnownDuration ? null : round1(time), {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
-      display: isFuture || !hasBucketSessions ? '—' : formatDurationMinutes(time),
+      display: isFuture || !hasBucketSessions ? '—' : !hasKnownDuration ? 'Duration unknown' : formatDurationMinutes(time),
+      missingText,
       value2: known.length > 0 ? round1(knownLoad) : null,
       display2: !hasBucketSessions ? '—' : known.length > 0 ? `${fmtNumber(knownLoad)} pts known${unknown.length ? ` · ${unknown.length} unrated` : ''}` : 'Load unknown (unrated)',
       value3: hasBucketSessions ? bucketSessions.length : null,
@@ -581,39 +724,68 @@ function buildOverviewArea(ctx) {
       sessionIds: bucketSessions.map((session) => session.id),
       detail: {
         title: bucket.fullLabel,
-        lines: [
-          `${isFuture ? 'Future bucket' : `Training time ${formatDurationMinutes(time)}`} · ${bucketSessions.length} session${bucketSessions.length === 1 ? '' : 's'}`,
-          bucketSessions.length
-            ? `${known.length} rated · ${unknown.length} unrated · ${known.length ? `${fmtNumber(knownLoad)} pts known` : 'effort unknown'}`
-            : 'No sessions recorded in this bucket',
-          `Strength category duration ${formatDurationMinutes(volume)}`,
-        ],
+        lines: [durationLine, loadLine, strengthLine].filter(Boolean),
         rows: sessionList.map((session) => ({
           label: `${session.title} · ${fmtDate(session.date)}`,
           value: session.rpe != null
-            ? `${session.minutes} min · RPE ${session.rpe}${session.load != null ? ` · ${fmtNumber(session.load)} pts` : ''}`
-            : `${session.minutes} min · Effort unknown`,
+            ? `${session.durationKnown ? `${session.minutes} min` : 'Duration unknown'} · RPE ${session.rpe}${session.load != null ? ` · ${fmtNumber(session.load)} pts` : ''}`
+            : `${session.durationKnown ? `${session.minutes} min` : 'Duration unknown'} · Effort unknown`,
         })),
         sessionIds: bucketSessions.map((session) => session.id),
       },
     });
   });
 
-  const timeComparison = makeComparison(totals.totalMinutes, prevTotals?.totalMinutes ?? null, { kind: 'sum', unit: 'minutes' });
-  const sessionsComparison = makeComparison(totals.sessionCount, prevTotals?.sessionCount ?? null, { kind: 'sum' });
-  const volumeComparison = makeComparison(strengthTotals.volumeKg, previousStrengthTotals?.volumeKg ?? null, { kind: 'sum', unit: 'kg' });
-  const setsComparison = makeComparison(strengthTotals.workingSets, previousStrengthTotals?.workingSets ?? null, { kind: 'sum' });
+  const prevSessionsList = prevTotals?.sessions || [];
+  const timeComparison = makeDurationComparison({
+    currentMinutes: totals.totalMinutes, previousMinutes: prevTotals?.totalMinutes ?? null,
+    currentSessions: totals.sessions, previousSessions: prevSessionsList, hasPrevious: !!previous, unit: 'minutes',
+  });
+  const sessionsComparison = makePresenceComparison({
+    currentValue: totals.sessionCount, previousValue: prevTotals?.sessionCount ?? 0,
+    currentPresent: totals.sessionCount > 0, previousPresent: (prevTotals?.sessionCount ?? 0) > 0,
+    hasPrevious: !!previous, kind: 'sum',
+    noCurrentText: 'No recorded sessions in this period',
+    noPreviousText: 'No recorded sessions in previous period',
+    noBothText: 'No recorded activity in either period',
+  });
+  const volumeComparison = makePresenceComparison({
+    currentValue: strengthTotals.volumeKg, previousValue: previousStrengthTotals?.volumeKg ?? 0,
+    currentPresent: Number(strengthTotals.workingSets) > 0,
+    previousPresent: Number(previousStrengthTotals?.workingSets) > 0,
+    hasPrevious: !!previous, kind: 'sum', unit: 'kg',
+    noCurrentText: 'No recorded working sets in this period',
+    noPreviousText: 'No recorded working sets in previous period',
+    noBothText: 'No recorded working sets in either period',
+  });
+  const setsComparison = makePresenceComparison({
+    currentValue: strengthTotals.workingSets, previousValue: previousStrengthTotals?.workingSets ?? 0,
+    currentPresent: Number(strengthTotals.workingSets) > 0,
+    previousPresent: Number(previousStrengthTotals?.workingSets) > 0,
+    hasPrevious: !!previous, kind: 'sum', unit: 'sets',
+    noCurrentText: 'No recorded working sets in this period',
+    noPreviousText: 'No recorded working sets in previous period',
+    noBothText: 'No recorded working sets in either period',
+  });
   const loadComparison = prevTotals ? compareKnownLoad(totals, prevTotals) : { hasPrevious: false, direction: 'none', text: 'No previous period to compare' };
   const loadDisplay = totals.loadDisplay;
   const achievedGoals = goals.filter((goal) => goal.achieved).length;
 
   const metrics = [
-    { label: 'Training time', value: formatDurationMinutes(totals.totalMinutes), note: `${totals.sessionCount} recorded session${totals.sessionCount === 1 ? '' : 's'} · ${totals.activeDays} active day${totals.activeDays === 1 ? '' : 's'}` },
+    {
+      label: 'Training time',
+      value: !overviewHasSessions ? 'No sessions' : !overviewHasDuration ? 'Duration unknown' : formatDurationMinutes(totals.totalMinutes),
+      note: !overviewHasSessions
+        ? 'No sessions recorded in this range'
+        : !overviewHasDuration
+          ? `${totals.sessionCount} recorded session${totals.sessionCount === 1 ? '' : 's'} · duration not recorded`
+          : `${totals.sessionCount} recorded session${totals.sessionCount === 1 ? '' : 's'}${overviewFacts.unknown ? ` · ${overviewFacts.unknown} duration unknown` : ''} · ${totals.activeDays} active day${totals.activeDays === 1 ? '' : 's'}`,
+    },
     { label: 'Known load', value: `${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''}`, note: loadDisplay.coverageText },
-    { label: 'Sessions', value: fmtNumber(totals.sessionCount), note: `${totals.ratedSessions} rated · ${totals.unratedSessions} unrated` },
-    { label: 'External volume', value: `${fmtVolumeValue(strengthTotals.volumeKg)} kg`, note: `${fmtNumber(strengthTotals.workingSets)} working sets · working-set volume only` },
-    { label: 'Active days', value: fmtNumber(totals.activeDays), note: `${range.days ? `${Math.round((totals.activeDays / range.days) * 100)}% of ${range.days} days` : 'All-time range'}` },
-    { label: 'Strength goals', value: `${achievedGoals} of ${goals.length}`, note: goals.length ? 'Current targets assessed at period end' : 'No goals set' },
+    { label: 'Sessions', value: fmtNumber(totals.sessionCount), note: totals.sessionCount ? `${totals.ratedSessions} rated · ${totals.unratedSessions} unrated` : 'No sessions recorded' },
+    { label: 'External volume', value: overviewVolumeText, note: overviewHasWorkingSets ? `${fmtNumber(strengthTotals.workingSets)} working sets · working-set volume only` : 'No working sets recorded in this range' },
+    { label: 'Active days', value: fmtNumber(totals.activeDays), note: !overviewHasSessions ? 'No active days · no sessions recorded' : `${range.days ? `${Math.round((totals.activeDays / range.days) * 100)}% of ${range.days} days` : 'All-time range'}` },
+    { label: 'Strength goals', value: goals.length ? `${achievedGoals} of ${goals.length}` : 'No goals set', note: goals.length ? 'Current targets assessed at period end' : 'No goals set' },
   ];
 
   const meaningfulChanges = [
@@ -637,26 +809,41 @@ function buildOverviewArea(ctx) {
   const previousPoints = (ctx.previousBuckets || []).map((bucket) => {
     if (!bucket) return null;
     const bucketSessions = (prevTotals?.sessions || []).filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const facts = durationFacts(bucketSessions);
     const time = bucketSessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0);
     const known = bucketSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
     const unknown = bucketSessions.filter((session) => !(session.rpe != null && Number(session.durationSec) > 0));
     const knownLoad = known.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
-    const hasPreviousSessions = bucketSessions.length > 0;
-    return previousPoint(hasPreviousSessions ? round1(time) : null, {
+    const hasPreviousSessions = facts.total > 0;
+    const hasKnownDuration = facts.known > 0;
+    return previousPoint(hasPreviousSessions && hasKnownDuration ? round1(time) : null, {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
       label: bucket.label, fullLabel: bucket.fullLabel,
-      display: hasPreviousSessions ? formatDurationMinutes(time) : '—',
+      display: !hasPreviousSessions ? '—' : !hasKnownDuration ? 'Duration unknown' : formatDurationMinutes(time),
+      missingText: !hasPreviousSessions ? 'No sessions recorded in previous period' : !hasKnownDuration ? 'Duration unknown in previous period' : '',
       value2: known.length > 0 ? round1(knownLoad) : null,
       display2: !hasPreviousSessions ? '—' : known.length > 0 ? `${fmtNumber(knownLoad)} pts known${unknown.length ? ` · ${unknown.length} unrated` : ''}` : 'Load unknown (unrated)',
       value3: hasPreviousSessions ? bucketSessions.length : null,
       display3: hasPreviousSessions ? `${bucketSessions.length} session${bucketSessions.length === 1 ? '' : 's'}` : '—',
       sessionIds: bucketSessions.map((session) => session.id),
+      detail: {
+        title: bucket.fullLabel,
+        lines: [
+          !hasPreviousSessions ? 'No sessions recorded in previous period'
+            : !hasKnownDuration ? `Duration unknown for ${facts.total} recorded session${facts.total === 1 ? '' : 's'} in previous period`
+              : `Previous-period training time ${formatDurationMinutes(time)} across ${facts.total} session${facts.total === 1 ? '' : 's'}${facts.unknown ? ` · ${facts.unknown} duration unknown` : ''}`,
+        ],
+        rows: [],
+      },
     });
   }).filter(Boolean);
+  const overviewEmptyHeadline = overviewHasSessions && !overviewHasDuration
+    ? 'Recorded sessions have no duration — training time is unknown'
+    : 'No sessions recorded in this range';
   const chart = makeChart({
     id: 'overview-time',
     title: 'Training time',
-    description: 'Recorded minutes by period. Unrated sessions stay unknown — never zero. Dashed line is the equal-length previous period.',
+    description: 'Recorded minutes by period. Periods with no sessions or no recorded duration are gaps, never zero minutes. Dashed line is the equal-length previous period.',
     points,
     series: [
       { id: 'time', label: 'Training time', unit: 'minutes', format: 'minutes', axis: 'primary', field: 'value' },
@@ -666,24 +853,41 @@ function buildOverviewArea(ctx) {
     unitLabel: 'minutes', yLabel: 'Recorded minutes', xLabel: 'Period',
     comparison: timeComparison,
     previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
-    emptyHeadline: 'No sessions in this range',
+    emptyHeadline: overviewEmptyHeadline,
   });
+
+  const overviewVolumeSummary = overviewHasWorkingSets ? `${fmtVolumeValue(strengthTotals.volumeKg)} kg lifted` : 'no working sets recorded';
+  const overviewSummary = !overviewHasSessions
+    ? `No recorded activity in this range: no sessions recorded, no training time or load to total.`
+    : !overviewHasDuration
+      ? `${fmtNumber(totals.sessionCount)} recorded session${totals.sessionCount === 1 ? '' : 's'} · duration not recorded (training time unknown) · ${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''} (${loadDisplay.coverageText}) · ${overviewVolumeSummary} · ${achievedGoals}/${goals.length} goals achieved`
+      : `${formatDurationMinutes(totals.totalMinutes)} across ${totals.sessionCount} sessions${overviewFacts.unknown ? ` (${overviewFacts.unknown} duration unknown)` : ''} · ${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''} (${loadDisplay.coverageText}) · ${overviewVolumeSummary} · ${achievedGoals}/${goals.length} goals achieved`;
 
   return {
     id: 'overview', label: 'Overview',
-    headline: formatDurationMinutes(totals.totalMinutes),
-    headlineLabel: `${range.label} · ${fmtNumber(totals.sessionCount)} sessions`,
-    summary: `${formatDurationMinutes(totals.totalMinutes)} across ${totals.sessionCount} sessions · ${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''} (${loadDisplay.coverageText}) · ${fmtVolumeValue(strengthTotals.volumeKg)} kg lifted · ${achievedGoals}/${goals.length} goals achieved`,
+    headline: overviewHeadline,
+    headlineLabel: overviewHeadlineLabel,
+    summary: overviewSummary,
     metrics, comparisons: meaningfulChanges, details, mixRows, goals, meaningfulChanges,
     charts: [chart], chart,
-    tables: [{ title: 'Sport mix', rows: mixRows.map((row) => ({ label: row.label, value: `${formatDurationMinutes(row.minutes)} · ${row.sessions} session${row.sessions === 1 ? '' : 's'} · ${row.sharePct}% of time`, note: row.loadKnown > 0 ? `${fmtNumber(row.loadKnown)} pts known` : (row.minutes > 0 ? 'Load unknown (unrated)' : '') })) }],
+    tables: [{ title: 'Sport mix', empty: 'No sport mix recorded in this range.', rows: mixRows.map((row) => ({
+      label: row.label,
+      value: `${row.durationKnown ? formatDurationMinutes(row.minutes) : 'Duration unknown'} · ${row.sessions} session${row.sessions === 1 ? '' : 's'}${row.minutes > 0 ? ` · ${row.sharePct}% of time` : ''}`,
+      note: `${row.durationUnknown ? `${row.durationUnknown} duration unknown · ` : ''}${row.loadKnown > 0 ? `${fmtNumber(row.loadKnown)} pts known` : (row.sessions > 0 ? 'Load unknown (unrated)' : '')}`,
+    })) }],
     insights: [
-      `Training time ${timeComparison.text.toLowerCase()}.`,
+      overviewHasSessions && overviewHasDuration ? `Training time ${timeComparison.text.toLowerCase()}.`
+        : !overviewHasSessions ? 'No sessions recorded in this range; training time is not shown as zero.'
+          : 'Recorded sessions exist, but duration is not recorded; training time is unknown.',
       `Known load coverage: ${loadDisplay.coverageText}.`,
       goals.length ? `${achievedGoals} of ${goals.length} strength goals achieved; actual rep goals require observed sets.` : 'No strength goals set.',
       meaningfulChanges.some((row) => /** @type {any} */ (row).isComparable) ? 'Comparisons use the equal-length previous window.' : 'No comparable previous period for this range.',
     ],
     empty: totals.sessionCount === 0 && summary.workingSets === 0,
+    emptyHeadline: overviewEmptyHeadline,
+    emptyNote: !overviewHasSessions
+      ? 'Try another range. Nothing was logged in this period; missing sessions are not replaced with zero.'
+      : 'Recorded sessions exist, but duration was not recorded; training time stays unknown.',
     partial: ctx.resolved.partial,
     periodNote: ctx.resolved.periodNote,
     disclosure: disclosure({
@@ -695,6 +899,8 @@ function buildOverviewArea(ctx) {
       limitations: ['RPE load requires both RPE and duration; missing effort stays unknown and is never zero.', 'External volume is logged working-set volume; it is not a total physiological load.'],
       missing: [
         totals.sessionCount === 0 ? 'No sessions in the selected range.' : '',
+        overviewHasSessions && !overviewHasDuration ? 'Duration is not recorded for any session in range — training time is unknown.' : '',
+        overviewFacts.unknown > 0 && overviewHasDuration ? `${overviewFacts.unknown} session(s) have no recorded duration; training time is the recorded-duration total.` : '',
         loadDisplay.state === 'unknown' ? 'All sessions in range are unrated — load is unknown.' : '',
         goals.length === 0 ? 'No strength goals set.' : '',
       ],
@@ -872,9 +1078,18 @@ function buildStrengthArea(ctx, options) {
   if (!selectedLift) {
     return {
       id: 'strength', label: 'Strength', headline: 'No eligible working sets', headlineLabel: 'No eligible strength working sets',
-      summary: 'No completed working strength sets have been logged yet. Partial-side work and warm-ups are tracked separately and never inflate working volume.', metrics: [], comparisons: [], details: [],
+      summary: 'No completed working strength sets have been logged yet. Partial-side work and warm-ups are tracked separately and never inflate working volume.', metrics: [],
+      comparisons: [{
+        label: 'Strength working sets vs previous period',
+        hasPrevious: !!previous, isComparable: false, direction: 'none',
+        text: previous ? 'No recorded strength working sets in either period' : 'No previous period to compare',
+      }],
+      details: [],
       charts: [], chart: null, tables: [], insights: [],
-      exerciseOptions: liftOptions, selectedExercise: null, muscleMap, empty: true, partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
+      exerciseOptions: liftOptions, selectedExercise: null, muscleMap, empty: true,
+      emptyHeadline: 'No eligible strength working sets recorded in this range',
+      emptyNote: 'Try another range. Warm-ups, partial sides and missing sets are never replaced with zero.',
+      partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
       observed: { targetReps: null, rows: [], qualifyingCount: 0, unit: state?.settings?.weightUnit === 'lbs' ? 'lbs' : 'kg' },
       metricOptions: [], selectedMetric: null, goalOptions: [], selectedGoalId: null, goalProgress: null,
       disclosure: disclosure({
@@ -1037,6 +1252,7 @@ function buildStrengthArea(ctx, options) {
       : shape === 'time' ? 'time' : shape === 'distance' ? 'distance' : 'e1rm';
   const selectedMetricId = explicitMetric || (metricById.has(defaultMetric) ? defaultMetric : metricDefs[0].id);
   const metric = metricById.get(selectedMetricId) || metricDefs[0];
+  const metricLabelLower = metric.label.toLowerCase().replace(/1rm/g, '1RM');
   const metricOptions = metricDefs.map((entry) => ({ id: entry.id, label: entry.label }));
 
   const rawObsValue = (entry) => {
@@ -1117,11 +1333,15 @@ function buildStrengthArea(ctx, options) {
   // Build the selected-metric period comparison from canonical values first.
   // Display unit conversion happens only after the difference/percentage.
   const hasPreviousPeriod = !!previous;
-  const currentDisplay = isSumMetric ? rawDisplay(currentRaw)
+  const missingEvidenceDisplay = `No ${isSumMetric ? 'recorded ' : ''}${metricLabelLower} evidence`;
+  const currentDisplay = isSumMetric
+    ? (currentRaw == null ? missingEvidenceDisplay : rawDisplay(currentRaw))
     : currentBestObs ? observationDisplay(currentBestObs, selectedMetricId)
-      : (selectedMetricId === 'actual_reps' ? `No ${targetReps}-rep observed set` : '—');
-  const previousDisplay = previousBestObs ? observationDisplay(previousBestObs, selectedMetricId)
-    : (isSumMetric ? rawDisplay(previousRaw) : '—');
+      : (selectedMetricId === 'actual_reps' ? `No ${targetReps}-rep observed set` : missingEvidenceDisplay);
+  const previousDisplay = isSumMetric
+    ? (previousRaw == null ? missingEvidenceDisplay : rawDisplay(previousRaw))
+    : previousBestObs ? observationDisplay(previousBestObs, selectedMetricId)
+      : (selectedMetricId === 'actual_reps' ? `No ${targetReps}-rep observed set` : missingEvidenceDisplay);
   const metricComparison = (() => {
     const base = {
       hasPrevious: hasPreviousPeriod,
@@ -1139,12 +1359,12 @@ function buildStrengthArea(ctx, options) {
     if (currentRaw == null && previousRaw == null) {
       return { ...base, text: selectedMetricId === 'actual_reps'
         ? `No qualifying ${targetReps}-rep observed performance in either period`
-        : 'No qualifying evidence in either period' };
+        : `No ${isSumMetric ? 'recorded ' : ''}${metricLabelLower} evidence in either period` };
     }
     if (currentRaw == null) {
       return { ...base, text: selectedMetricId === 'actual_reps'
         ? `No qualifying ${targetReps}-rep observed performance in this range`
-        : 'No qualifying evidence in this range' };
+        : `No ${isSumMetric ? 'recorded ' : ''}${metricLabelLower} evidence in this range` };
     }
     if (previousRaw == null) {
       return {
@@ -1224,19 +1444,20 @@ function buildStrengthArea(ctx, options) {
         label: `${fmtDate(entry.date)} · ${observationDisplay(entry, 'actual_reps', { full: true })}`,
         value: selectedMetricId === 'actual_reps' ? qualifierFor(entry) : observationDisplay(entry, selectedMetricId, { full: true }),
       }));
+    const missingText = selectedMetricId === 'actual_reps'
+      ? `No qualifying ${targetReps}-rep observed working set recorded in this period`
+      : `No ${metricLabelLower} evidence recorded in this period`;
     const lines = [
-      isFuture ? 'Future period' : winner
+      isFuture ? 'Future period — no sets yet' : winner
         ? `${metric.label}: ${display}${selectedMetricId === 'actual_reps' ? ` · ${qualifierFor(winner)}` : ''} on ${fmtDate(winner.date)}`
-        : selectedMetricId === 'actual_reps'
-          ? `No qualifying ${targetReps}-rep observed working set in this period (gap, not zero)`
-          : `No ${metric.label.toLowerCase()} evidence in this period (gap, not zero)`,
+        : missingText,
       inBucket.length && selectedMetricId === 'actual_reps'
-        ? `${inBucket.length} working set${inBucket.length === 1 ? '' : 's'} in this bucket; qualifying sets require ${targetReps}+ reps`
-        : inBucket.length ? `${inBucket.length} eligible working set${inBucket.length === 1 ? '' : 's'} in this bucket` : '',
+        ? `${inBucket.length} working set${inBucket.length === 1 ? '' : 's'} in this period; qualifying sets require ${targetReps}+ reps`
+        : inBucket.length ? `${inBucket.length} eligible working set${inBucket.length === 1 ? '' : 's'} in this period` : '',
     ].filter(Boolean);
     const fields = winner ? pointFieldsForObs(winner) : {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO,
-      display: '—', rawCanonical: null, metricId: selectedMetricId,
+      display: '—', missingText, rawCanonical: null, metricId: selectedMetricId,
     };
     const p = previousMode
       ? previousPoint(raw == null ? null : selectedMetricValueForPlot(raw), {
@@ -1277,17 +1498,20 @@ function buildStrengthArea(ctx, options) {
     const raw = isFuture || !inBucket.length ? null : sessionSum(inBucket);
     const display = raw == null ? '—' : rawDisplay(raw);
     const rows = inBucket.map((entry) => ({
-      label: `${fmtDate(entry.date)} · ${entry.rawRow?.activityId || 'Strength session'}`,
+      label: `${fmtDate(entry.date)} · Strength session`,
       value: rawDisplay(sessionSum([entry])),
       note: `${fmtNumber(entry.statsRaw?.workingSets || 0)} working sets · ${fmtNumber(entry.statsRaw?.reps || 0)} reps`,
     }));
+    const missingText = raw == null
+      ? (isFuture ? 'Future period — no sets yet' : `No ${selectedLift} working sets recorded in this period`)
+      : '';
     const lines = [
-      isFuture ? 'Future period' : raw == null ? `No ${selectedLift} sessions in this period (gap, not zero)` : `${metric.label}: ${display}`,
-      inBucket.length ? `${inBucket.length} session${inBucket.length === 1 ? '' : 's'} in this bucket` : '',
+      isFuture ? 'Future period — no sets yet' : raw == null ? missingText : `${metric.label}: ${display}`,
+      inBucket.length ? `${inBucket.length} session${inBucket.length === 1 ? '' : 's'} in this period` : '',
     ].filter(Boolean);
     const baseFields = {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO,
-      display, rawCanonical: raw, metricId: selectedMetricId,
+      display, missingText, rawCanonical: raw, metricId: selectedMetricId,
       activityId: inBucket[0]?.activityId || null,
     };
     const detail = {
@@ -1318,6 +1542,11 @@ function buildStrengthArea(ctx, options) {
   const chartTitle = `${selectedLift} · ${metric.seriesLabel}`;
   const chartYLabel = metric.format === 'weight' ? `${metric.label} (${unit})`
     : metric.format === 'duration' ? 'Seconds' : metric.format === 'metres' ? 'Metres (m)' : `${metric.label} (${metric.unit})`;
+  const strengthEmptyHeadline = currentSessions.length === 0
+    ? `No eligible ${selectedLift} working sets recorded in this range`
+    : (selectedMetricId === 'actual_reps'
+      ? `No qualifying ${targetReps}-rep observed working set recorded in this range`
+      : `No ${metricLabelLower} evidence recorded in this range`);
   const primaryChart = makeChart({
     id: 'strength-primary', title: chartTitle,
     description: `${metric.description}${previous ? ' Dashed line is the equal-length previous period.' : ''}`,
@@ -1329,9 +1558,7 @@ function buildStrengthArea(ctx, options) {
     unitLabel: metric.unit, yLabel: chartYLabel, xLabel: 'Period',
     comparison: metricComparison,
     previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
-    emptyHeadline: selectedMetricId === 'actual_reps'
-      ? `No qualifying ${targetReps}-rep observed working set in range`
-      : `No ${selectedLift} ${metric.label.toLowerCase()} evidence in range`,
+    emptyHeadline: strengthEmptyHeadline,
   });
 
   // Observed performance panel data (rep-specific). Always available even
@@ -1420,17 +1647,20 @@ function buildStrengthArea(ctx, options) {
       : ` · Goal ${selectedGoalProgress.targetText}${selectedGoalProgress.achieved ? ' · achieved' : selectedGoalProgress.currentKg != null ? ` · ${fmtDisplayWeightNumber(Math.max(0, selectedGoalProgress.targetKg - selectedGoalProgress.currentKg))} ${unit} remaining (estimate)` : ' · no estimated-1RM evidence'}`
     : '';
 
+  const noCurrentEvidence = currentRaw == null && !currentBestObs && selectedMetricId !== 'actual_reps';
   const headlineValue = selectedMetricId === 'actual_reps'
     ? (currentBestObs ? observationDisplay(currentBestObs, 'actual_reps') : `No ${targetReps}-rep observed set`)
-    : selectedMetricId === 'e1rm'
-      ? (currentBestObs ? fmtE1rm(rawObsValue(currentBestObs)) : '—')
-      : selectedMetricId === 'top_set'
-        ? (currentBestObs ? observationDisplay(currentBestObs, 'top_set') : '—')
-        : selectedMetricId === 'time'
-          ? (currentBestObs ? observationDisplay(currentBestObs, 'time') : '—')
-          : selectedMetricId === 'distance'
-            ? (currentBestObs ? observationDisplay(currentBestObs, 'distance') : '—')
-            : currentRaw == null ? '—' : rawDisplay(currentRaw);
+    : noCurrentEvidence
+      ? (currentSessions.length === 0 ? 'No eligible working sets' : `No qualifying ${metricLabelLower}`)
+      : selectedMetricId === 'e1rm'
+        ? (currentBestObs ? fmtE1rm(rawObsValue(currentBestObs)) : '—')
+        : selectedMetricId === 'top_set'
+          ? (currentBestObs ? observationDisplay(currentBestObs, 'top_set') : '—')
+          : selectedMetricId === 'time'
+            ? (currentBestObs ? observationDisplay(currentBestObs, 'time') : '—')
+            : selectedMetricId === 'distance'
+              ? (currentBestObs ? observationDisplay(currentBestObs, 'distance') : '—')
+              : rawDisplay(currentRaw);
   const actualObservedQualifier = selectedMetricId === 'actual_reps' && currentBestObs ? ` · ${qualifierFor(currentBestObs)}` : '';
   const headlineLabel = `${selectedLift} · ${metric.label}${actualObservedQualifier} · ${range.label}${selectedGoalSuffix}`;
 
@@ -1649,7 +1879,7 @@ function buildStrengthArea(ctx, options) {
         'Muscle credits are heuristics, not measured stimulus or damage.',
       ],
       missing: [
-        currentRaw == null ? (selectedMetricId === 'actual_reps' ? `No qualifying ${targetReps}-rep observed working set in range.` : `No ${metric.label.toLowerCase()} evidence in range.`) : '',
+        currentRaw == null ? (selectedMetricId === 'actual_reps' ? `No qualifying ${targetReps}-rep observed working set in range.` : `No ${metricLabelLower} evidence in range.`) : '',
         currentSets === 0 ? `No comparable ${selectedLift} working sets in range.` : '',
         prEvents.length === 0 ? 'No comparable estimated-1RM record events in this range (first-ever sets are baseline, not PRs).' : '',
         muscleMap.rows.length === 0 ? 'No muscle credits in range.' : '',
@@ -1727,28 +1957,47 @@ function buildLoadArea(ctx) {
     const sample = seriesByDate.get(bucket.endISO) || { atl: 0, ctl: 0, tsb: 0 };
     const bucketSessions = totals.sessions.filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
     const known = bucketSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
-    const unknown = bucketSessions.length - known.length;
+    const ratedMissingDuration = bucketSessions.filter((session) => session.rpe != null && !(Number(session.durationSec) > 0)).length;
+    const unrated = bucketSessions.filter((session) => session.rpe == null).length;
     const bucketLoad = known.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
     const hasAny = bucketSessions.length > 0;
     const hasKnown = known.length > 0;
     const isFuture = bucket.startISO > todayISO;
-    return point(isFuture || (!hasAccumulated && !hasKnown) ? null : sample.atl, {
+    const missingText = isFuture
+      ? 'Future period — no load recorded yet'
+      : !hasAny
+        ? 'No recorded sessions in this period'
+        : !hasKnown
+          ? (ratedMissingDuration ? 'Rated session duration unknown in this period — load not calculated' : 'No rated sessions in this period — load unknown')
+          : '';
+    const loadLine = !hasAny
+      ? 'No sessions recorded in this period'
+      : `${known.length} rated with duration${ratedMissingDuration ? ` · ${ratedMissingDuration} rated without duration` : ''}${unrated ? ` · ${unrated} unrated` : ''} · ${hasKnown ? `${fmtNumber(bucketLoad)} pts known` : 'load unknown'}`;
+    const hasTimelineValue = !isFuture && (hasAccumulated || hasKnown);
+    const pointMissingText = hasTimelineValue ? '' : missingText;
+    const sessionValue = (session) => {
+      if (session.rpe != null && Number(session.durationSec) > 0) return `${Math.round(session.load)} pts (RPE ${session.rpe} × ${Math.round(Number(session.durationSec) / 60)} min)`;
+      if (!(Number(session.durationSec) > 0)) return 'Duration unknown · load not calculated';
+      return 'Effort unknown · load not calculated';
+    };
+    return point(hasTimelineValue ? sample.atl : null, {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
-      display: `${fmtDecimal(sample.atl, 1)} ATL`,
-      value2: isFuture || !hasAccumulated ? null : sample.ctl,
-      display2: `${fmtDecimal(sample.ctl, 1)} CTL`,
-      value3: isFuture || !hasAccumulated ? null : sample.tsb,
-      display3: `${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)} TSB`,
+      display: hasTimelineValue ? `${fmtDecimal(sample.atl, 1)} ATL` : '—',
+      missingText: pointMissingText,
+      value2: hasTimelineValue ? sample.ctl : null,
+      display2: hasTimelineValue ? `${fmtDecimal(sample.ctl, 1)} CTL` : '—',
+      value3: hasTimelineValue ? sample.tsb : null,
+      display3: hasTimelineValue ? `${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)} TSB` : '—',
       detail: {
         title: bucket.fullLabel,
         lines: [
-          `ATL ${fmtDecimal(sample.atl, 1)} · CTL ${fmtDecimal(sample.ctl, 1)} · TSB ${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)}`,
-          hasAny ? `${known.length} rated · ${unknown} unrated · ${hasKnown ? `${fmtNumber(bucketLoad)} pts known` : 'load unknown (unrated)'}` : 'No sessions in this bucket',
+          hasTimelineValue ? `ATL ${fmtDecimal(sample.atl, 1)} · CTL ${fmtDecimal(sample.ctl, 1)} · TSB ${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)}` : pointMissingText,
+          loadLine,
           'Prior load history carries into each point; selecting a range does not reset accumulated load.',
         ],
         rows: bucketSessions.map((session) => ({
           label: `${session.title} · ${session.localDate}`,
-          value: session.rpe != null && Number(session.durationSec) > 0 ? `${Math.round(session.load)} pts (RPE ${session.rpe} × ${Math.round(Number(session.durationSec) / 60)} min)` : 'Effort unknown · load not calculated',
+          value: sessionValue(session),
         })),
         sessionIds: bucketSessions.map((session) => session.id),
       },
@@ -1757,14 +2006,22 @@ function buildLoadArea(ctx) {
   const tsbPoints = buckets.map((bucket) => {
     const sample = seriesByDate.get(bucket.endISO) || { tsb: 0 };
     const isFuture = bucket.startISO > todayISO;
-    return point(isFuture || !hasAccumulated ? null : sample.tsb, {
+    const hasTsbValue = !isFuture && hasAccumulated;
+    const missingText = isFuture
+      ? 'Future period — no TSB yet'
+      : totals.sessionCount > 0
+        ? 'Not enough rated load with recorded duration for TSB in this period'
+        : 'Not enough rated load history in this period';
+    const pointMissingText = hasTsbValue ? '' : missingText;
+    return point(hasTsbValue ? sample.tsb : null, {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
-      display: `${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)} TSB`,
-      value2: isFuture || !hasAccumulated ? null : (sample.ctl || 0),
-      display2: `${fmtDecimal(sample.ctl || 0, 1)} CTL`,
+      display: hasTsbValue ? `${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)} TSB` : '—',
+      missingText: pointMissingText,
+      value2: hasTsbValue ? (sample.ctl || 0) : null,
+      display2: hasTsbValue ? `${fmtDecimal(sample.ctl || 0, 1)} CTL` : '—',
       detail: {
         title: bucket.fullLabel,
-        lines: [`TSB ${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)} = CTL − ATL`, 'Positive = acute below chronic baseline; descriptive training context, not an injury prediction.'],
+        lines: [hasTsbValue ? `TSB ${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)} = CTL − ATL` : pointMissingText, 'Positive = acute below chronic baseline; descriptive training context, not an injury prediction.'],
         rows: [],
       },
     });
@@ -1774,24 +2031,30 @@ function buildLoadArea(ctx) {
     const sample = seriesByDate.get(bucket.endISO);
     const bucketSessions = (prevTotals?.sessions || []).filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
     const known = bucketSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
-    const unknown = bucketSessions.length - known.length;
+    const ratedMissingDuration = bucketSessions.filter((session) => session.rpe != null && !(Number(session.durationSec) > 0)).length;
+    const unrated = bucketSessions.filter((session) => session.rpe == null).length;
     const authorized = Boolean(sample) && previousHasAccumulated;
+    const missingText = authorized ? '' : 'No accumulated load history at this previous-period point';
+    const loadLine = !bucketSessions.length
+      ? 'No sessions recorded in previous period'
+      : `${known.length} rated with duration${ratedMissingDuration ? ` · ${ratedMissingDuration} rated without duration` : ''}${unrated ? ` · ${unrated} unrated` : ''} · ${known.length ? `${fmtNumber(known.reduce((sum, session) => sum + (Number(session.load) || 0), 0))} pts known` : 'load unknown'}`;
     return previousPoint(authorized ? sample.atl : null, {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
       label: bucket.label, fullLabel: bucket.fullLabel,
       display: authorized ? `${fmtDecimal(sample.atl, 1)} ATL` : '—',
+      missingText,
       value2: authorized ? sample.ctl : null, display2: authorized ? `${fmtDecimal(sample.ctl, 1)} CTL` : '—',
       value3: authorized ? sample.tsb : null, display3: authorized ? `${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)} TSB` : '—',
       detail: {
         title: bucket.fullLabel,
         lines: [
-          authorized ? `ATL ${fmtDecimal(sample.atl, 1)} · CTL ${fmtDecimal(sample.ctl, 1)} · TSB ${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)}` : 'No accumulated load history at this previous-period date',
-          bucketSessions.length ? `${known.length} rated · ${unknown} unrated · ${known.length ? `${fmtNumber(known.reduce((sum, session) => sum + (Number(session.load) || 0), 0))} pts known` : 'load unknown (unrated)'}` : 'No sessions in this previous bucket',
+          authorized ? `ATL ${fmtDecimal(sample.atl, 1)} · CTL ${fmtDecimal(sample.ctl, 1)} · TSB ${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)}` : missingText,
+          loadLine,
           'Historical snapshot from the same accumulated load timeline — the selected range never resets load.',
         ],
         rows: bucketSessions.map((session) => ({
           label: `${session.title} · ${session.localDate}`,
-          value: session.rpe != null && Number(session.durationSec) > 0 ? `${Math.round(session.load)} pts (RPE ${session.rpe} × ${Math.round(Number(session.durationSec) / 60)} min)` : 'Effort unknown · load not calculated',
+          value: session.rpe != null && Number(session.durationSec) > 0 ? `${Math.round(session.load)} pts (RPE ${session.rpe} × ${Math.round(Number(session.durationSec) / 60)} min)` : (!(Number(session.durationSec) > 0) ? 'Duration unknown · load not calculated' : 'Effort unknown · load not calculated'),
         })),
       },
     });
@@ -1800,46 +2063,74 @@ function buildLoadArea(ctx) {
     if (!bucket) return null;
     const sample = seriesByDate.get(bucket.endISO);
     const authorized = Boolean(sample) && previousHasAccumulated;
+    const missingText = authorized ? '' : 'No accumulated load history at this previous-period point';
     return previousPoint(authorized ? sample.tsb : null, {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
       label: bucket.label, fullLabel: bucket.fullLabel,
       display: authorized ? `${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)} TSB` : '—',
+      missingText,
       value2: authorized ? sample.ctl : null, display2: authorized ? `${fmtDecimal(sample.ctl, 1)} CTL` : '—',
-      detail: { title: bucket.fullLabel, lines: [authorized ? `TSB ${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)} = CTL − ATL` : 'No accumulated load history at this previous-period date'], rows: [] },
+      detail: { title: bucket.fullLabel, lines: [authorized ? `TSB ${sample.tsb > 0 ? '+' : ''}${fmtDecimal(sample.tsb, 1)} = CTL − ATL` : missingText], rows: [] },
     });
   }).filter(Boolean);
+  const loadAtlComparison = previous
+    ? makePresenceComparison({
+      currentValue: currentATL, previousValue: previousATL,
+      currentPresent: hasAccumulated, previousPresent: previousHasAccumulated,
+      hasPrevious: true, kind: 'snapshot', unit: 'load pts',
+      noCurrentText: 'No rated load history in this period',
+      noPreviousText: 'No rated load history in previous period',
+      noBothText: 'No rated load history in either period',
+    })
+    : { hasPrevious: false, isComparable: false, direction: 'none', text: 'No previous period to compare', kind: 'snapshot' };
+  const loadTsbComparison = previous
+    ? makePresenceComparison({
+      currentValue: currentTSB, previousValue: previousTSB,
+      currentPresent: hasAccumulated, previousPresent: previousHasAccumulated,
+      hasPrevious: true, kind: 'snapshot', unit: 'load pts',
+      noCurrentText: 'No rated load history in this period',
+      noPreviousText: 'No rated load history in previous period',
+      noBothText: 'No rated load history in either period',
+    })
+    : { hasPrevious: false, isComparable: false, direction: 'none', text: 'No previous period to compare', kind: 'snapshot' };
+  const loadOverlayEmptyHeadline = totals.sessionCount > 0
+    ? 'No rated load with recorded duration in this range'
+    : 'No rated load history in this range';
   const overlayChart = makeChart({
-    id: 'load-overlay', title: 'ATL / CTL load', description: 'Acute (7-day) and chronic (28-day) training load from recorded sessions. The dashed line is the equal-length previous period; selecting a range never resets accumulated load.',
+    id: 'load-overlay', title: 'ATL / CTL load', description: 'Acute (7-day) and chronic (28-day) training load from recorded sessions. Periods with no rated load history or recorded duration are missing observations, not zero load. The dashed line is the equal-length previous period; selecting a range never resets accumulated load.',
     points: timelinePoints, series: [
       { id: 'atl', label: 'ATL · 7-day load', unit: 'load pts', format: 'number', axis: 'primary', field: 'value' },
       { id: 'ctl', label: 'CTL · 28-day load', unit: 'load pts', format: 'number', axis: 'primary', field: 'value2' },
       { id: 'tsb', label: 'TSB · balance', unit: 'load pts', format: 'signed', axis: 'readout', field: 'value3' },
     ],
     unitLabel: 'load points', yLabel: 'Training load (points)', xLabel: 'Period',
-    comparison: previous ? makeComparison(currentATL, previousHasAccumulated ? previousATL : null, { kind: 'snapshot', unit: 'load pts' }) : makeComparison(currentATL, null, { kind: 'snapshot' }),
+    comparison: loadAtlComparison,
     previous: previous ? { ...previousRangeMeta(previous), points: previousTimelinePoints } : null,
-    emptyHeadline: 'No rated load history yet',
+    emptyHeadline: loadOverlayEmptyHeadline,
   });
   const balanceChart = makeChart({
-    id: 'load-form', title: 'Training balance (TSB)', description: 'Training stress balance (CTL − ATL) is shown separately as descriptive context, not a diagnosis. Dashed line is the equal-length previous period.',
+    id: 'load-form', title: 'Training balance (TSB)', description: 'Training stress balance (CTL − ATL) is shown separately as descriptive context, not a diagnosis. Missing rated load history or recorded duration is never shown as a zero score. Dashed line is the equal-length previous period.',
     points: tsbPoints, series: [{ id: 'tsb', label: 'TSB · balance', unit: 'load pts', format: 'signed', axis: 'primary', field: 'value' }],
     unitLabel: 'load points', yLabel: 'TSB (CTL − ATL)', xLabel: 'Period',
-    comparison: previous ? makeComparison(currentTSB, previousHasAccumulated ? previousTSB : null, { kind: 'snapshot', unit: 'load pts' }) : makeComparison(currentTSB, null, { kind: 'snapshot' }),
+    comparison: loadTsbComparison,
     previous: previous ? { ...previousRangeMeta(previous), points: previousTsbPoints } : null,
-    emptyHeadline: 'Not enough rated load history for TSB',
+    emptyHeadline: totals.sessionCount > 0
+      ? 'Not enough rated load with recorded duration for TSB in this range'
+      : 'Not enough rated load history for TSB in this range',
   });
   const loadSessions = totals.sessions.slice().sort((a, b) => String(b.localDate).localeCompare(String(a.localDate)) || (Number(b.startTs) || 0) - (Number(a.startTs) || 0));
   const contributionRows = loadSessions.slice(0, 16).map((session) => ({
     label: session.title,
-    value: session.rpe != null && Number(session.durationSec) > 0 ? `${Math.round(session.load)} pts` : 'Unknown effort',
-    note: `${fmtDate(session.localDate)} · ${Math.round((Number(session.durationSec) || 0) / 60)} min${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'} · ${session.category}`,
+    value: session.rpe != null && Number(session.durationSec) > 0 ? `${Math.round(session.load)} pts`
+      : !(Number(session.durationSec) > 0) ? 'Duration unknown' : 'Unknown effort',
+    note: `${fmtDate(session.localDate)} · ${Number(session.durationSec) > 0 ? `${Math.round(Number(session.durationSec) / 60)} min` : 'Duration unknown'}${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'} · ${session.category}`,
   }));
   const baselineLabel = baseline?.sufficient ? 'Baseline established' : (baseline?.label || 'Building baseline');
   const recoveryLatest = brief?.latestDate || null;
   const metrics = [
     { label: 'ATL · 7-day load', value: hasAccumulated ? fmtDecimal(currentATL, 1) : 'Not enough history', note: 'Acute training load through range end' },
     { label: 'CTL · 28-day load', value: hasAccumulated ? fmtDecimal(currentCTL, 1) : 'Not enough history', note: 'Chronic training load through range end' },
-    { label: 'TSB · CTL − ATL', value: hasAccumulated ? form.value : '—', note: hasAccumulated ? form.sub : 'Rated load history needed; zero is not shown as a confident form score' },
+    { label: 'TSB · CTL − ATL', value: hasAccumulated ? form.value : 'Not enough history', note: hasAccumulated ? form.sub : 'Rated load history needed; zero is not shown as a confident form score' },
     { label: 'Known load · selected range', value: `${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''}`, note: loadDisplay.coverageText },
     { label: 'Load baseline', value: baselineLabel, note: baseline?.message || 'Dated load evidence gate' },
     { label: 'Recovery context', value: brief?.hasScore && brief.score != null ? `${brief.score}/100` : (brief?.baselineBuilding ? 'Baseline building' : 'No score'), note: `${brief?.confidence || 'none'} confidence${recoveryLatest ? ` · latest health ${recoveryLatest}` : ''}`, separate: true },
@@ -1857,14 +2148,16 @@ function buildLoadArea(ctx) {
   ];
   return {
     id: 'load', label: 'Load',
-    headline: hasAccumulated ? `${form.value} TSB` : '—',
-    headlineLabel: hasAccumulated ? `ATL ${fmtDecimal(currentATL, 1)} · CTL ${fmtDecimal(currentCTL, 1)} · through ${range.endISO}` : 'Not enough rated load',
-    summary: `ATL ${hasAccumulated ? fmtDecimal(currentATL, 1) : '—'} · CTL ${hasAccumulated ? fmtDecimal(currentCTL, 1) : '—'} · TSB ${hasAccumulated ? form.value : '—'} · selected range ${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''} (${loadDisplay.coverageText})`,
+    headline: hasAccumulated ? `${form.value} TSB` : 'No rated load history',
+    headlineLabel: hasAccumulated ? `ATL ${fmtDecimal(currentATL, 1)} · CTL ${fmtDecimal(currentCTL, 1)} · through ${range.endISO}` : 'Not enough rated load history in this range',
+    summary: hasAccumulated
+      ? `ATL ${fmtDecimal(currentATL, 1)} · CTL ${fmtDecimal(currentCTL, 1)} · TSB ${form.value} · selected range ${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''} (${loadDisplay.coverageText})`
+      : `No rated load history in this range · selected range ${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''} (${loadDisplay.coverageText}) · TSB not computed`,
     metrics, comparisons, details: contributionRows,
     charts: [balanceChart, overlayChart], chart: balanceChart,
     tables: [
-      { title: 'Session load contributions', rows: contributionRows },
-      { title: 'Load timeline table', rows: timelinePoints.map((p) => ({ label: p.fullLabel, value: p.display, note: `CTL ${p.display2 || '—'} · TSB ${p.display3 || '—'}` })) },
+      { title: 'Session load contributions', rows: contributionRows, empty: 'No sessions recorded in this range.' },
+      { title: 'Load timeline table', rows: timelinePoints.map((p) => ({ label: p.fullLabel, value: p.value == null ? (p.missingText || 'Not recorded') : p.display, note: `CTL ${p.display2 || '—'} · TSB ${p.display3 || '—'}` })) },
     ],
     contributionRows,
     chartVerification: {
@@ -1880,6 +2173,10 @@ function buildLoadArea(ctx) {
       'Recovery context is shown for today; it is descriptive and not causal.',
     ],
     empty: totals.sessionCount === 0 && !hasAccumulated,
+    emptyHeadline: loadOverlayEmptyHeadline,
+    emptyNote: totals.sessionCount > 0
+      ? 'Recorded sessions exist, but no rated session has a recorded duration; load and TSB stay unknown.'
+      : 'Try another range. Unrated sessions or missing duration remain unknown load rather than zero.',
     partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
     disclosure: disclosure({
       source: 'brain/load_models.js · metrics/training-load.js · metrics/hybrid-load.js · metrics/metrics-load.js · analytics/readiness.js · activities/accounting.js',
@@ -1908,6 +2205,9 @@ function buildConditioningArea(ctx) {
   const isFunctional = (session) => session.activityType === 'functional' || /f45/i.test(String(session.title || ''));
   const functional = all.filter(isFunctional);
   const other = all.filter((session) => !isFunctional(session));
+  const allFacts = durationFacts(all);
+  const otherFacts = durationFacts(other);
+  const hasKnownDuration = allFacts.known > 0;
   const prevAll = prevTotals?.sessions?.filter((session) => session.category === 'conditioning') || [];
   const minutes = round1(all.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0));
   const prevMinutes = round1(prevAll.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0));
@@ -1937,29 +2237,44 @@ function buildConditioningArea(ctx) {
 
   const points = buckets.map((bucket) => {
     const bucketSessions = all.filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const bucketFacts = durationFacts(bucketSessions);
     const bucketMinutes = bucketSessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0);
     const bucketKnown = bucketSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
-    const bucketUnknown = bucketSessions.length - bucketKnown.length;
+    const bucketUnrated = bucketSessions.filter((session) => session.rpe == null).length;
+    const bucketRatedMissingDuration = bucketSessions.filter((session) => session.rpe != null && !(Number(session.durationSec) > 0)).length;
     const bucketLoad = bucketKnown.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
     const isFuture = bucket.startISO > todayISO;
-    const hasBucketClasses = bucketSessions.length > 0;
-    return point(isFuture || !hasBucketClasses ? null : round1(bucketMinutes), {
+    const hasBucketClasses = bucketFacts.total > 0;
+    const hasBucketDuration = bucketFacts.known > 0;
+    const missingText = isFuture ? 'Future period — no classes yet'
+      : !hasBucketClasses ? 'No conditioning classes recorded in this period'
+        : !hasBucketDuration ? `Duration unknown for ${bucketFacts.total} recorded class${bucketFacts.total === 1 ? '' : 'es'}` : '';
+    const loadDetail = !hasBucketClasses
+      ? 'No recorded load in this period'
+      : `${bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known across ${bucketKnown.length} rated with duration` : 'Load unknown — not calculated'}${bucketRatedMissingDuration ? ` · ${bucketRatedMissingDuration} rated without duration` : ''}${bucketUnrated ? ` · ${bucketUnrated} unrated` : ''}`;
+    return point(isFuture || !hasBucketClasses || !hasBucketDuration ? null : round1(bucketMinutes), {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
-      display: isFuture || !hasBucketClasses ? '—' : formatDurationMinutes(bucketMinutes),
+      display: isFuture || !hasBucketClasses ? '—' : !hasBucketDuration ? 'Duration unknown' : formatDurationMinutes(bucketMinutes),
+      missingText,
       value2: bucketKnown.length ? round1(bucketLoad) : null,
-      display2: !hasBucketClasses ? '—' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketUnknown ? ` · ${bucketUnknown} unrated` : ''}` : 'Load unknown (unrated)',
+      display2: !hasBucketClasses ? '—' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketRatedMissingDuration ? ` · ${bucketRatedMissingDuration} missing duration` : ''}${bucketUnrated ? ` · ${bucketUnrated} unrated` : ''}` : 'Load unknown (effort or duration missing)',
       value3: hasBucketClasses ? bucketSessions.length : null, display3: hasBucketClasses ? `${bucketSessions.length} class${bucketSessions.length === 1 ? '' : 'es'}` : '—',
       detail: {
         title: bucket.fullLabel,
         lines: [
-          bucketSessions.length ? `${bucketSessions.length} conditioning class${bucketSessions.length === 1 ? '' : 'es'} · ${formatDurationMinutes(bucketMinutes)}` : 'No conditioning sessions in this bucket',
-          bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known across ${bucketKnown.length} rated sessions` : (bucketSessions.length ? 'Effort unknown — no rated sessions' : ''),
-          `HR-zone minutes ${bucketSessions.some((session) => session.physiology?.highIntensityMin != null) ? `${round1(bucketSessions.reduce((sum, session) => sum + Number(session.physiology?.highIntensityMin || 0), 0))} min` : 'not recorded'}`,
+          isFuture ? 'Future period — no classes yet'
+            : !hasBucketClasses ? 'No conditioning classes recorded in this period'
+              : !hasBucketDuration ? `Duration unknown for ${bucketFacts.total} recorded class${bucketFacts.total === 1 ? '' : 'es'} — no training time claimed`
+                : `${bucketFacts.total} conditioning class${bucketFacts.total === 1 ? '' : 'es'} · ${formatDurationMinutes(bucketMinutes)}${bucketFacts.unknown ? ` · ${bucketFacts.unknown} duration unknown` : ''}`,
+          loadDetail,
+          bucketSessions.some((session) => session.physiology?.highIntensityMin != null)
+            ? `HR-zone minutes ${round1(bucketSessions.reduce((sum, session) => sum + Number(session.physiology?.highIntensityMin || 0), 0))} min`
+            : 'HR-zone minutes not recorded',
         ],
         rows: bucketSessions.map((session) => ({
           label: `${session.title} · ${fmtDate(session.localDate)}`,
           value: session.rpe != null && Number(session.durationSec) > 0 ? `${Math.round(session.load)} pts` : 'Unknown effort',
-          note: `${Math.round((Number(session.durationSec) || 0) / 60)} min${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'}${session.activitySubtype ? ` · ${activitySubtypeLabel(session.activitySubtype)}` : ''}${session.physiology?.avgHR != null ? ` · ${Math.round(session.physiology.avgHR)} bpm avg` : ''}`,
+          note: `${Number(session.durationSec) > 0 ? `${Math.round(Number(session.durationSec) / 60)} min` : 'Duration unknown'}${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'}${session.activitySubtype ? ` · ${activitySubtypeLabel(session.activitySubtype)}` : ''}${session.physiology?.avgHR != null ? ` · ${Math.round(session.physiology.avgHR)} bpm avg` : ''}`,
         })),
         sessionIds: bucketSessions.map((session) => session.id),
       },
@@ -1968,71 +2283,104 @@ function buildConditioningArea(ctx) {
   const previousPoints = (ctx.previousBuckets || []).map((bucket) => {
     if (!bucket) return null;
     const bucketSessions = prevAll.filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const bucketFacts = durationFacts(bucketSessions);
     const bucketMinutes = bucketSessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0);
     const bucketKnown = bucketSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
-    const bucketUnknown = bucketSessions.length - bucketKnown.length;
+    const bucketUnrated = bucketSessions.filter((session) => session.rpe == null).length;
+    const bucketRatedMissingDuration = bucketSessions.filter((session) => session.rpe != null && !(Number(session.durationSec) > 0)).length;
     const bucketLoad = bucketKnown.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
-    const hasPreviousClasses = bucketSessions.length > 0;
-    return previousPoint(hasPreviousClasses ? round1(bucketMinutes) : null, {
+    const hasPreviousClasses = bucketFacts.total > 0;
+    const hasPreviousDuration = bucketFacts.known > 0;
+    return previousPoint(hasPreviousClasses && hasPreviousDuration ? round1(bucketMinutes) : null, {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
       label: bucket.label, fullLabel: bucket.fullLabel,
-      display: hasPreviousClasses ? formatDurationMinutes(bucketMinutes) : '—',
+      display: !hasPreviousClasses ? '—' : !hasPreviousDuration ? 'Duration unknown' : formatDurationMinutes(bucketMinutes),
+      missingText: !hasPreviousClasses ? 'No conditioning classes recorded in previous period' : !hasPreviousDuration ? 'Duration unknown in previous period' : '',
       value2: bucketKnown.length ? round1(bucketLoad) : null,
-      display2: !hasPreviousClasses ? '—' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketUnknown ? ` · ${bucketUnknown} unrated` : ''}` : 'Load unknown (unrated)',
+      display2: !hasPreviousClasses ? '—' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketRatedMissingDuration ? ` · ${bucketRatedMissingDuration} missing duration` : ''}${bucketUnrated ? ` · ${bucketUnrated} unrated` : ''}` : 'Load unknown (effort or duration missing)',
       value3: hasPreviousClasses ? bucketSessions.length : null,
       display3: hasPreviousClasses ? `${bucketSessions.length} class${bucketSessions.length === 1 ? '' : 'es'}` : '—',
       sessionIds: bucketSessions.map((session) => session.id),
     });
   }).filter(Boolean);
+  const conditioningComparison = makeDurationComparison({
+    currentMinutes: minutes, previousMinutes: prevAll.length ? prevMinutes : null,
+    currentSessions: all, previousSessions: prevAll, hasPrevious: !!previous, unit: 'minutes', subject: 'conditioning classes',
+  });
+  const conditioningEmptyHeadline = !allFacts.total
+    ? 'No conditioning or F45 classes recorded in this range'
+    : !hasKnownDuration
+      ? 'Recorded conditioning classes have no duration — conditioning time is unknown'
+      : 'No conditioning or F45 classes recorded in this range';
   const chart = makeChart({
-    id: 'conditioning-time', title: 'Conditioning time', description: 'Conditioning and F45 duration by period; known load and class counts stay separate. Dashed line is the equal-length previous period.',
+    id: 'conditioning-time', title: 'Conditioning time', description: 'Conditioning and F45 duration by period; known load and class counts stay separate. Periods with no classes or no recorded duration are gaps, never zero minutes. Dashed line is the equal-length previous period.',
     points, series: [
       { id: 'minutes', label: 'Conditioning time', unit: 'minutes', format: 'minutes', axis: 'primary', field: 'value' },
       { id: 'load', label: 'Known load', unit: 'pts', format: 'number', axis: 'readout', field: 'value2' },
       { id: 'classes', label: 'Classes', unit: 'count', format: 'number', axis: 'readout', field: 'value3' },
     ],
     unitLabel: 'minutes', yLabel: 'Conditioning minutes', xLabel: 'Period',
-    comparison: makeComparison(minutes, prevAll.length ? prevMinutes : null, { kind: 'sum', unit: 'min' }),
+    comparison: conditioningComparison,
     previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
-    emptyHeadline: 'No conditioning or F45 classes in range',
+    emptyHeadline: conditioningEmptyHeadline,
   });
-  const contributionRows = all.slice().sort((a, b) => String(b.localDate).localeCompare(String(a.localDate))).map((session) => ({
-    label: session.title,
-    value: session.rpe != null && Number(session.durationSec) > 0 ? `${Math.round(session.load)} pts` : 'Unknown effort',
-    note: `${fmtDate(session.localDate)} · ${Math.round((Number(session.durationSec) || 0) / 60)} min · ${session.activitySubtype ? activitySubtypeLabel(session.activitySubtype) : 'focus not recorded'}${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'}${session.physiology?.avgHR != null ? ` · ${Math.round(session.physiology.avgHR)} bpm avg` : ''}${session.physiology?.highIntensityMin != null ? ` · ${round1(session.physiology.highIntensityMin)} min zones 4–5` : ''}`,
-  }));
+  const contributionRows = all.slice().sort((a, b) => String(b.localDate).localeCompare(String(a.localDate))).map((session) => {
+    const durationKnown = Number(session.durationSec) > 0;
+    return {
+      label: session.title,
+      value: session.rpe != null && durationKnown ? `${Math.round(session.load)} pts` : (!durationKnown ? 'Duration unknown' : 'Unknown effort'),
+      note: `${fmtDate(session.localDate)} · ${durationKnown ? `${Math.round(Number(session.durationSec) / 60)} min` : 'Duration unknown'} · ${session.activitySubtype ? activitySubtypeLabel(session.activitySubtype) : 'focus not recorded'}${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'}${session.physiology?.avgHR != null ? ` · ${Math.round(session.physiology.avgHR)} bpm avg` : ''}${session.physiology?.highIntensityMin != null ? ` · ${round1(session.physiology.highIntensityMin)} min zones 4–5` : ''}`,
+    };
+  });
   const metrics = [
-    { label: 'F45 / functional classes', value: fmtNumber(functional.length), note: functional.length ? functional.map((session) => session.activitySubtype ? activitySubtypeLabel(session.activitySubtype) : 'focus not recorded').join(' · ') : 'No functional classes in range' },
-    { label: 'Other conditioning', value: fmtNumber(other.length), note: `${formatDurationMinutes(other.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0))} · kept separate from F45` },
-    { label: 'Total conditioning time', value: formatDurationMinutes(minutes), note: `${all.length} session${all.length === 1 ? '' : 's'}${sessionsPerWeek != null ? ` · ${fmtDecimal(sessionsPerWeek, 2)} / week` : ''}` },
+    { label: 'F45 / functional classes', value: fmtNumber(functional.length), note: functional.length ? functional.map((session) => session.activitySubtype ? activitySubtypeLabel(session.activitySubtype) : 'focus not recorded').join(' · ') : 'No functional classes recorded in range' },
+    { label: 'Other conditioning', value: fmtNumber(other.length), note: !other.length ? 'No other conditioning recorded in range' : otherFacts.known ? `${formatDurationMinutes(other.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0))} · kept separate from F45` : 'Duration not recorded · kept separate from F45' },
+    { label: 'Total conditioning time', value: !allFacts.total ? 'No classes' : !hasKnownDuration ? 'Duration unknown' : formatDurationMinutes(minutes), note: !allFacts.total ? 'No conditioning sessions recorded' : `${all.length} session${all.length === 1 ? '' : 's'}${allFacts.unknown ? ` · ${allFacts.unknown} duration unknown` : ''}${sessionsPerWeek != null && hasKnownDuration ? ` · ${fmtDecimal(sessionsPerWeek, 2)} / week` : ''}` },
     { label: 'Focus mix', value: Object.keys(focusCounts).length ? Object.entries(focusCounts).map(([label, count]) => `${count} ${label}`).join(' · ') : '—', note: 'Class subtype/focus where recorded; never inferred from HR' },
-    { label: 'Session RPE', value: avgRpe != null ? `${fmtDecimal(avgRpe, 1)} / 10` : 'Not recorded', note: `${rpes.length} rated of ${all.length} sessions` },
+    { label: 'Session RPE', value: avgRpe != null ? `${fmtDecimal(avgRpe, 1)} / 10` : 'Not recorded', note: !all.length ? 'No sessions recorded in range' : `${rpes.length} rated of ${all.length} sessions` },
     { label: 'Known load', value: `${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''}`, note: loadDisplay.coverageText },
     { label: 'Heart rate', value: avgHR != null ? `${Math.round(avgHR)} avg${maxHR != null ? ` · ${Math.round(maxHR)} max` : ''} bpm` : 'Not recorded', note: hrSessions.length ? `${hrSessions.length} session${hrSessions.length === 1 ? '' : 's'} with HR` : 'No recording supplied HR' },
     { label: 'Measured zone minutes (4–5)', value: zoneMinutes != null ? `${zoneMinutes} min` : 'Not available', note: zoneSessions.length ? `${zoneSessions.length} session${zoneSessions.length === 1 ? '' : 's'} with HR zones` : 'No recording supplied zone data — unavailable, not zero' },
     { label: 'Provider training load', value: providerLoad.length ? fmtNumber(providerLoad.reduce((sum, value) => sum + Number(value), 0)) : 'Not supplied', note: 'Provider units, never merged into session RPE load' },
   ];
+  const conditioningSummary = !allFacts.total
+    ? 'No conditioning or F45 classes recorded in this range — no training time or load to total.'
+    : !hasKnownDuration
+      ? `${all.length} recorded conditioning class${all.length === 1 ? '' : 'es'} · duration not recorded · ${loadDisplay.coverageText} · zone minutes ${zoneMinutes != null ? `${zoneMinutes} min` : 'not recorded'}`
+      : `${all.length} class${all.length === 1 ? '' : 'es'} · ${formatDurationMinutes(minutes)}${allFacts.unknown ? ` (${allFacts.unknown} duration unknown)` : ''} · ${loadDisplay.coverageText} · zone minutes ${zoneMinutes != null ? `${zoneMinutes} min` : 'not recorded'}`;
   return {
     id: 'conditioning', label: 'F45 & Conditioning',
-    headline: formatDurationMinutes(minutes),
-    headlineLabel: `${rangeLabel(ctx)} · ${functional.length} F45/functional · ${other.length} other`,
-    summary: `${all.length} class${all.length === 1 ? '' : 'es'} · ${formatDurationMinutes(minutes)} · ${loadDisplay.coverageText} · zone minutes ${zoneMinutes != null ? `${zoneMinutes} min` : 'not recorded'}`,
+    headline: !allFacts.total ? 'No recorded classes' : !hasKnownDuration ? 'Duration unknown' : formatDurationMinutes(minutes),
+    headlineLabel: !allFacts.total
+      ? `${rangeLabel(ctx)} · no conditioning sessions recorded`
+      : `${rangeLabel(ctx)} · ${functional.length} F45/functional · ${other.length} other${allFacts.unknown ? ` · ${allFacts.unknown} duration unknown` : ''}`,
+    summary: conditioningSummary,
     metrics,
     comparisons: [
-      { label: 'Conditioning time vs previous period', ...makeComparison(minutes, prevAll.length ? prevMinutes : null, { kind: 'sum', unit: 'min' }) },
-      { label: 'Class count vs previous period', ...makeComparison(all.length, prevAll.length, { kind: 'sum' }) },
-      { label: 'Known load vs previous period', ...(prevAll.length ? makeComparison(knownLoad, prevLoad, { kind: 'sum', unit: 'pts' }) : { label: 'Known load vs previous period', text: 'No previous period to compare', direction: 'none', isComparable: false }) },
+      { label: 'Conditioning time vs previous period', ...conditioningComparison },
+      { label: 'Class count vs previous period', ...makePresenceComparison({
+        currentValue: all.length, previousValue: prevAll.length, currentPresent: all.length > 0, previousPresent: prevAll.length > 0,
+        hasPrevious: !!previous, kind: 'sum',
+        noCurrentText: 'No conditioning classes recorded in this period',
+        noPreviousText: 'No conditioning classes recorded in previous period',
+        noBothText: 'No conditioning classes recorded in either period',
+      }) },
+      { label: 'Known load vs previous period', ...(prevAll.length ? makeComparison(knownLoad, prevLoad, { kind: 'sum', unit: 'pts' }) : { label: 'Known load vs previous period', text: previous ? (all.length ? 'No rated load in previous period' : 'No rated load in either period') : 'No previous period to compare', direction: 'none', isComparable: false }) },
     ],
     details: contributionRows,
     charts: [chart], chart,
-    tables: [{ title: 'Individual conditioning contributions', rows: contributionRows }],
+    tables: [{ title: 'Individual conditioning contributions', rows: contributionRows, empty: 'No conditioning classes recorded in this range.' }],
     contributionRows, focusCounts,
     insights: [
       'F45/functional and other conditioning are summed separately; class focus is never inferred from heart rate.',
       zoneMinutes != null ? 'Measured zone minutes come only from sessions with recorded HR zones.' : 'No conditioning session recorded HR zones; zone minutes are unavailable, not zero.',
-      loadDisplay.hasKnownLoad ? loadDisplay.coverageText : 'No rated conditioning sessions; effort stays unknown.',
+      loadDisplay.hasKnownLoad ? loadDisplay.coverageText : (all.length ? 'No rated conditioning sessions; effort stays unknown.' : 'No conditioning sessions recorded in this range.'),
     ],
     empty: all.length === 0,
+    emptyHeadline: conditioningEmptyHeadline,
+    emptyNote: allFacts.total
+      ? 'Recorded conditioning classes exist, but duration was not recorded; conditioning time stays unknown.'
+      : 'Try another range. Conditioning time is not shown as zero when no class was recorded.',
     partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
     disclosure: disclosure({
       source: 'activities/accounting.js · metrics/hybrid-load.js · activities/classification.js',
@@ -2068,6 +2416,9 @@ function buildRunningArea(ctx) {
   const runs = currentRecords.filter((record) => record.type !== 'walk');
   const walks = currentRecords.filter((record) => record.type === 'walk');
   const prevRuns = previousRecords.filter((record) => record.type !== 'walk');
+  const hasRuns = runs.length > 0;
+  const runDurationUnknown = runs.filter((run) => !(Number(run.durationSec) > 0)).length;
+  const hasRunDuration = runs.some((run) => Number(run.durationSec) > 0);
   const endurance = buildEnduranceModel(state, { range, previous });
   const prevEndurance = previous ? buildEnduranceModel(state, { range: previous }) : null;
   const rangeHistory = { ...history, records: currentRecords };
@@ -2086,10 +2437,10 @@ function buildRunningArea(ctx) {
     ? weightedMean(efficiencyRuns.map((r) => r.paceSecPerKm / r.averageHeartRate), efficiencyRuns.map((r) => r.distanceKm))
     : null;
   const metrics = [
-    { label: 'Run distance', value: formatDistanceKm(endurance.runKm, ctx.state.settings?.distanceUnit === 'mi' ? 'mi' : 'km'), note: `${runs.length} run${runs.length === 1 ? '' : 's'} · walks separate` },
-    { label: 'Run duration', value: formatDurationMinutes(endurance.runTimeSec / 60), note: `${runs.length} eligible dated haul` },
+    { label: 'Run distance', value: hasRuns ? formatDistanceKm(endurance.runKm, ctx.state.settings?.distanceUnit === 'mi' ? 'mi' : 'km') : 'No runs', note: `${runs.length} run${runs.length === 1 ? '' : 's'} · walks separate` },
+    { label: 'Run duration', value: !hasRuns ? 'No runs' : !hasRunDuration ? 'Duration unknown' : formatDurationMinutes(endurance.runTimeSec / 60), note: !hasRuns ? 'No runs recorded in range' : `${runs.length} run${runs.length === 1 ? '' : 's'}${runDurationUnknown ? ` · ${runDurationUnknown} duration unknown` : ''}` },
     { label: 'Average pace', value: formatPace(avgPace) || 'Not eligible', note: 'Distance-weighted across pace-eligible runs; walks excluded' },
-    { label: 'Longest run', value: endurance.longestRunKm > 0 ? formatDistanceKm(endurance.longestRunKm, ctx.state.settings?.distanceUnit === 'mi' ? 'mi' : 'km') : '—', note: 'Longest single run by recorded distance' },
+    { label: 'Longest run', value: !hasRuns ? 'No runs' : endurance.longestRunKm > 0 ? formatDistanceKm(endurance.longestRunKm, ctx.state.settings?.distanceUnit === 'mi' ? 'mi' : 'km') : 'Not recorded', note: !hasRuns ? 'No runs recorded in range' : 'Longest single run by recorded distance' },
     { label: 'Average / max HR', value: avgHeart != null ? `${Math.round(avgHeart)} avg${maxHeart != null ? ` · ${Math.round(maxHeart)} max` : ''} bpm` : 'Not recorded', note: `${hrRuns.length} run${hrRuns.length === 1 ? '' : 's'} with HR` },
     { label: 'Cadence', value: cadence != null ? `${Math.round(cadence)} spm` : 'Not recorded', note: 'Duration-weighted average from recorded cadence' },
     { label: 'Efficiency', value: efficiency != null ? `${fmtDecimal(efficiency, 2)} s/km per bpm` : 'Not enough HR+pace', note: 'Pace ÷ average HR (lower is better); descriptive, not causal' },
@@ -2103,7 +2454,7 @@ function buildRunningArea(ctx) {
   const runRows = runs.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map((run) => ({
     label: `${run.title || 'Run'} · ${fmtDate(run.date)}`,
     value: `${formatDistanceKm(run.distanceKm, 'km')}${run.paceEligible && run.paceSecPerKm ? ` · ${formatPace(run.paceSecPerKm)}` : ''}`,
-    note: `${formatDurationMinutes(run.durationSec / 60)}${run.averageHeartRate != null ? ` · ${Math.round(run.averageHeartRate)} bpm avg` : ''}${run.cadence > 0 ? ` · ${Math.round(run.cadence)} spm` : ''}${run.sourceLabel ? ` · ${run.sourceLabel}` : ''}${run.rpe != null ? ` · RPE ${run.rpe}` : ' · unrated'}`,
+    note: `${Number(run.durationSec) > 0 ? formatDurationMinutes(run.durationSec / 60) : 'Duration unknown'}${run.averageHeartRate != null ? ` · ${Math.round(run.averageHeartRate)} bpm avg` : ''}${run.cadence > 0 ? ` · ${Math.round(run.cadence)} spm` : ''}${run.sourceLabel ? ` · ${run.sourceLabel}` : ''}${run.rpe != null ? ` · RPE ${run.rpe}` : ' · unrated'}`,
     splits: (run.splits || []).map((split, index) => ({ label: `Lap ${split.lap ?? index + 1}`, value: split.time != null ? formatEffortTime(split.time) : '—', note: `${split.dist != null ? `${(Number(split.dist) / 1000).toFixed(2)} km` : ''}${split.avgHR != null ? ` · ${split.avgHR} bpm` : ''}` })),
     activityId: run.activityId,
   }));
@@ -2114,11 +2465,13 @@ function buildRunningArea(ctx) {
     if (!['walking', 'endurance', 'mindBody', 'conditioning', 'motorised'].includes(session.category)) continue;
     if (!otherSportsMap.has(key)) {
       otherSportsMap.set(key, {
-        id: key, label: activityTypeLabel(key), category: session.category, sessions: 0, minutes: 0, distanceM: 0, rated: 0, loadKnown: 0,
+        id: key, label: activityTypeLabel(key), category: session.category, sessions: 0, knownDurationSessions: 0, durationUnknown: 0, minutes: 0, distanceM: 0, rated: 0, loadKnown: 0,
       });
     }
     const target = otherSportsMap.get(key);
     target.sessions += 1;
+    if (Number(session.durationSec) > 0) target.knownDurationSessions += 1;
+    else target.durationUnknown += 1;
     target.minutes += (Number(session.durationSec) || 0) / 60;
     target.distanceM += session.distanceM != null ? Number(session.distanceM) : 0;
     if (session.rpe != null) target.rated += 1;
@@ -2138,19 +2491,20 @@ function buildRunningArea(ctx) {
     return point(isFuture || !bucketRuns.length ? null : round1(km), {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
       display: isFuture || !bucketRuns.length ? '—' : formatDistanceKm(km, 'km'),
+      missingText: isFuture ? 'Future period — no runs yet' : bucketRuns.length ? '' : 'No runs recorded in this period',
       value2: pace != null ? round1(pace) : null,
       display2: pace != null ? formatPace(pace) : '—',
       value3: bucketRuns.length ? bucketRuns.length : null, display3: bucketRuns.length ? `${bucketRuns.length} run${bucketRuns.length === 1 ? '' : 's'}` : '—',
       detail: {
         title: bucket.fullLabel,
         lines: [
-          bucketRuns.length ? `${bucketRuns.length} run${bucketRuns.length === 1 ? '' : 's'} · ${formatDistanceKm(km, 'km')}${pace ? ` · ${formatPace(pace)}` : ''}` : 'No runs in this bucket',
+          bucketRuns.length ? `${bucketRuns.length} run${bucketRuns.length === 1 ? '' : 's'} · ${formatDistanceKm(km, 'km')}${pace ? ` · ${formatPace(pace)}` : ''}` : 'No runs recorded in this period',
           'Walk sessions are never included in run distance, pace or best efforts.',
         ],
         rows: bucketRuns.map((run) => ({
           label: `${run.title || 'Run'} · ${fmtDate(run.date)}`,
           value: `${formatDistanceKm(run.distanceKm, 'km')}${run.paceSecPerKm ? ` · ${formatPace(run.paceSecPerKm)}` : ''}`,
-          note: `${formatDurationMinutes(run.durationSec / 60)}${run.averageHeartRate != null ? ` · ${Math.round(run.averageHeartRate)} bpm` : ''}${run.splits?.length ? ` · ${run.splits.length} splits` : ' · no splits'}`,
+          note: `${run.durationSec > 0 ? formatDurationMinutes(run.durationSec / 60) : 'Duration unknown'}${run.averageHeartRate != null ? ` · ${Math.round(run.averageHeartRate)} bpm` : ''}${run.splits?.length ? ` · ${run.splits.length} splits` : ' · no splits'}`,
         })),
         runSplits: bucketRuns.map((run) => ({ id: run.activityId, title: `${run.title || 'Run'} · ${fmtDate(run.date)}`, splits: (run.splits || []).map((split, index) => ({ lap: split.lap ?? index + 1, distM: split.dist, time: split.time, avgHR: split.avgHR })) })),
         sessionIds: bucketRuns.map((run) => run.activityId),
@@ -2167,6 +2521,7 @@ function buildRunningArea(ctx) {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
       label: bucket.label, fullLabel: bucket.fullLabel,
       display: bucketRuns.length ? formatDistanceKm(km, 'km') : '—',
+      missingText: bucketRuns.length ? '' : 'No runs recorded in previous period',
       value2: pace != null ? round1(pace) : null,
       display2: pace != null ? formatPace(pace) : '—',
       value3: bucketRuns.length ? bucketRuns.length : null,
@@ -2174,36 +2529,68 @@ function buildRunningArea(ctx) {
       sessionIds: bucketRuns.map((run) => run.activityId),
     });
   }).filter(Boolean);
+  const distanceComparison = makePresenceComparison({
+    currentValue: endurance.runKm, previousValue: prevEndurance?.runKm ?? 0,
+    currentPresent: hasRuns, previousPresent: prevRuns.length > 0,
+    hasPrevious: !!previous, kind: 'sum', unit: 'km',
+    noCurrentText: 'No runs recorded in this period',
+    noPreviousText: 'No runs recorded in previous period',
+    noBothText: 'No recorded runs in either period',
+  });
+  const runsCountComparison = makePresenceComparison({
+    currentValue: runs.length, previousValue: prevRuns.length,
+    currentPresent: hasRuns, previousPresent: prevRuns.length > 0,
+    hasPrevious: !!previous, kind: 'sum',
+    noCurrentText: 'No runs recorded in this period',
+    noPreviousText: 'No runs recorded in previous period',
+    noBothText: 'No recorded runs in either period',
+  });
+  const paceComparison = makePresenceComparison({
+    currentValue: avgPace, previousValue: prevPace,
+    currentPresent: avgPace != null, previousPresent: prevPace != null,
+    hasPrevious: !!previous, kind: 'weighted-average', lowerIsBetter: true,
+    noCurrentText: 'No pace-eligible runs in this period',
+    noPreviousText: 'No pace-eligible runs in previous period',
+    noBothText: 'No pace-eligible runs in either period',
+  });
+  const runningEmptyHeadline = 'No runs recorded in this range';
   const distanceChart = makeChart({
-    id: 'running-distance', title: 'Run distance', description: 'Run distance per period; a period with no run is a visible gap, not a zero-distance claim. Dashed line is the equal-length previous period.',
+    id: 'running-distance', title: 'Run distance', description: 'Run distance per period; a period with no recorded run is a visible gap, never a zero-distance claim. Dashed line is the equal-length previous period.',
     points, series: [
       { id: 'distance', label: 'Run distance', unit: 'km', format: 'distance', axis: 'primary', field: 'value' },
       { id: 'pace', label: 'Average pace', unit: 'min/km', format: 'pace', axis: 'readout', field: 'value2' },
       { id: 'runs', label: 'Runs', unit: 'count', format: 'number', axis: 'readout', field: 'value3' },
     ],
     unitLabel: 'km', yLabel: 'Run distance (km)', xLabel: 'Period',
-    comparison: makeComparison(endurance.runKm, prevEndurance?.runKm ?? null, { kind: 'sum', unit: 'km' }),
+    comparison: distanceComparison,
     previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
-    emptyHeadline: 'No runs in this range',
+    emptyHeadline: runningEmptyHeadline,
   });
+  const runningSummary = !hasRuns
+    ? `No runs recorded in this range.${walks.length ? ` ${walks.length} walk${walks.length === 1 ? '' : 's'} recorded separately and excluded from run metrics.` : ''} Best efforts are unavailable rather than guessed.`
+    : `${formatDistanceKm(endurance.runKm, 'km')} across ${runs.length} runs${avgPace ? ` · ${formatPace(avgPace)}` : ''} · ${walks.length} walks separate · best 5 km ${bestEfforts.targets?.find((t) => t.id === '5k')?.timeLabel || '—'}`;
   return {
     id: 'running', label: 'Running',
-    headline: endurance.runs ? formatDistanceKm(endurance.runKm, 'km') : '—',
-    headlineLabel: `${rangeLabel(ctx)} · ${runs.length} run${runs.length === 1 ? '' : 's'}`,
-    summary: `${formatDistanceKm(endurance.runKm, 'km')} across ${runs.length} runs${avgPace ? ` · ${formatPace(avgPace)}` : ''} · ${walks.length} walks separate · best 5 km ${bestEfforts.targets?.find((t) => t.id === '5k')?.timeLabel || '—'}`,
+    headline: hasRuns ? formatDistanceKm(endurance.runKm, 'km') : 'No runs recorded',
+    headlineLabel: hasRuns ? `${rangeLabel(ctx)} · ${runs.length} run${runs.length === 1 ? '' : 's'}` : `${rangeLabel(ctx)} · no runs recorded`,
+    summary: runningSummary,
     metrics,
     comparisons: [
-      { label: 'Run distance vs previous period', ...makeComparison(endurance.runKm, prevEndurance?.runKm ?? null, { kind: 'sum', unit: 'km' }) },
-      { label: 'Runs vs previous period', ...makeComparison(runs.length, prevRuns.length, { kind: 'sum' }) },
-      { label: 'Average pace vs previous period', ...makeComparison(avgPace, prevPace, { kind: 'weighted-average', lowerIsBetter: true }) },
+      { label: 'Run distance vs previous period', ...distanceComparison },
+      { label: 'Runs vs previous period', ...runsCountComparison },
+      { label: 'Average pace vs previous period', ...paceComparison },
     ],
     details: bestRows,
     charts: [distanceChart], chart: distanceChart,
     tables: [
       { title: 'Best efforts from recorded splits', rows: bestRows },
-      { title: 'Runs in range', rows: runRows },
+      { title: 'Runs in range', rows: runRows, empty: 'No runs recorded in this range.' },
       { title: 'Recorded splits by run', empty: 'No runs in range have recorded splits.', rows: runRows.filter((run) => run.splits?.length).map((run) => ({ label: run.label, value: `${run.splits.length} lap${run.splits.length === 1 ? '' : 's'} · ${run.value}`, note: run.splits.map((split) => `${split.label}: ${split.value}${split.note ? ` (${split.note})` : ''}`).join(' · ') })) },
-      { title: 'Other supported sports', rows: otherSports.map((sport) => ({ label: sport.label, value: `${sport.sessions} session${sport.sessions === 1 ? '' : 's'} · ${formatDurationMinutes(sport.minutes)}${sport.distanceM ? ` · ${(sport.distanceM / 1000).toFixed(1)} km` : ''}`, note: `${sport.category}${sport.unitNote ? ` · ${sport.unitNote}` : ''}` })) },
+      { title: 'Other supported sports', rows: otherSports.map((sport) => ({
+        label: sport.label,
+        value: `${sport.sessions} session${sport.sessions === 1 ? '' : 's'} · ${sport.knownDurationSessions ? formatDurationMinutes(sport.minutes) : 'Duration unknown'}${sport.knownDurationSessions && sport.durationUnknown ? ` · ${sport.durationUnknown} duration unknown` : ''}${sport.distanceM ? ` · ${(sport.distanceM / 1000).toFixed(1)} km` : ''}`,
+        note: `${sport.category}${sport.unitNote ? ` · ${sport.unitNote}` : ''}`,
+      })) },
     ],
     bestEfforts: bestEfforts.targets || [],
     runRows, otherSports, splitDetails: runRows,
@@ -2214,6 +2601,8 @@ function buildRunningArea(ctx) {
       otherSports.length ? 'Walking, cycling, swimming and other supported sports are listed with their own valid metrics and one-off units.' : 'No other sports in range.',
     ],
     empty: runs.length === 0 && walks.length === 0,
+    emptyHeadline: runningEmptyHeadline,
+    emptyNote: 'Try another range. No runs were recorded in this period; distance, pace and best efforts are not shown as zero.',
     partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
     disclosure: disclosure({
       source: 'analytics/running-detail.js · analytics/endurance.js · analytics/best-efforts.js · activities/cadence.js · activities/accounting.js',
@@ -2259,6 +2648,7 @@ function buildRecoveryArea(ctx, options) {
   const selectedKey = RECOVERY_METRIC_KEYS.some((entry) => entry.id === options.recoveryMetric)
     ? options.recoveryMetric : 'sleepHours';
   const metric = RECOVERY_METRIC_KEYS.find((entry) => entry.id === selectedKey);
+  const metricNameLower = metric.label === 'HRV' ? 'HRV' : metric.label.toLowerCase();
   const definition = RECOVERY_METRICS.find((entry) => entry.id === metric.entity) || null;
   let rows = [];
   try { rows = recoveryMetricRows(state, selectedKey, todayISO) || []; } catch { rows = []; }
@@ -2291,26 +2681,38 @@ function buildRecoveryArea(ctx, options) {
     const bucketRows = currentRows.filter((row) => row.date >= bucket.startISO && row.date <= bucket.endISO);
     const value = mean(bucketRows.map((row) => row.value));
     const trainSessions = totals.sessions.filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const trainFacts = durationFacts(trainSessions);
     const trainMinutes = trainSessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0);
     const known = trainSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
+    const ratedSessions = trainSessions.filter((session) => session.rpe != null).length;
     const knownLoad = known.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
     const isFuture = bucket.startISO > todayISO;
+    const missingText = isFuture
+      ? 'Future period — no readings yet'
+      : value == null ? `No ${metricNameLower} reading recorded in this period (missing observation, not zero)` : '';
+    const trainingLine = !trainSessions.length
+      ? 'No training sessions recorded in this period'
+      : !trainFacts.known
+        ? `${trainSessions.length} training session${trainSessions.length === 1 ? '' : 's'} · duration not recorded · ${ratedSessions ? `${ratedSessions} rated` : 'effort unknown'}`
+        : `${trainSessions.length} training session${trainSessions.length === 1 ? '' : 's'} · ${formatDurationMinutes(trainMinutes)}${trainFacts.unknown ? ` · ${trainFacts.unknown} duration unknown` : ''} · ${ratedSessions ? `${ratedSessions} rated${known.length ? ` · ${fmtNumber(knownLoad)} pts known` : ' · load not calculated'}` : 'effort unknown'}`;
     return point(isFuture || value == null ? null : round2(value), {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
       display: isFuture ? '—' : formatRecoveryMetricValue(metric, value),
-      value2: round1(trainMinutes), display2: formatDurationMinutes(trainMinutes),
+      missingText,
+      value2: trainFacts.known ? round1(trainMinutes) : null,
+      display2: trainFacts.known ? formatDurationMinutes(trainMinutes) : (trainSessions.length ? 'Duration unknown' : '—'),
       value3: known.length ? round1(knownLoad) : null,
-      display3: trainSessions.length ? `${known.length}/${trainSessions.length} rated · ${known.length ? `${fmtNumber(knownLoad)} pts known` : 'load unknown'}` : 'No training sessions',
+      display3: trainSessions.length ? `${ratedSessions}/${trainSessions.length} rated · ${known.length ? `${fmtNumber(knownLoad)} pts known` : 'load unknown'}` : 'No training sessions',
       detail: {
         title: `${metric.label} · ${bucket.fullLabel}`,
         lines: [
-          bucketRows.length ? `${formatRecoveryMetricValue(metric, value)} mean from ${bucketRows.length} reading${bucketRows.length === 1 ? '' : 's'}` : 'No recovery reading in this bucket (gap, not zero)',
-          `${trainSessions.length} training session${trainSessions.length === 1 ? '' : 's'} · ${formatDurationMinutes(trainMinutes)} · ${known.length ? `${known.length} rated` : 'effort unknown'}`,
+          bucketRows.length ? `${formatRecoveryMetricValue(metric, value)} mean from ${bucketRows.length} reading${bucketRows.length === 1 ? '' : 's'}` : `No ${metricNameLower} reading recorded in this period (missing observation, not zero)`,
+          trainingLine,
           'Aligned descriptively by date; no causal claim is made.',
         ],
         rows: [
           ...bucketRows.map((row) => ({ label: fmtDate(row.date), value: formatRecoveryMetricValue(metric, row.value) })),
-          ...trainSessions.slice(0, 5).map((session) => ({ label: `${session.title} · ${fmtDate(session.localDate)}`, value: `${Math.round((session.durationSec || 0) / 60)} min` })),
+          ...trainSessions.slice(0, 5).map((session) => ({ label: `${session.title} · ${fmtDate(session.localDate)}`, value: Number(session.durationSec) > 0 ? `${Math.round((session.durationSec || 0) / 60)} min` : 'Duration unknown' })),
         ],
         sessionIds: trainSessions.map((session) => session.id),
       },
@@ -2321,49 +2723,68 @@ function buildRecoveryArea(ctx, options) {
     const bucketRows = previousRows.filter((row) => row.date >= bucket.startISO && row.date <= bucket.endISO);
     const value = mean(bucketRows.map((row) => row.value));
     const trainSessions = (prevTotals?.sessions || []).filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const trainFacts = durationFacts(trainSessions);
     const trainMinutes = trainSessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0);
     const known = trainSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
+    const ratedSessions = trainSessions.filter((session) => session.rpe != null).length;
     const knownLoad = known.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
     return previousPoint(value == null ? null : round2(value), {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
       label: bucket.label, fullLabel: bucket.fullLabel,
       display: formatRecoveryMetricValue(metric, value),
-      value2: round1(trainMinutes), display2: formatDurationMinutes(trainMinutes),
+      missingText: value == null ? `No ${metricNameLower} reading recorded in previous period (missing observation, not zero)` : '',
+      value2: trainFacts.known ? round1(trainMinutes) : null,
+      display2: trainFacts.known ? formatDurationMinutes(trainMinutes) : (trainSessions.length ? 'Duration unknown' : '—'),
       value3: known.length ? round1(knownLoad) : null,
-      display3: trainSessions.length ? `${known.length}/${trainSessions.length} rated · ${known.length ? `${fmtNumber(knownLoad)} pts known` : 'load unknown'}` : 'No training sessions',
+      display3: trainSessions.length ? `${ratedSessions}/${trainSessions.length} rated · ${known.length ? `${fmtNumber(knownLoad)} pts known` : 'load unknown'}` : 'No training sessions',
       sessionIds: trainSessions.map((session) => session.id),
     });
   }).filter(Boolean);
+  const recoveryEmptyHeadline = `No ${metricNameLower} readings recorded in this range`;
+  const recoveryComparison = makePresenceComparison({
+    currentValue: currentMean, previousValue: previousMean,
+    currentPresent: currentRows.length > 0 && currentMean != null,
+    previousPresent: previousRows.length > 0 && previousMean != null,
+    hasPrevious: !!previous, kind: 'average', lowerIsBetter: metric.inverse,
+    noCurrentText: `No ${metricNameLower} readings recorded in this period`,
+    noPreviousText: `No ${metricNameLower} readings recorded in previous period`,
+    noBothText: `No ${metricNameLower} readings recorded in either period`,
+  });
   const chart = makeChart({
     id: 'recovery-trend', title: `${metric.label} trend`,
-    description: `Mean ${metric.label.toLowerCase()} across days with a reading (missing days are gaps, never zero). Dashed line is the equal-length previous period; aligned training rows are descriptive only.`,
+    description: `Mean ${metricNameLower} across days with a reading (missing days are gaps, never zero). Dashed line is the equal-length previous period; aligned training rows are descriptive only.`,
     points, series: [
       { id: 'recovery', label: metric.label, unit: metric.unit, format: metric.unit === 'hours' ? 'sleep' : 'number', axis: 'primary', field: 'value' },
       { id: 'training', label: 'Training time', unit: 'minutes', format: 'minutes', axis: 'readout', field: 'value2' },
       { id: 'load', label: 'Known load', unit: 'pts', format: 'number', axis: 'readout', field: 'value3' },
     ],
     unitLabel: metric.unit, yLabel: `${metric.label} (${metric.unit})`, xLabel: 'Period',
-    comparison: makeComparison(currentMean, previousRows.length ? previousMean : null, { kind: 'average', lowerIsBetter: metric.inverse }),
+    comparison: recoveryComparison,
     previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
     lowerIsBetter: metric.inverse,
-    emptyHeadline: `No ${metric.label} readings in range`,
+    emptyHeadline: recoveryEmptyHeadline,
   });
   const freshText = latest ? `Latest reading ${fmtDate(latest.date)}` : 'No readings in history';
-  const comparison = makeComparison(currentMean, previousRows.length ? previousMean : null, { kind: 'average', lowerIsBetter: metric.inverse });
+  const comparison = recoveryComparison;
   const metrics = [
-    { label: `${metric.label} · mean`, value: formatRecoveryMetricValue(metric, currentMean), note: `${currentRows.length} reading${currentRows.length === 1 ? '' : 's'} · ${coveragePct != null ? `${coveragePct}% day coverage` : 'no range days'}` },
-    { label: 'Current / latest', value: latest ? formatRecoveryMetricValue(metric, latest.value) : '—', note: freshText },
+    { label: `${metric.label} · mean`, value: currentRows.length ? formatRecoveryMetricValue(metric, currentMean) : 'No readings', note: currentRows.length ? `${currentRows.length} reading${currentRows.length === 1 ? '' : 's'} · ${coveragePct != null ? `${coveragePct}% day coverage` : 'no range days'}` : 'No readings recorded in range; missing days are not zero-filled' },
+    { label: 'Current / latest', value: latest ? formatRecoveryMetricValue(metric, latest.value) : 'No readings', note: freshText },
     { label: 'Readiness', value: brief?.hasScore && brief.score != null ? `${brief.score}/100` : (brief?.baselineBuilding ? 'Baseline building' : 'No score'), note: `${brief?.status || 'No readiness'} · ${brief?.confidence || 'none'} confidence` },
     { label: 'Personal baseline', value: initialBaselineLabel, note: baseline?.baseline?.median != null ? `Median ${formatRecoveryMetricValue(metric, baseline.baseline.median)} over ${baseline.baseline.count} readings` : 'Needs enough recent readings' },
     { label: 'Source & freshness', value: effectiveSource, note: `${freshText}${latest ? ` · ${latest.sourceLabel || 'source recorded'}` : ''}` },
-    { label: 'Completeness', value: coveragePct != null ? `${currentRows.length} of ${currentDays} days` : '—', note: 'Days without a reading are skipped, never zero-filled' },
+    { label: 'Completeness', value: coveragePct != null ? `${currentRows.length} of ${currentDays} days` : 'No range days', note: 'Days without a reading are skipped, never zero-filled' },
     ...(selectedKey === 'sleepHours' && consistency ? [{ label: 'Sleep consistency', value: consistency.available ? `${formatSleepHoursMinutes(consistency.mean)} ± ${formatSleepMinutes(consistency.sd)}` : 'Insufficient nights', note: consistency.explanation }] : []),
   ];
+  const recoveryHeadline = currentRows.length
+    ? formatRecoveryMetricValue(metric, currentMean)
+    : `No ${metricNameLower} readings`;
   return {
     id: 'recovery', label: 'Recovery',
-    headline: formatRecoveryMetricValue(metric, currentMean),
-    headlineLabel: `${metric.label} mean · ${rangeLabel(ctx)}`,
-    summary: `${metric.label} mean ${formatRecoveryMetricValue(metric, currentMean)} from ${currentRows.length} readings (${coveragePct != null ? `${coveragePct}%` : '—'} coverage) · readiness ${brief?.hasScore ? `${brief.score}/100` : 'unscored'} · ${freshText}`,
+    headline: recoveryHeadline,
+    headlineLabel: currentRows.length ? `${metric.label} mean · ${rangeLabel(ctx)}` : `${metric.label} mean · ${rangeLabel(ctx)} · no readings recorded`,
+    summary: currentRows.length
+      ? `${metric.label} mean ${formatRecoveryMetricValue(metric, currentMean)} from ${currentRows.length} readings (${coveragePct != null ? `${coveragePct}%` : '—'} coverage) · readiness ${brief?.hasScore ? `${brief.score}/100` : 'unscored'} · ${freshText}`
+      : `No ${metricNameLower} readings recorded in this range (missing observations, not zero) · readiness ${brief?.hasScore ? `${brief.score}/100` : 'unscored'} · ${freshText}`,
     metrics, metricOptions, selectedMetric: selectedKey,
     comparisons: [
       { label: `${metric.label} vs previous period`, ...comparison },
@@ -2371,18 +2792,20 @@ function buildRecoveryArea(ctx, options) {
     details: currentRows.slice(-10).reverse().map((row) => ({ label: fmtDate(row.date), value: formatRecoveryMetricValue(metric, row.value) })),
     charts: [chart], chart,
     tables: [
-      { title: `${metric.label} readings in range`, rows: currentRows.slice().reverse().map((row) => ({ label: fmtDate(row.date), value: formatRecoveryMetricValue(metric, row.value), note: 'Reading present; missing days omitted' })) },
-      { title: 'Aligned recovery & training buckets', rows: points.map((p) => ({ label: p.fullLabel, value: p.display, note: `${p.display2 || '—'} · ${p.display3 || ''}` })) },
+      { title: `${metric.label} readings in range`, rows: currentRows.slice().reverse().map((row) => ({ label: fmtDate(row.date), value: formatRecoveryMetricValue(metric, row.value), note: 'Reading present; missing days omitted' })), empty: `No ${metricNameLower} readings recorded in this range.` },
+      { title: 'Aligned recovery & training buckets', rows: points.map((p) => ({ label: p.fullLabel, value: p.value == null ? (p.missingText || 'Not recorded') : p.display, note: `${p.display2 || '—'} · ${p.display3 || ''}` })) },
       { title: 'Readiness signals today', rows: (brief?.rows || []).map((row) => ({ label: row.label, value: row.valueText || row.stateText || '—', note: `${row.stateText || ''}${row.sourceLabel ? ` · ${row.sourceLabel}` : ''}` })) },
     ],
     baseline, consistency, freshness: freshText, coveragePct,
     insights: [
       'Recovery trends average only days with a reading; a missing day is a gap and is never zero-filled.',
-      comparison.isComparable ? `${metric.label} mean ${comparison.text.toLowerCase()} (descriptive; not causal with training).` : 'No comparable previous-period recovery mean.',
+      comparison.isComparable ? `${metric.label} mean ${comparison.text.toLowerCase()} (descriptive; not causal with training).` : `${comparison.text}; no comparable previous-period recovery mean is invented.`,
       brief?.sentence || 'Readiness uses available dated signals only; missing/stale signals are excluded, not scored as poor.',
       'Aligned training/recovery rows are descriptive comparisons only, with sample counts shown; no causal claim is made.',
     ],
     empty: currentRows.length === 0,
+    emptyHeadline: recoveryEmptyHeadline,
+    emptyNote: 'Try another range. Days without a reading are missing observations, not zero values.',
     partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
     disclosure: disclosure({
       source: 'analytics/recovery-baseline.js · health/health-sources.js · analytics/readiness.js · analytics/recovery-overview-model.js · analytics/recovery-detail.js definitions',
@@ -2424,15 +2847,17 @@ function buildBodyArea(ctx) {
     const last = inBucket[inBucket.length - 1] || null;
     const isFuture = bucket.startISO > todayISO;
     const medianOrMean = mean(inBucket.map((entry) => Number(entry.weight)));
+    const missingText = isFuture ? 'Future period — no weigh-ins yet' : last == null ? 'No weigh-in recorded in this period (missing observation, not zero)' : '';
     return point(isFuture || last == null ? null : Number(last.weight), {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
       display: isFuture || last == null ? '—' : formatWeightValue(last.weight, body?.unit || 'kg'),
+      missingText,
       value2: medianOrMean != null ? round1(medianOrMean) : null,
       display2: medianOrMean != null ? `Bucket mean ${formatWeightValue(medianOrMean, body?.unit || 'kg')}` : 'No weigh-in',
       detail: {
         title: bucket.fullLabel,
         lines: [
-          last ? `Latest weigh-in ${formatWeightValue(last.weight, body?.unit || 'kg')} on ${fmtDate(last.date)}` : 'No weigh-in in this bucket (gap, not zero)',
+          last ? `Latest weigh-in ${formatWeightValue(last.weight, body?.unit || 'kg')} on ${fmtDate(last.date)}` : 'No weigh-in recorded in this period (missing observation, not zero)',
           inBucket.length ? `${inBucket.length} weigh-in${inBucket.length === 1 ? '' : 's'} · mean ${formatWeightValue(medianOrMean, body?.unit || 'kg')}` : 'No readings to average',
           'Weight trends are not a fat or muscle measurement.',
         ],
@@ -2452,25 +2877,43 @@ function buildBodyArea(ctx) {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
       label: bucket.label, fullLabel: bucket.fullLabel,
       display: last == null ? '—' : formatWeightValue(last.weight, body?.unit || 'kg'),
+      missingText: last == null ? 'No weigh-in recorded in previous period (missing observation, not zero)' : '',
       value2: bucketMean != null ? round1(bucketMean) : null,
       display2: bucketMean != null ? `Previous bucket mean ${formatWeightValue(bucketMean, body?.unit || 'kg')}` : 'No weigh-in',
     });
   }).filter(Boolean);
+  const weightComparison = makePresenceComparison({
+    currentValue: body?.weight?.latest ?? null, previousValue: prevBody?.weight?.latest ?? null,
+    currentPresent: body?.weight?.latest != null, previousPresent: prevBody?.weight?.latest != null,
+    hasPrevious: !!previous, kind: 'snapshot', unit: body?.unit || 'kg',
+    noCurrentText: 'No weigh-ins recorded in this period',
+    noPreviousText: 'No weigh-ins recorded in previous period',
+    noBothText: 'No weigh-ins recorded in either period',
+  });
+  const changeComparison = makePresenceComparison({
+    currentValue: body?.weight?.change ?? null, previousValue: prevBody?.weight?.change ?? null,
+    currentPresent: body?.weight?.change != null, previousPresent: prevBody?.weight?.change != null,
+    hasPrevious: !!previous, kind: 'sum', unit: body?.unit || 'kg',
+    noCurrentText: 'Not enough weigh-ins for a range change in this period',
+    noPreviousText: 'Not enough weigh-ins for a previous-period range change',
+    noBothText: 'Not enough weigh-ins for a range change in either period',
+  });
+  const bodyEmptyHeadline = 'No weigh-ins or body measurements recorded in this range';
   const chart = makeChart({
-    id: 'body-weight', title: 'Bodyweight trend', description: 'Latest recorded weigh-in per period; empty periods are gaps, not zero. Dashed line is the equal-length previous period.',
+    id: 'body-weight', title: 'Bodyweight trend', description: 'Latest recorded weigh-in per period; periods with no weigh-in are missing observations (gaps), not zero weight. Dashed line is the equal-length previous period.',
     points, series: [
       { id: 'weight', label: 'Latest weigh-in', unit: body?.unit || 'kg', format: 'weight', axis: 'primary', field: 'value' },
       { id: 'mean', label: 'Bucket mean', unit: body?.unit || 'kg', format: 'weight', axis: 'readout', field: 'value2' },
     ],
     unitLabel: body?.unit || 'kg', yLabel: `Weight (${body?.unit || 'kg'})`, xLabel: 'Period',
-    comparison: makeComparison(body?.weight?.latest ?? null, prevBody?.weight?.latest ?? null, { kind: 'snapshot', unit: body?.unit || 'kg' }),
+    comparison: weightComparison,
     previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
-    emptyHeadline: 'No weigh-ins in range',
+    emptyHeadline: 'No weigh-ins recorded in this range',
   });
   const metrics = [
-    { label: 'Latest weight', value: body?.weight?.latest != null ? formatWeightValue(body.weight.latest, body.unit) : '—', note: body?.weight?.date ? `Recorded ${fmtDate(body.weight.date)}` : 'No weigh-in in range' },
-    { label: '7-day average', value: weight?.average7 != null ? formatWeightValue(weight.average7, weight.unit) : '—', note: 'Rolling 7-day mean of valid weigh-ins' },
-    { label: 'Range change', value: body?.weight?.change != null ? `${body.weight.change > 0 ? '+' : ''}${body.weight.change} ${body.unit}` : '—', note: 'First to latest weigh-in in range' },
+    { label: 'Latest weight', value: body?.weight?.latest != null ? formatWeightValue(body.weight.latest, body.unit) : 'No weigh-ins', note: body?.weight?.date ? `Recorded ${fmtDate(body.weight.date)}` : 'No weigh-in recorded in range' },
+    { label: '7-day average', value: weight?.average7 != null ? formatWeightValue(weight.average7, weight.unit) : (body?.weight?.latest != null ? 'Not enough data' : 'No weigh-ins'), note: 'Rolling 7-day mean of valid weigh-ins' },
+    { label: 'Range change', value: body?.weight?.change != null ? `${body.weight.change > 0 ? '+' : ''}${body.weight.change} ${body.unit}` : (rawWeighIns.length < 2 ? 'Not enough weigh-ins' : 'No change data'), note: 'First to latest weigh-in in range' },
     { label: '21-day trend', value: weight?.rate?.enough ? `${weight.rate.perWeek >= 0 ? '+' : '−'}${Math.abs(weight.rate.perWeek).toFixed(2)} ${weight.unit}/wk` : 'Needs 6 weigh-ins over 10 days', note: 'Least-squares trend; no goal ETA predicted' },
     { label: 'Target', value: weight?.targetWeight ? formatWeightValue(weight.targetWeight, weight.unit) : 'Not set', note: 'No tissue-change or ETA prediction' },
     { label: 'Body fat', value: body?.bodyFat ? `${round1(body.bodyFat.latestPct)}%` : 'Not recorded', note: body?.bodyFat ? `Entered ${fmtDate(body.bodyFat.date)}${body.bodyFat.deltaPp != null ? ` · ${body.bodyFat.deltaPp > 0 ? '+' : ''}${round1(body.bodyFat.deltaPp)} pp change` : ''}` : 'Never inferred from weight or photos' },
@@ -2480,19 +2923,33 @@ function buildBodyArea(ctx) {
   const siteRows = (body?.sites || []).map((site) => ({ label: site.label, value: site.latestCm != null ? `${round1(site.latestCm)} ${body.measurementUnit}` : '—', note: `${site.latestDate ? fmtDate(site.latestDate) : 'date unavailable'}${site.deltaCm != null ? ` · ${site.deltaCm > 0 ? '+' : ''}${round1(site.deltaCm)} ${body.measurementUnit}` : ''}${site.legacy ? ' · legacy site' : ''}` }));
   const rawRows = rawWeighIns.slice().reverse().map((entry) => ({ label: fmtDate(entry.date), value: formatWeightValue(Number(entry.weight), body?.unit || weight?.unit || 'kg'), note: 'Raw entered weigh-in' }));
   const tables = [
-    { title: 'Raw weigh-ins in range', rows: rawRows },
+    { title: 'Raw weigh-ins in range', rows: rawRows, empty: 'No weigh-ins recorded in this range.' },
     ...(siteRows.length ? [{ title: 'Body measurements (entered only)', rows: siteRows }] : [{ title: 'Body measurements', rows: [], empty: 'No waist or tape measurements recorded. Body fat/composition are never inferred from weight.' }]),
   ];
+  const hasWeight = body?.weight?.latest != null;
+  const hasSites = Number(body?.siteCount) > 0;
+  const hasBodyFat = !!body?.bodyFat;
   return {
     id: 'body', label: 'Body',
-    headline: body?.weight?.latest != null ? formatWeightValue(body.weight.latest, body.unit) : '—',
-    headlineLabel: `${rangeLabel(ctx)} · ${rawWeighIns.length} weigh-in${rawWeighIns.length === 1 ? '' : 's'}`,
-    summary: body?.weight?.latest != null ? `${formatWeightValue(body.weight.latest, body.unit)} latest · 7-day avg ${weight?.average7 != null ? formatWeightValue(weight.average7, body.unit) : '—'} · body fat ${body.bodyFat ? `${round1(body.bodyFat.latestPct)}% entered` : 'not recorded'} · waist ${body.sites?.find((s) => s.key === 'waist')?.latestCm != null ? `${round1(body.sites.find((s) => s.key === 'waist').latestCm)} ${body.measurementUnit}` : 'not recorded'}` : 'No weigh-ins or body measurements in range',
+    headline: hasWeight ? formatWeightValue(body.weight.latest, body.unit) : 'No weigh-ins',
+    headlineLabel: hasWeight ? `${rangeLabel(ctx)} · ${rawWeighIns.length} weigh-in${rawWeighIns.length === 1 ? '' : 's'}` : `${rangeLabel(ctx)} · no weigh-ins recorded`,
+    summary: hasWeight
+      ? `${formatWeightValue(body.weight.latest, body.unit)} latest · 7-day avg ${weight?.average7 != null ? formatWeightValue(weight.average7, body.unit) : '—'} · body fat ${body.bodyFat ? `${round1(body.bodyFat.latestPct)}% entered` : 'not recorded'} · waist ${body.sites?.find((s) => s.key === 'waist')?.latestCm != null ? `${round1(body.sites.find((s) => s.key === 'waist').latestCm)} ${body.measurementUnit}` : 'not recorded'}`
+      : (hasSites || hasBodyFat)
+        ? `No weigh-ins recorded in this range${hasSites ? ` · ${body.siteCount} tape site${body.siteCount === 1 ? '' : 's'} entered` : ''}${hasBodyFat ? ' · body fat entered' : ''}. Missing weigh-ins are not zero weight.`
+        : 'No weigh-ins or body measurements recorded in this range.',
     metrics,
     comparisons: [
-      { label: 'Latest weight vs previous period latest', ...makeComparison(body?.weight?.latest ?? null, prevBody?.weight?.latest ?? null, { kind: 'snapshot', unit: body?.unit || 'kg' }) },
-      { label: 'Range change vs previous period', ...makeComparison(body?.weight?.change ?? null, prevBody?.weight?.change ?? null, { kind: 'sum', unit: body?.unit || 'kg' }) },
-      { label: 'Tape sites', ...makeComparison(body?.siteCount ?? 0, prevBody?.siteCount ?? 0, { kind: 'count' }) },
+      { label: 'Latest weight vs previous period latest', ...weightComparison },
+      { label: 'Range change vs previous period', ...changeComparison },
+      { label: 'Tape sites', ...makePresenceComparison({
+        currentValue: body?.siteCount ?? 0, previousValue: prevBody?.siteCount ?? 0,
+        currentPresent: hasSites, previousPresent: Number(prevBody?.siteCount) > 0,
+        hasPrevious: !!previous, kind: 'count',
+        noCurrentText: 'No tape measurements recorded in this period',
+        noPreviousText: 'No tape measurements recorded in previous period',
+        noBothText: 'No tape measurements recorded in either period',
+      }) },
     ],
     details: [
       ...(body?.bodyFat ? [{ label: 'Entered body fat', value: `${round1(body.bodyFat.latestPct)}%`, note: `${fmtDate(body.bodyFat.date)} · entered reading only` }] : []),
@@ -2507,6 +2964,8 @@ function buildBodyArea(ctx) {
       'Missing days/buckets are gaps, not zero weight. No weight-loss ETA is predicted.',
     ],
     empty: !body || (!body.weight?.latest && !body.siteCount && !body.bodyFat),
+    emptyHeadline: bodyEmptyHeadline,
+    emptyNote: 'Try another range. Missing weigh-ins and measurements are not shown as zero.',
     partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
     disclosure: disclosure({
       source: 'analytics/body-metrics.js · metrics/bodyweight.js · metrics/measurements.js',
@@ -2532,6 +2991,8 @@ function buildBodyArea(ctx) {
 function buildMotorsportArea(ctx) {
   const { totals, prevTotals, previous, buckets, todayISO } = ctx;
   const sessions = totals.sessions.filter((session) => session.category === 'motorised');
+  const allFacts = durationFacts(sessions);
+  const hasKnownDuration = allFacts.known > 0;
   const prevSessions = prevTotals?.sessions?.filter((session) => session.category === 'motorised') || [];
   const minutes = round1(sessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0));
   const prevMinutes = round1(prevSessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0));
@@ -2551,29 +3012,42 @@ function buildMotorsportArea(ctx) {
     const bucketSessions = sessions.filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
     const bucketMinutes = bucketSessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0);
     const bucketKnown = bucketSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
-    const bucketUnknown = bucketSessions.length - bucketKnown.length;
+    const bucketUnrated = bucketSessions.filter((session) => session.rpe == null).length;
+    const bucketRatedMissingDuration = bucketSessions.filter((session) => session.rpe != null && !(Number(session.durationSec) > 0)).length;
     const bucketLoad = bucketKnown.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
     const isFuture = bucket.startISO > todayISO;
     const distance = bucketSessions.reduce((sum, session) => sum + (Number(session.recordedDistanceM) || 0), 0);
-    const hasBucketMoto = bucketSessions.length > 0;
-    return point(isFuture || !hasBucketMoto ? null : round1(bucketMinutes), {
+    const bucketFacts = durationFacts(bucketSessions);
+    const hasBucketMoto = bucketFacts.total > 0;
+    const hasBucketDuration = bucketFacts.known > 0;
+    const missingText = isFuture ? 'Future period — no motorised sessions yet'
+      : !hasBucketMoto ? 'No motorised sessions recorded in this period'
+        : !hasBucketDuration ? `Duration unknown for ${bucketFacts.total} recorded motorised session${bucketFacts.total === 1 ? '' : 's'}` : '';
+    const loadDetail = !hasBucketMoto
+      ? 'No recorded motorised load in this period'
+      : `Load: ${bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known` : 'unknown — not calculated'}${bucketRatedMissingDuration ? ` · ${bucketRatedMissingDuration} rated without duration` : ''}${bucketUnrated ? ` · ${bucketUnrated} unrated` : ''}`;
+    return point(isFuture || !hasBucketMoto || !hasBucketDuration ? null : round1(bucketMinutes), {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
-      display: isFuture || !hasBucketMoto ? '—' : formatDurationMinutes(bucketMinutes),
+      display: isFuture || !hasBucketMoto ? '—' : !hasBucketDuration ? 'Duration unknown' : formatDurationMinutes(bucketMinutes),
+      missingText,
       value2: bucketKnown.length ? round1(bucketLoad) : null,
-      display2: !hasBucketMoto ? '—' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketUnknown ? ` · ${bucketUnknown} unrated` : ''}` : 'Load unknown (unrated)',
+      display2: !hasBucketMoto ? '—' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketRatedMissingDuration ? ` · ${bucketRatedMissingDuration} missing duration` : ''}${bucketUnrated ? ` · ${bucketUnrated} unrated` : ''}` : 'Load unknown (effort or duration missing)',
       value3: distance > 0 ? round1(distance / 1000) : null,
       display3: distance > 0 ? `${(distance / 1000).toFixed(1)} km recorded (motorised)` : 'No recorded distance',
       detail: {
         title: bucket.fullLabel,
         lines: [
-          bucketSessions.length ? `${bucketSessions.length} motorised session${bucketSessions.length === 1 ? '' : 's'} · ${formatDurationMinutes(bucketMinutes)}` : 'No motorised sessions in bucket',
-          bucketSessions.length ? `Load: ${bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known` : 'effort unknown'}` : '',
+          isFuture ? 'Future period — no motorised sessions yet'
+            : !hasBucketMoto ? 'No motorised sessions recorded in this period'
+              : !hasBucketDuration ? `Duration unknown for ${bucketFacts.total} recorded motorised session${bucketFacts.total === 1 ? '' : 's'} — no motorised time claimed`
+                : `${bucketFacts.total} motorised session${bucketFacts.total === 1 ? '' : 's'} · ${formatDurationMinutes(bucketMinutes)}${bucketFacts.unknown ? ` · ${bucketFacts.unknown} duration unknown` : ''}`,
+          loadDetail,
           distance > 0 ? `${(distance / 1000).toFixed(1)} km recorded motorised distance — never human-powered` : 'No recorded motorised distance',
         ],
         rows: bucketSessions.map((session) => ({
           label: `${session.title} · ${fmtDate(session.localDate)}`,
-          value: session.rpe != null && Number(session.durationSec) > 0 ? `${Math.round(session.load)} pts` : 'Unknown effort',
-          note: `${Math.round((session.durationSec || 0) / 60)} min${session.recordedDistanceM != null ? ` · ${(session.recordedDistanceM / 1000).toFixed(1)} km recorded` : ''}${session.physiology?.avgHR != null ? ` · ${Math.round(session.physiology.avgHR)} bpm avg` : ''}${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'}`,
+          value: session.rpe != null && Number(session.durationSec) > 0 ? `${Math.round(session.load)} pts` : (!(Number(session.durationSec) > 0) ? 'Duration unknown' : 'Unknown effort'),
+          note: `${Number(session.durationSec) > 0 ? `${Math.round(Number(session.durationSec) / 60)} min` : 'Duration unknown'}${session.recordedDistanceM != null ? ` · ${(session.recordedDistanceM / 1000).toFixed(1)} km recorded` : ''}${session.physiology?.avgHR != null ? ` · ${Math.round(session.physiology.avgHR)} bpm avg` : ''}${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'}`,
         })),
         sessionIds: bucketSessions.map((session) => session.id),
       },
@@ -2582,69 +3056,110 @@ function buildMotorsportArea(ctx) {
   const previousPoints = (ctx.previousBuckets || []).map((bucket) => {
     if (!bucket) return null;
     const bucketSessions = prevSessions.filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
+    const bucketFacts = durationFacts(bucketSessions);
     const bucketMinutes = bucketSessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0);
     const bucketKnown = bucketSessions.filter((session) => session.rpe != null && Number(session.durationSec) > 0);
-    const bucketUnknown = bucketSessions.length - bucketKnown.length;
+    const bucketUnrated = bucketSessions.filter((session) => session.rpe == null).length;
+    const bucketRatedMissingDuration = bucketSessions.filter((session) => session.rpe != null && !(Number(session.durationSec) > 0)).length;
     const bucketLoad = bucketKnown.reduce((sum, session) => sum + (Number(session.load) || 0), 0);
     const distance = bucketSessions.reduce((sum, session) => sum + (Number(session.recordedDistanceM) || 0), 0);
-    const hasPreviousMoto = bucketSessions.length > 0;
-    return previousPoint(hasPreviousMoto ? round1(bucketMinutes) : null, {
+    const hasPreviousMoto = bucketFacts.total > 0;
+    const hasPreviousDuration = bucketFacts.known > 0;
+    return previousPoint(hasPreviousMoto && hasPreviousDuration ? round1(bucketMinutes) : null, {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
       label: bucket.label, fullLabel: bucket.fullLabel,
-      display: hasPreviousMoto ? formatDurationMinutes(bucketMinutes) : '—',
+      display: !hasPreviousMoto ? '—' : !hasPreviousDuration ? 'Duration unknown' : formatDurationMinutes(bucketMinutes),
+      missingText: !hasPreviousMoto ? 'No motorised sessions recorded in previous period' : !hasPreviousDuration ? 'Duration unknown in previous period' : '',
       value2: bucketKnown.length ? round1(bucketLoad) : null,
-      display2: !hasPreviousMoto ? '—' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketUnknown ? ` · ${bucketUnknown} unrated` : ''}` : 'Load unknown (unrated)',
+      display2: !hasPreviousMoto ? '—' : bucketKnown.length ? `${fmtNumber(bucketLoad)} pts known${bucketRatedMissingDuration ? ` · ${bucketRatedMissingDuration} missing duration` : ''}${bucketUnrated ? ` · ${bucketUnrated} unrated` : ''}` : 'Load unknown (effort or duration missing)',
       value3: distance > 0 ? round1(distance / 1000) : null,
       display3: distance > 0 ? `${(distance / 1000).toFixed(1)} km recorded (motorised)` : 'No recorded distance',
       sessionIds: bucketSessions.map((session) => session.id),
     });
   }).filter(Boolean);
+  const motorsportComparison = makeDurationComparison({
+    currentMinutes: minutes, previousMinutes: prevSessions.length ? prevMinutes : null,
+    currentSessions: sessions, previousSessions: prevSessions, hasPrevious: !!previous, unit: 'minutes', subject: 'motorised sessions',
+  });
+  const motorsportSessionsComparison = makePresenceComparison({
+    currentValue: sessions.length, previousValue: prevSessions.length,
+    currentPresent: sessions.length > 0, previousPresent: prevSessions.length > 0,
+    hasPrevious: !!previous, kind: 'sum',
+    noCurrentText: 'No motorised sessions recorded in this period',
+    noPreviousText: 'No motorised sessions recorded in previous period',
+    noBothText: 'No motorised sessions recorded in either period',
+  });
+  const motorsportDistanceComparison = makePresenceComparison({
+    currentValue: recordedDistanceM / 1000, previousValue: prevDistanceM / 1000,
+    currentPresent: recordedDistanceM > 0, previousPresent: prevDistanceM > 0,
+    hasPrevious: !!previous, kind: 'sum', unit: 'km',
+    noCurrentText: 'No recorded motorised distance in this period',
+    noPreviousText: 'No recorded motorised distance in previous period',
+    noBothText: 'No recorded motorised distance in either period',
+  });
+  const motorsportEmptyHeadline = !allFacts.total
+    ? 'No motorised sessions recorded in this range'
+    : !hasKnownDuration
+      ? 'Recorded motorised sessions have no duration — motorised time is unknown'
+      : 'No motorised sessions recorded in this range';
   const chart = makeChart({
-    id: 'motorsport-time', title: 'Motorised time & recorded distance', description: 'Motorised duration by period; recorded motorised distance and known load stay separate from human-powered totals. Dashed line is the equal-length previous period.',
+    id: 'motorsport-time', title: 'Motorised time & recorded distance', description: 'Motorised duration by period; recorded motorised distance and known load stay separate from human-powered totals. Periods with no session or no recorded duration are gaps, never zero minutes. Dashed line is the equal-length previous period.',
     points, series: [
       { id: 'minutes', label: 'Motorised time', unit: 'minutes', format: 'minutes', axis: 'primary', field: 'value' },
       { id: 'load', label: 'Known load', unit: 'pts', format: 'number', axis: 'readout', field: 'value2' },
       { id: 'distance', label: 'Recorded motorised distance', unit: 'km', format: 'distance', axis: 'readout', field: 'value3' },
     ],
     unitLabel: 'minutes', yLabel: 'Motorised minutes', xLabel: 'Period',
-    comparison: makeComparison(minutes, prevSessions.length ? prevMinutes : null, { kind: 'sum', unit: 'min' }),
+    comparison: motorsportComparison,
     previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
-    emptyHeadline: 'No motorised sessions in range',
+    emptyHeadline: motorsportEmptyHeadline,
   });
-  const contributionRows = sessions.slice().sort((a, b) => String(b.localDate).localeCompare(String(a.localDate))).map((session) => ({
-    label: session.title,
-    value: session.rpe != null && Number(session.durationSec) > 0 ? `${Math.round(session.load)} pts` : 'Unknown effort',
-    note: `${fmtDate(session.localDate)} · ${Math.round((session.durationSec || 0) / 60)} min${session.recordedDistanceM != null ? ` · ${(session.recordedDistanceM / 1000).toFixed(1)} km recorded (not human-powered)` : ''}${session.physiology?.avgHR != null ? ` · ${Math.round(session.physiology.avgHR)} bpm avg` : ''}${session.physiology?.highIntensityMin != null ? ` · ${round1(session.physiology.highIntensityMin)} min zones 4–5` : ''}${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'}`,
-  }));
+  const contributionRows = sessions.slice().sort((a, b) => String(b.localDate).localeCompare(String(a.localDate))).map((session) => {
+    const durationKnown = Number(session.durationSec) > 0;
+    return {
+      label: session.title,
+      value: session.rpe != null && durationKnown ? `${Math.round(session.load)} pts` : (!durationKnown ? 'Duration unknown' : 'Unknown effort'),
+      note: `${fmtDate(session.localDate)} · ${durationKnown ? `${Math.round(Number(session.durationSec) / 60)} min` : 'Duration unknown'}${session.recordedDistanceM != null ? ` · ${(session.recordedDistanceM / 1000).toFixed(1)} km recorded (not human-powered)` : ''}${session.physiology?.avgHR != null ? ` · ${Math.round(session.physiology.avgHR)} bpm avg` : ''}${session.physiology?.highIntensityMin != null ? ` · ${round1(session.physiology.highIntensityMin)} min zones 4–5` : ''}${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'}`,
+    };
+  });
   const metrics = [
-    { label: 'Motorised time', value: formatDurationMinutes(minutes), note: `${sessions.length} session${sessions.length === 1 ? '' : 's'}` },
+    { label: 'Motorised time', value: !allFacts.total ? 'No sessions' : !hasKnownDuration ? 'Duration unknown' : formatDurationMinutes(minutes), note: !allFacts.total ? 'No motorised sessions recorded' : `${sessions.length} session${sessions.length === 1 ? '' : 's'}${allFacts.unknown ? ` · ${allFacts.unknown} duration unknown` : ''}` },
     { label: 'Recorded motorised distance', value: recordedDistanceM > 0 ? `${(recordedDistanceM / 1000).toFixed(1)} km` : 'Not recorded', note: 'Recorded evidence only — never human-powered distance or pace' },
     { label: 'Known load', value: `${loadDisplay.valueText}${loadDisplay.unit ? ` ${loadDisplay.unit}` : ''}`, note: loadDisplay.coverageText },
-    { label: 'Session RPE', value: rpes.length ? `${fmtDecimal(mean(rpes), 1)} / 10` : 'Not recorded', note: `${rpes.length} rated of ${sessions.length} sessions` },
+    { label: 'Session RPE', value: rpes.length ? `${fmtDecimal(mean(rpes), 1)} / 10` : 'Not recorded', note: !sessions.length ? 'No sessions recorded in range' : `${rpes.length} rated of ${sessions.length} sessions` },
     { label: 'Heart rate', value: avgHR != null ? `${Math.round(avgHR)} avg${maxHR != null ? ` · ${Math.round(maxHR)} max` : ''} bpm` : 'Not recorded', note: hrSessions.length ? `${hrSessions.length} session${hrSessions.length === 1 ? '' : 's'} with HR` : 'No recording supplied HR' },
     { label: 'Measured zone minutes (4–5)', value: zoneMinutes != null ? `${zoneMinutes} min` : 'Not available', note: zoneSessions.length ? `${zoneSessions.length} session${zoneSessions.length === 1 ? '' : 's'} with zone data` : 'Unavailable when no HR zones — never zero' },
     { label: 'Provider training load', value: providerLoads.length ? fmtNumber(providerLoads.reduce((sum, v) => sum + Number(v), 0)) : 'Not supplied', note: 'Provider units; kept separate from session RPE load' },
   ];
+  const motorsportSummary = !allFacts.total
+    ? 'No motorised sessions recorded in this range — no duration or load to total.'
+    : !hasKnownDuration
+      ? `${sessions.length} recorded motorised session${sessions.length === 1 ? '' : 's'} · duration not recorded${recordedDistanceM > 0 ? ` · ${(recordedDistanceM / 1000).toFixed(1)} km recorded` : ''} · ${loadDisplay.coverageText}`
+      : `${sessions.length} motorised session${sessions.length === 1 ? '' : 's'} · ${formatDurationMinutes(minutes)}${allFacts.unknown ? ` (${allFacts.unknown} duration unknown)` : ''}${recordedDistanceM > 0 ? ` · ${(recordedDistanceM / 1000).toFixed(1)} km recorded` : ''} · ${loadDisplay.coverageText}`;
   return {
     id: 'motorsport', label: 'Motorsport',
-    headline: formatDurationMinutes(minutes),
-    headlineLabel: `${rangeLabel(ctx)} · ${sessions.length} session${sessions.length === 1 ? '' : 's'}`,
-    summary: `${sessions.length} motorised session${sessions.length === 1 ? '' : 's'} · ${formatDurationMinutes(minutes)}${recordedDistanceM > 0 ? ` · ${(recordedDistanceM / 1000).toFixed(1)} km recorded` : ''} · ${loadDisplay.coverageText}`,
+    headline: !allFacts.total ? 'No motorised sessions' : !hasKnownDuration ? 'Duration unknown' : formatDurationMinutes(minutes),
+    headlineLabel: !allFacts.total ? `${rangeLabel(ctx)} · no motorised sessions recorded` : `${rangeLabel(ctx)} · ${sessions.length} session${sessions.length === 1 ? '' : 's'}${allFacts.unknown ? ` · ${allFacts.unknown} duration unknown` : ''}`,
+    summary: motorsportSummary,
     metrics,
     comparisons: [
-      { label: 'Motorised time vs previous period', ...makeComparison(minutes, prevSessions.length ? prevMinutes : null, { kind: 'sum', unit: 'min' }) },
-      { label: 'Sessions vs previous period', ...makeComparison(sessions.length, prevSessions.length, { kind: 'sum' }) },
-      { label: 'Recorded distance vs previous period', ...makeComparison(recordedDistanceM / 1000, prevDistanceM / 1000, { kind: 'sum', unit: 'km' }) },
+      { label: 'Motorised time vs previous period', ...motorsportComparison },
+      { label: 'Sessions vs previous period', ...motorsportSessionsComparison },
+      { label: 'Recorded distance vs previous period', ...motorsportDistanceComparison },
     ],
     details: contributionRows,
     charts: [chart], chart,
-    tables: [{ title: 'Motorised session contributions', rows: contributionRows }],
+    tables: [{ title: 'Motorised session contributions', rows: contributionRows, empty: 'No motorised sessions recorded in this range.' }],
     insights: [
       'Motorised duration, session RPE (when supplied) and physiology stay separate from running, walking and cycling.',
       recordedDistanceM > 0 ? 'Recorded motorised distance is evidence only and never enters human-powered distance or pace.' : 'No recorded motorised distance; no distance is fabricated.',
       zoneMinutes != null ? 'Zone minutes come only from recordings with HR zone data.' : 'No motorised recording supplied HR zones; zone minutes are unavailable, not zero.',
     ],
     empty: sessions.length === 0,
+    emptyHeadline: motorsportEmptyHeadline,
+    emptyNote: allFacts.total
+      ? 'Recorded motorised sessions exist, but duration was not recorded; motorised time stays unknown.'
+      : 'Try another range. Motorised time is not shown as zero when no session was recorded.',
     partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
     disclosure: disclosure({
       source: 'activities/accounting.js · metrics/hybrid-load.js · activities/classification.js',
@@ -2707,16 +3222,17 @@ function buildConsistencyArea(ctx) {
     return point(isFuture ? null : pct, {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
       display: isFuture ? '—' : bucketDue > 0 ? `${pct}% adherence` : 'No due sessions',
+      missingText: isFuture ? 'Future period — no planned sessions yet' : bucketDue > 0 ? '' : 'No planned sessions due in this period',
       value2: bucketLogged, display2: `${bucketLogged}/${bucketDue} planned logged`,
       value3: sessions.length, display3: `${sessions.length} total session${sessions.length === 1 ? '' : 's'} · ${activeDates.size} active day${activeDates.size === 1 ? '' : 's'}`,
       detail: {
         title: bucket.fullLabel,
         lines: [
-          bucketDue > 0 ? `${bucketLogged} of ${bucketDue} due planned sessions logged (${pct}%)` : 'No planned sessions due in this bucket',
+          isFuture ? 'Future period — no adherence recorded yet' : bucketDue > 0 ? `${bucketLogged} of ${bucketDue} due planned sessions logged (${pct}%)` : 'No planned sessions due in this period',
           `Missed ${bucketMissed} · skipped ${bucketSkipped} · moved ${bucketMoved} · extra/unlinked activities ${bucketExtra}`,
           `${sessions.length} recorded sessions across ${activeDates.size} active days`,
         ],
-        rows: sessions.map((session) => ({ label: `${session.title} · ${fmtDate(session.localDate)}`, value: session.category, note: `${Math.round((session.durationSec || 0) / 60)} min${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'}` })),
+        rows: sessions.map((session) => ({ label: `${session.title} · ${fmtDate(session.localDate)}`, value: session.category, note: `${Number(session.durationSec) > 0 ? `${Math.round((session.durationSec || 0) / 60)} min` : 'Duration unknown'}${session.rpe != null ? ` · RPE ${session.rpe}` : ' · unrated'}` })),
         sessionIds: sessions.map((session) => session.id),
         weekRows: bucketWeeks.map((week) => ({ week: week.weekNumber, planned: week.planned, due: week.due, logged: week.logged, finished: week.finished, missed: week.missed, skipped: week.skipped, moved: week.moved, adherencePct: week.adherencePct })),
       },
@@ -2738,6 +3254,7 @@ function buildConsistencyArea(ctx) {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
       label: bucket.label, fullLabel: bucket.fullLabel,
       display: bucketDue > 0 ? `${pct}% adherence` : 'No due sessions',
+      missingText: bucketDue > 0 ? '' : 'No planned sessions due in previous period',
       value2: bucketLogged, display2: `${bucketLogged}/${bucketDue} planned logged`,
       value3: prevSessions.length, display3: `${prevSessions.length} total session${prevSessions.length === 1 ? '' : 's'} · ${prevActiveDates.size} active day${prevActiveDates.size === 1 ? '' : 's'}`,
       detail: {
@@ -2762,18 +3279,23 @@ function buildConsistencyArea(ctx) {
     const sessions = totals.sessions.filter((session) => session.localDate >= bucket.startISO && session.localDate <= bucket.endISO);
     const activeDays = new Set(sessions.map((session) => session.localDate)).size;
     const isFuture = bucket.startISO > todayISO;
+    const facts = durationFacts(sessions);
+    const minutes = sessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0);
     return point(isFuture || sessions.length === 0 ? null : activeDays, {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, label: bucket.label, fullLabel: bucket.fullLabel,
       display: isFuture || sessions.length === 0 ? '—' : `${activeDays} active day${activeDays === 1 ? '' : 's'}`,
+      missingText: isFuture ? 'Future period — no activity yet' : sessions.length > 0 ? '' : 'No recorded activity in this period',
       value2: sessions.length || null, display2: sessions.length ? `${sessions.length} session${sessions.length === 1 ? '' : 's'}` : '—',
-      value3: sessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0),
+      value3: facts.known ? round1(minutes) : null,
       detail: {
         title: bucket.fullLabel,
         lines: [
-          sessions.length ? `${activeDays} active day${activeDays === 1 ? '' : 's'} across ${sessions.length} recorded session${sessions.length === 1 ? '' : 's'}` : 'No recorded activity in this period (gap, not zero)',
-          sessions.length ? `${formatDurationMinutes(sessions.reduce((sum, session) => sum + (Number(session.durationSec) || 0) / 60, 0))} recorded training time` : 'No training time recorded',
+          sessions.length ? `${activeDays} active day${activeDays === 1 ? '' : 's'} across ${sessions.length} recorded session${sessions.length === 1 ? '' : 's'}` : 'No recorded activity in this period',
+          sessions.length
+            ? (facts.known ? `${formatDurationMinutes(minutes)} recorded training time${facts.unknown ? ` · ${facts.unknown} duration unknown` : ''}` : `Duration unknown for ${facts.total} recorded session${facts.total === 1 ? '' : 's'} — no training time claimed`)
+            : 'No training time recorded',
         ],
-        rows: sessions.map((session) => ({ label: `${session.title} · ${fmtDate(session.localDate)}`, value: `${Math.round((session.durationSec || 0) / 60)} min`, note: session.rpe != null ? `RPE ${session.rpe}` : 'Effort unknown' })),
+        rows: sessions.map((session) => ({ label: `${session.title} · ${fmtDate(session.localDate)}`, value: Number(session.durationSec) > 0 ? `${Math.round((session.durationSec || 0) / 60)} min` : 'Duration unknown', note: session.rpe != null ? `RPE ${session.rpe}` : 'Effort unknown' })),
         sessionIds: sessions.map((session) => session.id),
       },
     });
@@ -2786,10 +3308,28 @@ function buildConsistencyArea(ctx) {
       key: bucket.key, startISO: bucket.startISO, endISO: bucket.endISO, dateISO: bucket.dateISO || null,
       label: bucket.label, fullLabel: bucket.fullLabel,
       display: prevSessions.length ? `${activeDays} active day${activeDays === 1 ? '' : 's'}` : '—',
+      missingText: prevSessions.length ? '' : 'No recorded activity in previous period',
       value2: prevSessions.length || null, display2: prevSessions.length ? `${prevSessions.length} session${prevSessions.length === 1 ? '' : 's'}` : '—',
     });
   }).filter(Boolean);
-  const activityComparison = makeComparison(activeDayCount, prevTotals?.activeDays ?? null, { kind: 'sum', unit: 'days' });
+  const activityComparison = makePresenceComparison({
+    currentValue: activeDayCount, previousValue: prevTotals?.activeDays ?? 0,
+    currentPresent: totals.sessionCount > 0, previousPresent: (prevTotals?.sessionCount ?? 0) > 0,
+    hasPrevious: !!previous, kind: 'sum', unit: 'days',
+    noCurrentText: 'No recorded activity in this period',
+    noPreviousText: 'No recorded activity in previous period',
+    noBothText: 'No recorded activity in either period',
+  });
+  const adherenceComparison = makePresenceComparison({
+    currentValue: adherencePct, previousValue: prevAdherence,
+    currentPresent: adherencePct != null, previousPresent: prevAdherence != null,
+    hasPrevious: !!previous, kind: 'average', unit: '%',
+    noCurrentText: 'No planned sessions due in this period',
+    noPreviousText: 'No planned sessions due in previous period',
+    noBothText: 'No planned sessions due in either period',
+  });
+  const consistencyActivityEmptyHeadline = 'No recorded activity in this range';
+  const consistencyPlanEmptyHeadline = 'No planned sessions recorded in this range';
   const chart = makeChart(planPrimaryAvailable ? {
     id: 'consistency-adherence', title: 'Plan adherence & activity',
     description: 'Adherence is logged planned sessions divided by due planned occurrences — never a fixed five-session target. Periods with no due sessions are gaps, not 0%. Dashed line is the equal-length previous period.',
@@ -2799,12 +3339,12 @@ function buildConsistencyArea(ctx) {
       { id: 'activities', label: 'Total sessions', unit: 'sessions', format: 'number', axis: 'readout', field: 'value3' },
     ],
     unitLabel: '%', yLabel: 'Adherence (%)', xLabel: 'Period',
-    comparison: previous ? makeComparison(adherencePct, prevAdherence, { kind: 'average', unit: '%' }) : null,
+    comparison: previous ? adherenceComparison : null,
     previous: previous ? { ...previousRangeMeta(previous), points: previousPoints } : null,
-    emptyHeadline: 'No plan or activity history in range',
+    emptyHeadline: consistencyPlanEmptyHeadline,
   } : {
     id: 'consistency-activity', title: 'Active days & sessions',
-    description: 'Active days per period from recorded sessions. Periods with no activity are gaps, not zero; dashed line is the equal-length previous period.',
+    description: 'Active days per period from recorded sessions. Periods with no recorded activity are gaps, not zero; dashed line is the equal-length previous period.',
     points: activityPoints, series: [
       { id: 'activeDays', label: 'Active days', unit: 'days', format: 'number', axis: 'primary', field: 'value' },
       { id: 'sessions', label: 'Sessions', unit: 'sessions', format: 'number', axis: 'readout', field: 'value2' },
@@ -2812,7 +3352,7 @@ function buildConsistencyArea(ctx) {
     unitLabel: 'days', yLabel: 'Active days', xLabel: 'Period',
     comparison: activityComparison,
     previous: previous ? { ...previousRangeMeta(previous), points: activityPreviousPoints } : null,
-    emptyHeadline: 'No activity history in range',
+    emptyHeadline: consistencyActivityEmptyHeadline,
   });
   const plannedWeekRows = plannedWeeks.map((week) => ({
     label: `Week ${week.weekNumber} · ${fmtDate(week.weekStart)} – ${fmtDate(week.weekEnd)}`,
@@ -2824,29 +3364,45 @@ function buildConsistencyArea(ctx) {
     { label: 'Planned occurrences', value: planAvailable ? `${planned} planned · ${due} due` : '—', note: planAvailable ? `${finished} finished · ${upcoming} upcoming` : 'No active plan' },
     { label: 'Missed / skipped / moved', value: planAvailable ? `${missed} missed · ${skipped} skipped · ${moved} moved` : '—', note: 'Kept distinct; never collapsed into a completed day' },
     { label: 'Extra / unlinked activities', value: fmtNumber(extraActivities), note: 'Recorded sessions beyond logged planned occurrences; consistency still counts them as activity' },
-    { label: 'Active days', value: `${activeDayCount} of ${daysInRange}`, note: `${totalPct(activeDayCount, daysInRange)}% of calendar days in range` },
+    { label: 'Active days', value: totals.sessionCount > 0 ? `${activeDayCount} of ${daysInRange}` : 'No sessions', note: totals.sessionCount > 0 ? `${totalPct(activeDayCount, daysInRange)}% of calendar days in range` : 'No recorded sessions in this range' },
     { label: 'Blocks & deloads', value: program ? (blocks.find((block) => block.active)?.label || program.name || 'Active plan') : 'No active plan', note: program ? `${blocks.length} phase block${blocks.length === 1 ? '' : 's'}${program.weeklyVolModifiers?.[String(state?.currentWeek || '1')]?.deload ? ' · current week deload' : ''}` : 'No plan context' },
+  ];
+  const hasRecordedActivity = totals.sessionCount > 0;
+  const consistencyDefaultHeadline = planPrimaryAvailable
+    ? `${adherencePct}%`
+    : hasRecordedActivity
+      ? `${activeDayCount} day${activeDayCount === 1 ? '' : 's'}`
+      : 'No active days recorded';
+  const consistencyActions = [
+    planPrimaryAvailable
+      ? { label: 'Plan adherence vs previous period', ...adherenceComparison }
+      : { label: 'Active days vs previous period', ...activityComparison },
+    { label: 'Sessions vs previous period', ...makePresenceComparison({
+      currentValue: totals.sessionCount, previousValue: prevTotals?.sessionCount ?? 0,
+      currentPresent: totals.sessionCount > 0, previousPresent: (prevTotals?.sessionCount ?? 0) > 0,
+      hasPrevious: !!previous, kind: 'sum',
+      noCurrentText: 'No recorded sessions in this period',
+      noPreviousText: 'No recorded sessions in previous period',
+      noBothText: 'No recorded activity in either period',
+    }) },
+    ...(planPrimaryAvailable ? [{ label: 'Active days vs previous period', ...activityComparison }] : []),
   ];
   return {
     id: 'consistency', label: 'Consistency',
-    headline: planPrimaryAvailable ? `${adherencePct}%` : `${activeDayCount} day${activeDayCount === 1 ? '' : 's'}`,
+    headline: consistencyDefaultHeadline,
     headlineLabel: planPrimaryAvailable ? `Adherence · ${rangeLabel(ctx)}` : `Active days · ${rangeLabel(ctx)}`,
     summary: planPrimaryAvailable
       ? `${adherencePct}% adherence (${loggedPlanned}/${due} due) · ${missed} missed · ${skipped} skipped · ${moved} moved · ${activeDayCount} active days · ${extraActivities} extra activities`
-      : `${planAvailable ? 'No due planned occurrences' : 'No active plan adherence'} · ${activeDayCount} active days across ${totals.sessionCount} sessions`,
+      : hasRecordedActivity
+        ? `${planAvailable ? 'No due planned occurrences' : 'No active plan adherence'} · ${activeDayCount} active days across ${totals.sessionCount} sessions`
+        : 'No recorded activity or active plan in this range — no adherence or active-day count to show as a result.',
     metrics,
-    comparisons: [
-      planPrimaryAvailable
-        ? { label: 'Plan adherence vs previous period', ...makeComparison(adherencePct, prevAdherence, { kind: 'average', unit: '%' }) }
-        : { label: 'Active days vs previous period', ...activityComparison },
-      { label: 'Sessions vs previous period', ...makeComparison(totals.sessionCount, prevTotals?.sessionCount ?? null, { kind: 'sum' }) },
-      ...(planPrimaryAvailable ? [{ label: 'Active days vs previous period', ...makeComparison(activeDayCount, prevTotals?.activeDays ?? null, { kind: 'sum' }) }] : []),
-    ],
+    comparisons: consistencyActions,
     details: plannedWeekRows,
     charts: [chart], chart,
     tables: [
-      { title: 'Program weeks in range', rows: plannedWeekRows },
-      { title: 'Block & deload context', rows: blocks.map((block) => ({ label: block.label || `Block ${block.from}–${block.to}`, value: `${block.planned || 0} planned · ${block.logged || 0} logged · ${block.missed || 0} missed`, note: `${fmtDate(/** @type {any} */ (block).startISO || '')}` })) },
+      { title: 'Program weeks in range', empty: 'No program weeks overlap this range.', rows: plannedWeekRows },
+      { title: 'Block & deload context', empty: 'No active program blocks to show.', rows: blocks.map((block) => ({ label: block.label || `Block ${block.from}–${block.to}`, value: `${block.planned || 0} planned · ${block.logged || 0} logged · ${block.missed || 0} missed`, note: `${fmtDate(/** @type {any} */ (block).startISO || '')}` })) },
     ],
     planAvailable, adherencePct, planned, due, loggedPlanned, finished, missed, skipped, moved, upcoming, extraActivities, blocks,
     insights: [
@@ -2856,6 +3412,8 @@ function buildConsistencyArea(ctx) {
       'Deload and phase blocks come from the active plan context; partial current weeks are labelled and upcoming sessions are not missed.',
     ],
     empty: totals.sessionCount === 0 && !planAvailable,
+    emptyHeadline: planPrimaryAvailable ? consistencyPlanEmptyHeadline : consistencyActivityEmptyHeadline,
+    emptyNote: 'Try another range. No activity or plan history was recorded in this period; zero counts are not substituted for missing data.',
     partial: ctx.resolved.partial, periodNote: ctx.resolved.periodNote,
     disclosure: disclosure({
       source: 'programs/plan-analytics.js · activities/accounting.js · programs/plan-dates.js',

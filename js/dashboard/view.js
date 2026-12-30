@@ -588,7 +588,7 @@ function renderChartSvg(chart, activeIndex, compare) {
   const secondary = overlayField ? points.map((p) => chartField(p, overlayField)) : points.map(() => null);
   const previous = compare && chart.previous ? points.map((_, i) => chartField(prev[i], field)) : points.map(() => null);
   const all = [...primary, ...secondary, ...previous].filter((v) => v != null);
-  if (!points.length || !all.length) return `<div class="dsh-empty"><strong>${esc(chart.emptyHeadline || 'No data in this range')}</strong></div>`;
+  if (!points.length || !all.length) return `<div class="dsh-empty"><strong>${esc(chart.emptyHeadline || 'No data recorded in this range')}</strong>${chart.description ? `<p class="dsh-muted dsh-small">${esc(chart.description)}</p>` : ''}</div>`;
   const { W, compact } = chartDimensions();
   const H = compact ? 178 : 220;
   // Real rendered pixels match viewBox user units closely at both phone and
@@ -656,20 +656,26 @@ function chartReadout(chart, activeIndex, compare) {
   const delta = currentValue != null && previousValue != null ? currentValue - previousValue : null;
   const allowPct = active.format !== 'percent' && active.format !== 'signed' && chart.id !== 'load-form' && previousValue > 0;
   const deltaUnit = active.format === 'weight' ? ` ${active.unit || ''}` : (active.unit && ['sets', 'reps', 'sessions'].includes(active.unit) ? ` ${active.unit}` : '');
-  const deltaText = delta == null ? (previousValue == null ? 'No previous value' : '—') : delta === 0 ? 'No change' : `${delta > 0 ? '+' : '−'}${esc(formatNumber(Math.abs(delta), 2))}${esc(deltaUnit)}${allowPct ? ` (${delta > 0 ? '+' : '−'}${esc(formatNumber(Math.abs((delta / previousValue) * 100), 1))}%)` : ''}`;
+  const currentMissing = point && currentValue == null ? (point.missingText || 'Not recorded for this period') : '';
+  const previousMissing = previousPoint && previousValue == null ? (previousPoint.missingText || 'Not recorded for the previous period') : '';
+  const deltaText = delta == null
+    ? (currentValue == null && previousValue == null ? 'No comparable values recorded'
+      : previousValue == null ? 'No previous value recorded' : 'No current value recorded')
+    : delta === 0 ? 'No change' : `${delta > 0 ? '+' : '−'}${esc(formatNumber(Math.abs(delta), 2))}${esc(deltaUnit)}${allowPct ? ` (${delta > 0 ? '+' : '−'}${esc(formatNumber(Math.abs((delta / previousValue) * 100), 1))}%)` : ''}`;
   const extra = series.filter((_, i) => i !== activeIndex).map((entry) => {
     const f = seriesField(entry, series.indexOf(entry));
-    return `<span><small>${esc(entry.label)}</small> <b>${esc(point ? chartDisplay(point, f) : '—')}</b></span>`;
+    const value = point ? chartField(point, f) : null;
+    return `<span><small>${esc(entry.label)}</small> <b>${esc(value == null ? (point?.missingText || 'Not recorded') : chartDisplay(point, f))}</b></span>`;
   }).join('');
   return `<div class="dsh-readout" data-dsh-readout data-chart="${esc(chart.id)}">
     <div class="dsh-readout__head"><small>Selected period</small><b>${esc(datesLabel(point))}</b></div>
-    <strong class="dsh-readout__value">${esc(point ? (currentValue == null ? '— (gap, not zero)' : chartDisplay(point, field)) : '—')}</strong>
+    <strong class="dsh-readout__value">${esc(point ? (currentValue == null ? currentMissing : chartDisplay(point, field)) : 'No period selected')}</strong>
     <span class="dsh-muted dsh-small">${esc(active.label || chart.title)}${active.unit ? ` · ${esc(active.unit)}` : ''}${point?.qualifier ? ` · ${esc(point.qualifier)}` : ''}</span>
     ${extra ? `<div class="dsh-readout__extra">${extra}</div>` : ''}
     ${chart.previous && compare ? `<div class="dsh-compare">
       <div><small>Previous period</small><b>${esc(previousPoint ? datesLabel(previousPoint) : chart.previous.label || '—')}</b></div>
-      <div><small>Current</small><b>${esc(currentValue == null ? '—' : chartDisplay(point, field))}</b></div>
-      <div><small>Previous</small><b>${esc(previousValue == null ? '—' : chartDisplay(previousPoint, field))}</b></div>
+      <div><small>Current</small><b>${esc(currentValue == null ? currentMissing || 'Not recorded' : chartDisplay(point, field))}</b></div>
+      <div><small>Previous</small><b>${esc(previousValue == null ? previousMissing || 'Not recorded' : chartDisplay(previousPoint, field))}</b></div>
       <div><small>Change</small><b>${esc(deltaText)}</b></div>
     </div>` : ''}
   </div>`;
@@ -688,9 +694,10 @@ function chartTableRows(chart, activeIndex) {
     const delta = cur != null && prevV != null ? cur - prevV : null;
     const cells = series.map((entry) => {
       const f = seriesField(entry, series.indexOf(entry));
-      return `<td>${esc(chartField(point, f) == null ? '—' : chartDisplay(point, f))}</td>`;
+      const value = chartField(point, f);
+      return `<td>${esc(value == null ? 'Not recorded' : chartDisplay(point, f))}</td>`;
     }).join('');
-    return `<tr><td>${esc(datesLabel(point))}${previous ? `<br><small>vs ${esc(datesLabel(previous))}</small>` : ''}</td>${cells}<td>${esc(prevV == null ? '—' : chartDisplay(previous, field))}</td><td>${esc(delta == null ? '—' : `${delta > 0 ? '+' : '−'}${formatNumber(Math.abs(delta), 2)}`)}</td></tr>`;
+    return `<tr><td>${esc(datesLabel(point))}${previous ? `<br><small>vs ${esc(datesLabel(previous))}</small>` : ''}</td>${cells}<td>${esc(prevV == null ? 'Not recorded' : chartDisplay(previous, field))}</td><td>${esc(delta == null ? '—' : `${delta > 0 ? '+' : '−'}${formatNumber(Math.abs(delta), 2)}`)}</td></tr>`;
   }).join('');
 }
 
@@ -908,7 +915,7 @@ function renderArea(area, model) {
       ${heroChange ? `<div class="dsh-change">${esc(heroChange)}</div>` : ''}
       ${controls.length ? `<div class="${area.id === 'strength' ? `dsh-controls dsh-strength-controls${(area.goalOptions || []).length ? ' has-goal' : ''}` : 'dsh-controls'}"${area.id === 'strength' ? ' role="group" aria-label="Strength exercise, goal and metric controls"' : ''}>${controls.join('')}</div>` : ''}
     </section>
-    ${area.empty ? `<div class="dsh-panel dsh-empty"><strong>No data in this range</strong>Try another range. Missing data is never replaced with zero.</div>` : ''}
+    ${area.empty ? `<div class="dsh-panel dsh-empty"><strong>${esc(area.emptyHeadline || 'No data recorded in this range')}</strong>${esc(area.emptyNote || 'Try another range. Missing data is never replaced with zero.')}</div>` : ''}
     ${primaryChart ? renderChart(primaryChart) : ''}
     ${supporting ? `<section class="dsh-support-grid">${supporting}</section>` : ''}
     ${observedPanel}${goalsPanel}
@@ -1156,13 +1163,16 @@ function openChartDialog(chartId) {
   const index = effectivePointIndex(chart, seriesField(activeSeries, 0), chart.points || []);
   const point = chart.points?.[index];
   const detail = point?.detail || { lines: [], rows: [] };
-  const rows = (detail.rows || []).map((row) => `<div class="dsh-kv"><span>${esc(row.label)}</span><strong>${esc(row.value)}</strong></div>`).join('');
+  const rows = (detail.rows || []).map((row) => `<div class="dsh-kv"><span>${esc(row.label)}</span><strong>${esc(row.value)}</strong>${row.note ? ` <small class="dsh-muted">${esc(row.note)}</small>` : ''}</div>`).join('');
   const sessions = (detail.sessionIds || point?.sessionIds || []);
   const date = detail.date || point?.startISO || '';
+  const detailLines = (detail.lines || []).length
+    ? detail.lines
+    : [point?.missingText || 'No supporting detail recorded for this period.'];
   openDialog(chart.title, `
     ${chartReadout(chart, Number.isInteger(state.chartSeries.get(chartId)) ? state.chartSeries.get(chartId) : 0, state.compare.get(chartId) !== false)}
-    <h3>What this point means</h3><ul>${(detail.lines || []).map((line) => `<li>${esc(line)}</li>`).join('')}</ul>
-    <h3>Contributing records</h3>${rows || '<p class="dsh-muted">No supporting rows recorded for this bucket.</p>'}
+    <h3>What this point means</h3><ul>${detailLines.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>
+    <h3>Contributing records</h3>${rows || '<p class="dsh-muted">No supporting records were recorded for this period.</p>'}
     ${sessions.length && date ? `<div class="dsh-actions"><button type="button" class="dsh-ghost" data-dsh-action="open-history-day" data-date="${esc(date)}">Open ${sessions.length > 1 ? `${sessions.length} sessions` : 'session'} in History</button></div>` : ''}
   `, getAreaLabel(model.analytics.selectedArea));
 }
@@ -1700,8 +1710,12 @@ function handleAction(intent, target) {
   }
   if (intent === 'pick-area') {
     const opening = target.getAttribute('aria-expanded') !== 'true';
-    target.setAttribute('aria-expanded', String(opening));
-    document.getElementById('dshAreas')?.classList.toggle('is-open', opening);
+    if (opening) openAreaPicker(target);
+    else {
+      target.setAttribute('aria-expanded', 'false');
+      document.getElementById('dshAreas')?.classList.remove('is-open');
+      target.focus({ preventScroll: true });
+    }
     return;
   }
   if (intent === 'jump-reports') {
@@ -1777,6 +1791,23 @@ function applyCustomRange() {
   state.range = { id: 'custom', startISO: start, endISO: end }; state.anchorOffset = 0; closeDialog(); renderDashboardAnalytics();
 }
 
+function areaPickerTabs(nav = document.getElementById('dshAreas')) {
+  if (!nav) return [];
+  return [...nav.querySelectorAll('.dsh-area-tab:not([disabled])')].filter((tab) => tab instanceof HTMLElement);
+}
+
+function openAreaPicker(picker, focusMode = 'current') {
+  if (!(picker instanceof HTMLElement)) return;
+  picker.setAttribute('aria-expanded', 'true');
+  const nav = document.getElementById('dshAreas');
+  nav?.classList.add('is-open');
+  const tabs = areaPickerTabs(nav);
+  const target = focusMode === 'last'
+    ? tabs[tabs.length - 1]
+    : (nav?.querySelector('.dsh-area-tab[aria-current="page"], .dsh-area-tab.is-active') || tabs[0]);
+  if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+}
+
 function closeAreaPicker(restoreFocus = false) {
   const picker = document.querySelector('.dsh-picker[aria-expanded="true"]');
   if (!(picker instanceof HTMLElement)) return;
@@ -1831,10 +1862,38 @@ export function initDashboardExperience() {
   if (bound || typeof document === 'undefined') return;
   bound = true;
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !document.querySelector('#dshAreas.is-open')?.getClientRects().length) return;
+    const nav = document.getElementById('dshAreas');
+    const active = document.activeElement;
+    if (event.key === 'Escape' && nav?.classList.contains('is-open') && nav.getClientRects().length) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeAreaPicker(true);
+      return;
+    }
+    if (!(active instanceof HTMLElement)) return;
+    if (active.classList.contains('dsh-picker')) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        openAreaPicker(active, event.key === 'ArrowUp' ? 'last' : 'current');
+      }
+      return;
+    }
+    if (!active.classList.contains('dsh-area-tab') || !nav?.contains(active)) return;
+    const keys = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    const tabs = areaPickerTabs(nav);
+    const currentIndex = tabs.indexOf(active);
+    if (currentIndex < 0 || !tabs.length) return;
+    if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      tabs[event.key === 'Home' ? 0 : tabs.length - 1].focus({ preventScroll: true });
+      return;
+    }
+    const columns = Math.max(1, (getComputedStyle(nav).gridTemplateColumns || '').trim().split(/\s+/).filter(Boolean).length);
+    const delta = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowDown' ? columns : -columns;
+    const nextIndex = Math.min(tabs.length - 1, Math.max(0, currentIndex + delta));
     event.preventDefault();
-    event.stopPropagation();
-    closeAreaPicker(true);
+    if (nextIndex !== currentIndex) tabs[nextIndex].focus({ preventScroll: true });
   }, true);
   document.addEventListener('click', onDocumentClick, true);
   document.addEventListener('change', onChange, true);

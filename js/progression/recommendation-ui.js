@@ -41,6 +41,12 @@ const LEGACY_STYLE_FROM_PRESET = Object.freeze({
   autoregulated: 'autoregulated',
 });
 
+/** Human label for an excluded evidence row; never expose internal IDs. */
+export function excludedRowLabel(item) {
+  const date = String(item?.sessionDate || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : 'Undated session';
+}
+
 function lastTimeSummary(recommendation, unit) {
   const latest = recommendation?.evidence?.latest;
   if (!latest) return '';
@@ -160,7 +166,7 @@ export function openRecommendationExplanation(options) {
       <section class="why-section" aria-label="Last time">
         <h4>Last time</h4>
         ${evidence.latest ? `<p><strong>${escapeHtml(lastTimeSummary(rec, unit))}</strong></p>` : '<p class="feat-note">No comparable prior session yet. Today sets your baseline.</p>'}
-        ${excluded.length ? `<details class="why-details"><summary>${excluded.length} row${excluded.length === 1 ? '' : 's'} not used</summary><ul>${excluded.slice(0, 6).map((item) => `<li>${escapeHtml(item.sessionDate || item.sessionOccurrenceId || 'Row')}: ${escapeHtml((item.reasons || item.reason || '').toString().replace(/,/g, ', '))}</li>`).join('')}</ul></details>` : ''}
+        ${excluded.length ? `<details class="why-details"><summary>${excluded.length} row${excluded.length === 1 ? '' : 's'} not used</summary><ul>${excluded.slice(0, 6).map((item) => `<li>${escapeHtml(excludedRowLabel(item))}: ${escapeHtml((item.reasons || item.reason || '').toString().replace(/,/g, ', '))}</li>`).join('')}</ul></details>` : ''}
       </section>
       <section class="why-section" aria-label="Why this target">
         <h4>Why</h4>

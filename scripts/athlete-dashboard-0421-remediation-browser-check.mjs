@@ -12,8 +12,15 @@
 //     Strength/Running/Recovery/Body reports) through the visible report
 //     links without switching to Classic.
 //  5. Phone History record-first layout and preserved four-tab History modal.
+//  (Seven permanent check groups plus the final R2/R3 groups below.)
 //  6. All nine Analytics categories readable at 320 and desktop: full-row
 //     controls, wrapped point buttons, picker/label fit and 200% tick/reflow.
+//  7. Analytics missing-data UI (R2): empty categories, unknown duration,
+//     recorded zeros and missing observations agree across hero, comparison,
+//     chart, selected point and detail dialog.
+//  8. Category picker accessibility (R3): true 200% text enlargement with
+//     container-driven reflow, keyboard navigation/focus return, accessible
+//     names and 44px targets at 390 and 320.
 //
 //   node scripts/athlete-dashboard-0421-remediation-browser-check.mjs
 // =============================================================================
@@ -545,6 +552,235 @@ async function main() {
             assert.equal(zoom.overflow, 0);
             assert.equal(zoom.clipped, 0);
           }
+          assert.deepEqual(errors, []);
+        } finally { await context.close(); }
+      }
+    });
+
+    await check('R2 missing-data UI: empty categories, unknown duration and recorded zeros agree across hero, comparison, chart, selected point and detail dialog', async () => {
+      const clearTraining = (state) => {
+        state.weeks = {}; state.manualActivities = [];
+        state.bodyWeightLog = []; state.bodyMeasurements = []; state.wellnessLog = [];
+        state.garmin = { configured: false, connected: false, daily: {}, activities: {}, fieldStatus: {} };
+        state.healthConnect = {};
+        state.prGoals = {}; state.strengthGoals = [];
+      };
+      // Empty state across all nine categories: explicit absence, never zero and never the old generic gap wording.
+      {
+        const { context, page, errors } = await openState({
+          width: 390, height: 844,
+          mutate: (state) => {
+            clearTraining(state);
+            Object.assign(state, { customPrograms: [], activations: [], activeProgramId: null, activeActivationId: null });
+          },
+        });
+        try {
+          await page.locator('.bottom-nav [data-target="analytics"]').click();
+          await page.waitForSelector('.dsh-analytics'); await wait(280);
+          const areas = ['overview', 'strength', 'load', 'conditioning', 'running', 'recovery', 'body', 'motorsport', 'consistency'];
+          for (const area of areas) {
+            await revealAreas(page);
+            await page.locator(`[data-dsh-action="area"][data-area="${area}"]`).click();
+            await wait(220);
+            const text = (await txt(page, '.dsh-analytics')).replace(/\s+/g, ' ');
+            const hero = await txt(page, '.dsh-hero-value');
+            assert.match(hero, /^No /, `${area}: empty hero states absence (${hero})`);
+            assert.doesNotMatch(hero, /\b0\b|%/, `${area}: empty hero never claims zero`);
+            assert.doesNotMatch(text, /gap, not zero/i, `${area}: old generic gap wording removed`);
+            if (area !== 'strength') {
+              assert.match(text, /No |Not enough /, `${area}: explicit missing data copy present`);
+            }
+            assert.equal(await overflow(page), 0, `${area}: empty state has no horizontal overflow`);
+          }
+          assert.deepEqual(errors, []);
+        } finally { await context.close(); }
+      }
+      // Unknown duration: chart, selected point and detail dialog carry the same explicit reason.
+      {
+        const { context, page, errors } = await openState({
+          width: 390, height: 844,
+          mutate: (state) => {
+            clearTraining(state);
+            const base = { source: 'manual', createdAt: '2026-12-22T18:00:00.000Z', updatedAt: '2026-12-22T18:00:00.000Z', notes: '', label: '', plannedRef: null, startTime: null, distanceM: null, intensity: null };
+            state.manualActivities = [
+              { ...base, id: 'r2-no-duration-f45', activityType: 'functional', localDate: '2026-12-22', durationSec: 0, rpe: 8 },
+              { ...base, id: 'r2-no-duration-moto', activityType: 'motocross', localDate: '2026-12-23', durationSec: 0, rpe: null },
+              { ...base, id: 'r2-no-duration-run', activityType: 'running', localDate: '2026-12-24', durationSec: 0, rpe: null, distanceM: 5000 },
+            ];
+          },
+        });
+        try {
+          await page.locator('.bottom-nav [data-target="analytics"]').click();
+          await page.waitForSelector('.dsh-analytics'); await wait(320);
+          assert.equal(await txt(page, '.dsh-hero-value'), 'Duration unknown');
+          assert.match(await txt(page, '.dsh-change'), /Recorded duration unknown in this period/);
+          const emptyChart = await txt(page, '.dsh-chart .dsh-empty');
+          assert.match(emptyChart, /no duration|unknown/i);
+          await page.locator('.dsh-xbtn', { hasText: '20 Dec' }).click();
+          await wait(220);
+          const readoutValue = await txt(page, '.dsh-readout__value');
+          assert.equal(readoutValue, 'Duration unknown for 3 recorded sessions');
+          assert.doesNotMatch(readoutValue, /0 min|gap, not zero/);
+          await page.locator('.dsh-chart-actions [data-dsh-action="drilldown"]').click();
+          await page.waitForSelector('#dshDialog[open]');
+          const dialog = (await txt(page, '#dshDialog')).replace(/\s+/g, ' ');
+          assert.match(dialog, /What this point means/);
+          assert.match(dialog, /Duration unknown for 3 recorded sessions — no training time claimed/);
+          assert.match(dialog, /Duration unknown for 3 recorded sessions/);
+          assert.doesNotMatch(dialog, /gap, not zero/i);
+          await page.locator('#dshDialog [data-dsh-action="close-dialog"]').click();
+          assert.deepEqual(errors, []);
+        } finally { await context.close(); }
+      }
+      // Recorded zero adherence (due sessions exist, none logged) remains 0%, not "no due sessions" or a gap.
+      {
+        const { context, page, errors } = await openState({
+          width: 1440, height: 900,
+          mutate: (state) => { state.weeks = {}; state.manualActivities = []; state.bodyWeightLog = []; state.bodyMeasurements = []; state.wellnessLog = []; },
+        });
+        try {
+          await page.locator('.bottom-nav [data-target="analytics"]').click();
+          await page.waitForSelector('.dsh-analytics'); await wait(300);
+          await page.locator('[data-dsh-action="area"][data-area="consistency"]').click();
+          await wait(260);
+          await page.locator('[data-dsh-change="range-weeks"]').selectOption('4w');
+          await wait(320);
+          assert.equal(await txt(page, '.dsh-hero-value'), '0%');
+          assert.equal(await txt(page, '.dsh-readout__value'), '0% adherence');
+          assert.ok(await page.locator('.dsh-chart-svg').count() >= 1, '0% adherence is plotted as recorded data');
+          assert.match(await txt(page, '[data-dsh-action="drilldown"]'), /Open period detail/);
+          await page.locator('.dsh-chart-actions [data-dsh-action="drilldown"]').click();
+          await page.waitForSelector('#dshDialog[open]');
+          const dialog = (await txt(page, '#dshDialog')).replace(/\s+/g, ' ');
+          assert.match(dialog, /0 of \d+ due planned sessions logged \(0%\)/);
+          assert.doesNotMatch(dialog, /gap, not zero/i);
+          await page.locator('#dshDialog [data-dsh-action="close-dialog"]').click();
+          assert.deepEqual(errors, []);
+        } finally { await context.close(); }
+      }
+      // Missing body observations stay missing while a separate tape measurement remains visible.
+      {
+        const { context, page, errors } = await openState({
+          width: 390, height: 844,
+          mutate: (state) => {
+            clearTraining(state);
+            state.bodyMeasurements = [{ date: '2026-12-17', waist: 80 }];
+          },
+        });
+        try {
+          await page.locator('.bottom-nav [data-target="analytics"]').click();
+          await page.waitForSelector('.dsh-analytics'); await wait(280);
+          await revealAreas(page);
+          await page.locator('[data-dsh-action="area"][data-area="body"]').click();
+          await wait(240);
+          assert.equal(await txt(page, '.dsh-hero-value'), 'No weigh-ins');
+          assert.match(await txt(page, '.dsh-chart .dsh-empty'), /No weigh-ins recorded in this range/);
+          assert.match(await txt(page, '.dsh-analytics'), /tape site/i);
+          assert.deepEqual(errors, []);
+        } finally { await context.close(); }
+      }
+    });
+
+    await check('R3 category picker accessibility: real 200% text enlargement with compact reflow, meaningful names, keyboard navigation, Escape focus return and 44px targets', async () => {
+      for (const width of [390, 320]) {
+        const { context, page, errors } = await openState({ width, height: 844 });
+        try {
+          await page.locator('.bottom-nav [data-target="analytics"]').click();
+          await page.waitForSelector('.dsh-analytics'); await wait(280);
+          const picker = page.locator('.dsh-picker');
+          assert.equal(await picker.isVisible(), true, `${width}: compact picker is available`);
+          assert.match(await picker.getAttribute('aria-label'), /Change analytics category, Overview/);
+          assert.ok((await picker.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))) >= 23.5, `${width}: picker starts at normal heading size`);
+          // Normal text keeps the compact 3-column picker on 390; 320 also remains compact.
+          await picker.click(); await wait(180);
+          const normal = await page.evaluate(() => {
+            const nav = document.querySelector('#dshAreas');
+            const tabs = [...nav.querySelectorAll('.dsh-area-tab')];
+            const rects = tabs.map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: r.width, h: r.height }; });
+            return {
+              cols: new Set(rects.map((r) => r.x)).size,
+              rows: new Set(rects.map((r) => r.y)).size,
+              font: parseFloat(getComputedStyle(tabs[0]).fontSize),
+              short: rects.filter((r) => r.w < 43.5 || r.h < 43.5).length,
+            };
+          });
+          assert.equal(normal.cols, 3, `${width}: normal text keeps 3 compact columns`);
+          assert.equal(normal.rows, Math.ceil(9 / normal.cols), `${width}: all nine categories present normally`);
+          assert.ok(normal.font >= 12.5 && normal.font <= 13, `${width}: normal tab text is compact (${normal.font}px)`);
+          assert.equal(normal.short, 0, `${width}: normal category targets >=44px`);
+          await page.keyboard.press('Escape');
+          assert.equal(await picker.getAttribute('aria-expanded'), 'false');
+          assert.ok(await picker.evaluate((el) => document.activeElement === el), `${width}: Escape returns focus to picker`);
+          // True 200% text: no viewport cap; grid reflows 2 columns at 390 and 1 at 320.
+          await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+          await wait(260);
+          const pickerFont = await picker.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+          const pickerHeight = await picker.evaluate((el) => el.getBoundingClientRect().height);
+          assert.ok(pickerFont >= 47.5, `${width}: picker text truly enlarges to 200% (${pickerFont}px)`);
+          assert.ok(pickerHeight >= 43.5, `${width}: picker target >=44px at 200%`);
+          // Keyboard: Enter/ArrowDown opens and focuses the current tab; arrows/Home/End move; Escape returns.
+          await picker.focus();
+          await page.keyboard.press('ArrowDown'); await wait(120);
+          assert.equal(await picker.getAttribute('aria-expanded'), 'true');
+          const activeLabel = () => page.evaluate(() => ({
+            text: document.activeElement?.textContent?.trim() || '',
+            aria: document.activeElement?.getAttribute('aria-label') || '',
+            cls: document.activeElement?.className || '',
+          }));
+          let active = await activeLabel();
+          assert.match(active.cls, /dsh-area-tab/, `${width}: opening picker moves focus into category list`);
+          assert.match(active.aria, /^Overview analytics/);
+          await page.keyboard.press('ArrowRight');
+          active = await activeLabel();
+          assert.match(active.aria, /^Strength analytics/);
+          await page.keyboard.press('End');
+          active = await activeLabel();
+          assert.match(active.aria, /^Consistency analytics/);
+          await page.keyboard.press('Home');
+          active = await activeLabel();
+          assert.match(active.aria, /^Overview analytics/);
+          await page.keyboard.press('Escape');
+          assert.equal(await picker.getAttribute('aria-expanded'), 'false');
+          assert.ok(await picker.evaluate((el) => document.activeElement === el), `${width}: Escape returns focus to picker after arrow navigation`);
+          // Reopen with ArrowDown, move to Strength and activate with Enter; focus returns to the mobile picker.
+          await page.keyboard.press('ArrowDown');
+          await page.keyboard.press('ArrowRight');
+          await page.keyboard.press('Enter'); await wait(300);
+          assert.equal(await page.locator('.dsh-analytics').getAttribute('data-selected-area'), 'strength');
+          assert.equal(await picker.getAttribute('aria-expanded'), 'false');
+          assert.match(await picker.getAttribute('aria-label'), /Strength/);
+          assert.ok(await picker.evaluate((el) => document.activeElement === el), `${width}: selecting a category returns focus to picker`);
+          await picker.click(); await wait(180);
+          const zoomed = await page.evaluate(() => {
+            const nav = document.querySelector('#dshAreas');
+            const tabs = [...nav.querySelectorAll('.dsh-area-tab')];
+            const rects = tabs.map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: r.width, h: r.height }; });
+            const vw = document.documentElement.clientWidth;
+            return {
+              cols: new Set(rects.map((r) => r.x)).size,
+              rows: new Set(rects.map((r) => r.y)).size,
+              font: parseFloat(getComputedStyle(tabs[0]).fontSize),
+              short: rects.filter((r) => r.w < 43.5 || r.h < 43.5).length,
+              clipped: tabs.filter((el) => el.scrollWidth > el.clientWidth + 2).length,
+              outside: rects.filter((r) => r.x < -1 || r.x + r.w > vw + 1).length,
+              names: tabs.map((el) => el.getAttribute('aria-label') || ''),
+              current: tabs.filter((el) => el.getAttribute('aria-current') === 'page').map((el) => el.getAttribute('aria-label')),
+              overflow: document.documentElement.scrollWidth - vw,
+              navLabel: nav.getAttribute('aria-label'),
+            };
+          });
+          const expectedCols = width === 390 ? 2 : 1;
+          assert.equal(zoomed.overflow, 0, `${width}: 200% no horizontal overflow`);
+          assert.equal(zoomed.cols, expectedCols, `${width}: 200% reflows to ${expectedCols} readable column(s)`);
+          assert.equal(zoomed.rows, Math.ceil(9 / expectedCols), `${width}: all nine categories remain available at 200%`);
+          assert.ok(zoomed.font >= 24.9, `${width}: category text truly enlarges to 200% (${zoomed.font}px)`);
+          assert.equal(zoomed.short, 0, `${width}: 200% category targets >=44px`);
+          assert.equal(zoomed.clipped, 0, `${width}: 200% labels are not clipped`);
+          assert.equal(zoomed.outside, 0, `${width}: 200% categories stay inside viewport`);
+          assert.equal(zoomed.names.length, 9);
+          assert.ok(zoomed.names.every((name) => /analytics/.test(name)), `${width}: every category has a meaningful accessible name`);
+          assert.deepEqual(zoomed.current, ['Strength analytics, current category'], `${width}: one current category is named`);
+          assert.equal(zoomed.navLabel, 'Analytics areas');
           assert.deepEqual(errors, []);
         } finally { await context.close(); }
       }
