@@ -13,39 +13,53 @@ start a redesign, new analytics family or broader feature expansion without
 reviewed maintainer scope. Running expansion is limited to maintaining the
 existing native GPS run recording, FIT import/detail and regression checks.
 
-Current release: **0.41.0** (Advanced Programming & Progression; schema v24,
-Android `versionCode` 1662) — production web at
+Current release: **0.42.0** (**Athlete Dashboard** public beta; schema v24,
+Android `versionCode` 1665) — production web at
 [openhybrid.app](https://openhybrid.app/) with the interactive public demo at
 [openhybrid.app/demo](https://openhybrid.app/demo) and the signed Garmin-enabled
-Android **0.41.0 — Advanced Programming & Progression** GitHub
-[pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.0).
-0.41.0 completes the author → execute → next-target → explain/override loop:
-Studio 3.0 canonical structured set plans and set-plan builder, per-set
-targets/rest/tempo/effort/notes and structured segments, percentage/training-max
-and relative loads, dated append-only training-max manager, unified
-deterministic progression/deload rules with equipment rounding and honest
-guards, occurrence-keyed sessions and immutable snapshots, transparent Why
-explanations and session-scoped overrides, explicit reduced-training context
-markers, truthful one-set-equivalent/segment-once accounting and primary-
-segment PR/e1RM, progression history, additive CSV columns and schema v24
-migration/backup/import/merge. Studio 3.0 appearance/local-first privacy and
-existing 0.40.0/earlier data remain preserved. Physical Pixel 8 Pro acceptance
-and live Garmin/Health Connect validation remain separate post-release manual
-gates; there is no Play Store listing and no stable `v1.0.0` release.
+Android **OpenHybrid 0.42.0 — Athlete Dashboard** GitHub
+[pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.42.0).
+0.42.0 delivers the production Athlete Dashboard: personalised Today with
+Training Brief, Why and readiness; seven-day activity strip; configurable
+indicators/cards; five-item navigation with History and four-tab alternative;
+nine-area Analytics with ranges/custom dates/comparisons/drilldowns/readable
+charts/muscle map; actual vs estimated strength goals; Personalise/portable
+goals-layout transfer; fresh-install New default and existing-install Classic
+with dismissible reversible introduction; strict fail-closed strength-goal
+validation; and preserved 0.41.2 canonical training integrity, 0.41.1 Smarter
+Workout Logging & Interactive Maps, 0.41.0 Advanced Programming and Studio 3.0
+features, on unchanged schema v24. Physical Pixel 8 Pro acceptance, live
+Garmin/Health Connect validation and privacy/terms review remain separate
+post-release owner gates; there is no Play Store listing and no stable
+`v1.0.0` release.
 
 ## Near-term priorities
 
-1. Post-release physical Android device validation (Pixel 8 Pro) for Studio
-   3.0 appearance, launcher-icon switching, active-workout continuity and
-   accessibility, then issue triage.
+1. Post-release physical Android device validation (Pixel 8 Pro) for the 0.42.0
+   Athlete Dashboard, navigation/History/Back, active-workout resume and
+   notification return, accessibility, launcher-icon switching and Studio 3.0
+   appearance, then issue triage.
 2. Live Garmin/Health Connect validation, rollback readiness and issue triage
-   for the current 0.41.0 public beta. Keep Cloudflare Web Analytics disabled for
-   `openhybrid.app` (owner disabled it; production `/` and `/demo` verified no
-   beacon reference and strict CSP remains in place).
-3. Maintenance of data compatibility, offline PWA behaviour, security
-   hardening and the exercise catalogue.
+   for the current 0.42.0 public beta. Keep Cloudflare Web Analytics disabled
+   for `openhybrid.app` (production `/` and `/demo` verified no beacon
+   reference and strict CSP remains in place).
+3. Maintenance of schema-v24 data compatibility, offline PWA behaviour,
+   security hardening and the exercise catalogue.
 4. Complete privacy/legal review before any store listing; keep Play Store
    publication paused and retain AAB releases privately.
+5. Await owner feedback before commencing 0.42.1.
+
+## Provisional future directions (not implemented in 0.42.0)
+
+These are provisional roadmap directions only, not current commitments or
+delivered features:
+
+- 0.42.1 personalised visual experience refinement.
+- Season planning and long-term athletic goals.
+- Connected health data centre.
+- Nutrition and body composition.
+- Optional self-hosting and cross-device synchronisation.
+- Explainable personalised coaching.
 ## Non-goals
 
 - Account system, backend, cloud sync, advertising, analytics SDK or telemetry.

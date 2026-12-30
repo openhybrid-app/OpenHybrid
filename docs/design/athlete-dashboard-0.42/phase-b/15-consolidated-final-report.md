@@ -1,5 +1,10 @@
 # Phase B.1.1 — consolidated 0.42.0 release-candidate final report
 
+> **Release status:** this historical candidate report preceded the final
+> R16–R18 hardening, protected PR #46 merge, 0.42.0 production deployment,
+> `v0.42.0` tag and public APK/PWA release on 30 December 2026. Final release
+> evidence is in [`docs/release-0.42.0/README.md`](../../../release-0.42.0/README.md).
+>
 > **B.1.2 update:** this B.1.1 report is followed by the R16–R18 strict
 > strength-goal validation and final-verification pass in
 > [`16-b12-strength-goal-validation-and-final-verification.md`](16-b12-strength-goal-validation-and-final-verification.md).

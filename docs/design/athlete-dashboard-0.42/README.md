@@ -1,13 +1,15 @@
-# OpenHybrid 0.42.0 — Athlete Dashboard foundation
+# OpenHybrid 0.42.0 — Athlete Dashboard design and release status
 
 *Design and architecture specification prepared during the 0.41.2 Training
-Integrity release, now implemented for review in the Phase B production
-candidate (0.42.0, branch `opencode/athlete-dashboard-0.42-b`) behind the
-reversible Classic / New dashboard switch. Files under this `docs/design/`
-folder remain documentation/evidence only and are never imported by the
-runtime or included in the offline precache. See
-[`phase-b/README.md`](phase-b/README.md) for the production implementation,
-persistence, verification, rollback and manual gates.*
+Integrity release, implemented in the Phase B production release and **shipped
+in OpenHybrid 0.42.0** (Android versionCode 1665, schema v24, protected PR #46
+squash merge `b9caeeae`, annotated tag `v0.42.0`) behind the reversible
+Classic / New dashboard switch. Files under this `docs/design/` folder remain
+documentation/evidence only and are never imported by the runtime or included in
+the offline precache. See [`phase-b/README.md`](phase-b/README.md) and the
+[`0.42.0 release record`](../../release-0.42.0/README.md) for final production
+implementation, verification, live acceptance, rollback and deferred manual
+gates.*
 
 ## Purpose
 
@@ -238,7 +240,7 @@ Docs/evidence: [`phase-a3/README.md`](phase-a3/README.md),
 any Phase B production integration; no merge/deploy/tag/publication.
 
 
-## Phase B — production implementation review candidate (0.42.0 / 1665, B.1 corrections)
+## Phase B — production implementation and shipped 0.42.0 (B.1.2 corrections)
 
 Phase B promotes the accepted A.3.1 direction and supplied B1 core into
 production `js/dashboard/` modules with a reversible experience switch in
@@ -292,9 +294,16 @@ Highlights:
   Android artifacts and exact-head CI evidence in
   [`phase-b/16-b12-strength-goal-validation-and-final-verification.md`](phase-b/16-b12-strength-goal-validation-and-final-verification.md).
   Android evidence [`phase-b/14-android-candidate-and-upgrades.md`](phase-b/14-android-candidate-and-upgrades.md).
+  The hardened build shipped as public 0.42.0/1665; final production
+  verification, live acceptance and rollback evidence are in
+  [`docs/release-0.42.0/README.md`](../../release-0.42.0/README.md) and
+  [`docs/release-notes/0.42.0.md`](../../release-notes/0.42.0.md).
 - **Visual evidence:** real production renders + A.3.1 paired gallery at
   [`phase-b/previews/index.html`](phase-b/previews/index.html); R0 external
   reference archive remains missing/HTTP 401 and parity is explicitly blocked.
-- **Manual gates:** physical Pixel 8 Pro, signed in-place upgrade, live
-  Garmin/Health Connect validation and store/publication remain manual owner
-  gates; no merge/deploy/tag/publication is performed.
+- **Manual gates:** physical Pixel 8 Pro acceptance, live Garmin/Health Connect
+  validation and any Play Store submission remain owner gates after the 30
+  December 2026 release. The signed in-place upgrade was verified on the
+  emulator and the published APK was independently downloaded/verified; final
+  release actions are recorded in
+  [`docs/release-0.42.0/README.md`](../../release-0.42.0/README.md).
