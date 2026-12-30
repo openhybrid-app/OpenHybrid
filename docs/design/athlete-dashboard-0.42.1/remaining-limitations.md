@@ -31,7 +31,7 @@
   complete.
 - **R0 external visual reference archive** remains unavailable/HTTP 401 in the
   project record; parity against that archive is unverified. A/B/C/D
-  comparisons use actual 0.41.2, 0.42.0, original PR #48 and final refined
+  comparisons use actual 0.41.2, 0.42.0, original PR #48 and final corrected
   renders with deterministic synthetic data.
 - **Classic Home hidden rendering:** the canonical classic Home DOM stays alive
   behind the New mount so modules/alerts keep one owner. Side-effecting writes

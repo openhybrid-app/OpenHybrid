@@ -59,8 +59,13 @@ rolling presets were clarified to `1W`/`1M` while IDs stayed stable.
 ## Final refinement pass (D)
 
 - **Category navigation:** compact expandable picker on mobile (header shows the
-  current category; 3×3 grid default, single column at 200% text) and
-  persistent nine-category navigation on desktop (≥901px).
+  current category; 3×3 grid default at normal text; true 200% text enlarges
+  labels to 25.28px and reflows via a container query to 2 columns at 390px /
+  1 column at 320px without a viewport font cap) and persistent nine-category
+  navigation on desktop (≥901px). Keyboard opening moves focus into the list;
+  arrows / Home / End move between categories; Escape and selection restore
+  focus to the picker; accessible names state the full category and current
+  state, with 44px targets.
 - **Charts:** phone plot height 178px; metric series are tab-style controls;
   legend and actions are separated from the plot; values table scrolls locally
   at a 560px minimum width instead of crushing the period column.
@@ -86,7 +91,31 @@ rolling presets were clarified to `1W`/`1M` while IDs stayed stable.
   boxes. They remain the canonical owners with unchanged calculations.
 - **Verification:** all nine categories and their controls were exercised at
   320 and 1440 in Chromium and on Android WebView; the gallery includes every
-  category, picker, date control, chart interaction and detailed report.
+  category, picker (including true 200% reflow), date control, chart
+  interaction and detailed report. The R2/R3 permanent groups were added to
+  `scripts/athlete-dashboard-0421-remediation-browser-check.mjs` (now 9 groups)
+  and the Android WebView script checks the 200% picker in WebView too.
+
+## Final independent-review corrections (R2/R3)
+
+- **Missing-data semantics (R2):** every one of the nine Analytics categories
+  now separates recorded zero (`0 kg` external volume when working sets were
+  logged, `0%` adherence when planned sessions were due), no recorded sessions
+  (explicit `No … recorded` headline / chart / comparison / empty panel),
+  unknown duration (sessions/classes exist but no duration recorded — gap with
+  `Duration unknown …`, never `0 min`) and missing observations (recovery days,
+  weigh-ins, readings). The selected-point readout, values table, chart empty
+  state, comparison and period-detail dialog all use the same model wording.
+  Canonical period accounting was preserved; only its coverage wording now
+  distinguishes unrated sessions from missing duration.
+- **Picker accessibility (R3):** removed the `min(.79rem, 4.15vw)` viewport cap,
+  which had prevented true 200% text enlargement. The picker now keeps the
+  compact 3×3 layout at normal size, enlarges text genuinely at 200%, derives
+  the 2-/1-column reflow from a container query (rem-based, so it responds to
+  both text scaling and width), and keeps 44px targets, keyboard navigation
+  and focus return. A 320px/200% strength support-grid overflow exposed while
+  auditing the same pass was fixed by making the support grid rem-relative and
+  allowing long labels to wrap.
 
 ## Remaining Analytics observations
 

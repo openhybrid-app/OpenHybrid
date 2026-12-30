@@ -3,7 +3,7 @@
 Raw evidence: [`layout-measurements.json`](layout-measurements.json)
 (real Chromium, identical synthetic athlete, Studio dark, 390×844 phone and
 1440×900 desktop; A = 0.41.2 `fb284d36`, B = released 0.42.0 `b9caeeae`, C =
-original 0.42.1 remediation `8f9750c5`, D = final refined 0.42.1). The JSON
+original 0.42.1 remediation `8f9750c5`, D = final corrected 0.42.1 `7696af52`). The JSON
 snapshot records the earlier remediation measurements; the final D refinements
 below were re-measured and visually inspected in the A/B/C/D gallery. Additional widths 320/360/412/448/768/1024/1440
 and the 12–16px gutter/edge-to-edge/chart-width assertions run in
@@ -32,6 +32,14 @@ and the 12–16px gutter/edge-to-edge/chart-width assertions run in
 - Real `html { font-size: 200% }` test checks visible controls are within the
   viewport without clipping (excluding explicitly horizontally scrollable
   data-point/series rails). Hero action buttons wrap instead of being clipped.
+- Category picker reflow measured on the final corrected tree (no viewport cap):
+  normal 390px = 3 columns × 3 rows, 12.64px labels, 52px targets, 0 overflow;
+  200% at 390px = 2 columns × 5 rows, **25.28px** labels (true 2×), ≥52px
+  targets, 0 clipped labels, 0 overflow; 200% at 320px = 1 column × 9 rows,
+  25.28px labels, 0 overflow. Picker heading enlarges 24px → 48px; keyboard
+  Arrow/Home/End navigation and Escape focus return are covered in the R3
+  browser group. Android WebView at 390/200% independently measured 2 columns,
+  25.28px labels, 0 overflow/clipping/target defects.
 - All mobile widths use 14px content gutters with safe-area max; full-bleed hero
   touches viewport edges without horizontal overflow.
 - Images were opened and inspected for Today phone/desktop dark/light/AMOLED,

@@ -167,12 +167,15 @@ onboarding/demo, notifications and PWA/Android owners remain in place. Schema
 v24, canonical calculation owners and accepted golden/validation semantics are
 unchanged.
 
-## Final refinement verification (D · 0.42.1)
+## Final refinement and independent-review verification (D · 0.42.1)
 
 The refinement pass (compact mobile category picker, persistent desktop
 navigation, larger charts, simplified range row, readable Strength selectors,
-History refinements and cohesive legacy report styling) is purely additive to
-this matrix — no capability, data contract or owner was removed:
+History refinements and cohesive legacy report styling) plus the final
+independent-review corrections R1–R3 (prescription ID sanitisation, missing-data
+semantics across all nine Analytics categories, and true 200% picker text with
+keyboard/reflow accessibility) are purely additive to this matrix — no
+capability, data contract or owner was removed:
 
 - **All nine Analytics categories** remain selectable and readable at 320, 390,
   412, 768 and 1440px and in Android WebView, with per-area report links,
@@ -185,8 +188,12 @@ this matrix — no capability, data contract or owner was removed:
   F45, motorsport, body measurements, maps, reporting, exports and
   personalisation** remain intact and were exercised by the full 104-check
   Chromium inventory, Node tests and Android checks.
-- The permanent remediation browser script grew to **7 groups** by adding a
-  nine-area/320–1440 readability and control-layout regression.
-- The A/B/C/D gallery records **246 real captures** (browser + 26 Android
-  WebView), including every category, picker, date control, chart interaction,
-  detailed report, History state, theme, text-scale and athlete state.
+- The permanent remediation browser script grew to **9 groups** by adding a
+  nine-area/320–1440 readability and control-layout regression plus the final
+  R2 missing-data and R3 picker-accessibility groups. The B1 regression 200%
+  check now requires true 25px+ labels and an accessible 2-column reflow rather
+  than a capped 3×3 grid.
+- The A/B/C/D gallery records **248 real captures** (browser + 28 Android
+  WebView), including every category, picker (normal and true 200% reflow),
+  date control, chart interaction, detailed report, History state, theme,
+  text-scale and athlete state.

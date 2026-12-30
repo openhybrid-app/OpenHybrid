@@ -1,11 +1,12 @@
-# Android 0.42.1 private candidate verification — final refined
+# Android 0.42.1 private candidate verification — final corrected
 
 **Private review candidate only — never published.** Existing signing identity
 preserved; no key/password/credential committed. Final artifact directory:
-`OpenHybrid-Private-Migration/candidate-0.42.1-1666-refined/` (outside the
-repository). The earlier `candidate-0.42.1-1666-remediation/` directory is
-preserved but superseded by this refined candidate. Prior 0.41.x/0.42.0
-candidates and public releases are unchanged.
+`OpenHybrid-Private-Migration/candidate-0.42.1-1666-corrections/` (outside the
+repository). Earlier `candidate-0.42.1-1666-refined/` and
+`candidate-0.42.1-1666-remediation/` directories are preserved but superseded by
+this final corrected candidate. Prior 0.41.x/0.42.0 candidates and public
+releases are unchanged.
 
 ## Identity and artifacts
 
@@ -14,14 +15,15 @@ candidates and public releases are unchanged.
   compiled (`-Popenhybrid.garminPersonal=true`).
 - Signing certificate SHA-256 (existing project identity, unchanged):
   `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`.
-- Shipped web build: version 0.42.1, build-id **`b08c427802d94`**, schema v24,
-  regenerated precache (`openhybrid-v122-merge-h291c04edb239`, including
-  `css/dashboard-remediation.css`).
+- Shipped web build: version 0.42.1, build-id **`bdcf2eb2dcc64`**, schema v24,
+  regenerated precache (`openhybrid-v122-merge-h6fe7d0de338e`, including
+  `css/dashboard-remediation.css`). Shipped code commit
+  `7696af528957a3cea6e460019bfecd073ca54eda`.
 
 | Artifact (private) | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `OpenHybrid-0.42.1.apk` | 5,145,745 | `48add6db354a23df603f3aeb87114e1eabb74cb61927fe4aa1d8893cb1d8f8ac` |
-| `openhybrid-0.42.1-build1666.aab` | 6,149,476 | `efad81a12bc810f08acee1d3fe5ac02899e8d79699ca3d249dbed008cf719ead` |
+| `OpenHybrid-0.42.1.apk` | 5,153,309 | `c625f32a8c47d431ce856c6e9e8cec0f77c3aa10afa52e79a66e1bfbb4a5b62f` |
+| `openhybrid-0.42.1-build1666.aab` | 6,157,037 | `de6fefa1acc92a451a6525c20212e9adf81edead25f58f1ff16cae3dd8ee211d` |
 | `OpenHybrid-0.42.0.apk` (upgrade base, published public build) | 5,134,827 | `38ca64e493d11453e3c03ea116bee484a92967e4da93677638345ff8f684df4a` |
 
 Artifact hashes are recorded in the private candidate `SHA256SUMS.txt`; the AAB
@@ -43,27 +45,29 @@ stays private and unpublished.
   36, non-debuggable, certificate match, valid AAB signature and Garmin Personal
   API markers. Log: `evidence/release-verification.txt`.
 - **Emulator instrumentation (headless AVD `openhybrid_sex`, API 36):**
-  `connectedDebugAndroidTest` on the final tree — `29` tests reported, **0
-  failed, 0 errors, 3 skipped** (the 3 skipped are the manual
+  `connectedDebugAndroidTest` on the final corrected tree — `29` tests reported,
+  **0 failed, 0 errors, 3 skipped** (the 3 skipped are the manual
   process-restart/upgrade seed/verify gates); animations disabled on the
-  settled emulator. Log: `evidence/gradle-connected.log`,
-  `evidence/instrumentation.xml` (a prior attempt while the signed release was
-  installed reported the expected signature mismatch; uninstalling the release
-  before the debug gate produced the passing run).
+  settled emulator. A first freshly booted attempt hit the transient emulator
+  `AssetManager is open but the native object is gone` crash in
+  `WebViewAssetLoader`; the immediate bounded rerun passed 29/0/0/3. Log:
+  `evidence/gradle-connected.log`, `evidence/instrumentation.xml`.
 - **Signed in-place upgrade from public 0.42.0 (1665) with existing athlete
   data preserved:**
   - Clean public 0.42.0 APK (hash above) installed and launched.
   - A valid synthetic athlete state (`settings.name = "Upgrade Athlete"`, 146
     week entries incl. archived entries, 244 manual activities, 42 bodyweight
     entries, 21 wellness entries, 3 strength goals, fasting history, schema v24) was placed in the 0.42.0
-    app-private state mirror; 0.42.0 was relaunched, confirmed the seeded state
-    (screenshot-on-device check), then stopped.
+    app-private state mirror; 0.42.0 was relaunched, confirmed the seeded state,
+    then stopped.
   - `adb install -r OpenHybrid-0.42.1.apk` succeeded; package reports
     `versionName=0.42.1 versionCode=1666`, same `firstInstallTime`
-    (`2026-12-30 20:12:09`), same signing certificate, MainActivity resumed, no
+    (`2026-12-30 22:54:22`), same signing certificate, MainActivity resumed, no
     FATAL EXCEPTION in logcat.
-  - On-device mirror before vs after upgrade: identical byte size (513,209
-    bytes; SHA-256 `acef7db320be…`), identical JSON for `schemaVersion` (24), `activeProgramId` (still
+  - On-device mirror before vs after upgrade: identical byte size (513,200
+    bytes; SHA-256
+    `41519f6b9f3bcc1c027579ce0e8ccc2b85d7e2280c7edf98d0b4165c63eee517`),
+    identical JSON for `schemaVersion` (24), `activeProgramId` (still
     `preview_hybrid_build`), `currentWeek` (5), `settings.name` ("Upgrade
     Athlete"), 146 week entries, 42 bodyweight entries, 21 wellness entries,
     244 manual activities, 3 strength goals and fasting-session data all equal.
@@ -73,7 +77,7 @@ stays private and unpublished.
     uses CDP screenshots rather than the corrupted emulator `screencap` frames.)
 - **Android WebView interactive check (debug shell with exact final web assets,
   WebView 133/API 36 emulator, CDP):** `evidence/android-webview-final-check.mjs`
-  — **PASS, 26 CDP screenshots, 6/6 check groups, zero external requests, zero
+  — **PASS, 28 CDP screenshots, 6/6 check groups, zero external requests, zero
   JS exceptions**:
   1. Home + Analytics render without horizontal overflow at 320/390/412/768/
      1440 CSS px (768/1440 captured at 1.25/0.75 DPR to fit the 1080px emulator
@@ -86,11 +90,16 @@ stays private and unpublished.
   4. Legacy Weekly review opens inside New shell with persistent dock and
      returns to Analytics.
   5. Light, AMOLED, 200% text, empty/no-plan and partial/unrated states captured
-     and visually verified.
+     and visually verified. At 200% text the category picker was opened and
+     verified in WebView: **2 readable columns, 25.28px labels, 0 overflow,
+     0 clipped labels, 0 targets under 44px** (`picker200` in
+     `evidence/webview-final-evidence.json`), with the new
+     `android-webview-picker-open-390-200pct` and
+     `android-webview-analytics-390-state-noplan` captures.
   6. Settings, active Resume → cockpit → Android Back survive without state
      loss; final New Home restored.
   Log: `evidence/android-webview-final-check.log`,
-  `evidence/webview-final-evidence.json`; all 26 captures are indexed in the
+  `evidence/webview-final-evidence.json`; all 28 captures are indexed in the
   public gallery under `gallery/d/android-webview-*.webp`.
 - **Manual gates deferred (not simulated):** physical Pixel 8 Pro acceptance
   (sensors, permissions/alarms, real WebView/TalkBack, launcher timing,
