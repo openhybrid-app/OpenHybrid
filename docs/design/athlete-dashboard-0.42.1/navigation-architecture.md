@@ -49,3 +49,24 @@ Classic mode simply removes the dataset marker and shows the untouched DOM.
 No duplicate IDs are created: canonical classic Home alert/reminder/first-run
 and module nodes are moved between Classic parents and the New mount, and
 restored before classic rendering.
+
+## Final refinement pass (D)
+
+- **History primary mode is isolated to the five-item New shell.** The
+  remediation overrides are scoped with `html[data-dashboard-experience="next"][data-dashboard-nav="five"]`,
+  so the four-tab New alternative and Classic keep the original History overlay
+  and Back semantics. On mobile, History records begin immediately under the
+  title (redundant hero hidden at root) and filters/source badges adapt via a
+  container query at narrow widths and 200% text.
+- **Analytics category navigation** is contextual: ≤900px uses the current-area
+  button to expand the compact picker (`aria-expanded`, Escape closes and
+  restores focus, outside click closes); ≥901px renders all nine categories as
+  persistent tabs. Selecting a category preserves the exact selected range and
+  dates; `Reports ↓` moves focus to the first detailed-report link.
+- **Detailed reports keep one navigation stack.** Opening the Progress hub
+  from an anchored, 180-day, completed-week or historical window passes the
+  exact inclusive dates as `reportRange` without writing a preference; Back
+  returns to the same New Analytics category and exact date selection.
+- **Desktop History reading measure.** In list mode the topbar and list are
+  capped at 1040px inside the content area; desktop detail retains the
+  master-list + detail split.

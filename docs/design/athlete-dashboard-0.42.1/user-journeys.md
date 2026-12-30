@@ -4,9 +4,9 @@ All journeys use synthetic fixtures only and real Chromium interactions through
 visible controls. The full 104-check inventory plus the new remediation script
 run against the local app; the reported live 0.42.0 production checks remain
 the baseline for unchanged owners. No internal function call is substituted for
-a user action in the new remediation journeys (temporary probe buttons are used
-only for exhaustive legacy-context regression coverage in addition to visible
-report links, which are clicked directly for reviews/hub/settings).
+a user action in the new remediation journeys (the final depth regression drives every detailed report through the visible
+report links; real user actions are used for reviews, Progress hub, Settings,
+History and Home journeys).
 
 | # | Journey | Result | Evidence |
 | --- | --- | --- | --- |
@@ -51,3 +51,13 @@ report links, which are clicked directly for reviews/hub/settings).
    fixed it and a viewport-bounds assertion now protects it.
 5. Re-tapping History previously stacked another overlay entry; now returns to
    list top with one entry.
+6. Final visual review: Period detail dialog contributing records rendered
+   `undefined` rows; fixed in the Overview bucket model and guarded by a unit
+   test over every Analytics area/chart point.
+7. Final visual review: wide chart values tables squeezed date columns; fixed by
+   local horizontal scrolling at a 560px table min-width.
+8. Final visual review: Recovery control half-row/8.6px label, clipped 320px
+   point strip, mid-word 200% picker breaks, nested Settings search field,
+   detached legacy report styling and edge-to-edge desktop History were
+   corrected; each has a D gallery capture and the remediation browser check
+   now asserts nine-area readability at 320/1440 plus picker/control behavior.

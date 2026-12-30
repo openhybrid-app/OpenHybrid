@@ -20,6 +20,13 @@ exact candidate head.
 | Backup integrity/atomic rollback; R10 null/malformed/empty goals fail closed | B.1 regression R10 PASS after hidden-Home render side-effect fix; no extra state writes from New-only rendering |
 | Garmin/Health Connect deduplication and activity matching | `tests/garmin*`, `tests/activity*match*`, connected-services checks |
 | Existing program/progression behaviour | Full Plans/progression tests and browser checks unchanged |
+| **Independent-side exercises** | `tests/independent-side*`, `tests/athlete_dashboard_b1_strength_integrity.test.js` (L/R paired work scored without double counting; independent-side browser check) |
+| **Running versus motorised separation** | `tests/activity_accounting*`, `tests/athlete_dashboard_b_production.test.js`, `training-integrity-browser-check.mjs` (motorised distance excluded from human-powered running aggregates) |
+| **Cadence normalisation** | `tests/cadence*`, `js/analytics/running-*` owners; cadence/release browser checks |
+| **Period comparisons & historical dates** | `tests/athlete_dashboard_0421_remediation.test.js` (6M 180-day previous window, anchored history, completed weeks); remediation browser check preserves exact dates across categories and into the Progress hub |
+| **Backup, restore, merge & Android persistence** | `tests/backup*`, `tests/import*`, `tests/export*`, R10 regression browser group, Android instrumentation/mirror round-trip tests; signed 0.42.0→0.42.1 upgrade preserved seeded state mirror byte-for-byte |
+| **Classic / New switching without data loss** | B.1 rollback/switch browser checks, hidden classic Home render side effects suppressed; state remaining identical in upgrade seeding |
+| **Chart detail row contract** | `tests/athlete_dashboard_0421_remediation.test.js` inspects every chart point detail row across all nine Analytics areas and asserts non-empty `label`/`value` text with no `undefined` |
 
 ## New 0.42.1 range semantics tests
 
@@ -30,6 +37,8 @@ exact candidate head.
 - Existing `30d` and completed `8w` windows retain exact dates/definitions.
 - Primary range list is `1W 1M 3M 6M 1Y All Custom`; completed weeks remain the
   existing 4/8/12/26/52 definitions.
+- Every Analytics chart point detail row exposes the label/value contract (no
+  `undefined` rows in period detail dialogs).
 
 ## Browser model integrity
 

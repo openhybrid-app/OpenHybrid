@@ -166,3 +166,27 @@ Library, Settings, Profile, Garmin/Health Connect, backup/restore, map consent,
 onboarding/demo, notifications and PWA/Android owners remain in place. Schema
 v24, canonical calculation owners and accepted golden/validation semantics are
 unchanged.
+
+## Final refinement verification (D · 0.42.1)
+
+The refinement pass (compact mobile category picker, persistent desktop
+navigation, larger charts, simplified range row, readable Strength selectors,
+History refinements and cohesive legacy report styling) is purely additive to
+this matrix — no capability, data contract or owner was removed:
+
+- **All nine Analytics categories** remain selectable and readable at 320, 390,
+  412, 768 and 1440px and in Android WebView, with per-area report links,
+  controls, charts/empty states and exact date range preserved across category
+  switches.
+- **Complete historical Progress functionality** remains reachable via the
+  Progress hub and every report link (Week/Month/Year reviews, Strength,
+  Running, Recovery/Load, Body, Measures, Fasting, Set Effort, muscle load).
+- **Strength goals, muscle analytics, running analytics, recovery, conditioning,
+  F45, motorsport, body measurements, maps, reporting, exports and
+  personalisation** remain intact and were exercised by the full 104-check
+  Chromium inventory, Node tests and Android checks.
+- The permanent remediation browser script grew to **7 groups** by adding a
+  nine-area/320–1440 readability and control-layout regression.
+- The A/B/C/D gallery records **246 real captures** (browser + 26 Android
+  WebView), including every category, picker, date control, chart interaction,
+  detailed report, History state, theme, text-scale and athlete state.

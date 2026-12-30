@@ -3,11 +3,13 @@
 Raw evidence: [`layout-measurements.json`](layout-measurements.json)
 (real Chromium, identical synthetic athlete, Studio dark, 390×844 phone and
 1440×900 desktop; A = 0.41.2 `fb284d36`, B = released 0.42.0 `b9caeeae`, C =
-corrected 0.42.1 working tree). Additional widths 320/360/412/448/768/1024/1440
+original 0.42.1 remediation `8f9750c5`, D = final refined 0.42.1). The JSON
+snapshot records the earlier remediation measurements; the final D refinements
+below were re-measured and visually inspected in the A/B/C/D gallery. Additional widths 320/360/412/448/768/1024/1440
 and the 12–16px gutter/edge-to-edge/chart-width assertions run in
 `scripts/athlete-dashboard-0421-remediation-browser-check.mjs`.
 
-| Measurement | A · 0.41.2 | B · released 0.42.0 | C · 0.42.1 | Result |
+| Measurement | A · 0.41.2 | B · released 0.42.0 | C · original PR #48 | Result |
 | --- | ---: | ---: | ---: | --- |
 | Phone 390 Home frame width | 390 | 390 | 390 | full-width |
 | Phone Home header left/right gutter | 16 / 16 | **26 / 26** (16 + 10 cumulative) | **14 / 14** | 12–16px contract met |
@@ -37,3 +39,24 @@ and the 12–16px gutter/edge-to-edge/chart-width assertions run in
   Weekly/Monthly/Year reports, Progress hub and 200% text; see
   [`gallery/index.html`](gallery/index.html). Remaining visual notes are in
   [`remaining-limitations.md`](remaining-limitations.md).
+
+## Final refinement measurements (D)
+
+| Measurement | Original PR #48 (C) | Final refined (D) |
+| --- | ---: | ---: |
+| Phone Home header gutter | 14px | **14px** |
+| Phone Home hero | 390px full-bleed | **390px full-bleed** |
+| Phone Analytics chart width | 350px | **350px** (plot height 116 → **178px**) |
+| Phone Analytics range row | 2 rows, week control mid-row | **date line + weeks/arrows row; no horizontal scroll** |
+| Phone 320 data-point strip | clipped `29 Nov` (scroll needed) | **all 5 points visible; wraps cleanly (no hidden scroll)** |
+| Phone Recovery metric control | 178px half-row, 8.6px label | **276px full-row at 320px, 10.6px readable label** |
+| Phone 200% picker | 3 columns with mid-word breaks | **single column, no mid-word breaks, no horizontal overflow** |
+| Phone 200% controls | all controls wrap | **unchanged, all within viewport** |
+| Desktop 1440 History list | full content width (1128px) | **1040px focused column** inside shell |
+| Desktop 1440 Analytics chart | 1116px | **1116px** (unchanged full width) |
+| Horizontal overflow 320–1440 | 0 | **0** |
+| Android WebView overflow 320/390/412/768/1440 | — | **0** (emulated CSS width; 768/1440 captured at 1.25/0.75 DPR to fit the 1080px emulator surface) |
+
+All D rows were inspected in the regenerated gallery; the Android WebView runs
+also covered Light, Dark/AMOLED, 200% text and empty/partial states with zero
+external requests or JS exceptions.

@@ -56,10 +56,44 @@ rolling presets were clarified to `1W`/`1M` while IDs stayed stable.
 | Body | Bodyweight history/edit/goal, Measurements & progress photos |
 | Other | Fasting analytics, Hybrid Score compatibility, Conditioning/Motorsport via hub/History |
 
+## Final refinement pass (D)
+
+- **Category navigation:** compact expandable picker on mobile (header shows the
+  current category; 3×3 grid default, single column at 200% text) and
+  persistent nine-category navigation on desktop (≥901px).
+- **Charts:** phone plot height 178px; metric series are tab-style controls;
+  legend and actions are separated from the plot; values table scrolls locally
+  at a 560px minimum width instead of crushing the period column.
+- **Range controls:** compact period row with date range and partial-week badge,
+  Completed weeks secondary `<select>`, previous/next arrows; at ≤420px the
+  date line spans the row and weeks + arrows share the next row without
+  scrolling. Selected/anchored/completed-week exact dates persist across
+  categories; opening the Progress hub passes `reportRange` so a 180-day,
+  completed-week or historical window becomes the exact custom date range on
+  the hub (verified by the remediation browser check).
+- **Chart interactions:** period detail dialog contributing records now show
+  real labels/values (`label/value` contract; unit test checks every area/chart
+  point detail row); series switch, compare toggle, data-point selection and
+  the all-values disclosure are covered by captures in the D gallery.
+- **Report discovery:** `Reports ↓` focuses the first detailed-report link; each
+  of the nine areas exposes its canonical reports and the Progress hub.
+- **Strength controls:** readable full-row Exercise / Goal / Metric / Observed
+  target controls, observed-rep best and actual vs estimated goal panels, and
+  interactive muscle map/detail all remain reachable.
+- **Legacy report cohesion:** canonical legacy screens now inherit Studio
+  segmented tabs, teal accent mapping, flat cards and non-hover-lift surfaces;
+  Week in Review uses a calendar icon and streak pips instead of emoji/blue
+  boxes. They remain the canonical owners with unchanged calculations.
+- **Verification:** all nine categories and their controls were exercised at
+  320 and 1440 in Chromium and on Android WebView; the gallery includes every
+  category, picker, date control, chart interaction and detailed report.
+
 ## Remaining Analytics observations
 
-Restored legacy owners use their established Studio-era styles and occasionally
-legacy emoji/copy inside the Week/Reviews module; they are functionally complete
-and token-driven, but a future dedicated pass could homogenise every legacy
-report to the newer New Analytics editorial rhythm. This is recorded as a
-remaining visual limitation, not a functional gap.
+Restored legacy owners remain their established canonical screens with legacy
+density and some decorative emoji remaining in PR rows (for example trophy
+markers that existing tests also assert). They are functionally complete,
+token-driven and visually aligned with the New shell; a future dedicated
+redesign could still re-author every legacy screen with the newer editorial
+components. This is recorded as a visual-cohesion limitation, not a functional
+gap.
