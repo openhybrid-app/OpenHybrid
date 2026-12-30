@@ -80,6 +80,25 @@ These supplementary captures are referenced by the README and use the same coher
 All Studio 3.0 captures reported 0 page-level horizontal overflow and 0 uncaught browser errors. Older unused gallery files are retained only as historical local captures and are not referenced by the README.
 
 
+## Athlete Dashboard (0.42.0) — live production captures
+
+Genuine real-Chromium captures from the deployed **0.42.0** production build at <https://openhybrid.app> (30 December 2026; build `b55954c7f0338`, cache `openhybrid-v122-merge-h52cfaeb4241d`), using synthetic athlete data only. The complete gallery is also browsable at [docs/release-0.42.0/gallery/index.html](../../release-0.42.0/gallery/index.html); release evidence is in the [0.42.0 release record](../../release-0.42.0/README.md) and [release notes](../../release-notes/0.42.0.md).
+
+| File | Screen | Theme | Notes |
+| --- | --- | --- | --- |
+| [today-390-dark.png](../../release-0.42.0/gallery/today-390-dark.png) | Today Athlete Dashboard — mobile dark | dark | Training Brief, readiness, seven-day strip and indicators. |
+| [today-390-light.png](../../release-0.42.0/gallery/today-390-light.png) | Today Athlete Dashboard — mobile light | light | Same token system in Light theme. |
+| [today-1440-dark.png](../../release-0.42.0/gallery/today-1440-dark.png) | Today Athlete Dashboard — desktop | dark | Persistent sidebar, hero, Brief, readiness, week strip and indicators. |
+| [analytics-overview-1440.png](../../release-0.42.0/gallery/analytics-overview-1440.png) | Analytics Overview — desktop | dark | Nine categories, range controls, comparison chart and readout. |
+| [analytics-strength-1440.png](../../release-0.42.0/gallery/analytics-strength-1440.png) | Strength Analytics — desktop | dark | Observed performance leads with actual goal and separate estimated 1RM. |
+| [analytics-strength-390.png](../../release-0.42.0/gallery/analytics-strength-390.png) | Strength Analytics — mobile | dark | Chart-first mobile view with 3×3 accessible category grid. |
+| [analytics-running-1440.png](../../release-0.42.0/gallery/analytics-running-1440.png) | Running Analytics — desktop | dark | Human-powered distance, pace, cadence and best efforts; motorised sport separate. |
+| [analytics-load-1440.png](../../release-0.42.0/gallery/analytics-load-1440.png) | Training load Analytics — desktop | dark | ATL, CTL, TSB and previous-period overlays. |
+| [personalise-1440.png](../../release-0.42.0/gallery/personalise-1440.png) | Personalise further — desktop | dark | Navigation, Today style, indicators, cards, goals and portable transfer. |
+| [history-390.png](../../release-0.42.0/gallery/history-390.png) | History overlay — mobile | dark | Exact-record History opened from five-item navigation. |
+| [upgrade-introduction-390.png](../../release-0.42.0/gallery/upgrade-introduction-390.png) | Existing-install introduction — mobile | dark | Classic stays active until chosen; reversible and remembered. |
+| [demo-390.png](../../release-0.42.0/gallery/demo-390.png) | Public demo — mobile | dark | `/demo` synthetic athlete opens directly in the New dashboard. |
+
 ## Advanced Programming & Progression (0.41.0) captures
 
 Real-Chromium captures of the shipped 0.41.0 surfaces using the same synthetic athlete/fixture approach (390×844 CSS px). The 0.41.0 release notes and [release record](../../release-0.41.0/README.md) describe the implemented flows.

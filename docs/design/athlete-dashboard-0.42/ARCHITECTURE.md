@@ -129,7 +129,15 @@ sanitized shape if approved; no migration is required for the read-only
 foundation. Historical sessions remain readable through the same canonical
 accounting path.
 
-## Phase B production promotion (0.42.0 candidate, B.1 corrections)
+## Phase B production promotion (shipped 0.42.0, B.1.2 corrections)
+
+**Status:** implemented and released as **OpenHybrid 0.42.0** (Android
+versionCode 1665, schema v24, protected PR #46 squash merge `b9caeeae`, tag
+`v0.42.0`) after exact-head checks, live production acceptance and independent
+public download verification. Final release evidence is in
+[`docs/release-0.42.0/README.md`](../../release-0.42.0/README.md). Physical
+Pixel 8 Pro and live Garmin/Health Connect validation remain post-release owner
+gates.
 
 The proposed pure view-model layers above are implemented in production under
 `js/dashboard/` (`period.js`, `strength-accounting.js`, `strength-metrics.js`,

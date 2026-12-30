@@ -1,7 +1,9 @@
-# Athlete Dashboard 0.42 — Phase B production implementation review candidate (B.1 corrections)
+# Athlete Dashboard 0.42 — Phase B production implementation (shipped 0.42.0)
 
 *Version 0.42.0 · Android `androidVersionCode` 1665 · schema v24 (unchanged) ·
-local implementation branch `opencode/athlete-dashboard-0.42-b`.*
+released 30 December 2026 (protected PR #46 squash merge `b9caeeae`, tag
+`v0.42.0`, build `b55954c7f0338`, cache
+`openhybrid-v122-merge-h52cfaeb4241d`).*
 
 This directory records the Phase B production implementation of the
 owner-approved Athlete Dashboard 0.42 direction, built on the accepted A.3.1
@@ -10,9 +12,12 @@ the independent-review **B.1 corrections R1–R9** (strength metric integrity,
 fail-closed/atomic transfer persistence, approved visual quality and readable
 charts, dependency/revision caching, all-capability register + next-mode
 workflow tests, fresh-install New default with existing-install introduction,
-indexed production gallery and final verification). It is a review candidate
-only: nothing is merged to `main`, deployed, tagged, published or submitted to
-a store.
+indexed production gallery and final verification). The hardened candidate was
+approved, merged to `main` through protected PR #46, deployed to production,
+tagged `v0.42.0` and published as the signed Android public beta and PWA
+release on 30 December 2026; no Play Store submission or public AAB publication
+was performed. Final release evidence is in
+[`docs/release-0.42.0/README.md`](../../../release-0.42.0/README.md).
 
 ## What is implemented
 
@@ -107,7 +112,7 @@ a store.
 | [03-capability-matrix.md](03-capability-matrix.md) | Preserved baseline inventory and Phase B implementation/evidence matrix |
 | [04-visual-review-and-gallery.md](04-visual-review-and-gallery.md) | Real-render review notes, A.3.1 comparisons and responsive/theme evidence |
 | [05-verification.md](05-verification.md) | Exact commands/results, browser inventory and audit record |
-| [06-release-notes.md](06-release-notes.md) | 0.42.0 review-candidate release notes |
+| [06-release-notes.md](06-release-notes.md) | Historical 0.42.0 review-candidate draft release notes (final notes: [`docs/release-notes/0.42.0.md`](../../../release-notes/0.42.0.md)) |
 | [07-rollback.md](07-rollback.md) | Feature switch, build, backup and release rollback |
 | [08-physical-device-checklist.md](08-physical-device-checklist.md) | Manual Pixel 8 Pro / Android / provider gates |
 | [09-limitations-register.md](09-limitations-register.md) | Honest blocked/deferred/limitation register |
@@ -125,8 +130,11 @@ a store.
 - R0 reference archive remains missing/live URL HTTP 401; visual parity against
   that archive is **unverified (blocked)**. A.3.1 preview comparisons are
   directional only and no reference image was fabricated.
-- Physical Android/WebView/Pixel acceptance, signed in-place upgrade, live
-  Garmin/Health Connect validation and store publication remain separate manual
-  owner gates.
-- No merge, deployment, tag, publication, signing identity change or branch
-  protection change is performed by this candidate.
+- Physical Pixel 8 Pro acceptance, live Garmin/Health Connect validation and
+  any store submission remain separate manual owner gates after the 30 December
+  2026 release (the signed in-place upgrade was verified on the emulator and
+  the public APK was independently downloaded/checked).
+- Historical review boundary: during candidate preparation no merge, deployment,
+  tag, publication, signing identity change or branch protection change was
+  performed. Final owner-authorised release actions are recorded separately in
+  [`docs/release-0.42.0/README.md`](../../../release-0.42.0/README.md).

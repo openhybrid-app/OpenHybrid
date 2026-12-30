@@ -1,8 +1,12 @@
 # OpenHybrid 0.42.0 — Athlete Dashboard review candidate (B.1.2 hardening)
 
-*Draft release notes for independent review. Version 0.42.0 · Android
-versionCode 1665 · schema v24 (unchanged). Not merged, tagged, deployed or
-published.*
+> **Historical review draft:** final published release notes and verification
+> are in [`docs/release-notes/0.42.0.md`](../../../release-notes/0.42.0.md) and
+> the [release record](../../../release-0.42.0/README.md). The build was
+> released as 0.42.0/1665 on 30 December 2026.
+
+*Draft release notes prepared for independent review. Version 0.42.0 · Android
+versionCode 1665 · schema v24 (unchanged).*
 
 OpenHybrid 0.42.0 introduces the production Athlete Dashboard built on the
 accepted A.3.1 preview direction and the 0.41.2 canonical calculation owners.

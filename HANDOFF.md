@@ -1,8 +1,109 @@
 # openHybrid — maintainer handoff
 
-*Current baseline snapshot: 27 December 2026.*
+*Current baseline snapshot: 30 December 2026.*
 
-## Draft candidate · 0.41.2 (unreleased, review pending)
+## Current baseline · 0.42.0 (versionCode 1665, schema v24) · 30 December 2026
+
+**Released, deployed, tagged and publicly published.** Release title
+**OpenHybrid 0.42.0 — Athlete Dashboard**; protected PR #46 squash merge to
+`main` at `b9caeeaedeca5c16a23a85d497e6d12d7f9b4d7a` (approved head
+`e9284f43da01f4de58218fac1e9ee51c53fcedf4`; resulting tree
+`5a2294b52073014dd0f9c1a9ddb9bc51fc25211f` matches the approved head tree);
+annotated tag `v0.42.0` (tag object `523e919252e82b0d02dac5d37405eb58b4e2532f`). Public version **0.42.0**,
+Android `versionCode` **1665**, schema **v24 unchanged**, internal build
+**`b55954c7f0338`**, service-worker cache
+**`openhybrid-v122-merge-h52cfaeb4241d`**.
+
+- **Delivered — Athlete Dashboard.** Personalised Today with Training Brief,
+  Why and readiness against a 28-day baseline; seven-day activity strip with
+  explicit state/icon/duration/multi-session detail; configurable performance
+  indicators/cards; five-item navigation (`Home · Train · History · Analytics ·
+  Plans`) with exact-record History, four-tab alternative and preserved
+  Progress IDs/links/notifications/active resume/Back; nine-area Analytics
+  (Overview, Strength, Load, F45 & Conditioning, Running, Recovery, Body,
+  Motorsport, Consistency) with range presets/custom dates/previous-next-latest,
+  selectable series, aligned previous-period comparisons, readable measured
+  charts, tables/method notes, point drilldown and focus/Back restoration;
+  interactive front/back muscle map with direct/indirect credits and
+  contributing exercises; actual rep goals evaluated from qualifying observed
+  working sets with estimated 1RM separate and legacy numeric `prGoals`
+  read-only; fresh-install New default, existing-install Classic with
+  dismissible once-only introduction, immediate reversible switching and
+  `/demo` New by default; portable goals/layout transfer with explicit opt-in
+  layout restore and reset preserving training/goals; strict fail-closed
+  strength-goal validation (R16–R18) rejecting booleans/arrays/objects/blanks/
+  malformed numeric strings across replace, merge, portable transfer, archive/
+  snapshot, Android mirror/bridge, split storage, rollback and boot while
+  preserving valid numeric strings and missing-optional semantics. Schema
+  remains v24; no backend/account/cloud/telemetry/remote font/media or new
+  runtime dependency.
+- **Preserved accounting/training contracts.** 2,502.5 kg / 60 reps / 5
+  structured working-set equivalents (or 6 ordinary sets), 400 kg
+  independent-side example, 640 kg structured drop example, actual vs estimated
+  goal separation, F45 45 min RPE 8 = 360 sRPE once, mixed-week golden 1,455
+  sRPE / 315 minutes / 6 sessions, unknown effort stays unknown, motorsport
+  distance excluded from human-powered totals, FIT cadence semantics and chart
+  clipping, backup/restore/merge and device-local preference/map-consent
+  boundaries.
+- **Release artifacts.** Public GitHub pre-release
+  <https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.42.0> publishes
+  only `OpenHybrid-0.42.0.apk` (`5,134,827` bytes; SHA-256
+  `38ca64e493d11453e3c03ea116bee484a92967e4da93677638345ff8f684df4a`) and
+  `SHA256SUMS.txt`; the signed AAB (`6,138,454` bytes; SHA-256
+  `b84dc74881e60e82b5f58e7a33521a9e60035ac3399f5adbb1bbb673a0fe47ac`) remains
+  private and is never published. Certificate SHA-256
+  `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`;
+  package `app.openhybrid.android`, 0.42.0/1665, minSdk 26, targetSdk 36,
+  non-debuggable release, Garmin Personal API bridge compiled in. Independent
+  fresh download confirmed checksum agreement, size, signature and
+  release-artifact verification.
+- **Production web.** Cloudflare Worker `openhybrid` version
+  `0f73d73d-d425-4e69-8eae-1b2831f16662` deployed from
+  `openhybrid-app/OpenHybrid@b9caeeaedeca5c16a23a85d497e6d12d7f9b4d7a`
+  (`repo-b9caeeae`); previous 0.41.1 Worker
+  `54807a1b-26cf-46a2-b3c5-b063060bcab0` preserved for rollback. Live production
+  checks confirmed version/build/cache, exact CSP/security headers, canonical
+  redirects, manifest/icons, all 611 required precached assets matching the
+  clean release staged bytes (6 optional assets 200), fresh install/offline
+  reload, in-place PWA 0.41.1→0.42.0 upgrade preserving synthetic history/active
+  program/preferences/goals/notes/schema and introducing Classic safely,
+  fresh-install New default/existing intro/Classic reversibility/demo New,
+  dashboard/analytics/personalisation/states, training-integrity goldens,
+  actual-vs-estimated goals, F45/unknown/motorsport/cadence, R16 rejection and
+  backup merge boundaries, active resume/notification return and map consent/
+  cancel/attribution/revocation/offline fallback with zero external requests
+  before consent and only exact standard OSM tile URLs after consent.
+- **Verification.** Exact-head PR #46 checks on `e9284f43` passed Required
+  verification, Privacy audit, Web static verification, Android verification,
+  Browser shards 1/2/3, CodeQL/Analyze JavaScript, Semgrep and dependency
+  review (run `52631189733`). Clean release worktree `npm ci` + `npm run
+  verify` passed (5,000 Node tests, schema v24, build/cache checks, guards and
+  smoke). Local real-Chromium inventory **103/103**. Android candidate
+  verification: unit 99/99, lint 0 errors/88 warnings, instrumentation 29 tests
+  0 failed with 3 manual seed/restart gates then 5/5 PASS, signed in-place
+  upgrades public 0.41.1/1663 and private 0.41.2/1664 → 0.42.0/1665, debug
+  upgrade, WebView dashboard/nav/History/Resume/Back and release artifact
+  verification PASS. Tag-triggered release workflow run `52663553149` failed
+  closed at the disabled publication guard as designed; publication used the
+  owner-authorised local pre-verified signed artifact path. PR #44/#45 closed as
+  superseded preserving branches/history; PR #46 merged. Release record:
+  [`docs/release-0.42.0/README.md`](docs/release-0.42.0/README.md) and
+  [`docs/release-notes/0.42.0.md`](docs/release-notes/0.42.0.md).
+- **Post-release owner manual gates (not claimed complete):** physical Pixel 8
+  Pro acceptance (hardware sensors/permissions/alarms, launcher timing/
+  shortcuts, background GPS/Health Connect/notification behaviour), live
+  Garmin Connect Personal API/Health Connect validation, and privacy/terms
+  review before any store submission. Emulator/browser checks prove software
+  contracts, not physical-device behaviour. R0 external reference archive
+  remains missing/HTTP 401; no parity claim.
+- **Provisional future directions (not implemented in 0.42.0):** 0.42.1
+  personalised visual experience; season planning and long-term athletic goals;
+  connected health data centre; nutrition and body composition; optional
+  self-hosting and cross-device synchronisation; explainable personalised
+  coaching. Await owner feedback before commencing 0.42.1.
+
+## Historical · 0.41.2 source baseline (merged to main, never publicly released)
+
 
 Branch `opencode/training-integrity-0.41.2` starts from the 0.41.1 public
 baseline without merging, tagging, deploying or publishing. It delivers the
@@ -16,7 +117,7 @@ are in [`docs/release-0.41.2/`](docs/release-0.41.2/README.md); design concepts
 are in [`docs/design/athlete-dashboard-0.42/`](docs/design/athlete-dashboard-0.42/README.md).
 The published baseline remains 0.41.1 (1663) below until owner review/merge.
 
-## Current baseline · 0.41.1 (versionCode 1663, schema v24) · 27 December 2026
+## Historical baseline · 0.41.1 (versionCode 1663, schema v24) · 27 December 2026
 
 **Merged, deployed, tagged and publicly released.** Release commit
 `6d028032751c94b6e9bddcae2c0c2f0d348eaaee` (protected PR #41 squash merge from

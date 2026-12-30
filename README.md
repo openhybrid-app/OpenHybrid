@@ -5,8 +5,8 @@
 <h1 align="center">OpenHybrid</h1>
 
 <p align="center">
-  <strong>Strength. Endurance. Recovery.</strong><br>
-  One local-first training app for serious strength logging, native GPS running and the recovery picture between them — now with Smarter Workout Logging, consent-gated Interactive Maps, and the calmer, fully responsive Studio 3.0 workspace.
+  <strong>Strength. Endurance. Conditioning. Recovery. Analytics.</strong><br>
+  One integrated, local-first athlete platform for strength, endurance, conditioning, motorsport, recovery and analytics — now with the personalised Athlete Dashboard, nine-area Analytics, actual strength goals and consent-gated interactive maps.
 </p>
 
 <p align="center">
@@ -14,47 +14,48 @@
   <a href="https://img.shields.io/github/package-json/v/openhybrid-app/OpenHybrid?label=version&amp;style=flat-square"><img src="https://img.shields.io/github/package-json/v/openhybrid-app/OpenHybrid?label=version&amp;style=flat-square" alt="Current version"></a>
   <a href="https://img.shields.io/badge/platform-PWA%20%2B%20Android%208%2B-2f6f66?style=flat-square"><img src="https://img.shields.io/badge/platform-PWA%20%2B%20Android%208%2B-2f6f66?style=flat-square" alt="Platform: PWA and Android 8+"></a>
   <a href="https://img.shields.io/badge/status-pre--1.0%20active%20development-c7772d?style=flat-square"><img src="https://img.shields.io/badge/status-pre--1.0%20active%20development-c7772d?style=flat-square" alt="Status: pre-1.0 active development"></a>
-  <a href="https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.1"><img src="https://img.shields.io/badge/Android-public%20beta%200.41.1-0b7a68?style=flat-square" alt="Android public beta 0.41.1"></a>
+  <a href="https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.42.0"><img src="https://img.shields.io/badge/Android-public%20beta%200.42.0-0b7a68?style=flat-square" alt="Android public beta 0.42.0"></a>
 </p>
 
 <p align="center">
   <a href="https://openhybrid.app/demo"><strong>Try Demo →</strong></a>
   &nbsp;·&nbsp; <a href="https://openhybrid.app/"><strong>Open Web App →</strong></a>
-  &nbsp;·&nbsp; <a href="https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.1"><strong>Download Android Beta →</strong></a>
+  &nbsp;·&nbsp; <a href="https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.42.0"><strong>Download Android Beta →</strong></a>
   &nbsp;·&nbsp; <a href="#install-and-get-started">Install</a>
-  &nbsp;·&nbsp; <a href="#strength-training">Features</a>
+  &nbsp;·&nbsp; <a href="#athlete-dashboard-0420">Athlete Dashboard</a>
   &nbsp;·&nbsp; <a href="#availability-and-roadmap">Availability</a>
   &nbsp;·&nbsp; <a href="#privacy-and-data-ownership">Privacy</a>
   &nbsp;·&nbsp; <a href="#technical-documentation">Docs</a>
 </p>
 
-> **Free, open source and private by design.** No account, no subscription, no advertising SDK and no OpenHybrid cloud. Your training history lives on your device in an installable offline web app, with a signed **Android public beta** APK available from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.1) and full source in this repository. Licensed **AGPL-3.0-only**.
+> **Free, open source and private by design.** No account, no subscription, no advertising SDK and no OpenHybrid cloud. Your training history lives on your device in an installable offline web app, with a signed **Android public beta** APK available from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.42.0) and full source in this repository. Licensed **AGPL-3.0-only**.
 >
-> **Want to look around first?** [Try the interactive demo at openhybrid.app/demo](https://openhybrid.app/demo) — a fictional athlete with sample workouts, programs, runs and progress, isolated from your real data. No account is needed and nothing in the demo touches an existing profile.
+> **Want to look around first?** [Try the interactive demo at openhybrid.app/demo](https://openhybrid.app/demo) — a fictional athlete with sample workouts, programs, runs, recovery, conditioning and analytics, isolated from your real data and now opening directly into the New Athlete Dashboard. No account is needed and nothing in the demo touches an existing profile.
 
 <table>
   <tr>
     <td width="33%" align="center">
-      <img src="docs/screenshots/readme/home-light.png" width="100%" alt="Interactive demo Home in Light theme showing today's planned Easy Run and Core workout, recovery readiness and the week ahead">
-      <br><sub><strong>Try the interactive demo.</strong> A fictional 16-week athlete, isolated from your real data.</sub>
+      <img src="docs/release-0.42.0/gallery/today-390-dark.png" width="100%" alt="OpenHybrid 0.42.0 Athlete Dashboard Today on mobile in Studio dark showing today's workout, Training Brief, readiness, last seven completed days and indicators">
+      <br><sub><strong>Your training day, first.</strong> One real Today decision built from your own training, recovery and goals.</sub>
     </td>
     <td width="33%" align="center">
-      <img src="docs/screenshots/readme/workout-focus-dark.png" width="100%" alt="Studio 3.0 active strength workout on mobile in Studio dark showing the focused exercise card, suggested next set, set rows and rest controls">
-      <br><sub><strong>Log a demo workout.</strong> Studio 3.0 keeps the current exercise, suggested set, set rows and rest controls clear on every screen.</sub>
+      <img src="docs/release-0.42.0/gallery/analytics-strength-390.png" width="100%" alt="OpenHybrid 0.42.0 Strength Analytics on mobile showing observed 5-rep performance, actual goal, comparison chart and muscle map access">
+      <br><sub><strong>Performance you can trust.</strong> Actual observed working sets lead; estimated 1RM stays a separate estimate.</sub>
     </td>
     <td width="33%" align="center">
-      <img src="docs/screenshots/readme/progress-light.png" width="100%" alt="Interactive demo Progress in Light theme showing 30-day volume momentum, a previous-period line and a personal record">
-      <br><sub><strong>See the analytics.</strong> Momentum, records, routes and plans derived from synthetic records.</sub>
+      <img src="docs/release-0.42.0/gallery/history-390.png" width="100%" alt="OpenHybrid 0.42.0 History overlay showing exact pair-record training, filters and search">
+      <br><sub><strong>One exact record.</strong> Five-item navigation reaches History, Analytics, Plans, Train and Home without hiding your record.</sub>
     </td>
   </tr>
 </table>
 
-<sub>All screenshots are real captures with one coherent, entirely fictional athlete and synthetic data (Studio 3.0 captures refreshed 25 December 2026; 0.41.0 Advanced Programming captures added 26 December 2026; 0.41.1 logger and interactive-map captures added 26 December 2026 from the released build tree). The public web demo is browser-only; native GPS, Health Connect and closed-app notifications remain Android-app features. [Open the full gallery](docs/screenshots/readme/README.md).</sub>
+<sub>All screenshots are genuine captures of the released production app with one coherent, entirely fictional athlete and synthetic data (0.42.0 live production captures 30 December 2026; earlier 0.41.1 logger/map, 0.41.0 Advanced Programming and Studio 3.0 captures remain in the gallery). The public web demo is browser-only; native GPS, Health Connect and closed-app notifications remain Android-app features. [Open the full gallery](docs/screenshots/readme/README.md) and the [0.42.0 live production gallery](docs/release-0.42.0/gallery/index.html).</sub>
 
 ## Why OpenHybrid?
 
-Most training apps force a choice: a strength logger with running bolted on, or a running app that barely understands the gym. OpenHybrid treats both as one training picture — and keeps the record on your device.
+Most training apps force a choice: a strength logger with running bolted on, or a running app that barely understands the gym. OpenHybrid is an **integrated, local-first athlete platform** that treats strength, endurance, conditioning, motorsport, recovery and analytics as one training picture — and keeps the whole record on your device.
 
+- **Athlete Dashboard (0.42.0).** A personalised Today decision with Training Brief and Why, readiness against your own baseline, seven-day activity strip, configurable indicators and cards, nine-area Analytics, actual vs estimated strength goals, interactive muscle exposure analysis and reversible Classic mode. See [Athlete Dashboard](#athlete-dashboard-0420).
 - **Serious strength logging.** Fast set-by-set entry with previous values, suggested next loads, RIR/RPE, rest timers, supersets, warm-ups, bodyweight and assisted work, plate maths and equipment profiles. Structured volume is counted once, saved conventions stay readable, and live cards show working volume and progress. Stage several exercises in the multi-select picker and add them in one save; tap the Volume total for a per-exercise breakdown that jumps back to each card.
 - **Maps only when you allow them.** Recorded routes start as an offline Route only outline with zero third-party requests. Interactive maps load OpenStreetMap tiles only after explicit, device-local consent that you can revoke at any time. When enabled, map views offer pace/heart-rate/elevation/speed overlays with legends, start/finish markers, direction cues, lap highlighting, full-screen/reset controls and chart-selection sync.
 - **Your training, your view.** Strength, Hybrid, Running and Custom experiences, plus Standard, Focus and Compact workout views over the same live session. Presets stay independent of connected health, and switching views never resets entries or rest.
@@ -71,6 +72,36 @@ Most training apps force a choice: a strength logger with running bolted on, or 
 - **Yours to keep.** Works offline, needs no account, carries no ads or telemetry, and moves with validated JSON/CSV/FIT portability plus optional encrypted backups. Schema v24 is an additive migration: existing history, plans, routines, backups and training data are preserved; malformed imports are repaired or refused with a report.
 
 <p align="center"><a href="https://openhybrid.app/"><strong>Try OpenHybrid in your browser →</strong></a></p>
+
+## Athlete Dashboard (0.42.0)
+
+OpenHybrid 0.42.0 adds the production **Athlete Dashboard**, built on the same canonical training, activity, load and recovery owners as the rest of the app. It is not a second app or a separate data store: your history, goals, preferences and backups remain shared and schema **v24** stays unchanged.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/release-0.42.0/gallery/today-1440-dark.png" width="100%" alt="OpenHybrid 0.42.0 desktop Athlete Dashboard Today with persistent sidebar, hero, Training Brief, readiness, weekly strip and indicators">
+      <br><sub><strong>Today on desktop.</strong> Persistent sidebar, compact hero, Brief, readiness, last seven days and indicators.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/release-0.42.0/gallery/analytics-overview-1440.png" width="100%" alt="OpenHybrid 0.42.0 Analytics Overview on desktop with nine category tabs, range selector, comparison chart and supporting metrics">
+      <br><sub><strong>Nine-area Analytics.</strong> Overview, Strength, Load, F45 &amp; Conditioning, Running, Recovery, Body, Motorsport and Consistency.</sub>
+    </td>
+  </tr>
+</table>
+
+- **Today, at a glance.** One real Training Brief decision — what to train, the prescription and comparable previous performance — with a **Why** explanation. Readiness compares today's sleep, HRV and resting heart rate with your own 28-day baseline, showing freshness, confidence and honest missing/stale states.
+- **The week in context.** The seven-day strip shows completed, planned, missed, active and rest days with modality icons, total duration, state labels and multi-session counts; opening a day shows its recorded and planned sessions and jumps to exact History entries.
+- **Make it yours.** Choose performance indicators (load, a lift, actual or estimated goal, running, conditioning, cycling, bodyweight, recovery, consistency or motorsport), hide or reorder Today cards, pick Performance/Athletic/Overview styles and artwork, choose navigation (five items `Home · Train · History · Analytics · Plans` or four tabs plus History), and link Studio 3.0 theme and accent preferences.
+- **Analytics that explain.** Every area supports range presets 7D/30D/3M/1Y/All and 4/8/12/26/52 completed weeks, custom dates, previous/next/latest, selectable series, interactive points, aligned previous-period comparison, exact dates, absolute and optional percentage change, accessible tables, method notes, point drilldown and focus/Back restoration. Charts measure their stage so labels stay readable; mobile and tablet use an accessible 3×3 category grid, desktop a nine-column row.
+- **Strength goals that stay honest.** Actual rep goals such as **Bench 120 kg × 5** are satisfied only by qualifying observed working sets in the comparable exercise setup; estimated 1RM is shown separately and never substitutes for observed work. **Squat 140 kg × 5** shows its qualifying observed set; **105 kg × 5** with a **122.5 kg** estimate honestly stays *Not achieved* for 120 × 5. Legacy numeric `prGoals` stays read-only estimated 1RM.
+- **Muscle exposure and training load.** Interactive front/back muscle map with direct/indirect working-set credits, contributing exercises and an accessible table; ATL/CTL/TSB load history, comparisons, conditioning/F45 time and high-intensity exposure, Running with cadence and best efforts, Recovery, Body, Motorsport and Consistency each use their own units and definitions. Unknown effort remains unknown; motorised distance never inflates human-powered running or cycling.
+- **History and navigation.** The five-item experience adds History as a first-class destination while opening the existing exact-record History overlay/calendar; Progress IDs, deep links, notifications, active-workout resume and Android Back remain preserved. Active-workout notification return opens the same session without duplicating sets or history.
+- **Classic mode and upgrade behaviour.** Fresh installs default to the New dashboard with no introduction. Existing installations stay on **Classic** until you choose; a clear, dismissible one-time introduction explains that switching is immediate and reversible in **Settings → Appearance & Personalisation → Dashboard experience** (or **Personalise → Switch back to classic dashboard**), nothing is deleted, and active workouts/recordings are never interrupted. Explicit choices always win and `/demo` opens the New dashboard directly.
+- **Persistence and privacy.** Additive `state.strengthGoals` and device-local `settings.ui.dashboard` remain schema v24. Malformed, invalid or mixed goal/layout data fails closed with accurate reasons; explicit empty-goal replacement requires confirmation; save/quota failures roll back atomically. Legacy `prGoals`, history, plans, recordings, map consent, drafts and unrelated settings are preserved. General backups exclude device-local layout and map consent; portable goals/layout export/restore is explicit with opt-in layout restore. Strict strength-goal primitive validation (R16–R18) rejects coerced booleans/arrays/objects/malformed strings across replace, merge, portable transfer, snapshots, Android mirror/bridge, split storage and rollback.
+- **Privacy and offline.** No account, backend, telemetry, remote font or remote media; the app works offline and uses a strict Content-Security-Policy with zero third-party requests before explicit map-tile consent.
+
+<p align="center"><a href="https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.42.0"><strong>Read the 0.42.0 release notes and visual gallery →</strong></a></p>
 
 ## Strength training
 
@@ -412,7 +443,7 @@ OpenHybrid is local-first, so integration is deliberately narrow, optional and t
 - **FIT import — web and Android.** Import Garmin, Wahoo, Coros, Zwift or other `.fit` activity files up to 20 MB locally. Preview the classification, resolve duplicates, attach a recording to an existing workout or keep it standalone; sensor streams stay in local IndexedDB and original FIT files are not retained.
 - **Android Health Connect — read only.** Grant only the fields you want: steps, sleep, resting heart rate and HRV. Denying or revoking permission never deletes training history. Health Connect readings feed recovery and daily summaries alongside your own check-ins.
 - **Activity matching.** When an imported recording and an OpenHybrid workout describe the same session, review a side-by-side comparison and link, keep separate or ignore. Same-day activities stay distinct; nothing is double-counted.
-- **Garmin Connect sync — optional experimental integration in the Android beta APK and Garmin-enabled builds.** The web app does not include Garmin Connect account sync. The public **OpenHybrid 0.41.1 Android beta** is built with the optional Garmin Connect Personal API bridge compiled in, and it stays disabled until each user chooses to configure it in Settings → Connected apps with **their own** Garmin Personal API key on the device. The key and cached token are encrypted with Android Keystore, never included in backups/exports/logs and never sent to an OpenHybrid server. Sync is read-only and direct from the device to Garmin; no Garmin watch app is released. OpenHybrid is not affiliated with, endorsed by, sponsored by or certified by Garmin, and no Garmin endorsement or completed legal review is implied. Garmin's Personal API is intended for personal, non-commercial use and is subject to Garmin's own terms; review them before configuring a key. Local source builds keep the bridge off unless built with `-Popenhybrid.garminPersonal=true`. Live Garmin usage requires your own Personal API key and account; provider availability and terms apply.
+- **Garmin Connect sync — optional experimental integration in the Android beta APK and Garmin-enabled builds.** The web app does not include Garmin Connect account sync. The public **OpenHybrid 0.42.0 Android beta** is built with the optional Garmin Connect Personal API bridge compiled in, and it stays disabled until each user chooses to configure it in Settings → Connected apps with **their own** Garmin Personal API key on the device. The key and cached token are encrypted with Android Keystore, never included in backups/exports/logs and never sent to an OpenHybrid server. Sync is read-only and direct from the device to Garmin; no Garmin watch app is released. OpenHybrid is not affiliated with, endorsed by, sponsored by or certified by Garmin, and no Garmin endorsement or completed legal review is implied. Garmin's Personal API is intended for personal, non-commercial use and is subject to Garmin's own terms; review them before configuring a key. Local source builds keep the bridge off unless built with `-Popenhybrid.garminPersonal=true`. Live Garmin usage requires your own Personal API key and account; provider availability and terms apply.
 - **Share sheet and files — Android.** Native share sheet for workout images, plus Android's document picker/folder access for backups.
 - **Maps.** Route maps default to offline SVG/Route only with no third-party requests; Hidden removes them. Interactive maps use the exact OpenStreetMap tile host (`https://tile.openstreetmap.org`) only after explicit, device-local consent that explains the provider/data boundary and can be revoked in Settings → Data & backup → Maps & route privacy. Live, recap and activity maps share the same preference, and tile consent never travels in backups or merges.
 
@@ -457,7 +488,7 @@ Privacy is the architecture, not a setting.
 ## Android, offline and personalisation
 
 - **Installable offline PWA.** The first visit needs a connection; after that the app cache works offline and updates on the next online launch. The strict service-worker precache is generated from an allowlisted production root.
-- **Android app (public beta).** Android 8.0+ (API 26) with a thin Kotlin WebView shell adds native GPS background recording, closed-app rest alerts, Health Connect, notification reminders, the share sheet, document/folder backup access and encrypted scheduled WebDAV backup. The web app and Android app share the same application code and data format; the signed **0.41.1 Smarter Workout Logging & Interactive Maps Public Beta** APK is available from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.1) (see [Availability and roadmap](#availability-and-roadmap)).
+- **Android app (public beta).** Android 8.0+ (API 26) with a thin Kotlin WebView shell adds native GPS background recording, closed-app rest alerts, Health Connect, notification reminders, the share sheet, document/folder backup access and encrypted scheduled WebDAV backup. The web app and Android app share the same application code and data format; the signed **0.42.0 Athlete Dashboard Public Beta** APK is available from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.42.0) (see [Availability and roadmap](#availability-and-roadmap)).
 - **Appearance & personalisation.** Follow system, Light, Dark or true-black AMOLED; neutral or tinted surfaces; twelve named accents plus custom colour; nine original Android launcher icons with verified switching and rollback (preview-only on web/PWA); optional seasonal themes; three text sizes, reduced-motion support and haptic feedback.
 - **Your units and layout.** kg/lb, km/mi, cm/in, Monday or Sunday week start, configurable equipment profiles, and customisable Home and Progress modules.
 - **Optional modules.** Hide Running & GPS, Fasting, Health Connect or Recovery & Load without deleting their data. Presets adjust training layout only and never switch connected Health/Garmin state; Health-off also pauses native background sync until re-enabled.
@@ -475,15 +506,16 @@ Your training lives in that browser/device. Go to **Settings → Data & backup**
 
 ### 2. Android (public beta APK)
 
-Download the signed **OpenHybrid 0.41.1 — Smarter Workout Logging & Interactive Maps** release for Android 8.0+ from GitHub:
+Download the signed **OpenHybrid 0.42.0 — Athlete Dashboard** release for Android 8.0+ from GitHub:
 
-- [OpenHybrid-0.41.1.apk](https://github.com/openhybrid-app/OpenHybrid/releases/download/v0.41.1/OpenHybrid-0.41.1.apk) — 4,948,913 bytes; SHA-256 `6e138f2482c23da71577237c7fc6398a18c59b0f0b6ae3a2f9dd7a4b3e0a1811`
-- [SHA256SUMS.txt](https://github.com/openhybrid-app/OpenHybrid/releases/download/v0.41.1/SHA256SUMS.txt)
-- [Release notes, installation/upgrade guidance and known beta limitations](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.1)
+- [OpenHybrid-0.42.0.apk](https://github.com/openhybrid-app/OpenHybrid/releases/download/v0.42.0/OpenHybrid-0.42.0.apk) — **5,134,827 bytes**; SHA-256 `38ca64e493d11453e3c03ea116bee484a92967e4da93677638345ff8f684df4a`
+- [SHA256SUMS.txt](https://github.com/openhybrid-app/OpenHybrid/releases/download/v0.42.0/SHA256SUMS.txt)
+- [Release notes, installation/upgrade guidance and known beta limitations](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.42.0)
+- [0.42.0 live production screenshot gallery](docs/release-0.42.0/gallery/index.html)
 
-Back up existing training first in **Settings → Data & backup**, verify the checksum, then open the APK and allow installation from that browser/file manager. Installing over a signed 0.41.0 (versionCode 1662) or earlier build uses the same package (`app.openhybrid.android`) and signing certificate (SHA-256 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`), so Android treats it as an upgrade and preserves your data; keep your backup regardless. After launch, complete onboarding or choose **Restore from backup** on the welcome screen.
+Back up existing training first in **Settings → Data & backup**, verify the checksum, then open the APK and allow installation from that browser/file manager. Installing over a signed 0.41.1 (versionCode 1663) or earlier public build, or over earlier 0.42.0/1665 builds, uses the same package (`app.openhybrid.android`) and signing certificate (SHA-256 `48f2f16183534b4011c55aca641b557fd9aba3d535278d6ac62af87dbb9e0bc7`), so Android treats it as an upgrade and preserves your data; keep your backup regardless. After launch, complete onboarding or choose **Restore from backup** on the welcome screen. Existing installations remain on Classic and receive the one-time New-dashboard introduction.
 
-There is **no Play Store listing** and the AAB is not distributed publicly. The complete Android 8.0+ source remains in `android/` with local build and test commands in [CONTRIBUTING.md](CONTRIBUTING.md). The public 0.41.1 beta APK is built with the optional Garmin Connect Personal API bridge compiled in (disabled until you enter your own key). Physical Pixel 8 Pro acceptance remains a separate post-release manual gate; live Garmin/Health Connect usage depends on each user's account, permissions and provider availability. The public web app is the quickest way to try features that do not need native Android bridges; background GPS recording, Health Connect, closed-app rest alerts, native workout notifications and scheduled encrypted remote backup require the Android app.
+There is **no Play Store listing** and the AAB is not distributed publicly. The complete Android 8.0+ source remains in `android/` with local build and test commands in [CONTRIBUTING.md](CONTRIBUTING.md). The public 0.42.0 beta APK is built with the optional Garmin Connect Personal API bridge compiled in (disabled until you enter your own key). Physical Pixel 8 Pro acceptance and live Garmin/Health Connect validation remain separate post-release manual owner gates; live Garmin/Health Connect usage depends on each user's account, permissions and provider availability. The public web app is the quickest way to try features that do not need native Android bridges; background GPS recording, Health Connect, closed-app rest alerts, native workout notifications and scheduled encrypted remote backup require the Android app.
 ### 3. Start training
 
 - **First workout:** from Home, tap **Start workout** on Today’s session (or choose another workout in Train). Use the suggested set or type your own, tick each set as you go, rest, then **Finish** to save the review receipt. Your session appears in History and Progress.
@@ -493,17 +525,19 @@ There is **no Play Store listing** and the AAB is not distributed publicly. The 
 
 ## Availability and roadmap
 
-**Current version: 0.41.1** (schema v24; Smarter Workout Logging & Interactive Maps on the Studio 3.0 + Advanced Programming foundation). The production web app at [openhybrid.app](https://openhybrid.app/) runs 0.41.1, and the signed **OpenHybrid 0.41.1 — Smarter Workout Logging & Interactive Maps** Android APK (tag `v0.41.1`, `versionCode` 1663) is available as a [GitHub pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.1). The 0.41.0 release (`v0.41.0`, `versionCode 1662`), 0.40.0 release (`v0.40.0`, `versionCode 1660`), 0.39.0 release (`v0.39.0`, `versionCode 1659`), 0.38.0 release (`v0.38.0`, `versionCode 1656`), 0.37.1 release (`v0.37.1`, `versionCode 1655`), 0.37.0 release (`v0.37.0`, `versionCode 1654`) and earlier public betas remain preserved. OpenHybrid remains in active pre-1.0 development; it is not a Play Store release or a stable `v1.0.0` release. Physical Pixel 8 Pro acceptance and live Garmin/Health Connect validation remain separate post-release manual gates. Privacy/terms drafts still require review before any store listing. Cloudflare Web Analytics is disabled on `openhybrid.app`; production `/` and `/demo` responses contain no beacon reference, strict CSP remains in place and no telemetry is collected.
+**Current version: 0.42.0** (schema v24; **Athlete Dashboard** on the Training Intelligence 0.41.2, Smarter Workout Logging & Interactive Maps 0.41.1, Advanced Programming 0.41.0 and Studio 3.0 foundation). The production web app at [openhybrid.app](https://openhybrid.app/) runs 0.42.0, and the signed **OpenHybrid 0.42.0 — Athlete Dashboard** Android APK (tag `v0.42.0`, `versionCode` 1665) is available as a [GitHub pre-release](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.42.0). The 0.41.1 (`v0.41.1`, 1663), 0.41.0 (`v0.41.0`, 1662), 0.40.0 (`v0.40.0`, 1660), 0.39.0 (`v0.39.0`, 1659), 0.38.0 (`v0.38.0`, 1656), 0.37.1 (`v0.37.1`, 1655), 0.37.0 (`v0.37.0`, 1654) and earlier public betas and assets remain preserved. OpenHybrid remains in active pre-1.0 development; it is not a Play Store release or a stable `v1.0.0` release. Physical Pixel 8 Pro acceptance and live Garmin/Health Connect validation remain separate post-release owner manual gates. Privacy/terms drafts still require review before any store listing. Cloudflare Web Analytics is disabled on `openhybrid.app`; production `/` and `/demo` responses contain no beacon reference, strict CSP remains in place and no telemetry is collected.
+
+**Provisional future roadmap directions (not implemented in 0.42.0):** 0.42.1 personalised visual experience; season planning and long-term athletic goals; connected health data centre; nutrition and body composition; optional self-hosting and cross-device synchronisation; explainable personalised coaching. These are maintained as provisional directions in [ROADMAP.md](ROADMAP.md) and are not part of this release.
 
 - **Web app (PWA) — available now.** Installable offline app at [openhybrid.app](https://openhybrid.app/). The first visit needs a connection; after that it works offline and updates on the next online launch.
 - **Interactive public demo — available now at [openhybrid.app/demo](https://openhybrid.app/demo).** A fictional athlete with sample workouts, programs, runs, routes and progress runs in a strictly isolated per-tab demo namespace, showcasing the improved workout logger, volume breakdown and multi-select picker, advanced programming plans, and sample GPS routes on an interactive map. Map tiles stay off by default and make zero external requests until you enable Interactive maps and allow tiles in Settings → Data & backup → Maps & route privacy. Native bridges, backups, imports/exports, GPS recording, connected services and external requests are disabled or simulated; nothing in the demo reads or changes a real profile.
-- **Android 8.0+ app — public beta pre-release.** Download the signed `0.41.1` APK and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.41.1). This is a GitHub pre-release beta, not a Play Store listing; the AAB is retained privately.
+- **Android 8.0+ app — public beta pre-release.** Download the signed `0.42.0` APK and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/openhybrid-app/OpenHybrid/releases/tag/v0.42.0). This is a GitHub pre-release beta, not a Play Store listing; the AAB is retained privately.
 - **Android-native capabilities — available in the Android public beta APK only.** Background GPS recording, closed-app rest alerts, read-only Health Connect, notification reminders, share sheet, document/folder backup access and scheduled encrypted WebDAV backup. They are not available in the public web demo, which shows simulated readings and sample routes instead.
 - **FIT activity import — available on web and Android.** Local `.fit` parsing up to 20 MB with laps, splits, heart-rate zones, elevation, cadence, power, training effect, workout steps and route outlines where present. Sensor streams stay in IndexedDB; original FIT files are not retained.
 - **Garmin Connect Personal API bridge — optional experimental Android beta integration.** Compiled into the public beta APK and source; disabled until each user supplies their own Personal API key, stored in Android Keystore and never sent to an OpenHybrid server or included in backups. Not in the web app; no Garmin watch app; not affiliated with or endorsed by Garmin, and no completed legal/Garmin approval is implied. Garmin's Personal API is subject to Garmin's own terms for personal, non-commercial use.
 - **Not shipped:** Play Store listing, public AAB download, iOS app, watch app, runtime AI coaching, OpenHybrid accounts, cloud sync or backend, exercise demonstration videos or photo animations, and a stable `v1.0.0` release.
 
-**Included in the 0.41.1 web app and Android public beta APK:** **Smarter Workout Logging & Interactive Maps** — canonical working-volume accounting (structured parents count as one working-set equivalent and segments once under stored conventions; warm-ups, assistance, bodyweight and partial sides handled honestly); convention-preserving set summaries and count-aware copy; immediate live card/total refresh with per-card working volume, previous volume and progress; independent warm-up/working numbering and equipment-disambiguated exercise rail names; equipment-aware honest drop-set rounding; multi-select exercise picker staging/reorder/remove/clear and one-save add; previous-tap fill for untouched sets; interactive per-exercise volume breakdown in the active workout plus explanations in Finish review, History recaps and historical activity details; independent warm-up/working rest tiers and configurable final-set rest suppression; accessible rest dock and structured-segment rehydration; empty-workout actions; consent-gated interactive activity maps (offline Route only default, Hidden mode, one-time device-local OpenStreetMap tile consent with revocation, exact `https://tile.openstreetmap.org` host, pace/heart-rate/elevation/speed overlays and legends, markers, direction cues, laps, full-screen/reset and chart sync, honest gap/pause/outlier breaks); chart zero/break/clipping fixes; source-aware running stride-rate cadence normalisation (84 strides/min → 168 steps/min once; walking/cycling/already-normalised values untouched); strict production CSP with zero external requests before map consent. Also includes the preserved **Advanced Programming & Progression** 0.41.0 release (canonical structured set plans and Studio 3.0 set-plan builder; per-set targets/rest/tempo/effort/notes and structured segments; percentage/training-max/relative load targets and dated append-only training-max manager; unified deterministic progression recommendations with deload rules, equipment rounding and honest guards; Why this target explanation sheet and session overrides; occurrence-keyed immutable snapshots, structured segment logging and reduced-training context markers; truthfully counted history/analytics, progression timeline, additive CSV columns and schema v24 additive migration/backup/import/merge), Studio 3.0 and earlier Phase 4B, Studio 2.0, Phase 3 and Phase 2 features. The interactive `/demo` fictional athlete remains isolated per tab with offline shell and production edge security headers. Earlier 0.41.0, 0.40.0, 0.39.0, 0.38.0, 0.37.1, 0.37.0, 0.36.1, 0.36.0, 0.35.0 and 0.34.0 GitHub pre-releases and assets remain preserved unchanged. See the [0.41.1 release notes](docs/release-notes/0.41.1.md); preserved notes include [0.41.0](docs/release-notes/0.41.0.md), [0.40.0](docs/release-notes/0.40.0.md), [0.39.0](docs/release-notes/0.39.0.md), [0.38.0](docs/release-notes/0.38.0.md), [0.37.1](docs/release-notes/0.37.1.md) and [0.37.0](docs/release-notes/0.37.0.md).
+**Included in the 0.42.0 web app and Android public beta APK:** **Athlete Dashboard** — personalised Today with Training Brief, Why and readiness; seven-day activity strip with explicit state/duration/multi-session detail; configurable indicators/cards; five-item navigation (`Home · Train · History · Analytics · Plans`) with exact History overlay and four-tab alternative; Personalise further; Studio 3.0 theme/accent link; actual + estimated strength goals separated by observed evidence; portable goals/layout transfer with opt-in layout restore and reset preserving training/goals; nine-area Analytics (Overview, Strength, Load, F45 & Conditioning, Running, Recovery, Body, Motorsport, Consistency) with range presets, completed-week and custom dates, previous/next/latest, selectable series, aligned previous-period comparison, charts, accessible tables, method notes, drilldown and focus/Back restoration; interactive muscle map with direct/indirect credits and contributing exercises; fresh-install New default, existing-install Classic with dismissible once-only introduction and immediate reversible switching; strict fail-closed strength-goal validation (R16–R18); backup/restore/merge and schema v24 compatibility; consent-gated interactive maps and local-first privacy. Also includes the preserved 0.41.1 Smarter Workout Logging & Interactive Maps, 0.41.0 Advanced Programming & Progression, Studio 3.0 and earlier features. The interactive `/demo` fictional athlete remains isolated per tab and opens directly into the New dashboard. Earlier 0.41.1, 0.41.0, 0.40.0, 0.39.0, 0.38.0, 0.37.1, 0.37.0, 0.36.1, 0.36.0, 0.35.0 and 0.34.0 GitHub pre-releases and assets remain preserved unchanged. See the [0.42.0 release notes](docs/release-notes/0.42.0.md); preserved notes include [0.41.1](docs/release-notes/0.41.1.md), [0.41.0](docs/release-notes/0.41.0.md), [0.40.0](docs/release-notes/0.40.0.md), [0.39.0](docs/release-notes/0.39.0.md), [0.38.0](docs/release-notes/0.38.0.md), [0.37.1](docs/release-notes/0.37.1.md) and [0.37.0](docs/release-notes/0.37.0.md).
 
 ## More screenshots
 
@@ -540,6 +574,41 @@ There is **no Play Store listing** and the AAB is not distributed publicly. The 
 </table>
 
 </details>
+
+## Athlete Dashboard (0.42.0) — live production screenshots
+
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <img src="docs/release-0.42.0/gallery/today-390-dark.png" width="100%" alt="Live production 0.42.0 Athlete Dashboard Today in Studio dark on mobile">
+      <br><sub><strong>Today · Studio dark.</strong> Brief, readiness, weekly strip and indicators.</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/release-0.42.0/gallery/today-390-light.png" width="100%" alt="Live production 0.42.0 Athlete Dashboard Today in Light theme on mobile">
+      <br><sub><strong>Today · Light.</strong> One token system across Light, Dark and AMOLED.</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/release-0.42.0/gallery/personalise-1440.png" width="100%" alt="Live production 0.42.0 Personalise drawer for navigation, indicators, cards and goals">
+      <br><sub><strong>Personalise further.</strong> Indicators, cards, goals, navigation and appearance.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" align="center">
+      <img src="docs/release-0.42.0/gallery/analytics-strength-1440.png" width="100%" alt="Live production 0.42.0 Strength Analytics desktop with actual goal, observed working sets and chart">
+      <br><sub><strong>Strength Analytics.</strong> Actual rep goal and separate estimated 1RM.</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/release-0.42.0/gallery/analytics-running-1440.png" width="100%" alt="Live production 0.42.0 Running Analytics desktop with pace, cadence, efficiency and best efforts">
+      <br><sub><strong>Running Analytics.</strong> Human-powered distance and cadence; motorised sport separate.</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/release-0.42.0/gallery/upgrade-introduction-390.png" width="100%" alt="Live production 0.42.0 introduction dialog for existing installations">
+      <br><sub><strong>Existing-install introduction.</strong> Classic stays active until chosen; switching is reversible.</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Genuine live captures from <a href="https://openhybrid.app/">openhybrid.app</a> running 0.42.0 (build <code>b55954c7f0338</code>, cache <code>openhybrid-v122-merge-h52cfaeb4241d</code>) with synthetic athlete data only. The complete 12-capture production gallery is at <a href="docs/release-0.42.0/gallery/index.html">docs/release-0.42.0/gallery/index.html</a>; the 62-entry build evidence gallery is at <a href="docs/design/athlete-dashboard-0.42/phase-b/previews/index.html">phase-b/previews/index.html</a>.</sub>
 
 ## Smarter Workout Logging & Interactive Maps (0.41.1)
 
@@ -614,8 +683,10 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and
 - [Studio 2.0 design system, inventory and verification](docs/design/studio-2.0/README.md) — preserved tokens, components, responsive architecture, exhaustive destination register, galleries and evidence
 - [Phase 3 adaptive planning design and verification](docs/design/phase3-adaptive-planning.md) — adaptive scheduling, environments, substitutions, fit-to-time, retention, quick builder, return-after-break and release evidence
 - [Phase 2 personalisation design and verification](docs/design/phase2-personalisation.md) — experiences, workout views, weight choices and preserved release evidence
-- [Release notes](docs/release-notes/0.41.1.md) — current 0.41.1 Smarter Workout Logging & Interactive Maps release; preserved [0.41.0](docs/release-notes/0.41.0.md), [0.40.0](docs/release-notes/0.40.0.md), [0.39.0](docs/release-notes/0.39.0.md), [0.38.0](docs/release-notes/0.38.0.md), [0.37.1 hotfix](docs/release-notes/0.37.1.md) and [0.37.0 feature release](docs/release-notes/0.37.0.md)
-- [0.41.1 release record](docs/release-0.41.1/README.md) and [visual acceptance gallery](docs/release-0.41.1/gallery/index.html) — delivered scope, traceability, independent-review corrections, catalogue audit and synthetic before/after captures
+- [Release notes](docs/release-notes/0.42.0.md) — current 0.42.0 Athlete Dashboard release; preserved [0.41.1](docs/release-notes/0.41.1.md), [0.41.0](docs/release-notes/0.41.0.md), [0.40.0](docs/release-notes/0.40.0.md), [0.39.0](docs/release-notes/0.39.0.md), [0.38.0](docs/release-notes/0.38.0.md), [0.37.1 hotfix](docs/release-notes/0.37.1.md) and [0.37.0 feature release](docs/release-notes/0.37.0.md)
+- [0.42.0 release record](docs/release-0.42.0/README.md) and [live production screenshot gallery](docs/release-0.42.0/gallery/index.html) — release identity, verification, production acceptance, upgrade/rollback and screenshots
+- [Athlete Dashboard design, architecture and evidence](docs/design/athlete-dashboard-0.42/README.md) — model, persistence contract, correction registers, 153-Critical capability register and 62-entry build gallery
+- [0.41.1 release record](docs/release-0.41.1/README.md) and [visual acceptance gallery](docs/release-0.41.1/gallery/index.html) — preserved Smarter Workout Logging & Interactive Maps evidence
 - [0.41.0 advanced programming design package](docs/design/advanced-programming-0.41/README.md) — canonical model, progression specification, UX, migration and implementation evidence
 - [Studio 3.0 production report](docs/design/studio-3.0/phase-4c/PRODUCTION_REPORT.md) — corrective pass, verification and 0.40.0 release record
 - [Studio 3.0 visual acceptance matrix](docs/design/studio-3.0/phase-4c/VISUAL_ACCEPTANCE_MATRIX.md) — per-destination comparison against the approved Phase B.1 reference

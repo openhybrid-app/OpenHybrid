@@ -6,12 +6,56 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 
 ## Current delivery view
 
-The current production release is **0.41.1** (Smarter Workout Logging &
-Interactive Maps public beta), schema v24, with local-first training data, 98
-real-Chromium product checks, 550 declared navigation intents and a staged
-production allowlist. No stable 1.0 acceptance is claimed.
+The current production release is **0.42.0** (Athlete Dashboard public beta),
+schema v24, with local-first training data, 103 real-Chromium product checks,
+552 declared navigation intents and a staged production allowlist. No stable
+1.0 acceptance is claimed.
 
-**Delivered 0.41.1 (Smarter Workout Logging & Interactive Maps):** honest
+**Delivered 0.42.0 (Athlete Dashboard):** production personalised Today with
+Training Brief, Why and readiness; seven-day activity strip with state/
+duration/multi-session detail; configurable indicators/cards; five-item
+navigation (`Home · Train · History · Analytics · Plans`) with exact History
+overlay and four-tab alternative; Personalise further and Studio 3.0 theme/
+accent link; nine-area Analytics (Overview, Strength, Load, F45 & Conditioning,
+Running, Recovery, Body, Motorsport, Consistency) with range presets/completed
+weeks/custom dates, previous/next/latest, selectable series, aligned
+previous-period comparisons, readable measured charts, accessible tables/method
+notes, point drilldown and focus/Back restoration; interactive muscle map with
+direct/indirect credits and exercise contributions; actual rep goals from
+qualifying observed working sets with estimated 1RM/legacy `prGoals` separate
+and read-only; fresh-install New default, existing-install Classic with
+dismissible once-only introduction, immediate reversible switching and `/demo`
+New; portable goals/layout transfer with opt-in layout restore and reset
+preserving training/goals; strict fail-closed strength-goal validation (R16–R18)
+across replace/merge/transfer/archive/snapshot/mirror/split/rollback; preserved
+0.41.2 canonical activity/training-integrity accounting, 0.41.1 Smarter Workout
+Logging & Interactive Maps, 0.41.0 Advanced Programming & Progression, Studio
+3.0 and earlier features on schema v24. Release commit
+`b9caeeaedeca5c16a23a85d497e6d12d7f9b4d7a` (PR #46 squash merge from approved
+head `e9284f43`; tree parity `5a2294b52073014dd0f9c1a9ddb9bc51fc25211f`), annotated tag `v0.42.0` (tag object
+`523e919252e82b0d02dac5d37405eb58b4e2532f`), build `b55954c7f0338`, cache
+`openhybrid-v122-merge-h52cfaeb4241d`, production Worker
+`0f73d73d-d425-4e69-8eae-1b2831f16662` (previous `54807a1b` preserved). Public
+GitHub pre-release publishes `OpenHybrid-0.42.0.apk` (5,134,827 bytes; SHA-256
+`38ca64e493d11453e3c03ea116bee484a92967e4da93677638345ff8f684df4a`) and
+`SHA256SUMS.txt`; private AAB (6,138,454 bytes; SHA-256
+`b84dc74881e60e82b5f58e7a33521a9e60035ac3399f5adbb1bbb673a0fe47ac`) stays
+private. Verification: exact-head PR checks all green (5,000 Node tests;
+103/103 Chromium; Android unit 99/99, lint 0/88, instrumentation 29 tests 0
+failed + restart/upgrade 5/5, signed upgrades, WebView; live production
+acceptance, PWA fresh/offline/upgrade and independent download verification).
+Physical Pixel 8 Pro and live Garmin/Health Connect validation remain separate
+post-release owner manual gates. Evidence: `docs/release-notes/0.42.0.md`,
+`docs/release-0.42.0/` (including live production gallery), and
+`docs/design/athlete-dashboard-0.42/phase-b/`.
+
+**Provisional future directions (not implemented in 0.42.0):** 0.42.1
+personalised visual experience refinement; season planning and long-term
+athletic goals; connected health data centre; nutrition and body composition;
+optional self-hosting and cross-device synchronisation; explainable
+personalised coaching. Await owner feedback before commencing 0.42.1.
+
+**Delivered 0.41.1 (Smarter Workout Logging & Interactive Maps, preserved):** honest
 structured working-volume accounting and readable conventions; live card
 working/previous volume and progress plus immediate totals; independent
 warm-up/working numbering and equipment-disambiguated rail names; honest

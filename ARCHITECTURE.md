@@ -1,6 +1,6 @@
 # openHybrid — architecture and engineering map
 
-*Reconciled 2026-12-22. This is a map of the actual repository, not a target
+*Reconciled 2026-12-30. This is a map of the actual repository, not a target
 architecture. The detailed implementation contracts from the old agent brief
 are preserved in [docs/ENGINEERING_CONTRACTS.md](docs/ENGINEERING_CONTRACTS.md);
 read the affected topic before changing it.*
@@ -132,6 +132,33 @@ legacy bare minutes and modern duration formats.
   rep-less work. FIT strength files have time/HR only, not invented exercises.
   `js/portability/training-context.js` produces compact, privacy-filtered,
   user-selected context (not a backup). No data leaves the device automatically.
+
+## Athlete Dashboard owner map (0.42.0)
+
+- `js/dashboard/period.js`, `strength-accounting.js`, `strength-metrics.js`,
+  `strength-model.js`, `dashboard-model.js`, `analytics-model.js` and
+  `athlete-model.js` own the pure Today, seven-day-strip, nine-area Analytics,
+  muscle-map and actual-vs-estimated strength goal projections. They consume
+  canonical activity accounting, strength/PR, readiness, plan, running, body and
+  provider owners; they do not write state or introduce a parallel calculation
+  store.
+- `js/dashboard/view.js` renders the dashboard/analytics surfaces;
+  `js/dashboard/persistence-contract.js` and `layout-transfer.js` own additive
+  fail-closed validation, portable goals/layout transfer and rollback.
+  `js/dashboard/cache-keys.js` owns the revision/dependency cache identity.
+- `settings.ui.dashboard` is device-local presentation/navigation/experience
+  configuration (excluding map consent and general backup transfer except
+  explicit portable layout opt-in); root `state.strengthGoals` adds actual and
+  estimated goals. Both remain schema **v24** without a destructive migration;
+  legacy numeric `prGoals` stays read-only estimated 1RM. Malformed goal values
+  fail closed before conversion across replace/merge/transfer/archive/mirror/
+  split/rollback. Fresh installs default to New; existing installs stay Classic
+  until a dismissible once-only explicit choice; switching is lossless.
+- The five-item experience (`Home · Train · History · Analytics · Plans`) keeps
+  the existing exact-record History overlay and preserves Progress IDs, deep
+  links, notifications, active-workout resume/Back and the four-tab alternative.
+  Tests and evidence: `tests/athlete_dashboard*`, `docs/design/athlete-dashboard-0.42/`
+  and `docs/release-0.42.0/README.md`.
 
 ## Advanced programming owner map (0.41.0)
 
