@@ -237,6 +237,7 @@ export const NON_SETTINGS_STATE_KEYS = Object.freeze([
   'thresholdPaceSeconds',
   'healthConnect.stepGoal',
   'prGoals',
+  'strengthGoals',
 ]);
 
 /**

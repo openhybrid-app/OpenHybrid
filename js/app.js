@@ -59,6 +59,7 @@ import { applyWorkoutPresentation } from './workout/presentation.js';
 
 import { initEngine, paceSecondsPerKm } from './engine.js';
 import { initHome, renderHome, openFastingDetail, answerCoachOnHome, closeHomeWorkoutOptions } from './home.js';
+import { initDashboardExperience, renderDashboardHome, renderDashboardAnalytics, syncDashboardNavigation, maybeShowDashboardIntroduction } from './dashboard/view.js';
 import { computeDashboardModel } from './home/dashboard-model.js';
 import { scheduledDayForDate } from './schedule/week.js';
 import { resolveEffectiveDay, selectFocusSession } from './coaching/effective-day.js';
@@ -2020,7 +2021,11 @@ export function hydrateCurrentView({ deferTrainDetail = false } = {}) {
   }
   verifyWeekStorageSchema(appState.currentWeek);
 
-  if (activeTab === 'home') safeRenderExecution(renderHome, "Home Dashboard Render");
+  if (activeTab === 'home') {
+    if (!safeRenderExecution(renderDashboardHome, "Dashboard Today Render", { fallback: true })) {
+      safeRenderExecution(renderHome, "Home Dashboard Render");
+    }
+  }
   else if (activeTab === 'workout') {
     // Both faces stay rendered so switching between them is instant and the
     // cockpit's own state machine is never torn down mid-session.
@@ -2039,7 +2044,9 @@ export function hydrateCurrentView({ deferTrainDetail = false } = {}) {
   else if (activeTab === 'analytics') {
     const available = analyticsDestination(analyticsContext());
     if (available !== analyticsContext()) setAnalyticsContext(available);
-    safeRenderExecution(renderAnalytics, "Performance Matrix Render");
+    if (!safeRenderExecution(() => renderDashboardAnalytics(analyticsContext()), "Dashboard Analytics Render", { fallback: true })) {
+      safeRenderExecution(renderAnalytics, "Performance Matrix Render");
+    }
   }
   else if (activeTab === 'profile') safeRenderExecution(renderAthleteProfile, "Athlete Profile Render");
   else if (activeTab === 'program') {
@@ -2054,17 +2061,20 @@ export function hydrateCurrentView({ deferTrainDetail = false } = {}) {
     renderLibrary();
   }
   syncWorkoutResume();
+  if (typeof setTimeout === 'function') setTimeout(() => { try { maybeShowDashboardIntroduction(); } catch { /* non-blocking */ } }, 360);
 }
 
-function safeRenderExecution(renderFn, viewLabel) {
+function safeRenderExecution(renderFn, viewLabel, options = {}) {
   try {
-    renderFn();
+    const result = renderFn();
+    return options.fallback ? result === true : true;
   } catch (err) {
     // Production: stay graceful (a render crash must never blank the app).
     // Dev (localStorage.hybrid_debug='1'): escalate to a loud console.error so
     // swallowed render failures are visible instead of hiding behind a warn.
     console.warn('[Insulation Shield] Prevented load crash on', viewLabel, ':', err);
     devWarn(`Render crash in ${viewLabel}`, err);
+    return false;
   }
 }
 
@@ -3366,6 +3376,7 @@ initProgramLibrary(appState);
 initAthleteProfile(getState, getDays, saveState);
 initActivities(getState, saveState);
 initCustomizeSheet(getState, saveStateToLocalStorage, () => hydrateCurrentView());
+initDashboardExperience();
 initWeekPanelInteractions({
   getState,
   programLookup: (id) => getProgramById(id),
@@ -4015,6 +4026,7 @@ async function bootstrapApp() {
     }, e.detail?.trigger || null));
     determineDefaultCalendarDay();
     await pullEngineDataFromStorage();
+    try { syncDashboardNavigation(); } catch { /* navigation sync is non-blocking */ }
     // Reconcile any interrupted historical recovery transaction before views
     // render or new recovery writes can start (preserves prior backup/journal).
     try {

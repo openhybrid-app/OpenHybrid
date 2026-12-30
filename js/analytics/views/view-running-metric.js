@@ -146,7 +146,7 @@ export function renderRunningMetricDetail(state, entity = {}) {
   let range = rangeByMetric.get(metricId) || '12w';
 
   const paint = () => {
-    const model = buildRunningMetricDetail(state, metricId, { range, history, today: through });
+    const model = buildRunningMetricDetail(state, metricId, { range, history, today: through, referenceToday: today });
     if (!model) {
       container.innerHTML = '<div class="metric-chart-empty"><strong>Metric unavailable</strong><p>This running metric is not registered.</p></div>';
       return;

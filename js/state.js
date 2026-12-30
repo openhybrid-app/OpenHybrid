@@ -37,6 +37,9 @@ import { ensureRoutines } from './routines/store.js';
 import { defaultShareStudioPrefs, normalizeShareStudioPrefs } from './share/studio-prefs.js';
 import { defaultGarminState, sanitizeGarminState } from './health/garmin-model.js';
 import { normalizeMapPrefs } from './map/map-preferences.js';
+import { normalizeDashboardUi } from './ui/customize.js';
+import { normalizeStrengthGoalsField } from './dashboard/persistence-contract.js';
+import { markDashboardStateChanged } from './dashboard/cache-keys.js';
 import { ensureTrainingMaxStore } from './progression/training-max-store.js';
 import { planCustomExercise } from './exercises/custom.js';
 import { rebindRestSourceRow } from './timers.js';
@@ -118,7 +121,7 @@ export const DEFAULT_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 export function setActiveTab(tab) { activeTab = tab; }
 export function setSelectedDay(day) { selectedDay = day; }
-export function setAppState(newState) { appState = newState; }
+export function setAppState(newState) { appState = newState; markDashboardStateChanged(appState); }
 
 /**
  * Persist an imported state, and adopt it in memory ONLY after the write
@@ -172,6 +175,7 @@ export async function commitImportedStateSafe(nextState, options = {}) {
     storage.setItem(STORAGE_KEY, compactJson); // may throw quota; old local/token intact
     try { storage.setItem(SAVED_AT_KEY, now.toISOString()); } catch { /* tie-breaker */ }
     (options.adopt || setAppState)(nextState);
+    markDashboardStateChanged(nextState);
     _sliceToken = token;
     _sliceReady = true;
     _sliceFallback = false;
@@ -186,6 +190,7 @@ export async function commitImportedStateSafe(nextState, options = {}) {
   // Non-IndexedDB/unit-storage fallback keeps the legacy full-state envelope.
   storage.setItem(STORAGE_KEY, fullJson);
   (options.adopt || setAppState)(nextState);
+  markDashboardStateChanged(nextState);
   try { storage.setItem(SAVED_AT_KEY, now.toISOString()); } catch { /* tie-breaker */ }
   if (!options.storage) {
     _lastCommittedCompactJson = fullJson;
@@ -1359,6 +1364,7 @@ function writeLocalNow({
   requireLocal = false, notifyFailure = true, allowPendingSlices = false, handleFailure = true,
 } = {}) {
   if (_persistenceSuspended) return false;
+  markDashboardStateChanged(appState);
   if (!requireLocal) cancelPendingLocalSave();
   // Do not turn boot's empty defaults into a "returning" local profile while
   // the recovery welcome is waiting. A JSON restore writes its real data
@@ -1463,6 +1469,7 @@ function writeLocalNow({
 // critical actions never use this path, and flushLocalSave() runs on
 // pagehide/visibilitychange so a backgrounded app persists the last keystroke.
 export function scheduleLocalSave() {
+  markDashboardStateChanged(appState);
   _localPending = true;
   if (!_localTimer) {
     _localTimer = setTimeout(() => { _localTimer = null; if (_localPending) writeLocalNow(); }, LOCAL_DEBOUNCE_MS);
@@ -1489,6 +1496,7 @@ if (typeof window !== 'undefined') {
 
 export async function saveStateToLocalStorage(suppressToast = false, options = {}) {
   if (_persistenceSuspended) return false;
+  markDashboardStateChanged(appState);
   if (_sliceReady && !_sliceFallback && _sliceToken && !_splitRootMatchesCommitted()) {
     return _handleSplitConflict();
   }
@@ -1854,13 +1862,18 @@ export async function pullEngineDataFromStorage() {
     console.info('Restored app state from the Android private mirror.');
   }
   // No readable local copy and no valid mirror: stop before onboarding or any
-  // convenience save can overwrite bytes that may still be recoverable. The
-  // recovery screen can export the preserved blob (including an empty stored
-  // value, which must not read as a brand-new account).
-  if (corruptDetected && !(mirrorRestore && mirrorRestore.restored && mirrorRestore.state)) {
+  // convenience save can overwrite bytes that may still be recoverable. This
+  // includes an Android mirror that exists but fails additive validation: it
+  // may still hold recoverable history, so show the recovery gate instead of
+  // treating the device as a fresh install or overwriting the mirror copy.
+  const invalidMirrorNeedsRecovery = !localData
+    && mirrorRestore && !mirrorRestore.restored
+    && mirrorRestore.reason === 'mirror-invalid' && !!mirrorRestore.raw;
+  if ((corruptDetected || invalidMirrorNeedsRecovery) && !(mirrorRestore && mirrorRestore.restored && mirrorRestore.state)) {
     if (typeof document !== 'undefined') {
+      const mirrorRecoveryRaw = invalidMirrorNeedsRecovery ? mirrorRestore.raw : null;
       showMigrationRecovery({ corrupt: true }, document, () => location.reload(), {
-        getRawState: () => recoveryRawState(_defaultStorage(), STORAGE_KEY),
+        getRawState: () => recoveryRawState(_defaultStorage(), STORAGE_KEY) || mirrorRecoveryRaw,
         onStartFresh: () => {
           cancelPendingLocalSave();
           setPersistenceSuspended(true);
@@ -1906,6 +1919,8 @@ export async function pullEngineDataFromStorage() {
     streakData: { current: 0, longest: 0, lastActivityDate: null },
     goalData: { milestones: [], completedCount: 0 },
     prGoals: {},
+    // Additive athlete-dashboard goals (schema v24; legacy numeric prGoals above stay untouched).
+    strengthGoals: [],
     loadMetrics: { atl: 0, ctl: 0 },
     healthConnect: { connected: false, lastSync: null, hrv: [], restingHR: [], sleep: [], steps: [], vo2max: [], stepGoal: 10000, syncFields: { steps: true, restingHR: true, hrv: true, sleep: true }, fieldStatus: {} },
     garmin: defaultGarminState(),
@@ -1983,6 +1998,34 @@ settings: { name: '', sex: null, studio3: defaultStudio3Prefs(), weightUnit: 'kg
   if (!appState.wellnessLog) appState.wellnessLog = [];
   if (!appState.fastingSession) appState.fastingSession = { active: false, startTime: null, goal: 16, history: [] };
   if (!appState.prGoals) appState.prGoals = {};
+  // Additive dashboard goals and device-local presentation preferences are
+  // normalised on every load without a schema bump; malformed entries never
+  // block boot or erase valid siblings. Legacy numeric prGoals stay verbatim.
+  const bootGoals = normalizeStrengthGoalsField(appState);
+  appState.strengthGoals = bootGoals.present ? bootGoals.goals : [];
+  if (appState.settings && typeof appState.settings === 'object') {
+    const rawUi = appState.settings.ui && typeof appState.settings.ui === 'object' && !Array.isArray(appState.settings.ui)
+      ? appState.settings.ui : null;
+    if (rawUi && Object.prototype.hasOwnProperty.call(rawUi, 'dashboard')) {
+      const dashboard = normalizeDashboardUi(rawUi.dashboard);
+      if (dashboard) appState.settings.ui = { ...rawUi, dashboard };
+      else {
+        const { dashboard: _droppedDashboard, ...rest } = rawUi;
+        appState.settings.ui = rest;
+      }
+    }
+    // Fresh installations default to the New Athlete Dashboard. Existing
+    // installs without an explicit device-local preference stay on Classic and
+    // receive the non-destructive introduction instead.
+    if (appState._hadStoredState !== true) {
+      const rawUi = appState.settings.ui && typeof appState.settings.ui === 'object' && !Array.isArray(appState.settings.ui)
+        ? appState.settings.ui : {};
+      const current = normalizeDashboardUi(rawUi.dashboard);
+      if (!current?.experience && !current?.introduction) {
+        appState.settings.ui = { ...rawUi, dashboard: { ...(current || {}), experience: 'next' } };
+      }
+    }
+  }
   if (!appState.profileSections) appState.profileSections = { order: null, hidden: [] };
   if (!appState.dashboardTiles) appState.dashboardTiles = { order: null, hidden: null };
   // One-time migration of dashboard tile layout from the legacy standalone
@@ -2089,6 +2132,7 @@ settings: { name: '', sex: null, studio3: defaultStudio3Prefs(), weightUnit: 'kg
     defaultDays: DEFAULT_DAYS,
   });
 
+  markDashboardStateChanged(appState);
   try {
     emitStorageLoadedEvent();
   } catch (err) {

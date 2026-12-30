@@ -4,7 +4,7 @@
 // ==========================================
 import {
   saveStateToLocalStorage, setAppState, getProgramById, reseedActiveProgramIntoWeek,
-  startProgramActivation,
+  startProgramActivation, verifyWeekStorageSchema,
 } from './state.js';
 import { requestNotificationPermission } from './notifications.js';
 import { provisionalScore } from './onboarding/provisional-score.js';
@@ -572,6 +572,10 @@ async function _finish() {
     const targetProgram = program ? _selectedProgram : 'hybrid_engine';
     appState.activeProgramId = targetProgram;
     startProgramActivation(targetProgram, appState.currentWeek || 1);
+    // Activation may drop the previous empty boot scaffold; materialise the
+    // active week for the chosen programme before re-pointing every week so
+    // the saved profile carries its initial scaffold immediately.
+    verifyWeekStorageSchema(String(appState.currentWeek || 1));
     Object.keys(appState.weeks || {}).forEach((wk) => reseedActiveProgramIntoWeek(wk));
   } catch (error) {
     console.warn('Onboarding program activation failed (non-fatal):', error);

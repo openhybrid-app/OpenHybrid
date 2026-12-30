@@ -34,8 +34,9 @@ import { mergeShareStudioPrefs } from '../share/studio-prefs.js';
 import { isValidRoutine, isValidRoutineFolder } from './import-validate.js';
 import {
   isHomePreviewDensity, isProgressStoryMetric, normalizeHomePreviewPreference, normalizeProgressRangeSelection,
-  normalizeUi, setHomePreviewDensity,
+  normalizeUi, normalizeDashboardUi, setHomePreviewDensity,
 } from '../ui/customize.js';
+import { MAX_STRENGTH_GOALS, normalizeStrengthGoalsField } from '../dashboard/persistence-contract.js';
 import { isValidWorkingSet } from '../set-utils.js';
 import { hasPerformedIndependentSide } from '../workout/set-calculator.js';
 import { resolveExercise, sanitizeExerciseName } from '../exercises/catalog.js';
@@ -839,6 +840,7 @@ export function mergeStates(current, imported) {
     exercises: tally(), routines: tally(), folders: tally(), settings: tally(), preferences: tally(),
     programLibrary: tally(), fasting: tally(), activityTitles: tally(), activityRecordings: tally(),
     manualActivities: tally(), garmin: tally(), activations: tally(), trainingMaxes: tally(),
+    strengthGoals: tally(),
   };
   /** @type {Array<{kind:string,id:string,reason:string}>} */
   const dropped = [];
@@ -996,6 +998,16 @@ export function mergeStates(current, imported) {
   const currentSettings = isRecord(current?.settings) ? current.settings : {};
   if (isRecord(imported?.settings)) {
     state.settings = mergeSettings(currentSettings, imported.settings, counts.settings, dropped);
+    // Dashboard/presentation preferences are device-local: merge keeps the
+    // current device's validated object and never adopts the incoming one.
+    const localDashboard = normalizeDashboardUi(currentSettings?.ui?.dashboard);
+    if (isRecord(state.settings.ui)) {
+      if (localDashboard) state.settings.ui = { ...state.settings.ui, dashboard: localDashboard };
+      else {
+        const { dashboard: _ignoredDashboard, ...restUi } = state.settings.ui;
+        state.settings.ui = restUi;
+      }
+    }
     for (const key of ['exercisePrefs', 'favouriteExercises', 'restOverrides', 'musclePriorities', 'equipmentProfiles']) {
       if (!(key in imported.settings)) continue;
       const merged = key === 'exercisePrefs'
@@ -1041,6 +1053,45 @@ export function mergeStates(current, imported) {
     }
   }
   state.prGoals = mergePreferenceMap(current?.prGoals, imported?.prGoals, counts.preferences);
+  // Additive strength goals are keyed by stable id: the local definition wins
+  // an id conflict and unique incoming goals append up to the contract limit.
+  {
+    const localField = normalizeStrengthGoalsField(current);
+    for (const entry of localField.quarantined) dropped.push({ kind: 'strength-goal', id: String(entry.id || ''), reason: `invalid local strength goal: ${entry.reason}` });
+    const incomingField = normalizeStrengthGoalsField(imported);
+    for (const entry of incomingField.quarantined) {
+      dropped.push({ kind: 'strength-goal', id: String(entry.id || ''), reason: `invalid imported strength goal: ${entry.reason}` });
+      counts.strengthGoals.skipped += 1;
+    }
+    const mergedGoals = [...localField.goals];
+    const goalIds = new Set(mergedGoals.map((goal) => goal.id));
+    const goalIdentities = new Map(mergedGoals.map((goal) => [
+      [goal.exercise, goal.type, goal.type === 'actual' ? goal.reps : '', Number(goal.weightKg).toFixed(2)].join('|'),
+      goal.id,
+    ]));
+    for (const goal of incomingField.goals) {
+      if (goalIds.has(goal.id)) {
+        counts.strengthGoals.skipped += 1;
+        const existing = mergedGoals.find((item) => item.id === goal.id);
+        if (!existing || JSON.stringify(existing) !== JSON.stringify(goal)) {
+          dropped.push({ kind: 'strength-goal', id: goal.id, reason: 'strength goal id conflict; local preserved' });
+        }
+        continue;
+      }
+      const identity = [goal.exercise, goal.type, goal.type === 'actual' ? goal.reps : '', Number(goal.weightKg).toFixed(2)].join('|');
+      if (goalIdentities.has(identity)) {
+        counts.strengthGoals.skipped += 1;
+        dropped.push({ kind: 'strength-goal', id: goal.id, reason: `strength goal identity collision with ${goalIdentities.get(identity)}; local preserved` });
+        continue;
+      }
+      if (mergedGoals.length >= MAX_STRENGTH_GOALS) { counts.strengthGoals.skipped += 1; dropped.push({ kind: 'strength-goal', id: goal.id, reason: 'strength goal capacity reached' }); continue; }
+      goalIds.add(goal.id);
+      goalIdentities.set(identity, goal.id);
+      mergedGoals.push(goal);
+      counts.strengthGoals.added += 1;
+    }
+    state.strengthGoals = mergedGoals;
+  }
   state.programLibrary = mergeProgramLibrary(current?.programLibrary, imported?.programLibrary, counts.programLibrary);
   state.fastingSession = mergeFasting(current?.fastingSession, imported?.fastingSession, counts.fasting);
   state.activityTitles = mergeActivityTitles(current?.activityTitles, imported?.activityTitles, counts.activityTitles);

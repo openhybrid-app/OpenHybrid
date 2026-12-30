@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenHybrid • Athlete dashboard 0.42 Phase A.2 preview</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="./dashboard.css">
+</head>
+<body>
+  <div class="wb" id="workbench" aria-label="Design review controls">
+    <span class="wb__brand">0.42 A.2 preview</span>
+    <div class="wb__group" role="group" aria-label="Preview screen">
+      <span class="wb__label">Screen</span>
+      <button type="button" class="wb__btn" data-wb-screen="today" aria-pressed="true">Today</button>
+      <button type="button" class="wb__btn" data-wb-screen="history" aria-pressed="false">History</button>
+      <button type="button" class="wb__btn" data-wb-screen="analytics" aria-pressed="false">Analytics</button>
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbScenario">State</label>
+      <select class="wb__select" id="wbScenario">
+        <option value="experienced">Experienced</option>
+        <option value="partial">Partial data</option>
+        <option value="empty">Empty</option>
+        <option value="stale">Stale signals</option>
+        <option value="planning">Mixed plan/recorded</option>
+        <option value="unrated">Unrated week</option>
+        <option value="active">Active workout</option>
+        <option value="reduced">Reduced training</option>
+        <option value="disabled">Disabled modules</option>
+        <option value="noplan">No plan</option>
+        <option value="rest">Rest day</option>
+        <option value="missed">Missed sessions</option>
+        <option value="golden">Golden strength reproduction</option>
+      </select>
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbNav">Nav</label>
+      <select class="wb__select" id="wbNav">
+        <option value="five">5 items</option>
+        <option value="four">4 tabs + History</option>
+      </select>
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbTodayStyle">Today</label>
+      <select class="wb__select" id="wbTodayStyle">
+        <option value="performance">Performance</option>
+        <option value="athletic">Athletic</option>
+        <option value="overview">Overview</option>
+      </select>
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbArt">Art</label>
+      <select class="wb__select" id="wbArt">
+        <option value="on">On</option>
+        <option value="off">Off</option>
+      </select>
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbArea">Area</label>
+      <select class="wb__select" id="wbArea"></select>
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbTheme">Theme</label>
+      <select class="wb__select" id="wbTheme">
+        <option value="dark">Studio dark</option>
+        <option value="light">Light</option>
+        <option value="black">AMOLED black</option>
+      </select>
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbAccent">Accent</label>
+      <select class="wb__select" id="wbAccent"></select>
+      <input class="wb__input-color" id="wbCustom" type="color" value="#3dd6b4" aria-label="Custom accent colour" title="Custom accent">
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbRange">Range</label>
+      <select class="wb__select" id="wbRange">
+        <option value="7d">7D</option>
+        <option value="30d">30D</option>
+        <option value="3m">3M</option>
+        <option value="1y">1Y</option>
+        <option value="all">All</option>
+        <option value="4w">4W completed</option>
+        <option value="8w">8W completed</option>
+        <option value="12w">12W completed</option>
+        <option value="26w">26W completed</option>
+        <option value="52w">52W completed</option>
+        <option value="custom">Custom…</option>
+      </select>
+    </div>
+    <div class="wb__group">
+      <label class="wb__label" for="wbText">Text</label>
+      <select class="wb__select" id="wbText">
+        <option value="100">100%</option>
+        <option value="200">200%</option>
+      </select>
+    </div>
+    <span class="wb__spacer"></span>
+    <span class="wb__hint">Add <code>?embed=1</code> to hide these controls.</span>
+  </div>
+
+  <div id="adRoot"></div>
+  <dialog class="ad-dialog" id="adSheet" aria-labelledby="adSheetTitle"></dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

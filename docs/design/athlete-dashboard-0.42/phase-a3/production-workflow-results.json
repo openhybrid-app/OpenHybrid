@@ -1,0 +1,219 @@
+{
+  "generatedBy": "scripts/athlete-dashboard-042-a3-production-workflows.mjs",
+  "scope": "Representative existing production browser checks executed against the unchanged shipped app; not a claim of individual regression coverage for all 731 capabilities.",
+  "productionHead": "fb284d360e95ec2315301e411365f2b3c72df1e6",
+  "inventoryFingerprint": "fnv1a-41c5592d",
+  "syntheticDataOnly": true,
+  "summary": {
+    "total": 10,
+    "passed": 10,
+    "failed": 0
+  },
+  "workflows": [
+    {
+      "id": "home",
+      "domain": "Home & Today",
+      "label": "Home Today cards, readiness, indicators and layout controls",
+      "script": "scripts/home-today-browser-check.mjs",
+      "representativeCapabilities": [
+        "dest:home",
+        "intent:open-customize",
+        "intent:switch-tab",
+        "intent:tile-nav"
+      ],
+      "status": "pass",
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 117410,
+      "stdoutTail": "  ok · 412px light 200% Workout menu: keyboard focus moves into the menu\n  ok · 412px light 200% Workout menu: the primary Start action stays stable beside the menu\n  ok · 412px light 200% Workout menu: Android Back dismisses the menu, restores focus and stays on Home ({\"handled\":\"handled\",\"open\":false,\"expanded\":\"false\",\"activeTab\":\"view-home\",\"focused\":true})\n  ok · 412px light 200% Workout menu: choosing an action closes the menu and opens its sheet ({\"expanded\":\"false\",\"menu\":false,\"sheetActive\":true})\n  ok · 412px light 200% Workout menu: menu interaction keeps the page scroll position\n  ok · a build with automatic backups is never nagged\n\nHome Today browser check passed.",
+      "stderrTail": ""
+    },
+    {
+      "id": "workout-logging",
+      "domain": "Workout logging",
+      "label": "Active strength logger, set rows, warm-ups/drop sets, volume explanation/finish review",
+      "script": "scripts/logger-release-browser-check.mjs",
+      "representativeCapabilities": [
+        "dest:train",
+        "dest:train/cockpit",
+        "intent:append-set",
+        "intent:append-warmup-set",
+        "intent:append-drop-set",
+        "intent:open-set-sheet",
+        "intent:open-finish-modal",
+        "intent:ob-finish"
+      ],
+      "status": "pass",
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 31413,
+      "stdoutTail": "  ok · rest settings flow has no page errors (none)\n  ok · linked strength stream seeded for historical detail\n  ok · historical activity detail includes the working-volume explanation\n  ok · historical activity detail explains the structured drop parent\n  ok · historical activity detail separates partial-side and warm-up work\n  ok · historical activity detail has no page errors (none)\n\nLogger volume, picker, previous fill, numbering, rest settings and historical explanation checks passed.",
+      "stderrTail": ""
+    },
+    {
+      "id": "plan-activation",
+      "domain": "Plans & activation",
+      "label": "Plan activation, active plan banner and plan calendar entry",
+      "script": "scripts/plans-active-banner-browser-check.mjs",
+      "representativeCapabilities": [
+        "dest:plans",
+        "dest:plans/home",
+        "dest:plans/calendar",
+        "intent:make-active-program",
+        "intent:edit-active-program"
+      ],
+      "status": "pass",
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 31142,
+      "stdoutTail": "profile card (custom plan): {\"name\":\"Banner Check Plan\",\"meta\":\"Week 3 of 8 · 25% elapsed · Intermediate\",\"role\":\"progressbar\",\"now\":\"25\",\"aria\":\"Program duration: 25% elapsed, 2 of 8 weeks finished\",\"fill\":\"25%\",\"sectionTitle\":\"Current Program\"}\nfinished today: {\"present\":true,\"state\":\"today_done\",\"name\":\"Banner Check Plan\",\"meta\":\"Training · 3 days/week\",\"pattern\":[{\"accessible\":\"Monday: Push A — completed\",\"day\":\"Mon\",\"short\":\"Push A\",\"full\":\"Push A\",\"classes\":\"studio-active__slot studio-active__day is-today is-complete\"},{\"accessible\":\"Tuesday: Rest — rest day\",\"day\":\"Tue\",\"short\":\"Rest\",\"full\":\"Rest\",\"classes\":\"studio-active__slot studio-active__day is-rest\"},{\"accessible\":\"Wednesday: Pull B — planned\",\"day\":\"Wed\",\"short\":\"Pull B\",\"full\":\"Pull B\",\"classes\":\"studio-active__slot studio-active__day\"},{\"accessible\":\"Thursday: Rest — rest day\",\"day\":\"Thu\",\"short\":\"Rest\",\"full\":\"Rest\",\"classes\":\"studio-active__slot studio-active__day is-rest\"},{\"accessible\":\"Friday: Legs C — planned\",\"day\":\"Fri\",\"short\":\"Legs C\",\"full\":\"Legs C\",\"classes\":\"studio-active__slot studio-active__day\"},{\"accessible\":\"Saturday: Rest — rest day\",\"day\":\"Sat\",\"short\":\"Rest\",\"full\":\"Rest\",\"classes\":\"studio-active__slot studio-active__day is-rest\"},{\"accessible\":\"Sunday: Rest — rest day\",\"day\":\"Sun\",\"short\":\"Rest\",\"full\":\"Rest\",\"classes\":\"studio-active__slot studio-active__day is-rest\"}],\"progressPct\":\"25%\",\"progressStatus\":\"elapsed\",\"progressAria\":\"Program duration: 25% elapsed, 2 of 8 weeks finished\",\"progressRole\":\"progressbar\",\"progressNow\":\"25\",\"progressFill\":\"25%\",\"durationLabel\":\"Week 3 of 8\",\"durationCaption\":\"2 of 8 weeks finished\",\"stats\":[\"Program adherence100% · 1 of 1 session logged\",\"This week1 of 3 sessions finished this week\",\"Next milestoneWork · Ends after Week 8\"],\"actionCount\":3,\"primaryAction\":\"open-program-detail\",\"primaryLabel\":\"View program\",\"editAction\":\"open-builder\",\"editLabel\":\"Edit plan\",\"menuAction\":\"open-plan-menu\",\"primaryRect\":{\"w\":109,\"h\":44},\"editRect\":{\"w\":80,\"h\":44},\"menuRect\":{\"w\":44,\"h\":44},\"startLikeAction\":false,\"pctOccurrences\":2,\"text\":\"Active program Banner Check Plan Training · 3 days/week 25% elapsed Mon Push A Push A Completed Monday: Push A — completed Tue Rest Rest Tuesday: Rest — rest day Wed Pull B Pull B Wednesday: Pull B — planned Thu Rest Rest Thursday: Rest — rest day Fri Legs C Legs C Friday: Legs C — planned Sat Rest Rest Saturday: Rest — rest day Sun Rest Rest Sunday: Rest — rest day Week 3 of 82 of 8 weeks finished Program adherence100% · 1 of 1 session logged This week1 of 3 sessions finished this week Next milestoneWork · Ends after Week 8 View program Edit plan •••\",\"activeRowsInList\":0,\"overflow\":false}\npart-logged: {\"present\":true,\"state\":\"in_progress\",\"name\":\"Banner Check Plan\",\"meta\":\"Training · 3 days/week\",\"pattern\":[{\"accessible\":\"Monday: Push A — in progress\",\"day\":\"Mon\",\"short\":\"Push A\",\"full\":\"Push A\",\"classes\":\"studio-active__slot studio-active__day is-today is-partial\"},{\"accessible\":\"Tuesday: Rest — rest day\",\"day\":\"Tue\",\"short\":\"Rest\",\"full\":\"Rest\",\"classes\":\"studio-active__slot studio-active__day is-rest\"},{\"accessible\":\"Wednesday: Pull B — planned\",\"day\":\"Wed\",\"short\":\"Pull B\",\"full\":\"Pull B\",\"classes\":\"studio-active__slot studio-active__day\"},{\"accessible\":\"Thursday: Rest — rest day\",\"day\":\"Thu\",\"short\":\"Rest\",\"full\":\"Rest\",\"classes\":\"studio-active__slot studio-active__day is-rest\"},{\"accessible\":\"Friday: Legs C — planned\",\"day\":\"Fri\",\"short\":\"Legs C\",\"full\":\"Legs C\",\"classes\":\"studio-active__slot studio-active__day\"},{\"accessible\":\"Saturday: Rest — rest day\",\"day\":\"Sat\",\"short\":\"Rest\",\"full\":\"Rest\",\"classes\":\"studio-active__slot studio-active__day is-rest\"},{\"accessible\":\"Sunday: Rest — rest day\",\"day\":\"Sun\",\"short\":\"Rest\",\"full\":\"Rest\",\"classes\":\"studio-active__slot studio-active__day is-rest\"}],\"progressPct\":\"25%\",\"progressStatus\":\"elapsed\",\"progressAria\":\"Program duration: 25% elapsed, 2 of 8 weeks finished\",\"progressRole\":\"progressbar\",\"progressNow\":\"25\",\"progressFill\":\"25%\",\"durationLabel\":\"Week 3 of 8\",\"durationCaption\":\"2 of 8 weeks finished\",\"stats\":[\"Program adherence100% · 1 of 1 session logged\",\"This week0 of 3 sessions finished this week\",\"Next milestoneWork · Ends after Week 8\"],\"actionCount\":3,\"primaryAction\":\"open-program-detail\",\"primaryLabel\":\"View program\",\"editAction\":\"open-builder\",\"editLabel\":\"Edit plan\",\"menuAction\":\"open-plan-menu\",\"primaryRect\":{\"w\":109,\"h\":44},\"editRect\":{\"w\":80,\"h\":44},\"menuRect\":{\"w\":44,\"h\":44},\"startLikeAction\":false,\"pctOccurrences\":2,\"text\":\"Active program Banner Check Plan Training · 3 days/week 25% elapsed Mon Push A Push A In progress Monday: Push A — in progress Tue Rest Rest Tuesday: Rest — rest day Wed Pull B Pull B Wednesday: Pull B — planned Thu Rest Rest Thursday: Rest — rest day Fri Legs C Legs C Friday: Legs C — planned Sat Rest Rest Saturday: Rest — rest day Sun Rest Rest Sunday: Rest — rest day Week 3 of 82 of 8 weeks finished Program adherence100% · 1 of 1 session logged This week0 of 3 sessions finished this week Next milestoneWork · Ends after Week 8 View program Edit plan •••\",\"activeRowsInList\":0,\"overflow\":false}\nkeyboard open: {\"detail\":\"block\",\"library\":\"none\"}\n320px/dark: {\"allButtonsVisible\":true,\"titleClipped\":false,\"patternVisible\":true,\"shortLabelsFit\":true,\"overflow\":false,\"pct\":2}\n412px/light: {\"allButtonsVisible\":true,\"titleClipped\":false,\"patternVisible\":true,\"shortLabelsFit\":true,\"overflow\":false,\"pct\":2}\n320px/200% text: {\"cardLeft\":16,\"cardRight\":304,\"nameLeft\":31,\"nameRight\":289,\"nameBottom\":383.046875,\"progressLeft\":31,\"progressRight\":118.796875,\"progressTop\":433.84375,\"buttonsInside\":true,\"patternInside\":true,\"stackedFullTitles\":true,\"overflow\":false}\nPlans active-plan banner contract passed.",
+      "stderrTail": ""
+    },
+    {
+      "id": "edits",
+      "domain": "History edits",
+      "label": "Saved workout/activity edit, recalculation, delete with Undo and restore",
+      "script": "scripts/edit-saved-browser-check.mjs",
+      "representativeCapabilities": [
+        "dest:history/detail",
+        "dest:history/edit",
+        "intent:save-edit-saved",
+        "intent:delete-activity",
+        "intent:undo-activity-delete",
+        "intent:change-activity-type"
+      ],
+      "status": "pass",
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 3088,
+      "stdoutTail": "  ok · the session identity is unchanged\n  ok · the finished summary separates edited prescribed work (1/19) from added work (2 actual / 1 extra)\n  ok · the open recap shows the corrected set\n  ok · the open recap shows the added exercise\n  ok · the saved workout note is shown in the History detail\n  ok · no page errors (none)\n\nedit-saved-browser-check: PASS — saved workout edit, persistence and recap.",
+      "stderrTail": ""
+    },
+    {
+      "id": "history",
+      "domain": "History & records",
+      "label": "Exact-record History surfaces, activity detail and calendar/day navigation",
+      "script": "scripts/history-browser-check.mjs",
+      "representativeCapabilities": [
+        "dest:history/activities",
+        "dest:history/day",
+        "intent:open-activities",
+        "intent:open-activity-detail"
+      ],
+      "status": "pass",
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 30760,
+      "stdoutTail": "large History: 150 total, 60 rows, 2841 nodes, open 272ms\nHistory browser check passed.",
+      "stderrTail": ""
+    },
+    {
+      "id": "recovery",
+      "domain": "Recovery & readiness",
+      "label": "Recovery metric detail, baselines, confidence/freshness and missing states",
+      "script": "scripts/recovery-metric-browser-check.mjs",
+      "representativeCapabilities": [
+        "dest:progress/recovery",
+        "dest:progress/recovery-metric",
+        "dest:progress/recovery-metrics"
+      ],
+      "status": "pass",
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 8377,
+      "stdoutTail": "Recovery metrics 390px/light: {\"count\":3,\"entities\":[\"recovery.hrv\",\"recovery.resting-hr\",\"recovery.sleep\"]}\nResting HR 390px/light: {\"title\":\"Resting heart rate\",\"value\":\"54 bpm\",\"arrow\":\"↓ 10%\",\"tone\":\"metric-comparison--good\",\"interpretation\":\"Within your usual range · period average 54 bpm — 10% better than the previous period.\",\"rows\":[\"Source\",\"Confidence\",\"How to read it\",\"Included history\",\"Excluded\"],\"confidence\":\"Garmin Connect / Health Connect daily readings\",\"hasChart\":true,\"evidence\":14,\"overflow\":false,\"small\":0}\nSleep 390px/light: {\"arrow\":\"↓ 12%\",\"tone\":\"metric-comparison--caution\",\"confidenceRow\":\"ConfidenceSelf-reported — depends on you logging honestly and consistently.\"}\nRecovery metrics 412px/dark: {\"count\":3,\"entities\":[\"recovery.hrv\",\"recovery.resting-hr\",\"recovery.sleep\"]}\nResting HR 412px/dark: {\"title\":\"Resting heart rate\",\"value\":\"54 bpm\",\"arrow\":\"↓ 10%\",\"tone\":\"metric-comparison--good\",\"interpretation\":\"Within your usual range · period average 54 bpm — 10% better than the previous period.\",\"rows\":[\"Source\",\"Confidence\",\"How to read it\",\"Included history\",\"Excluded\"],\"confidence\":\"Garmin Connect / Health Connect daily readings\",\"hasChart\":true,\"evidence\":14,\"overflow\":false,\"small\":0}\nSleep 412px/dark: {\"arrow\":\"↓ 12%\",\"tone\":\"metric-comparison--caution\",\"confidenceRow\":\"ConfidenceSelf-reported — depends on you logging honestly and consistently.\"}\nRecovery empty profile: {\"value\":\"No check-ins\",\"hasComparison\":false}\nRecovery metric detail browser contract passed.",
+      "stderrTail": ""
+    },
+    {
+      "id": "imports",
+      "domain": "Import / export & backup",
+      "label": "Import validation, duplicate review, backup/export/restore paths",
+      "script": "scripts/import-browser-check.mjs",
+      "representativeCapabilities": [
+        "dest:settings/data.backup",
+        "intent:import-data",
+        "intent:import-external-csv",
+        "intent:import-fit-files",
+        "intent:export-data"
+      ],
+      "status": "pass",
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 3797,
+      "stdoutTail": "  ok · the cardio run kept its duration\n  ok · the cardio run derived its pace\n  ok · the cardio session is not counted as strength\n  ok · History lists the imported strength session\n  ok · History lists the imported run\n  ok · no page errors (none)\n\nimport-browser-check: PASS — CSV strength+cardio import and FIT controls.",
+      "stderrTail": ""
+    },
+    {
+      "id": "maps",
+      "domain": "Maps & routes",
+      "label": "Route map display, controls, privacy/tile consent and offline map boundaries",
+      "script": "scripts/map-route-browser-check.mjs",
+      "representativeCapabilities": [
+        "dest:progress/running",
+        "dest:sheet/quick-run",
+        "intent:route-map-expand",
+        "intent:route-map-reset",
+        "intent:set-map-mode",
+        "intent:set-map-consent",
+        "intent:enable-map-tiles"
+      ],
+      "status": "pass",
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 14834,
+      "stdoutTail": "  ok · portable interactive/overlay preferences are preserved without granting consent\n  ok · imported interactive preference stays on the offline route outline until consent\n  ok · explicit local consent requests only the exact standard OSM tile endpoint\n  ok · blocked tile provider falls back to the offline outline\n  ok · blocked tile provider reports the fallback honestly (Map tiles unavailable — showing the offline route outline.)\n  ok · no page errors in blocked-provider fallback (none)\n\nMap consent, tiles, overlays, fullscreen, laps, chart sync, revocation, hidden and fallback checks passed.",
+      "stderrTail": ""
+    },
+    {
+      "id": "health-providers",
+      "domain": "Health providers",
+      "label": "Garmin Connect / Health Connect connection surfaces, source precedence and sync controls",
+      "script": "scripts/connected-services-browser-check.mjs",
+      "representativeCapabilities": [
+        "dest:settings/connections.integrations",
+        "dest:settings/connections.garmin",
+        "dest:settings/connections.health-connect",
+        "intent:garmin-connect",
+        "intent:garmin-sync-now",
+        "intent:hc-toggle-connect",
+        "intent:hc-sync-now"
+      ],
+      "status": "pass",
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 10293,
+      "stdoutTail": "  ok · sanitized export has provider field availability\n  ok · sanitized export excludes values, titles and credentials\n  ok · 360px: no overflow and 44px controls ({\"docOverflow\":false,\"hostOverflow\":false,\"pageOverflow\":false,\"small\":0})\n  ok · 390px: no overflow and 44px controls ({\"docOverflow\":false,\"hostOverflow\":false,\"pageOverflow\":false,\"small\":0})\n  ok · 412px: no overflow and 44px controls ({\"docOverflow\":false,\"hostOverflow\":false,\"pageOverflow\":false,\"small\":0})\n  ok · 320px @200%: no overflow and 44px controls ({\"docOverflow\":false,\"hostOverflow\":false,\"pageOverflow\":false,\"small\":0})\n  ok · no page errors (none)\nconnected-services-browser-check: PASS",
+      "stderrTail": ""
+    },
+    {
+      "id": "settings",
+      "domain": "Settings & appearance",
+      "label": "Settings navigation, theme/units/modules lookups and preserved settings destinations",
+      "script": "scripts/settings-nav-browser-check.mjs",
+      "representativeCapabilities": [
+        "dest:settings",
+        "intent:open-settings",
+        "intent:set-theme",
+        "intent:set-unit",
+        "intent:set-week-start",
+        "intent:reset-customize"
+      ],
+      "status": "pass",
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 51194,
+      "stdoutTail": "  ok · 320/200 units: no horizontal overflow (0px)\n  ok · 320/200 units: /km suffix stays inside the row\n  ok · 320/200 timers: Standard is selected (Standard, true)\n  ok · 320/200 timers: selected preset keeps its target and stays on-screen (44px)\n  ok · 320/200 timers: no horizontal overflow (0px)\n  ok · 320/200 settings: no page errors (none)\n\nsettings-nav-browser-check: PASS — six directory categories plus profile summary, 13 leaves, search, anchors, units, modules and data.",
+      "stderrTail": ""
+    }
+  ]
+}

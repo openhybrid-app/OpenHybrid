@@ -48,8 +48,11 @@ import {
 import { todayKey, startOfProgramWeek } from './dates.js';
 import { formatCount } from './util.js';
 import {
-  normalizeMapPrefs, readMapPrefs, restoreMapPrefsForDevice, stripDeviceLocalMapConsentForExport, writeMapPrefs,
+  normalizeMapPrefs, readMapPrefs, restoreMapPrefsForDevice, writeMapPrefs,
 } from './map/map-preferences.js';
+import { stripDeviceLocalForExport } from './portability/export-sanitize.js';
+import { restoreDashboardPrefsForDevice } from './ui/customize.js';
+import { normalizeStrengthGoalsField } from './dashboard/persistence-contract.js';
 import { releaseWorkoutWakeLock } from './workout/keep-awake.js';
 import { parseWorkoutCsv, previewWorkoutCsvImport, applyWorkoutCsvImport, CSV_IMPORT_LIMITS, decodeCsvBytes } from './portability/import-workout-csv.js';
 import { moduleEnabled, setModuleEnabled, applyModuleVisibility, hybridTrainingEnabled, setHybridTraining } from './modules.js';
@@ -2625,7 +2628,7 @@ async function _performBackupExport({ kind = 'comprehensive', encrypted = false,
   if (!appState) return;
   const backupKind = normalizeBackupKind(kind);
   let snapshot = null;
-  try { snapshot = stripDeviceLocalMapConsentForExport(JSON.parse(JSON.stringify(appState))); } catch { snapshot = null; }
+  try { snapshot = stripDeviceLocalForExport(JSON.parse(JSON.stringify(appState))); } catch { snapshot = null; }
   if (!snapshot) { showToast('Training data could not be prepared for export.', true); return; }
   if (encrypted && !encryptionAvailable()) {
     showToast('Encrypted backups are unavailable because this browser or WebView has no WebCrypto support.', true);
@@ -3862,7 +3865,7 @@ async function _snapshotCurrentState(currentState) {
     // still a complete copy of every logged set, which is the point. Keep it in
     // the legacy state-only shape: a v4 envelope with an empty route list would
     // falsely claim verified GPS coverage.
-    try { return JSON.stringify(stripDeviceLocalMapConsentForExport(currentState)); }
+    try { return JSON.stringify(stripDeviceLocalForExport(currentState)); }
     catch { return null; }
   }
 }
@@ -3885,13 +3888,13 @@ async function _importRawText(rawText, options = {}) {
   }
 }
 
-async function _importRawTextNow(rawText, { skipConfirm = false, fileName = '', fileSize = 0, restoreContext = 'settings' } = {}) {
+async function _importRawTextNow(rawText, { skipConfirm = false, fileName = '', fileSize = 0, restoreContext = 'settings', confirmClearGoals = false } = {}) {
   const prepared = await _prepareImport(rawText, { fileName, fileSize });
   if (!prepared) return false;
-  return _importPreparedNow(prepared, { skipConfirm, fileName, fileSize, restoreContext });
+  return _importPreparedNow(prepared, { skipConfirm, fileName, fileSize, restoreContext, confirmClearGoals });
 }
 
-async function _importPreparedNow(prepared, { skipConfirm = false, fileName = '', fileSize = 0, restoreContext = 'settings' } = {}) {
+async function _importPreparedNow(prepared, { skipConfirm = false, fileName = '', fileSize = 0, restoreContext = 'settings', confirmClearGoals = false } = {}) {
   const current = _getState();
   if (!current) { showToast('Training data is not ready yet.', true); return false; }
   const revisionAtStart = stateRevision(current);
@@ -3993,6 +3996,46 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
     if (!choice) { closeImportSheet(); return false; }
     mode = onboardingRestore ? 'replace' : choice.mode;
     selectedMergeCategories = mode === 'merge' ? choice.categories : null;
+  }
+
+  // Additive strength goals are fail-closed replacement data: if the backup
+  // carried malformed/incomplete goal rows (including null or a non-array),
+  // repair-dropping them must never silently remove valid local goals. Merge
+  // still imports its valid siblings and reports rejects in the result sheet.
+  const malformedGoals = mode === 'replace' && Array.isArray(prepared.dropped)
+    ? prepared.dropped.filter((entry) => entry?.kind === 'strength-goal')
+    : [];
+  const directGoalFieldInvalid = mode === 'replace'
+    && Object.prototype.hasOwnProperty.call(prepared.state, 'strengthGoals')
+    && !Array.isArray(prepared.state.strengthGoals);
+  if (malformedGoals.length || directGoalFieldInvalid) {
+    const detail = malformedGoals[0]?.reason
+      ? ` (${malformedGoals[0].reason})`
+      : directGoalFieldInvalid && prepared.state.strengthGoals === null ? ' (goals-null)' : '';
+    return _stopReplace(`This backup contains malformed strength-goal data${detail}, so it was not restored. Your existing goals and training were left unchanged.`);
+  }
+
+  // An explicit empty list is an intentional clear, not a legacy omission.
+  // Replacing local goals with it requires a dedicated confirmation; missing
+  // strengthGoals (older v24 backup) keeps local goals below instead.
+  const incomingExplicitEmptyGoals = Object.prototype.hasOwnProperty.call(prepared.state, 'strengthGoals')
+    && Array.isArray(prepared.state.strengthGoals)
+    && prepared.state.strengthGoals.length === 0;
+  const localGoalsCount = normalizeStrengthGoalsField(current).goals.length;
+  if (mode === 'replace' && incomingExplicitEmptyGoals && localGoalsCount > 0 && confirmClearGoals !== true) {
+    const approved = await confirmModal({
+      title: 'Clear strength goals?',
+      message: `This backup contains an empty strength-goal list. Replacing will remove ${localGoalsCount} existing goal${localGoalsCount === 1 ? '' : 's'} on this device. Your training history, programmes, routines, settings and legacy PR goals in the backup follow the restore's normal scope.`,
+      confirmLabel: 'Replace and clear goals',
+      cancelLabel: 'Cancel',
+      danger: true,
+    });
+    if (!approved) {
+      return _stopReplace('Replace cancelled. Your existing strength goals and training data were left unchanged.');
+    }
+  }
+
+  if (!skipConfirm) {
     setImportBusy(onboardingRestore ? 'Restoring your backup…' : mode === 'replace' ? 'Replacing your data…' : 'Merging your backup…');
   }
 
@@ -4072,6 +4115,16 @@ async function _importPreparedNow(prepared, { skipConfirm = false, fileName = ''
   // device's existing consent state (including a prior revocation) and never
   // adopts permission from the imported file.
   nextState.settings.map = restoreMapPrefsForDevice(nextState.settings.map, current?.settings?.map);
+  // Device-local dashboard presentation/layout preferences are never adopted
+  // implicitly from a backup; portable layout transfer has its own explicit
+  // export/restore opt-in flow.
+  restoreDashboardPrefsForDevice(nextState, current);
+  // Older backups predate additive strength goals. A replace/restore must not
+  // erase goals already on this device when the file has no additive field.
+  if (mode === 'replace' && !Object.prototype.hasOwnProperty.call(nextState, 'strengthGoals')) {
+    const localGoals = normalizeStrengthGoalsField(current);
+    nextState.strengthGoals = localGoals.present ? localGoals.goals : [];
+  }
   // JSON never carries photo bytes. A Replace keeps the local, addressable
   // metadata verbatim and never adopts the file's metadata-only references.
   if (mode === 'replace') {
@@ -4400,11 +4453,11 @@ export async function downloadImportBackup() {
     const parsed = JSON.parse(raw);
     if (isSplitSnapshot(parsed)) {
       const full = await materializeStoredStateRaw(raw);
-      content = JSON.stringify(stripDeviceLocalMapConsentForExport(full), null, 2);
+      content = JSON.stringify(stripDeviceLocalForExport(full), null, 2);
     } else if (hasSplitStorageMarkers(parsed)) {
       throw new Error('The previous split snapshot is invalid.');
     } else {
-      content = JSON.stringify(stripDeviceLocalMapConsentForExport(parsed), null, 2);
+      content = JSON.stringify(stripDeviceLocalForExport(parsed), null, 2);
     }
   } catch { /* keep the stored bytes exactly as they are */ }
   const result = await saveTextExport({

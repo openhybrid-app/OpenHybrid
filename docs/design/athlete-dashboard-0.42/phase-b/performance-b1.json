@@ -1,0 +1,408 @@
+{
+  "generatedBy": "scripts/athlete-dashboard-042-b1-performance.mjs",
+  "date": "2026-12-29T15:13:40.591Z",
+  "node": "v22.23.5",
+  "managedRevisionPath": true,
+  "datasets": {
+    "new_user": {
+      "stateBytes": 2421,
+      "weeks": 0,
+      "recordings": 0,
+      "timingsMs": {
+        "initialLoad": 22.8,
+        "cachedRepeat": 0,
+        "areaSwitch": 3.99,
+        "areaCacheHit": 0.01,
+        "rangeSwitch": 5.43,
+        "chartPointInspection": 0,
+        "exerciseSwitch": 3.7,
+        "todayReturn": 5.46,
+        "goalEdit": 6.43,
+        "activityReclassification": 1.69,
+        "recordingImport": 5.61,
+        "backupRestore": 1.62
+      },
+      "cacheMemory": {
+        "heapDeltaBytes": -10268328,
+        "stats": {
+          "baseEntries": 0,
+          "analyticsEntries": 4,
+          "baseLimit": 2,
+          "analyticsLimit": 4
+        }
+      },
+      "detail": {
+        "initialSample": [
+          22.80004199999999
+        ],
+        "repeatSamples": [
+          0.019083000000023276,
+          0.005624999999980673,
+          0.004500000000007276,
+          0.004832999999990761,
+          0.0042910000000233595
+        ]
+      }
+    },
+    "days_90": {
+      "stateBytes": 144856,
+      "weeks": 39,
+      "recordings": 13,
+      "timingsMs": {
+        "initialLoad": 115.96,
+        "cachedRepeat": 0,
+        "areaSwitch": 50.64,
+        "areaCacheHit": 0,
+        "rangeSwitch": 57.91,
+        "chartPointInspection": 0,
+        "exerciseSwitch": 53.22,
+        "todayReturn": 84.13,
+        "goalEdit": 51.71,
+        "activityReclassification": 29.37,
+        "recordingImport": 75.77,
+        "backupRestore": 30.23
+      },
+      "cacheMemory": {
+        "heapDeltaBytes": 20414088,
+        "stats": {
+          "baseEntries": 0,
+          "analyticsEntries": 4,
+          "baseLimit": 2,
+          "analyticsLimit": 4
+        }
+      },
+      "detail": {
+        "initialSample": [
+          115.95587499999999
+        ],
+        "repeatSamples": [
+          0.010665999999957876,
+          0.002999999999985903,
+          0.0016669999999976426,
+          0.001625000000046839,
+          0.0015420000000290202
+        ]
+      }
+    },
+    "year_1": {
+      "stateBytes": 255635,
+      "weeks": 72,
+      "recordings": 20,
+      "timingsMs": {
+        "initialLoad": 129.35,
+        "cachedRepeat": 0,
+        "areaSwitch": 66.58,
+        "areaCacheHit": 0,
+        "rangeSwitch": 73.4,
+        "chartPointInspection": 0,
+        "exerciseSwitch": 75.1,
+        "todayReturn": 124.35,
+        "goalEdit": 73,
+        "activityReclassification": 45.92,
+        "recordingImport": 125.13,
+        "backupRestore": 53.61
+      },
+      "cacheMemory": {
+        "heapDeltaBytes": 33355216,
+        "stats": {
+          "baseEntries": 0,
+          "analyticsEntries": 4,
+          "baseLimit": 2,
+          "analyticsLimit": 4
+        }
+      },
+      "detail": {
+        "initialSample": [
+          129.35379200000034
+        ],
+        "repeatSamples": [
+          0.010957999999845924,
+          0.0017499999999017746,
+          0.0012080000001333246,
+          0.0011669999998957792,
+          0.0010419999998703133
+        ]
+      }
+    },
+    "years_3": {
+      "stateBytes": 693494,
+      "weeks": 202,
+      "recordings": 46,
+      "timingsMs": {
+        "initialLoad": 353.02,
+        "cachedRepeat": 0,
+        "areaSwitch": 174.04,
+        "areaCacheHit": 0,
+        "rangeSwitch": 189.59,
+        "chartPointInspection": 0,
+        "exerciseSwitch": 186.79,
+        "todayReturn": 334.94,
+        "goalEdit": 186.66,
+        "activityReclassification": 129.32,
+        "recordingImport": 334.88,
+        "backupRestore": 129.4
+      },
+      "cacheMemory": {
+        "heapDeltaBytes": -12718192,
+        "stats": {
+          "baseEntries": 0,
+          "analyticsEntries": 4,
+          "baseLimit": 2,
+          "analyticsLimit": 4
+        }
+      },
+      "detail": {
+        "initialSample": [
+          353.0247500000005
+        ],
+        "repeatSamples": [
+          0.008624999999483407,
+          0.0017909999996845727,
+          0.0012909999995827093,
+          0.0012079999996785773,
+          0.0010839999995368998
+        ]
+      }
+    },
+    "years_5": {
+      "stateBytes": 1131955,
+      "weeks": 332,
+      "recordings": 72,
+      "timingsMs": {
+        "initialLoad": 544.89,
+        "cachedRepeat": 0,
+        "areaSwitch": 280.39,
+        "areaCacheHit": 0,
+        "rangeSwitch": 319.6,
+        "chartPointInspection": 0,
+        "exerciseSwitch": 304.05,
+        "todayReturn": 542.56,
+        "goalEdit": 307.14,
+        "activityReclassification": 220.3,
+        "recordingImport": 542.65,
+        "backupRestore": 218.16
+      },
+      "cacheMemory": {
+        "heapDeltaBytes": 101175272,
+        "stats": {
+          "baseEntries": 0,
+          "analyticsEntries": 4,
+          "baseLimit": 2,
+          "analyticsLimit": 4
+        }
+      },
+      "detail": {
+        "initialSample": [
+          544.8865420000002
+        ],
+        "repeatSamples": [
+          0.010000000000218279,
+          0.0018340000005991897,
+          0.0012079999996785773,
+          0.001209000000017113,
+          0.00112500000068394
+        ]
+      }
+    },
+    "years_10": {
+      "stateBytes": 2232416,
+      "weeks": 658,
+      "recordings": 137,
+      "timingsMs": {
+        "initialLoad": 1103.76,
+        "cachedRepeat": 0,
+        "areaSwitch": 566.11,
+        "areaCacheHit": 0,
+        "rangeSwitch": 623.22,
+        "chartPointInspection": 0,
+        "exerciseSwitch": 617.74,
+        "todayReturn": 1126.22,
+        "goalEdit": 618.23,
+        "activityReclassification": 447.15,
+        "recordingImport": 1086.6,
+        "backupRestore": 444.5
+      },
+      "cacheMemory": {
+        "heapDeltaBytes": 131777400,
+        "stats": {
+          "baseEntries": 0,
+          "analyticsEntries": 4,
+          "baseLimit": 2,
+          "analyticsLimit": 4
+        }
+      },
+      "detail": {
+        "initialSample": [
+          1103.7587920000005
+        ],
+        "repeatSamples": [
+          0.010666999998647952,
+          0.001874999998108251,
+          0.0013340000004973263,
+          0.001207999997859588,
+          0.001082999999198364
+        ]
+      }
+    },
+    "large_strength": {
+      "stateBytes": 1266675,
+      "weeks": 592,
+      "recordings": 72,
+      "timingsMs": {
+        "initialLoad": 714.81,
+        "cachedRepeat": 0,
+        "areaSwitch": 346.01,
+        "areaCacheHit": 0,
+        "rangeSwitch": 377.59,
+        "chartPointInspection": 0,
+        "exerciseSwitch": 351.02,
+        "todayReturn": 669.96,
+        "goalEdit": 382.2,
+        "activityReclassification": 246.93,
+        "recordingImport": 673.06,
+        "backupRestore": 250.72
+      },
+      "cacheMemory": {
+        "heapDeltaBytes": -164918792,
+        "stats": {
+          "baseEntries": 0,
+          "analyticsEntries": 4,
+          "baseLimit": 2,
+          "analyticsLimit": 4
+        }
+      },
+      "detail": {
+        "initialSample": [
+          714.8125419999997
+        ],
+        "repeatSamples": [
+          0.009874999996100087,
+          0.0019589999938034452,
+          0.001374999999825377,
+          0.0012080000014975667,
+          0.0011669999948935583
+        ]
+      }
+    },
+    "garmin_fit_recordings": {
+      "stateBytes": 265219,
+      "weeks": 72,
+      "recordings": 44,
+      "timingsMs": {
+        "initialLoad": 123.63,
+        "cachedRepeat": 0,
+        "areaSwitch": 67.76,
+        "areaCacheHit": 0,
+        "rangeSwitch": 75.75,
+        "chartPointInspection": 0,
+        "exerciseSwitch": 75.26,
+        "todayReturn": 122.78,
+        "goalEdit": 74.78,
+        "activityReclassification": 47.66,
+        "recordingImport": 123.3,
+        "backupRestore": 48.29
+      },
+      "cacheMemory": {
+        "heapDeltaBytes": 39649080,
+        "stats": {
+          "baseEntries": 0,
+          "analyticsEntries": 4,
+          "baseLimit": 2,
+          "analyticsLimit": 4
+        }
+      },
+      "detail": {
+        "initialSample": [
+          123.63316599999962
+        ],
+        "repeatSamples": [
+          0.009125000004132744,
+          0.001959000001079403,
+          0.0013330000001587905,
+          0.0012090000018361025,
+          0.0012080000014975667
+        ]
+      }
+    },
+    "large_gps_tracks": {
+      "stateBytes": 14560591,
+      "weeks": 72,
+      "recordings": 32,
+      "timingsMs": {
+        "initialLoad": 123.73,
+        "cachedRepeat": 0,
+        "areaSwitch": 67.72,
+        "areaCacheHit": 0,
+        "rangeSwitch": 74.67,
+        "chartPointInspection": 0,
+        "exerciseSwitch": 74.46,
+        "todayReturn": 122.99,
+        "goalEdit": 74.67,
+        "activityReclassification": 47.8,
+        "recordingImport": 126.73,
+        "backupRestore": 49.65
+      },
+      "cacheMemory": {
+        "heapDeltaBytes": 24947952,
+        "stats": {
+          "baseEntries": 0,
+          "analyticsEntries": 4,
+          "baseLimit": 2,
+          "analyticsLimit": 4
+        }
+      },
+      "detail": {
+        "initialSample": [
+          123.72904099999869
+        ],
+        "repeatSamples": [
+          0.008667000001878478,
+          0.0017499999958090484,
+          0.0012920000008307397,
+          0.0011669999948935583,
+          0.0011249999952269718
+        ]
+      }
+    },
+    "repeated_edits_navigation": {
+      "stateBytes": 255635,
+      "weeks": 72,
+      "recordings": 20,
+      "timingsMs": {
+        "initialLoad": 125.03,
+        "cachedRepeat": 0,
+        "areaSwitch": 66.46,
+        "areaCacheHit": 0,
+        "rangeSwitch": 73.3,
+        "chartPointInspection": 0,
+        "exerciseSwitch": 73.65,
+        "todayReturn": 121.41,
+        "goalEdit": 73.9,
+        "activityReclassification": 45.98,
+        "recordingImport": 123.52,
+        "backupRestore": 45.91
+      },
+      "cacheMemory": {
+        "heapDeltaBytes": 23837040,
+        "stats": {
+          "baseEntries": 0,
+          "analyticsEntries": 4,
+          "baseLimit": 2,
+          "analyticsLimit": 4
+        }
+      },
+      "detail": {
+        "initialSample": [
+          125.02620799999568
+        ],
+        "repeatSamples": [
+          0.009166000003460795,
+          0.001791999995475635,
+          0.0012909999932162464,
+          0.0012089999945601448,
+          0.0011669999948935583
+        ]
+      }
+    }
+  }
+}

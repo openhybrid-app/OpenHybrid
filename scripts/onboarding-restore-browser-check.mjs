@@ -199,7 +199,13 @@ try {
       'quick start writes the explicit balanced defaults');
     ok(saved.activeProgramId === 'hybrid_engine' && (saved.bodyWeightLog || []).length === 0,
       'quick start activates the balanced starter plan without inventing a weigh-in');
-    ok(await page.locator('#homeFirstRun').isVisible(), 'quick-start Home shows the honest start-here empty state');
+    const quickHome = await page.evaluate(() => ({
+      next: !!document.querySelector('.dsh-home'),
+      text: document.getElementById('view-home')?.innerText || '',
+      classicFirstRun: !!document.querySelector('#homeFirstRun') && !document.querySelector('#homeFirstRun').hidden,
+    }));
+    ok(quickHome.classicFirstRun || (quickHome.next && /Start training|Choose a plan|Today[’']s workout/i.test(quickHome.text)),
+      `quick-start Home shows the honest start-here empty state (${quickHome.next ? 'new dashboard' : 'classic'})`);
     ok(await page.evaluate((key) => localStorage.getItem(key) === null, DRAFT_KEY), 'quick start clears the draft');
     ok(errors.length === 0, `quick start had no page errors (${errors.join('; ') || 'none'})`);
     await context.close();

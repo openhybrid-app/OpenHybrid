@@ -508,6 +508,11 @@ try {
         localStorage.setItem(txKey, journal.raw);
       }, [SYNTHETIC_STORAGE_KEY, BACKUP_KEY_DEFAULT, TX_KEY]);
       await page.reload({ waitUntil: 'networkidle' });
+      // Reload reconcilers run during async boot; wait for the pending journal
+      // to clear (bounded) before reading the authoritative post-reload state.
+      await page.waitForFunction(([backupKey, txKey]) => (
+        localStorage.getItem(backupKey) === null && localStorage.getItem(txKey) === null
+      ), [BACKUP_KEY_DEFAULT, TX_KEY], { timeout: 10000 }).catch(() => {});
       const afterPendingRollback = await page.evaluate(([backupKey, txKey]) => ({
         backup: localStorage.getItem(backupKey), journal: localStorage.getItem(txKey),
       }), [BACKUP_KEY_DEFAULT, TX_KEY]);
@@ -655,9 +660,15 @@ try {
       // --- Rollback: tab B loads corrected state; a second staging tab persists
       // original state + journal then terminates before backup clearing; tab B stays stale corrected.
       const tabRollback = await context.newPage();
-      tabRollback.on('pageerror', (error) => errors.push(`tabRollback:${error.message}`));
+      // This short-lived staging tab opens while another tab owns the current
+      // storage generation. The app's fail-closed cross-tab guard may report
+      // reloadRequired during its boot instead of adopting a racing layout;
+      // that safety refusal is expected here (the tab is closed immediately
+      // after staging and tabB's authoritative reconciliation is asserted).
+      const expectedStagingGuard = (text) => /Critical layout generation block runtime defense: \{?\s*reloadRequired:\s*true\s*\}?/.test(String(text || ''));
+      tabRollback.on('pageerror', (error) => { if (!expectedStagingGuard(error.message)) errors.push(`tabRollback:${error.message}`); });
       tabRollback.on('console', (message) => {
-        if (message.type() === 'error' && !/frame-ancestors.*ignored|net::ERR_|navigator\.vibrate/.test(message.text())) errors.push(`tabRollback:${message.text()}`);
+        if (message.type() === 'error' && !/frame-ancestors.*ignored|net::ERR_|navigator\.vibrate/.test(message.text()) && !expectedStagingGuard(message.text())) errors.push(`tabRollback:${message.text()}`);
       });
       await tabRollback.goto(BASE, { waitUntil: 'networkidle' });
       await tabRollback.waitForSelector('#homeSettingsBtn', { state: 'visible' });

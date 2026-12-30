@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenHybrid 0.42 Phase A.2 · visual evidence gallery</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b1110; --panel:#121d1a; --panel-2:#182622; --line:#273f38; --text:#eef6f3; --muted:#9bb1aa; --accent:#47dfbd; --warn:#ffd27a; }
+  * { box-sizing: border-box; } body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; }
+  main { width:min(1440px,94%); margin:0 auto; padding:32px 0 72px; } h1 { font-size:clamp(1.8rem,4vw,2.8rem); letter-spacing:-.04em; margin:.25rem 0 .4rem; }
+  h2 { margin:2.4rem 0 .4rem; font-size:1.35rem; letter-spacing:-.02em; border-bottom:1px solid var(--line); padding-bottom:.45rem; }
+  h3 { margin:1.3rem 0 .4rem; font-size:1rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+  p { max-width:100ch; color:var(--muted); } .eyebrow { color:var(--accent); font-weight:750; letter-spacing:.11em; text-transform:uppercase; font-size:.72rem; }
+  .notice { border:1px solid var(--warn); background:color-mix(in srgb,var(--warn) 12%, var(--panel)); border-radius:14px; padding:14px 16px; margin:16px 0; color:var(--text); }
+  .notice b { color:var(--warn); } .meta { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; } .pill { border:1px solid var(--line); border-radius:999px; padding:4px 10px; font-size:.75rem; color:var(--muted); background:var(--panel); }
+  .pill.ok { border-color:var(--accent); color:var(--accent); } .pill.blocked { border-color:var(--warn); color:var(--warn); }
+  nav.toc { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px; } nav.toc a { color:var(--accent); text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:6px 10px; background:var(--panel); font-size:.78rem; }
+  .compare { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:14px 0 22px; } .compare figure { margin:0; border:1px solid var(--line); border-radius:14px; background:var(--panel); padding:10px; }
+  .compare figure.reference-block { display:flex; flex-direction:column; justify-content:center; min-height:220px; border-style:dashed; border-color:var(--warn); } .compare figcaption { font-size:.78rem; color:var(--muted); margin-bottom:8px; } .compare figcaption b { color:var(--text); display:block; font-size:.9rem; }
+  .compare img { display:block; width:100%; height:auto; border-radius:10px; border:1px solid var(--line); background:#0c1211; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:16px; }
+  figure.card { margin:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px; display:flex; flex-direction:column; gap:8px; min-width:0; }
+  figure.card a { display:block; background:#0c1211; border-radius:10px; overflow:hidden; border:1px solid var(--line); }
+  figure.card img { display:block; width:100%; height:auto; }
+  figure.card figcaption { font-size:.8rem; color:var(--muted); line-height:1.45; } figure.card figcaption b { display:block; color:var(--text); font-size:.86rem; overflow-wrap:anywhere; }
+  .tags { display:flex; flex-wrap:wrap; gap:5px; } .tag { font-size:.66rem; border:1px solid var(--line); border-radius:999px; padding:2px 7px; color:var(--muted); }
+  .small { font-size:.76rem; color:var(--muted); } a { color:var(--accent); } code { color:var(--text); }
+  @media (max-width:760px) { .compare { grid-template-columns:1fr; } main { padding-top:20px; } }
+</style></head>
+<body><main>
+  <div class="eyebrow">OpenHybrid · Athlete Dashboard 0.42 · Phase A.2</div>
+  <h1>Before / reference / after visual evidence</h1>
+  <p>Isolated read-only Phase A.2 preview with deterministic synthetic data only. Every "after" capture below comes from <code>prototype/athlete-dashboard-0.42-a2/</code> at real Chromium widths 320 / 390 / 412 / 768 / 1440 in dark, light and AMOLED, plus 200% text and states. No production file, schema, version, signing or release asset was changed.</p>
+  <div class="meta"><span class="pill ok">68 A.2 after captures</span><span class="pill">Synthetic data only</span><span class="pill blocked">A.2 reference: BLOCKED / unverified</span><span class="pill">Before gallery: <a href="../previews/index.html">A.1 previews</a></span><span class="pill"><a href="../phase-a2/feature-parity-matrix.md">P0 feature parity matrix</a></span></div>
+  <div class="notice"><b>New A.2 reference unavailable — visual parity unverified.</b> The requested <code>OpenHybrid-042-Reference.zip</code> was not present in the uploaded files or filesystem search, and <code>https://openhybrid-studio-42-mx.blackbatch2.chatgpt.site/</code> returns HTTP 401 (ChatGPT sign-in). The Phase A.2 implementation follows the written requirements and preserves the Studio language; it is <b>not</b> claimed as pixel-parity to the missing A.2 reference. Owner action: provide the archive or an accessible capture and rerun comparison.</div>
+  <div class="notice" style="border-color:var(--line)"><b style="color:var(--accent)">Reference/before context.</b> The A.1 owner-supplied HTML mockup and A.1 preview captures remain in the preserved A.1 gallery and are used here only as historical before/reference context. The "Strength analytics" before slot uses the A.1 owner-mockup comparison and is explicitly <b>not</b> the A.2 reference. New A.2 reference: <b>not available (blocked)</b>.</div>
+  <nav class="toc" aria-label="Gallery sections"><a href="#before-after">Before → after</a><a href="#group-today">Today</a><a href="#group-today-themes">Today · Themes</a><a href="#group-today-mobile">Today · Mobile</a><a href="#group-today-responsive">Today · Responsive</a><a href="#group-today-states">Today · States</a><a href="#group-flows-sheets">Flows &amp; Sheets</a><a href="#group-history">History</a><a href="#group-history-mobile">History · Mobile</a><a href="#group-history-responsive">History · Responsive</a><a href="#group-history-themes">History · Themes</a><a href="#group-history-states">History · States</a><a href="#group-analytics">Analytics</a><a href="#group-analytics-mobile">Analytics · Mobile</a><a href="#group-analytics-responsive">Analytics · Responsive</a><a href="#group-analytics-themes">Analytics · Themes</a><a href="#group-analytics-states">Analytics · States</a></nav>
+
+  <h2 id="before-after">Before → after (preserved A.1 vs A.2)</h2>
+  <h3>Today</h3><div class="compare">
+    <figure><figcaption><b>Before · A.1 preview (historical before-state)</b><code>docs/design/athlete-dashboard-0.42/previews/today-1440.png</code></figcaption><a href="../../previews/today-1440.png"><img src="../../previews/today-1440.png" alt="Before · A.1 preview (historical before-state)" loading="lazy"></a></figure>
+    <figure><figcaption><b>After · A.2 preview (Performance, five-item nav, Training Brief + provenance)</b><code>docs/design/athlete-dashboard-0.42/phase-a2/previews/a2-today-performance-1440.png</code></figcaption><a href="a2-today-performance-1440.png"><img src="a2-today-performance-1440.png" alt="After · A.2 preview (Performance, five-item nav, Training Brief + provenance)" loading="lazy"></a></figure>
+  </div><h3>History</h3><div class="compare">
+    <figure><figcaption><b>Before · A.1 Week preview</b><code>docs/design/athlete-dashboard-0.42/previews/week-1440.png</code></figcaption><a href="../../previews/week-1440.png"><img src="../../previews/week-1440.png" alt="Before · A.1 Week preview" loading="lazy"></a></figure>
+    <figure><figcaption><b>After · A.2 History with planned vs recorded semantics</b><code>docs/design/athlete-dashboard-0.42/phase-a2/previews/a2-history-1440.png</code></figcaption><a href="a2-history-1440.png"><img src="a2-history-1440.png" alt="After · A.2 History with planned vs recorded semantics" loading="lazy"></a></figure>
+  </div><h3>Progress → Analytics</h3><div class="compare">
+    <figure><figcaption><b>Before · A.1 Progress screen</b><code>docs/design/athlete-dashboard-0.42/previews/progress-1440.png</code></figcaption><a href="../../previews/progress-1440.png"><img src="../../previews/progress-1440.png" alt="Before · A.1 Progress screen" loading="lazy"></a></figure>
+    <figure><figcaption><b>After · A.2 Analytics hub (nine areas, expanded ranges)</b><code>docs/design/athlete-dashboard-0.42/phase-a2/previews/a2-analytics-overview-1440.png</code></figcaption><a href="a2-analytics-overview-1440.png"><img src="a2-analytics-overview-1440.png" alt="After · A.2 Analytics hub (nine areas, expanded ranges)" loading="lazy"></a></figure>
+  </div><h3>Strength analytics</h3><div class="compare">
+    <figure><figcaption><b>Reference context · A.1 owner mockup comparison (historical, NOT A.2 reference)</b><code>docs/design/athlete-dashboard-0.42/previews/compare-today-1440.png</code></figcaption><a href="../../previews/compare-today-1440.png"><img src="../../previews/compare-today-1440.png" alt="Reference context · A.1 owner mockup comparison (historical, NOT A.2 reference)" loading="lazy"></a></figure>
+    <figure><figcaption><b>After · A.2 Strength + interactive muscle map</b><code>docs/design/athlete-dashboard-0.42/phase-a2/previews/a2-analytics-strength-1440.png</code></figcaption><a href="a2-analytics-strength-1440.png"><img src="a2-analytics-strength-1440.png" alt="After · A.2 Strength + interactive muscle map" loading="lazy"></a></figure>
+  </div>
+  <div class="compare">
+    <figure><figcaption><b>Before · A.1 historical owner mockup reference (not A.2 reference)</b><code>docs/design/athlete-dashboard-0.42/previews/reference/owner-mockup.html</code></figcaption><p class="small">Preserved A.1 owner-supplied mockup; the A.1 live URL also required sign-in and the A.1 owner-mockup HTML was used for A.1. See <a href="../previews/compare-today-1440.png">A.1 compare-today-1440.png</a> and <a href="../previews/compare-progress-1440.png">compare-progress-1440.png</a>.</p></figure>
+    <figure class="reference-block"><figcaption><b>A.2 reference · BLOCKED / missing input</b><code>OpenHybrid-042-Reference.zip · HTTP 401 live URL</code></figcaption><p class="small">No A.2 reference screens were available to extract or inspect. A.2 visual parity remains <b>unverified</b> until the owner supplies the archive or an accessible capture. Do not treat any after image as reference-parity approval.</p></figure>
+  </div>
+
+  <h2>Historical A.1 before evidence (linked from preserved gallery)</h2>
+  <div class="grid"><figure class="card"><a href="docs/design/athlete-dashboard-0.42/previews/today-1440.png"><img src="docs/design/athlete-dashboard-0.42/previews/today-1440.png" alt="A.1 historical before capture today-1440.png" loading="lazy"></a><figcaption><b>today-1440.png</b>Before · A.1 preview (historical only)</figcaption></figure><figure class="card"><a href="docs/design/athlete-dashboard-0.42/previews/light-today-1440.png"><img src="docs/design/athlete-dashboard-0.42/previews/light-today-1440.png" alt="A.1 historical before capture light-today-1440.png" loading="lazy"></a><figcaption><b>light-today-1440.png</b>Before · A.1 preview (historical only)</figcaption></figure><figure class="card"><a href="docs/design/athlete-dashboard-0.42/previews/week-1440.png"><img src="docs/design/athlete-dashboard-0.42/previews/week-1440.png" alt="A.1 historical before capture week-1440.png" loading="lazy"></a><figcaption><b>week-1440.png</b>Before · A.1 preview (historical only)</figcaption></figure><figure class="card"><a href="docs/design/athlete-dashboard-0.42/previews/progress-1440.png"><img src="docs/design/athlete-dashboard-0.42/previews/progress-1440.png" alt="A.1 historical before capture progress-1440.png" loading="lazy"></a><figcaption><b>progress-1440.png</b>Before · A.1 preview (historical only)</figcaption></figure><figure class="card"><a href="docs/design/athlete-dashboard-0.42/previews/empty-today-390.png"><img src="docs/design/athlete-dashboard-0.42/previews/empty-today-390.png" alt="A.1 historical before capture empty-today-390.png" loading="lazy"></a><figcaption><b>empty-today-390.png</b>Before · A.1 preview (historical only)</figcaption></figure><figure class="card"><a href="docs/design/athlete-dashboard-0.42/previews/text200-progress-390.png"><img src="docs/design/athlete-dashboard-0.42/previews/text200-progress-390.png" alt="A.1 historical before capture text200-progress-390.png" loading="lazy"></a><figcaption><b>text200-progress-390.png</b>Before · A.1 preview (historical only)</figcaption></figure></div>
+
+  <h2>After · Phase A.2 preview captures (68)</h2>
+  <h2 id="group-today">Today <span class="small">(5)</span></h2><div class="grid"><figure class="card" id="today-performance-1440">
+    <a href="a2-today-performance-1440.png"><img src="a2-today-performance-1440.png" alt="Today · Performance style · five-item nav · Training Brief, readiness provenance, strip, metrics, preserved modules (dark, 1440)." loading="lazy"></a>
+    <figcaption><b>today-performance-1440</b>Today · Performance style · five-item nav · Training Brief, readiness provenance, strip, metrics, preserved modules (dark, 1440).
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-athletic-1440">
+    <a href="a2-today-athletic-1440.png"><img src="a2-today-athletic-1440.png" alt="Today · Athletic style with bold editorial hero and compact stats." loading="lazy"></a>
+    <figcaption><b>today-athletic-1440</b>Today · Athletic style with bold editorial hero and compact stats.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-overview-1440">
+    <a href="a2-today-overview-1440.png"><img src="a2-today-overview-1440.png" alt="Today · Overview style, text-led without hero artwork." loading="lazy"></a>
+    <figcaption><b>today-overview-1440</b>Today · Overview style, text-led without hero artwork.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-four-nav-1440">
+    <a href="a2-today-four-nav-1440.png"><img src="a2-today-four-nav-1440.png" alt="Today · four primary tabs (Home, Train, Analytics as Progress label, Plans) + prominent History action + Settings gear; internal Progress ID/deep links preserved; fifth tab not assumed." loading="lazy"></a>
+    <figcaption><b>today-four-nav-1440</b>Today · four primary tabs (Home, Train, Analytics as Progress label, Plans) + prominent History action + Settings gear; internal Progress ID/deep links preserved; fifth tab not assumed.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-art-off-1440">
+    <a href="a2-today-art-off-1440.png"><img src="a2-today-art-off-1440.png" alt="Today · activity artwork off (decision/brief unchanged)." loading="lazy"></a>
+    <figcaption><b>today-art-off-1440</b>Today · activity artwork off (decision/brief unchanged).
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-today-themes">Today · Themes <span class="small">(3)</span></h2><div class="grid"><figure class="card" id="today-light-1440">
+    <a href="a2-today-light-1440.png"><img src="a2-today-light-1440.png" alt="Today · Light theme, Performance style." loading="lazy"></a>
+    <figcaption><b>today-light-1440</b>Today · Light theme, Performance style.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">light</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-black-1440">
+    <a href="a2-today-black-1440.png"><img src="a2-today-black-1440.png" alt="Today · AMOLED black theme." loading="lazy"></a>
+    <figcaption><b>today-black-1440</b>Today · AMOLED black theme.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">black</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-custom-accent-390">
+    <a href="a2-today-custom-accent-390.png"><img src="a2-today-custom-accent-390.png" alt="Today · Light + custom accent #ff5500 (Studio 3 appearance owner)." loading="lazy"></a>
+    <figcaption><b>today-custom-accent-390</b>Today · Light + custom accent #ff5500 (Studio 3 appearance owner).
+      <div class="tags"><span class="tag">390×844</span><span class="tag">light</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-today-mobile">Today · Mobile <span class="small">(5)</span></h2><div class="grid"><figure class="card" id="today-four-light-390">
+    <a href="a2-today-four-light-390.png"><img src="a2-today-four-light-390.png" alt="Today · 390px · four tabs + prominent History · Light · full page (static nav for evidence layout)." loading="lazy"></a>
+    <figcaption><b>today-four-light-390</b>Today · 390px · four tabs + prominent History · Light · full page (static nav for evidence layout).
+      <div class="tags"><span class="tag">390×844</span><span class="tag">light</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-performance-390">
+    <a href="a2-today-performance-390.png"><img src="a2-today-performance-390.png" alt="Today · 390px · Performance style full page." loading="lazy"></a>
+    <figcaption><b>today-performance-390</b>Today · 390px · Performance style full page.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-performance-390-viewport">
+    <a href="a2-today-performance-390-viewport.png"><img src="a2-today-performance-390-viewport.png" alt="Today · 390px viewport with fixed bottom navigation and safe-area clearance." loading="lazy"></a>
+    <figcaption><b>today-performance-390-viewport</b>Today · 390px viewport with fixed bottom navigation and safe-area clearance.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">viewport/sheet</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-athletic-390">
+    <a href="a2-today-athletic-390.png"><img src="a2-today-athletic-390.png" alt="Today · 390px Athletic style." loading="lazy"></a>
+    <figcaption><b>today-athletic-390</b>Today · 390px Athletic style.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-overview-390">
+    <a href="a2-today-overview-390.png"><img src="a2-today-overview-390.png" alt="Today · 390px Overview style, no artwork." loading="lazy"></a>
+    <figcaption><b>today-overview-390</b>Today · 390px Overview style, no artwork.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-today-responsive">Today · Responsive <span class="small">(4)</span></h2><div class="grid"><figure class="card" id="today-320">
+    <a href="a2-today-320.png"><img src="a2-today-320.png" alt="Today · 320px narrow phone; no horizontal document overflow." loading="lazy"></a>
+    <figcaption><b>today-320</b>Today · 320px narrow phone; no horizontal document overflow.
+      <div class="tags"><span class="tag">320×720</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-412">
+    <a href="a2-today-412.png"><img src="a2-today-412.png" alt="Today · 412px phone." loading="lazy"></a>
+    <figcaption><b>today-412</b>Today · 412px phone.
+      <div class="tags"><span class="tag">412×915</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-768">
+    <a href="a2-today-768.png"><img src="a2-today-768.png" alt="Today · 768px tablet." loading="lazy"></a>
+    <figcaption><b>today-768</b>Today · 768px tablet.
+      <div class="tags"><span class="tag">768×1024</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-text200-390">
+    <a href="a2-today-text200-390.png"><img src="a2-today-text200-390.png" alt="Today · 390px at 200% text; reflows without horizontal overflow." loading="lazy"></a>
+    <figcaption><b>today-text200-390</b>Today · 390px at 200% text; reflows without horizontal overflow.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-today-states">Today · States <span class="small">(11)</span></h2><div class="grid"><figure class="card" id="today-active-1440">
+    <a href="a2-today-active-1440.png"><img src="a2-today-active-1440.png" alt="Today · active workout: Resume workout offered first in hero and Training Brief." loading="lazy"></a>
+    <figcaption><b>today-active-1440</b>Today · active workout: Resume workout offered first in hero and Training Brief.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">active</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-active-390">
+    <a href="a2-today-active-390.png"><img src="a2-today-active-390.png" alt="Today · 390px active resume." loading="lazy"></a>
+    <figcaption><b>today-active-390</b>Today · 390px active resume.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">active</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-reduced-1440">
+    <a href="a2-today-reduced-1440.png"><img src="a2-today-reduced-1440.png" alt="Today · reduced training from existing returnPlan; explicit conservative banner and recovery artwork topic." loading="lazy"></a>
+    <figcaption><b>today-reduced-1440</b>Today · reduced training from existing returnPlan; explicit conservative banner and recovery artwork topic.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">reduced</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-disabled-1440">
+    <a href="a2-today-disabled-1440.png"><img src="a2-today-disabled-1440.png" alt="Today · disabled modules: explicit gates/notices, data preserved." loading="lazy"></a>
+    <figcaption><b>today-disabled-1440</b>Today · disabled modules: explicit gates/notices, data preserved.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">disabled</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-noplan-390">
+    <a href="a2-today-noplan-390.png"><img src="a2-today-noplan-390.png" alt="Today · no active plan: honest empty state and Choose a plan CTA." loading="lazy"></a>
+    <figcaption><b>today-noplan-390</b>Today · no active plan: honest empty state and Choose a plan CTA.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">no plan</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-rest-390">
+    <a href="a2-today-rest-390.png"><img src="a2-today-rest-390.png" alt="Today · planned rest day." loading="lazy"></a>
+    <figcaption><b>today-rest-390</b>Today · planned rest day.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">rest</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-missed-1440">
+    <a href="a2-today-missed-1440.png"><img src="a2-today-missed-1440.png" alt="Today · missed Monday session stays labelled Missed in last-7 strip, never completed." loading="lazy"></a>
+    <figcaption><b>today-missed-1440</b>Today · missed Monday session stays labelled Missed in last-7 strip, never completed.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">missed</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-empty-1440">
+    <a href="a2-today-empty-1440.png"><img src="a2-today-empty-1440.png" alt="Today · empty synthetic state with no plan/sessions/readings." loading="lazy"></a>
+    <figcaption><b>today-empty-1440</b>Today · empty synthetic state with no plan/sessions/readings.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">empty</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-partial-390">
+    <a href="a2-today-partial-390.png"><img src="a2-today-partial-390.png" alt="Today · partial data: baseline-building readiness, missing signals not scored poor." loading="lazy"></a>
+    <figcaption><b>today-partial-390</b>Today · partial data: baseline-building readiness, missing signals not scored poor.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">partial</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-stale-390">
+    <a href="a2-today-stale-390.png"><img src="a2-today-stale-390.png" alt="Today · stale provider signals: readiness not scored, freshness shown." loading="lazy"></a>
+    <figcaption><b>today-stale-390</b>Today · stale provider signals: readiness not scored, freshness shown.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">stale</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="today-unrated-390">
+    <a href="a2-today-unrated-390.png"><img src="a2-today-unrated-390.png" alt="Today · unrated effort stays unknown/partial, never zero." loading="lazy"></a>
+    <figcaption><b>today-unrated-390</b>Today · unrated effort stays unknown/partial, never zero.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">unrated</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-flows-sheets">Flows &amp; Sheets <span class="small">(12)</span></h2><div class="grid"><figure class="card" id="flow-brief-why-1440">
+    <a href="a2-flow-brief-why-1440.png"><img src="a2-flow-brief-why-1440.png" alt="Training Brief · Why this brief sheet (local reasons, programme target, provenance, no AI/cloud)." loading="lazy"></a>
+    <figcaption><b>flow-brief-why-1440</b>Training Brief · Why this brief sheet (local reasons, programme target, provenance, no AI/cloud).
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">viewport/sheet</span></div>
+    </figcaption>
+  </figure><figure class="card" id="flow-notification-entry-390">
+    <a href="a2-flow-notification-entry-390.png"><img src="a2-flow-notification-entry-390.png" alt="Notification entry demo sheet (local context; no permission/network/storage)." loading="lazy"></a>
+    <figcaption><b>flow-notification-entry-390</b>Notification entry demo sheet (local context; no permission/network/storage).
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">viewport/sheet</span></div>
+    </figcaption>
+  </figure><figure class="card" id="flow-active-resume-1440">
+    <a href="a2-flow-active-resume-1440.png"><img src="a2-flow-active-resume-1440.png" alt="Active workout · Resume read-only Train sheet with return/lifecycle contract explained." loading="lazy"></a>
+    <figcaption><b>flow-active-resume-1440</b>Active workout · Resume read-only Train sheet with return/lifecycle contract explained.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">active</span><span class="tag">viewport/sheet</span></div>
+    </figcaption>
+  </figure><figure class="card" id="flow-customise-1440">
+    <a href="a2-flow-customise-1440.png"><img src="a2-flow-customise-1440.png" alt="Personalise sheet: appearance, nav proposal switch, Today style/artwork, configurable indicators, optional Today cards." loading="lazy"></a>
+    <figcaption><b>flow-customise-1440</b>Personalise sheet: appearance, nav proposal switch, Today style/artwork, configurable indicators, optional Today cards.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">viewport/sheet</span></div>
+    </figcaption>
+  </figure><figure class="card" id="flow-customise-390">
+    <a href="a2-flow-customise-390.png"><img src="a2-flow-customise-390.png" alt="Personalise sheet on 390px phone." loading="lazy"></a>
+    <figcaption><b>flow-customise-390</b>Personalise sheet on 390px phone.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">viewport/sheet</span></div>
+    </figcaption>
+  </figure><figure class="card" id="flow-settings-sheet-1440">
+    <a href="a2-flow-settings-sheet-1440.png"><img src="a2-flow-settings-sheet-1440.png" alt="Settings gear sheet: registry counts/categories preserved (read-only; no production writes)." loading="lazy"></a>
+    <figcaption><b>flow-settings-sheet-1440</b>Settings gear sheet: registry counts/categories preserved (read-only; no production writes).
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">viewport/sheet</span></div>
+    </figcaption>
+  </figure><figure class="card" id="flow-chart-drilldown-1440">
+    <a href="a2-flow-chart-drilldown-1440.png"><img src="a2-flow-chart-drilldown-1440.png" alt="Chart point drilldown sheet with contributing records, comparison and canonical explanation." loading="lazy"></a>
+    <figcaption><b>flow-chart-drilldown-1440</b>Chart point drilldown sheet with contributing records, comparison and canonical explanation.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">viewport/sheet</span></div>
+    </figcaption>
+  </figure><figure class="card" id="flow-strength-e1rm-drilldown-1440">
+    <a href="a2-flow-strength-e1rm-drilldown-1440.png"><img src="a2-flow-strength-e1rm-drilldown-1440.png" alt="Strength e1RM point drilldown: selected period/exercise, supporting sets, session link, e1RM method/disclosure." loading="lazy"></a>
+    <figcaption><b>flow-strength-e1rm-drilldown-1440</b>Strength e1RM point drilldown: selected period/exercise, supporting sets, session link, e1RM method/disclosure.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">viewport/sheet</span></div>
+    </figcaption>
+  </figure><figure class="card" id="flow-activity-contribution-1440">
+    <a href="a2-flow-activity-contribution-1440.png"><img src="a2-flow-activity-contribution-1440.png" alt="Canonical activity contribution sheet from History: included once, source/provenance, missing evidence, limitations, motorised/duplicate context." loading="lazy"></a>
+    <figcaption><b>flow-activity-contribution-1440</b>Canonical activity contribution sheet from History: included once, source/provenance, missing evidence, limitations, motorised/duplicate context.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">viewport/sheet</span></div>
+    </figcaption>
+  </figure><figure class="card" id="flow-readiness-390">
+    <a href="a2-flow-readiness-390.png"><img src="a2-flow-readiness-390.png" alt="Readiness detail sheet on 390px: scale, freshness, source precedence, usual range, gaps." loading="lazy"></a>
+    <figcaption><b>flow-readiness-390</b>Readiness detail sheet on 390px: scale, freshness, source precedence, usual range, gaps.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">viewport/sheet</span></div>
+    </figcaption>
+  </figure><figure class="card" id="flow-history-day-sheet-1440">
+    <a href="a2-flow-history-day-sheet-1440.png"><img src="a2-flow-history-day-sheet-1440.png" alt="History day sheet: planned vs recorded, recorded sessions, load/coverage, rest/outstanding semantics." loading="lazy"></a>
+    <figcaption><b>flow-history-day-sheet-1440</b>History day sheet: planned vs recorded, recorded sessions, load/coverage, rest/outstanding semantics.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">viewport/sheet</span></div>
+    </figcaption>
+  </figure><figure class="card" id="flow-history-planning-day-390">
+    <a href="a2-flow-history-planning-day-390.png"><img src="a2-flow-history-planning-day-390.png" alt="History planning day sheet on 390px: recorded Morning walk and outstanding planned Upper A shown separately." loading="lazy"></a>
+    <figcaption><b>flow-history-planning-day-390</b>History planning day sheet on 390px: recorded Morning walk and outstanding planned Upper A shown separately.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">mixed plan/recorded</span><span class="tag">viewport/sheet</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-history">History <span class="small">(1)</span></h2><div class="grid"><figure class="card" id="history-1440">
+    <a href="a2-history-1440.png"><img src="a2-history-1440.png" alt="History · calendar week 21–27 Dec 2026: training bars, mix, session load, unified history, search/filter, duplicates note." loading="lazy"></a>
+    <figcaption><b>history-1440</b>History · calendar week 21–27 Dec 2026: training bars, mix, session load, unified history, search/filter, duplicates note.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-history-mobile">History · Mobile <span class="small">(1)</span></h2><div class="grid"><figure class="card" id="history-390">
+    <a href="a2-history-390.png"><img src="a2-history-390.png" alt="History · 390px." loading="lazy"></a>
+    <figcaption><b>history-390</b>History · 390px.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-history-responsive">History · Responsive <span class="small">(1)</span></h2><div class="grid"><figure class="card" id="history-320">
+    <a href="a2-history-320.png"><img src="a2-history-320.png" alt="History · 320px." loading="lazy"></a>
+    <figcaption><b>history-320</b>History · 320px.
+      <div class="tags"><span class="tag">320×720</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-history-themes">History · Themes <span class="small">(1)</span></h2><div class="grid"><figure class="card" id="history-light-1440">
+    <a href="a2-history-light-1440.png"><img src="a2-history-light-1440.png" alt="History · Light theme." loading="lazy"></a>
+    <figcaption><b>history-light-1440</b>History · Light theme.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">light</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-history-states">History · States <span class="small">(1)</span></h2><div class="grid"><figure class="card" id="history-planning-current-1440">
+    <a href="a2-history-planning-current-1440.png"><img src="a2-history-planning-current-1440.png" alt="History · current week mixed plan/recorded (Morning walk recorded + planned Upper A)." loading="lazy"></a>
+    <figcaption><b>history-planning-current-1440</b>History · current week mixed plan/recorded (Morning walk recorded + planned Upper A).
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">mixed plan/recorded</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-analytics">Analytics <span class="small">(11)</span></h2><div class="grid"><figure class="card" id="analytics-overview-1440">
+    <a href="a2-analytics-overview-1440.png"><img src="a2-analytics-overview-1440.png" alt="Analytics · Overview · 12 completed weeks: totals, equal previous comparison, interactive time chart with readout and all-values table, mix, disclosure." loading="lazy"></a>
+    <figcaption><b>analytics-overview-1440</b>Analytics · Overview · 12 completed weeks: totals, equal previous comparison, interactive time chart with readout and all-values table, mix, disclosure.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-strength-1440">
+    <a href="a2-analytics-strength-1440.png"><img src="a2-analytics-strength-1440.png" alt="Analytics · Strength · 12 weeks: e1RM precision, volume/sets, actual goals, licensed front/back interactive muscle map, direct/indirect credits, contributing exercises, accessible table and disclosure." loading="lazy"></a>
+    <figcaption><b>analytics-strength-1440</b>Analytics · Strength · 12 weeks: e1RM precision, volume/sets, actual goals, licensed front/back interactive muscle map, direct/indirect credits, contributing exercises, accessible table and disclosure.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-strength-selected-point-1440">
+    <a href="a2-analytics-strength-selected-point-1440.png"><img src="a2-analytics-strength-selected-point-1440.png" alt="Analytics · Strength selected e1RM data point + readout + expanded all-values table/sets method (clicked point, supporting sets)." loading="lazy"></a>
+    <figcaption><b>analytics-strength-selected-point-1440</b>Analytics · Strength selected e1RM data point + readout + expanded all-values table/sets method (clicked point, supporting sets).
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-load-1440">
+    <a href="a2-analytics-load-1440.png"><img src="a2-analytics-load-1440.png" alt="Analytics · Load · 12 weeks: ATL/CTL overlay chart, TSB balance view, coverage, baseline/recovery context, session contributions verified with canonical EWMA owner." loading="lazy"></a>
+    <figcaption><b>analytics-load-1440</b>Analytics · Load · 12 weeks: ATL/CTL overlay chart, TSB balance view, coverage, baseline/recovery context, session contributions verified with canonical EWMA owner.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-conditioning-1440">
+    <a href="a2-analytics-conditioning-1440.png"><img src="a2-analytics-conditioning-1440.png" alt="Analytics · F45 &amp; Conditioning: class counts, duration, known load coverage, missing HR zones/provider load honest, focus mix." loading="lazy"></a>
+    <figcaption><b>analytics-conditioning-1440</b>Analytics · F45 &amp; Conditioning: class counts, duration, known load coverage, missing HR zones/provider load honest, focus mix.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-running-1440">
+    <a href="a2-analytics-running-1440.png"><img src="a2-analytics-running-1440.png" alt="Analytics · Running: 72 km, pace, HR, cadence, efficiency, best efforts from recorded splits, splits by run, walks separate, other sports discoverable, maps preserved in shipped owner." loading="lazy"></a>
+    <figcaption><b>analytics-running-1440</b>Analytics · Running: 72 km, pace, HR, cadence, efficiency, best efforts from recorded splits, splits by run, walks separate, other sports discoverable, maps preserved in shipped owner.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-recovery-1440">
+    <a href="a2-analytics-recovery-1440.png"><img src="a2-analytics-recovery-1440.png" alt="Analytics · Recovery: sleep h+m, baseline, source/freshness, completeness, sleep consistency, aligned training rows (descriptive only)." loading="lazy"></a>
+    <figcaption><b>analytics-recovery-1440</b>Analytics · Recovery: sleep h+m, baseline, source/freshness, completeness, sleep consistency, aligned training rows (descriptive only).
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-body-1440">
+    <a href="a2-analytics-body-1440.png"><img src="a2-analytics-body-1440.png" alt="Analytics · Body · 1Y: measured-only entered waist/tape/body fat, weight trend gaps shown not zero-filled, no inferred composition." loading="lazy"></a>
+    <figcaption><b>analytics-body-1440</b>Analytics · Body · 1Y: measured-only entered waist/tape/body fat, weight trend gaps shown not zero-filled, no inferred composition.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-motorsport-1440">
+    <a href="a2-analytics-motorsport-1440.png"><img src="a2-analytics-motorsport-1440.png" alt="Analytics · Motorsport: motorised duration/recorded distance/physiology separate from human-powered metrics; unknown load/zones honest." loading="lazy"></a>
+    <figcaption><b>analytics-motorsport-1440</b>Analytics · Motorsport: motorised duration/recorded distance/physiology separate from human-powered metrics; unknown load/zones honest.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-consistency-1440">
+    <a href="a2-analytics-consistency-1440.png"><img src="a2-analytics-consistency-1440.png" alt="Analytics · Consistency · 30D: 92% plan adherence from 12/13 due occurrences, upcoming not missed, no fixed five-session denominator, extra activities separate." loading="lazy"></a>
+    <figcaption><b>analytics-consistency-1440</b>Analytics · Consistency · 30D: 92% plan adherence from 12/13 due occurrences, upcoming not missed, no fixed five-session denominator, extra activities separate.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-custom-range-1440">
+    <a href="a2-analytics-custom-range-1440.png"><img src="a2-analytics-custom-range-1440.png" alt="Analytics · custom inclusive range 21–27 Dec 2026: 5h 15m / 1,455 pts known / 6 sessions, equal-length 14–20 Dec previous window." loading="lazy"></a>
+    <figcaption><b>analytics-custom-range-1440</b>Analytics · custom inclusive range 21–27 Dec 2026: 5h 15m / 1,455 pts known / 6 sessions, equal-length 14–20 Dec previous window.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-analytics-mobile">Analytics · Mobile <span class="small">(3)</span></h2><div class="grid"><figure class="card" id="analytics-overview-390">
+    <a href="a2-analytics-overview-390.png"><img src="a2-analytics-overview-390.png" alt="Analytics · Overview · 390px." loading="lazy"></a>
+    <figcaption><b>analytics-overview-390</b>Analytics · Overview · 390px.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-strength-390">
+    <a href="a2-analytics-strength-390.png"><img src="a2-analytics-strength-390.png" alt="Analytics · Strength · 390px (map, selector, chart, tables)." loading="lazy"></a>
+    <figcaption><b>analytics-strength-390</b>Analytics · Strength · 390px (map, selector, chart, tables).
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-consistency-4w-390">
+    <a href="a2-analytics-consistency-4w-390.png"><img src="a2-analytics-consistency-4w-390.png" alt="Analytics · Consistency · 4 completed weeks on 390px." loading="lazy"></a>
+    <figcaption><b>analytics-consistency-4w-390</b>Analytics · Consistency · 4 completed weeks on 390px.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-analytics-responsive">Analytics · Responsive <span class="small">(4)</span></h2><div class="grid"><figure class="card" id="analytics-overview-320">
+    <a href="a2-analytics-overview-320.png"><img src="a2-analytics-overview-320.png" alt="Analytics · Overview · 320px." loading="lazy"></a>
+    <figcaption><b>analytics-overview-320</b>Analytics · Overview · 320px.
+      <div class="tags"><span class="tag">320×720</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-overview-412">
+    <a href="a2-analytics-overview-412.png"><img src="a2-analytics-overview-412.png" alt="Analytics · Overview · 412px." loading="lazy"></a>
+    <figcaption><b>analytics-overview-412</b>Analytics · Overview · 412px.
+      <div class="tags"><span class="tag">412×915</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-overview-768">
+    <a href="a2-analytics-overview-768.png"><img src="a2-analytics-overview-768.png" alt="Analytics · Overview · 768px tablet." loading="lazy"></a>
+    <figcaption><b>analytics-overview-768</b>Analytics · Overview · 768px tablet.
+      <div class="tags"><span class="tag">768×1024</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-strength-text200-390">
+    <a href="a2-analytics-strength-text200-390.png"><img src="a2-analytics-strength-text200-390.png" alt="Analytics · Strength · 390px at 200% text; selectors/tables/charts reflow without document overflow." loading="lazy"></a>
+    <figcaption><b>analytics-strength-text200-390</b>Analytics · Strength · 390px at 200% text; selectors/tables/charts reflow without document overflow.
+      <div class="tags"><span class="tag">390×844</span><span class="tag">dark</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-analytics-themes">Analytics · Themes <span class="small">(2)</span></h2><div class="grid"><figure class="card" id="analytics-overview-light-1440">
+    <a href="a2-analytics-overview-light-1440.png"><img src="a2-analytics-overview-light-1440.png" alt="Analytics · Overview · Light theme." loading="lazy"></a>
+    <figcaption><b>analytics-overview-light-1440</b>Analytics · Overview · Light theme.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">light</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-strength-light-1440">
+    <a href="a2-analytics-strength-light-1440.png"><img src="a2-analytics-strength-light-1440.png" alt="Analytics · Strength · Light theme with licensed muscle map and interactive charts." loading="lazy"></a>
+    <figcaption><b>analytics-strength-light-1440</b>Analytics · Strength · Light theme with licensed muscle map and interactive charts.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">light</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+<h2 id="group-analytics-states">Analytics · States <span class="small">(3)</span></h2><div class="grid"><figure class="card" id="analytics-disabled-module-1440">
+    <a href="a2-analytics-disabled-module-1440.png"><img src="a2-analytics-disabled-module-1440.png" alt="Analytics · gated Running area when module is off: clear module-off state, no deleted data, overview still available." loading="lazy"></a>
+    <figcaption><b>analytics-disabled-module-1440</b>Analytics · gated Running area when module is off: clear module-off state, no deleted data, overview still available.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">disabled modules</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-empty-1440">
+    <a href="a2-analytics-empty-1440.png"><img src="a2-analytics-empty-1440.png" alt="Analytics · empty state: honest no-data range and missing disclosures, no fabricated zero/insight." loading="lazy"></a>
+    <figcaption><b>analytics-empty-1440</b>Analytics · empty state: honest no-data range and missing disclosures, no fabricated zero/insight.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">empty</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure><figure class="card" id="analytics-recovery-gaps-1440">
+    <a href="a2-analytics-recovery-gaps-1440.png"><img src="a2-analytics-recovery-gaps-1440.png" alt="Analytics · Body partial state: no entered body fat/waist, absent values labelled not recorded; gaps not zero." loading="lazy"></a>
+    <figcaption><b>analytics-recovery-gaps-1440</b>Analytics · Body partial state: no entered body fat/waist, absent values labelled not recorded; gaps not zero.
+      <div class="tags"><span class="tag">1440×900</span><span class="tag">dark</span><span class="tag">partial</span><span class="tag">full page</span></div>
+    </figcaption>
+  </figure></div>
+  <p class="small" style="margin-top:32px">Generated by <code>scripts/athlete-dashboard-042-a2-capture.mjs</code>. Machine-readable capture index: <a href="manifest.json">manifest.json</a>. Gallery/browser checks: <code>scripts/athlete-dashboard-042-a2-browser-check.mjs</code>. Reference status: blocked/unverified; no fabricated reference imagery is included.</p>
+</main></body></html>

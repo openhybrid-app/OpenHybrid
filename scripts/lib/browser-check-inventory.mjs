@@ -87,6 +87,18 @@ export const BROWSER_CHECK_TIMEOUT_SECONDS = Object.freeze({
   // Studio 3.0 production appearance, Home customisation, icons and seasons
   // boot several synthetic contexts plus a 320px/200% pass.
   'scripts/studio3-browser-check.mjs': 300,
+  // Production 0.42 dashboard matrix boots classic/next, mobile/desktop,
+  // themes, 200% text, nine Analytics areas and persistence/transfer flows.
+  'scripts/athlete-dashboard-042-production-browser-check.mjs': 300,
+  // 0.42 Phase B.1 corrections: next-dashboard R1/R2/R4/R7 regression matrix.
+  'scripts/athlete-dashboard-042-b1-regression-browser-check.mjs': 300,
+  // 0.42 Phase B.1: new-dashboard-enabled critical workflows (workout,
+  // History, Plans, Settings backup/connections, Personalise).
+  'scripts/athlete-dashboard-042-b1-new-dashboard-workflows.mjs': 300,
+  // 0.42 Phase B.1.1 R11: New-shell navigation/return for classic-owner
+  // Critical capabilities (Train/GPS/Fasting/sheets, Plans/Routines, Settings,
+  // Profile/measures/equipment and the reversible New↔Classic switch).
+  'scripts/athlete-dashboard-042-b1-new-navigation-browser-check.mjs': 240,
 });
 
 /**
@@ -235,6 +247,20 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   // in-place imported activity RPE/notes/class-focus editing and timed
   // conditioning quick-start recording without GPS.
   { script: 'scripts/training-integrity-browser-check.mjs', seconds: 35 },
+  // 0.42 Phase B: shipped production Athlete Dashboard behind the reversible
+  // switch — Today, personalisation/persistence, portable layout transfer,
+  // nine Analytics areas/ranges/charts/muscle map, states, responsive, themes.
+  { script: 'scripts/athlete-dashboard-042-production-browser-check.mjs', seconds: 85 },
+  // 0.42 Phase B.1 review corrections: R1 strength metric integrity, R2/R3
+  // fail-closed transfer feedback, R4 chart readability/responsive/a11y and R7
+  // introduction/default/demo regressions.
+  { script: 'scripts/athlete-dashboard-042-b1-regression-browser-check.mjs', seconds: 110 },
+  // 0.42 Phase B.1 new-dashboard-enabled critical workflows across Today,
+  // workout logging/finish/discard, History, Plans, Settings and Personalise.
+  { script: 'scripts/athlete-dashboard-042-b1-new-dashboard-workflows.mjs', seconds: 90 },
+  // 0.42 Phase B.1.1 R11: New-shell navigation/return to classic-owner
+  // surfaces plus the reversible New↔Classic switch.
+  { script: 'scripts/athlete-dashboard-042-b1-new-navigation-browser-check.mjs', seconds: 45 },
 
   // Share Studio: recap entry, six templates in the real 1080×1920/1080 canvas,
   // PNG + multi-page ZIP downloads, presets across reopen, Escape/Back focus

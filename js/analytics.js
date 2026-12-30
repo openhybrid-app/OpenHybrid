@@ -3,6 +3,8 @@
 // ==========================================
 import { navigationOrigin } from './navigation/history.js';
 import { getProgramById, saveStateToLocalStorage } from './state.js';
+import { dashboardExperience } from './ui/customize.js';
+import { renderDashboardAnalytics } from './dashboard/view.js';
 import { isCompletedSet, setVolume, isValidWorkingSet } from './set-utils.js';
 import { todayKey } from './dates.js';
 import { parsePaceSeconds, parseThresholdPace, parseThresholdPaceForUnit } from './analytics/utils.js';
@@ -1112,6 +1114,15 @@ function renderRangeChip() {
 
 export function renderAnalytics() {
   if (!_getState || !_getDays) return;
+  // Reversible 0.42 dashboard experience: direct refreshes while the next
+  // Analytics is mounted keep the new renderer instead of overwriting it.
+  // An unmapped legacy context falls back here after the next renderer restores
+  // classic markup (dataset marker cleared), so it must render classic below.
+  const analyticsView = typeof document !== 'undefined' ? document.getElementById('view-analytics') : null;
+  const experienceState = _getState?.();
+  if (dashboardExperience(experienceState?.settings, experienceState) === 'next'
+    && analyticsView?.dataset.dshNext === '1'
+    && renderDashboardAnalytics()) return;
 
   updateWeekNavDisplay(_getState);
 

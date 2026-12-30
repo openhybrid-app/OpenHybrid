@@ -465,6 +465,9 @@ async function runResumeAndOfflinePass(browser) {
     // Resume: a reload must return to the same live session and logged set.
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForSelector('#view-home.active', { timeout: 15000 });
+    // The home view becomes active before renderHome finishes under load;
+    // wait for the hydrated week strip so the Train nav opens the landing.
+    await page.waitForSelector('#homeWeekDays [data-home-date]', { state: 'attached', timeout: 30000 });
     await enterCockpit(page);
     await startOrResume(page);
     const resumed = await page.evaluate(() => {

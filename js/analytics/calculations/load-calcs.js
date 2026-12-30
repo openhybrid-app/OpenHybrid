@@ -8,7 +8,7 @@ import { weeklyLoadMetricsSeries, recomputeLoadMetrics } from '../../brain/load_
 import { weeklyLoadSeries, weekDailyLoads } from '../../metrics/metrics-load.js';
 import { dailyTrainingLoadTimeline, buildLoadBaselineEvidence } from '../../metrics/training-load.js';
 import { weekStartOf } from '../weekly-aggregate.js';
-import { todayKey } from '../../dates.js';
+import { localDayKey, todayKey } from '../../dates.js';
 
 // TSB (Training Stress Balance) series: CTL − ATL for each week.
 export function tsbSeries(atlSeries, ctlSeries) {
@@ -174,7 +174,7 @@ function calendarWeeklyLoadTotals(timeline, weeks = 12) {
 }
 
 // Full load analytics payload.
-export function computeLoadAnalytics(state, days, maxWeek) {
+export function computeLoadAnalytics(state, days, maxWeek, options = {}) {
   const { atl: atlSeries, ctl: ctlSeries } = weeklyLoadMetricsSeries(state, days, maxWeek);
   const { lift: liftLoad, run: runLoad }    = weeklyLoadSeries(state, days, maxWeek);
 
@@ -191,9 +191,9 @@ export function computeLoadAnalytics(state, days, maxWeek) {
   // timeline Home/recomputeLoadMetrics use, so the two surfaces cannot disagree
   // about ATL/CTL/ACWR or about an imported/archived session. Undated legacy
   // states keep the program-week reading.
-  const today = todayKey();
-  const timeline = dailyTrainingLoadTimeline(state, { throughDate: today });
-  const baseline = buildLoadBaselineEvidence(state, { throughDate: today });
+  const today = localDayKey(options.throughDate || todayKey(), options.tz);
+  const timeline = dailyTrainingLoadTimeline(state, { throughDate: today, tz: options.tz });
+  const baseline = buildLoadBaselineEvidence(state, { throughDate: today, tz: options.tz });
   const hasDatedLoad = timeline.some((row) => (Number(row.load) || 0) > 0);
   // Elapsed days since the first day that carried load — the EWMA warm-up clock.
   const firstLoadDate = timeline.find((row) => (Number(row.load) || 0) > 0)?.date || null;
@@ -208,7 +208,7 @@ export function computeLoadAnalytics(state, days, maxWeek) {
   let loadStatus, currentATL, currentCTL, currentTSB, currentRatio;
   let loadProgPct, monotony, strain, consistency;
   if (hasDatedLoad) {
-    const live = recomputeLoadMetrics(state, { throughDate: today });
+    const live = recomputeLoadMetrics(state, { throughDate: today, tz: options.tz });
     currentATL = live.atl || 0;
     currentCTL = live.ctl || 0;
     currentTSB = currentCTL - currentATL;

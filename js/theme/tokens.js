@@ -118,6 +118,26 @@ export const PALETTE_TOKENS = Object.freeze({
 });
 
 export const TOKEN_KEYS = Object.freeze(Object.keys(MIDNIGHT_TOKENS));
+/**
+ * Contextual dashboard artwork palette primitives (R4). Kept in the token
+ * layer so SVG generation in js/dashboard/view.js contains no raw colours.
+ */
+export const DASHBOARD_ART_TOKENS = Object.freeze({
+  rim: Object.freeze([[null, '#ecffed'], ['.14', '#6ce3c3'], ['.32', '#255449'], ['.59', '#0e2825'], ['1', '#030b10']]),
+  metal: Object.freeze([[null, '#3b6966'], ['.16', '#edfefa'], ['.26', '#8fadaa'], ['.4', '#27433e'], ['.68', '#081a1e'], ['.8', '#59867d'], ['1', '#0a1519']]),
+  face: Object.freeze([[null, '#54877f'], ['.34', '#203934'], ['.72', '#091d1e'], ['1', '#34786c']]),
+  line: '#061718',
+  discStroke: '#0d2823',
+  ringOuter: '#081413',
+  ringMid: '#63988c',
+  innerStroke: '#071717',
+  innerFill: '#091a1a',
+  brandStroke: '#a4daca',
+  barrelBand: '#26393b',
+  barrelEndFill: '#071815',
+  barrelEndStroke: '#6c9289',
+});
+
 
 /** @param {HTMLElement|null|undefined} root */
 export function activeMode(root) {

@@ -35,7 +35,7 @@ const SETUP_SETTINGS_KEYS = [
   'previousValuesScope', 'livePR', 'effortTrackingMode', 'rateWarmupEffort', 'completeSetOnEffort',
 ];
 const BODY_KEYS = ['bodyWeightLog', 'bodyMeasurements', 'wellnessLog', 'fastingSession', 'progressPhotos', 'garmin'];
-const PREFERENCE_KEYS = ['settings', 'profileSections', 'dashboardTiles', 'prGoals', 'thresholdPaceSeconds', 'deloadApplied', '_deloadDismissedWeek'];
+const PREFERENCE_KEYS = ['settings', 'profileSections', 'dashboardTiles', 'prGoals', 'strengthGoals', 'thresholdPaceSeconds', 'deloadApplied', '_deloadDismissedWeek'];
 
 const isRecord = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
 

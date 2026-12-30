@@ -243,7 +243,7 @@ export function buildExerciseDetailModel(state, exerciseName, opts = {}) {
         0,
         ...views.map((set) => fromCanonicalWeight(parseFloat(set?.w) || 0, unit) || 0),
       ),
-      e1rm: Math.round(top.e1rm),
+      e1rm: Math.round(top.e1rm * 10) / 10,
       isPr,
     });
   }

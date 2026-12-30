@@ -59,6 +59,11 @@ private 1661 installations; **1662 is published as the preserved public 0.41.0
 release** (tag `v0.41.0`, commit `024c8f0c449df41306a8402a0bd633b73227c622`).
 **1663 is now published as the current public 0.41.1 release** (tag `v0.41.1`,
 commit `6d028032751c94b6e9bddcae2c0c2f0d348eaaee`). Production web serves 0.41.1.
+The unreviewed 0.41.2 Training Integrity candidate used explicit code 1664.
+The **0.42.0 Athlete Dashboard review candidate** (branch
+`opencode/athlete-dashboard-0.42-b`, not merged/tagged/deployed/published) uses
+explicit **1665** so it upgrades over both public 1663/0.41.1 and the 1664
+candidate; package version is **0.42.0** and schema remains **v24**.
 
 ## Increment rules
 

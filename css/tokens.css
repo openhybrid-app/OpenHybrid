@@ -241,3 +241,47 @@ html[data-theme="light"] {
   --share-swatch-dark: #151614;
   --share-swatch-light: #f8f7f3;
 }
+
+/* ==========================================================================
+   Dashboard contextual artwork palette (Phase B.1 R4)
+   ========================================================================== */
+/* ── Contextual hero artwork palette (Studio light/dark/AMOLED safe) ─────── */
+.dsh-hero, .dsh-intro__visual {
+  --dsh-art-sky-1: #104844;
+  --dsh-art-sky-2: #84d6b9;
+  --dsh-art-moon: #d4f9c0;
+  --dsh-art-star: #ffffff;
+  --dsh-art-ridge-1: #579d8e;
+  --dsh-art-ridge-2: #327a70;
+  --dsh-art-ridge-3: #215d56;
+  --dsh-art-ridge-4: #15473f;
+  --dsh-art-ridge-5: #0b332d;
+  --dsh-art-accent: #46dfbc;
+  --dsh-hero-ink: #ffffff;
+  --dsh-hero-muted: #d0e4df;
+  --dsh-hero-overlay: rgba(6, 24, 18, .93);
+  --dsh-hero-cta-ink: #06241e;
+}
+html[data-theme="light"] .dsh-hero,
+html[data-theme="light"] .dsh-intro__visual {
+  --dsh-art-sky-1: #b9ddd0;
+  --dsh-art-sky-2: #eef7f2;
+  --dsh-art-moon: #fff0ad;
+  --dsh-art-star: #ffffff;
+  --dsh-art-ridge-1: #93c0af;
+  --dsh-art-ridge-2: #7aac9b;
+  --dsh-art-ridge-3: #62998a;
+  --dsh-art-ridge-4: #4c8578;
+  --dsh-art-ridge-5: #367065;
+  --dsh-art-accent: var(--accent);
+  --dsh-hero-ink: #10291f;
+  --dsh-hero-muted: #27483f;
+  --dsh-hero-overlay: rgba(247, 250, 246, .94);
+  --dsh-hero-cta-ink: var(--text-inverse);
+}
+html[data-appearance-mode="black"] .dsh-hero,
+html[data-appearance-mode="black"] .dsh-intro__visual {
+  --dsh-art-sky-1: #072a27;
+  --dsh-art-sky-2: #285e53;
+  --dsh-hero-overlay: rgba(0, 0, 0, .9);
+}

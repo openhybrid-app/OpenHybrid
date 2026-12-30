@@ -224,6 +224,253 @@ export function setHomePreviewDensity(settings, value) {
 }
 
 /** Coerce persisted UI settings into the current card catalogue. */
+const DASHBOARD_EXPERIENCES = new Set(['classic', 'next']);
+const DASHBOARD_INTRO_STATES = new Set(['pending', 'accepted', 'declined', 'dismissed']);
+const DASHBOARD_NAV_OPTIONS = new Set(['five', 'four']);
+const DASHBOARD_TODAY_STYLES = new Set(['performance', 'athletic', 'overview']);
+const DASHBOARD_INDICATOR_KINDS = new Set([
+  'load', 'lift', 'goal', 'running', 'conditioning', 'cycling',
+  'bodyweight', 'recovery', 'consistency', 'motorsport',
+]);
+const DASHBOARD_INDICATOR_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
+const DASHBOARD_CARD_IDS = new Set(['brief', 'readiness', 'weekStrip', 'indicators', 'upcoming', 'context']);
+
+/**
+ * Normalise the additive device-local athlete-dashboard preferences. Returns
+ * null when no explicit dashboard preference object exists so legacy state
+ * shape and exact normalizeUi comparisons remain unchanged.
+ * @param {any} value
+ */
+export function normalizeDashboardUi(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const out = {};
+  if (DASHBOARD_EXPERIENCES.has(value.experience)) out.experience = value.experience;
+  if (DASHBOARD_INTRO_STATES.has(value.introduction)) out.introduction = value.introduction;
+  const presentation = value.presentation && typeof value.presentation === 'object' && !Array.isArray(value.presentation)
+    ? value.presentation : null;
+  if (presentation) {
+    const p = {};
+    if (DASHBOARD_NAV_OPTIONS.has(presentation.nav)) p.nav = presentation.nav;
+    if (DASHBOARD_TODAY_STYLES.has(presentation.todayStyle)) p.todayStyle = presentation.todayStyle;
+    if (typeof presentation.artwork === 'boolean') p.artwork = presentation.artwork;
+    if (Object.keys(p).length) out.presentation = p;
+  }
+  const performance = value.performance && typeof value.performance === 'object' && !Array.isArray(value.performance)
+    ? value.performance : null;
+  if (performance && Array.isArray(performance.indicators)) {
+    const seen = new Set();
+    const indicators = [];
+    for (const raw of performance.indicators) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+      const id = String(raw.id == null ? '' : raw.id).trim();
+      if (!DASHBOARD_INDICATOR_ID.test(id) || seen.has(id)) continue;
+      const kind = String(raw.kind == null ? '' : raw.kind).trim();
+      if (!DASHBOARD_INDICATOR_KINDS.has(kind)) continue;
+      const entry = { id, kind, hidden: raw.hidden === true };
+      if (kind === 'lift') {
+        const lift = String(raw.lift == null ? '' : raw.lift).trim().slice(0, 80);
+        if (!lift) continue;
+        entry.lift = lift;
+      }
+      if (kind === 'goal') {
+        const goalId = String(raw.goalId == null ? '' : raw.goalId).trim().slice(0, 80);
+        if (!goalId) continue;
+        entry.goalId = goalId;
+      }
+      seen.add(id);
+      indicators.push(entry);
+      if (indicators.length >= 16) break;
+    }
+    if (performance.custom === true) out.performance = { indicators, custom: true };
+    else out.performance = { indicators };
+  }
+  if (value.cards && typeof value.cards === 'object' && !Array.isArray(value.cards)) {
+    const orderRaw = Array.isArray(value.cards.order) ? value.cards.order : null;
+    const hiddenRaw = Array.isArray(value.cards.hidden) ? value.cards.hidden : null;
+    if (orderRaw || hiddenRaw) {
+      const cards = {};
+      if (orderRaw) {
+        const seenCards = new Set();
+        const order = [];
+        for (const id of orderRaw) {
+          if (typeof id !== 'string' || !DASHBOARD_CARD_IDS.has(id) || seenCards.has(id)) continue;
+          seenCards.add(id);
+          order.push(id);
+        }
+        cards.order = order;
+      }
+      if (hiddenRaw) {
+        const hidden = [];
+        const seenHidden = new Set();
+        for (const id of hiddenRaw) {
+          if (typeof id !== 'string' || !DASHBOARD_CARD_IDS.has(id) || seenHidden.has(id)) continue;
+          seenHidden.add(id);
+          hidden.push(id);
+        }
+        cards.hidden = hidden;
+      }
+      out.cards = cards;
+    }
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+function hasDashboardTrainingEvidence(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (Array.isArray(state.manualActivities) && state.manualActivities.length) return true;
+  if (Array.isArray(state.bodyWeightLog) && state.bodyWeightLog.length) return true;
+  if (Array.isArray(state.wellnessLog) && state.wellnessLog.length) return true;
+  if (Array.isArray(state.strengthGoals) && state.strengthGoals.length) return true;
+  if (state.prGoals && typeof state.prGoals === 'object' && Object.keys(state.prGoals).length) return true;
+  const weeks = state.weeks && typeof state.weeks === 'object' ? state.weeks : {};
+  for (const week of Object.values(weeks)) {
+    if (!week || typeof week !== 'object') continue;
+    for (const dayLifts of Object.values(week.lifts || {})) {
+      if (dayLifts && Object.values(dayLifts).some((sets) => Array.isArray(sets) && sets.length)) return true;
+    }
+    for (const sessions of Object.values(week.runSessions || {})) {
+      if (Array.isArray(sessions) && sessions.length) return true;
+    }
+    for (const run of Object.values(week.runs || {})) {
+      if (run && typeof run === 'object' && Object.keys(run).length) return true;
+    }
+    for (const status of Object.values(week.sessionStatus || {})) {
+      if (status === 'finished' || status === 'in_progress') return true;
+    }
+    for (const stats of Object.values(week.gymStats || {})) {
+      if (stats && typeof stats === 'object' && Object.keys(stats).length) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * A truly fresh installation has no prior stored blob and no training data.
+ * Existing profiles (including restored backups on a new device) are not fresh
+ * even when an old backup omitted the additive dashboard preference.
+ * @param {any} state
+ */
+export function isFreshDashboardInstallation(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (state._hadStoredState === true) return false;
+  if (state._freshInstall === true) return true;
+  if (hasDashboardTrainingEvidence(state)) return false;
+  // A fresh profile is onboarding-incomplete, or a just-onboarded empty profile
+  // with no historical data at all. A restored/older profile with any evidence
+  // above is treated as existing.
+  return state.settings?.onboardingComplete !== true || Object.keys(state.weeks || {}).length === 0;
+}
+
+function activeWorkoutOrRecording(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (state.activeStrengthSessionKey) return true;
+  for (const week of Object.values(state.weeks || {})) {
+    if (week && Object.values(week.sessionStatus || {}).some((status) => status === 'in_progress')) return true;
+  }
+  if (typeof localStorage !== 'undefined') {
+    try {
+      if (localStorage.getItem('hybrid_engine_v2_state_active_gps_session')) return true;
+    } catch { /* storage unavailable */ }
+  }
+  return false;
+}
+
+/**
+ * Resolve the effective dashboard experience.
+ * - An explicit saved `experience` always wins.
+ * - Accepted/declined/dismissed introduction choices are remembered.
+ * - A fresh installation defaults to New dashboard.
+ * - Existing installations without a choice stay on Classic until introduced.
+ * @param {any} settings
+ * @param {any} [state]
+ */
+export function dashboardExperience(settings, state = null) {
+  const dashboard = normalizeDashboardUi(settings?.ui?.dashboard);
+  if (dashboard?.experience === 'next') return 'next';
+  if (dashboard?.experience === 'classic') return 'classic';
+  if (dashboard?.introduction === 'accepted') return 'next';
+  if (dashboard?.introduction === 'declined' || dashboard?.introduction === 'dismissed' || dashboard?.introduction === 'pending') return 'classic';
+  if (state) return isFreshDashboardInstallation(state) ? 'next' : 'classic';
+  if (settings?.onboardingComplete !== true) return 'next';
+  return 'classic';
+}
+
+/**
+ * Show the one-time non-destructive introduction only for an existing
+ * installation without an explicit choice, and never during onboarding,
+ * an active workout or a live recording.
+ * @param {any} state
+ */
+export function shouldShowDashboardIntroduction(state) {
+  if (!state || typeof state !== 'object') return false;
+  const dashboard = normalizeDashboardUi(state.settings?.ui?.dashboard);
+  if (dashboard?.experience === 'classic' || dashboard?.experience === 'next') return false;
+  if (['accepted', 'declined', 'dismissed'].includes(dashboard?.introduction)) return false;
+  if (isFreshDashboardInstallation(state)) return false;
+  if (state.settings?.onboardingComplete !== true) return false;
+  if (activeWorkoutOrRecording(state)) return false;
+  return true;
+}
+
+/** Persist the introduction response (device-local). */
+export function setDashboardIntroduction(settings, status) {
+  if (!settings || typeof settings !== 'object' || !DASHBOARD_INTRO_STATES.has(status)) return null;
+  const ui = normalizeUi(settings.ui);
+  const current = normalizeDashboardUi(settings.ui?.dashboard) || {};
+  const dashboard = normalizeDashboardUi({ ...current, introduction: status });
+  ui.dashboard = dashboard || { introduction: status };
+  settings.ui = ui;
+  return settings.ui;
+}
+
+/** Persist the optional reversible experience switch on settings.ui. */
+export function setDashboardExperience(settings, experience) {
+  if (!settings || typeof settings !== 'object') return null;
+  const ui = normalizeUi(settings.ui);
+  const current = normalizeDashboardUi(settings.ui?.dashboard) || {};
+  const next = { ...current, experience: experience === 'next' ? 'next' : 'classic' };
+  const dashboard = normalizeDashboardUi(next);
+  ui.dashboard = dashboard || { experience: next.experience };
+  settings.ui = ui;
+  return settings.ui;
+}
+
+/**
+ * Strip device-local dashboard presentation preferences from an exported
+ * snapshot. Portable layout transfer is a separate explicit opt-in action.
+ * @param {any} state
+ */
+export function stripDeviceLocalDashboardForExport(state) {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return state;
+  const rawSettings = state.settings;
+  if (!rawSettings || typeof rawSettings !== 'object' || Array.isArray(rawSettings)) return state;
+  const rawUi = rawSettings.ui;
+  if (!rawUi || typeof rawUi !== 'object' || Array.isArray(rawUi)
+    || !Object.prototype.hasOwnProperty.call(rawUi, 'dashboard')) return state;
+  const { dashboard: _localDashboard, ...restUi } = rawUi;
+  return { ...state, settings: { ...rawSettings, ui: restUi } };
+}
+
+/**
+ * Preserve only this device's validated dashboard preferences after an import
+ * or replace restore. Incoming device-local layout is never adopted implicitly.
+ * @param {any} nextState
+ * @param {any} localState
+ */
+export function restoreDashboardPrefsForDevice(nextState, localState) {
+  if (!nextState || typeof nextState !== 'object' || Array.isArray(nextState)) return nextState;
+  if (!nextState.settings || typeof nextState.settings !== 'object' || Array.isArray(nextState.settings)) nextState.settings = {};
+  const local = normalizeDashboardUi(localState?.settings?.ui?.dashboard);
+  const rawUi = nextState.settings.ui && typeof nextState.settings.ui === 'object' && !Array.isArray(nextState.settings.ui)
+    ? nextState.settings.ui : {};
+  if (local) nextState.settings.ui = { ...rawUi, dashboard: local };
+  else if (Object.prototype.hasOwnProperty.call(rawUi, 'dashboard')) {
+    const { dashboard: _incomingDashboard, ...restUi } = rawUi;
+    nextState.settings.ui = restUi;
+  }
+  return nextState;
+}
+
 export function normalizeUi(value) {
   const input = value && typeof value === 'object' ? value : {};
 
@@ -283,6 +530,9 @@ export function normalizeUi(value) {
   // is `30d`, so absence simply means default rather than a stored value.
   const range = normalizeProgressRangeSelection(input?.progress?.range);
   if (range) out.progress.range = range;
+
+  const dashboard = normalizeDashboardUi(input.dashboard);
+  if (dashboard) out.dashboard = dashboard;
 
   return out;
 }

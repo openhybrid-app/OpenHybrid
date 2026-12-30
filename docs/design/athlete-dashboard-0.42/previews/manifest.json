@@ -1,0 +1,390 @@
+{
+  "generatedBy": "scripts/athlete-dashboard-042-capture.mjs",
+  "syntheticDataOnly": true,
+  "reference": {
+    "url": "https://openhybrid-studio-42-mx.blackbatch2.chatgpt.site",
+    "note": "The live URL requires a ChatGPT sign-in (HTTP 401). Captures use the owner-supplied HTML mockup copied to reference/owner-mockup.html with only the synthetic first name/avatar initial sanitised.",
+    "file": "docs/design/athlete-dashboard-0.42/reference/owner-mockup.html"
+  },
+  "captures": [
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/accents-390.png",
+      "width": 1280,
+      "kind": "accent contact sheet"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/accents/amber.png",
+      "width": 390,
+      "height": 620,
+      "kind": "accent variant"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/accents/blue.png",
+      "width": 390,
+      "height": 620,
+      "kind": "accent variant"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/accents/crimson.png",
+      "width": 390,
+      "height": 620,
+      "kind": "accent variant"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/accents/forest.png",
+      "width": 390,
+      "height": 620,
+      "kind": "accent variant"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/accents/ice.png",
+      "width": 390,
+      "height": 620,
+      "kind": "accent variant"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/accents/indigo.png",
+      "width": 390,
+      "height": 620,
+      "kind": "accent variant"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/accents/lime.png",
+      "width": 390,
+      "height": 620,
+      "kind": "accent variant"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/accents/mono.png",
+      "width": 390,
+      "height": 620,
+      "kind": "accent variant"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/accents/rose.png",
+      "width": 390,
+      "height": 620,
+      "kind": "accent variant"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/accents/sunset.png",
+      "width": 390,
+      "height": 620,
+      "kind": "accent variant"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/accents/teal.png",
+      "width": 390,
+      "height": 620,
+      "kind": "accent variant"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/accents/violet.png",
+      "width": 390,
+      "height": 620,
+      "kind": "accent variant"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/black-today-1440.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/compare-progress-1440.png",
+      "width": 1600,
+      "kind": "side-by-side comparison"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/compare-today-1440.png",
+      "width": 1600,
+      "kind": "side-by-side comparison"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/compare-today-390.png",
+      "width": 840,
+      "kind": "side-by-side comparison"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/compare-week-1440.png",
+      "width": 1600,
+      "kind": "side-by-side comparison"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/custom-accent-today-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/empty-progress-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/empty-today-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/empty-week-1440.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/light-progress-1440.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/light-progress-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/light-today-1440.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/light-today-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/light-week-1440.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/partial-progress-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/partial-today-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/planning-day-sheet-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/planning-week-1440.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/progress-1440-full.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": true
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/progress-1440.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/progress-320.png",
+      "width": 320,
+      "height": 720,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/progress-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/progress-412.png",
+      "width": 412,
+      "height": 915,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/progress-768.png",
+      "width": 768,
+      "height": 1024,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/progress-module-open-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/reference/progress-1440.png",
+      "width": 1440,
+      "height": 900,
+      "kind": "approved mockup reference"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/reference/progress-390.png",
+      "width": 390,
+      "height": 844,
+      "kind": "approved mockup reference"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/reference/today-1440.png",
+      "width": 1440,
+      "height": 900,
+      "kind": "approved mockup reference"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/reference/today-390.png",
+      "width": 390,
+      "height": 844,
+      "kind": "approved mockup reference"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/reference/today-768.png",
+      "width": 768,
+      "height": 1024,
+      "kind": "approved mockup reference"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/reference/week-1440.png",
+      "width": 1440,
+      "height": 900,
+      "kind": "approved mockup reference"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/reference/week-390.png",
+      "width": 390,
+      "height": 844,
+      "kind": "approved mockup reference"
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/stale-today-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/text200-progress-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/text200-today-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/today-1440-full.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": true
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/today-1440.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/today-320.png",
+      "width": 320,
+      "height": 720,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/today-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/today-412.png",
+      "width": 412,
+      "height": 915,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/today-768.png",
+      "width": 768,
+      "height": 1024,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/unrated-progress-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/unrated-today-1440-full.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": true
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/unrated-today-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/unrated-week-1440.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/week-1440-full.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": true
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/week-1440.png",
+      "width": 1440,
+      "height": 900,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/week-320.png",
+      "width": 320,
+      "height": 720,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/week-390.png",
+      "width": 390,
+      "height": 844,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/week-412.png",
+      "width": 412,
+      "height": 915,
+      "fullPage": false
+    },
+    {
+      "file": "docs/design/athlete-dashboard-0.42/previews/week-768.png",
+      "width": 768,
+      "height": 1024,
+      "fullPage": false
+    }
+  ]
+}

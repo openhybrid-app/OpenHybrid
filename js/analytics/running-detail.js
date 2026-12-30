@@ -598,12 +598,16 @@ export function buildRunningMetricDetail(state, metricId, options = {}) {
   const today = history.throughDate || localDayKey(options.today || todayKey(options.tz), options.tz);
   const records = history.records || [];
   const currentWeek = weekStartOf(today);
-  // The through-date decides the framing: a history cut off at today describes
-  // the live week, while a history cut off at a selected week's Sunday describes
-  // a completed one. Reading the clock here instead of the through-date made
-  // every calendar-week comparison claim elapsed-matched live wording.
+  // The caller supplies the reference "today" when a live week is intended.
+  // A selected historical week supplies its Sunday as through-date but the
+  // current reference date as referenceToday, so this owner never reads the
+  // real clock and cannot mislabel a completed week as live.
+  const referenceToday = typeof options.referenceToday === 'string' && options.referenceToday
+    ? localDayKey(options.referenceToday, options.tz)
+    : null;
   const isCurrentWeek = definition.scope === 'calendar-week'
-    && currentWeek === weekStartOf(localDayKey(new Date()));
+    && !!referenceToday
+    && currentWeek === weekStartOf(referenceToday);
   const period = periodFor(definition, records, today, currentWeek);
   const currentRecords = period.start ? within(records, period.start, period.end) : records;
   const value = aggregate(definition.id, currentRecords, state, { allRecords: records, endDate: period.end });
