@@ -23,7 +23,7 @@ remaining limitations.
 | Navigation architecture corrections | [navigation-architecture.md](navigation-architecture.md) |
 | Layout measurements before/after | [layout-measurements.md](layout-measurements.md) and [layout-measurements.json](layout-measurements.json) |
 | Complete Analytics restoration report | [analytics-restoration.md](analytics-restoration.md) |
-| Indexed visual comparison gallery (A 0.41.2 / B 0.42.0 / C 0.42.1) | [gallery/index.html](gallery/index.html) |
+| Indexed visual comparison gallery (A 0.41.2 / B 0.42.0 / C 0.42.1) | [gallery/index.html](gallery/index.html) — includes empty/no-plan and partial/unrated states, Light/Dark/AMOLED, 200% text, full-page and Android WebView captures |
 | Real user journey results | [user-journeys.md](user-journeys.md) |
 | Calculation integrity evidence | [calculation-integrity.md](calculation-integrity.md) |
 | Android candidate verification | [android-candidate.md](android-candidate.md) |
