@@ -50,7 +50,7 @@ import { buildProgressDashboard } from './analytics/progress-dashboard.js';
 import { renderMeasures } from './analytics/views/view-measures.js';
 import { buildMeasuresModel } from './metrics/measures.js';
 import { buildMeasurementExplorer, DEFAULT_EXPLORER_RANGE_ID } from './analytics/measurement-explorer.js';
-import { isRangeId, resolveRange, validateCustomRange } from './analytics/ranges.js';
+import { isRangeId, normalizeRangeSpec, resolveRange, validateCustomRange } from './analytics/ranges.js';
 import { confirmModal } from './ui/confirm-modal.js';
 import { displayWeightString, toCanonicalWeight } from './metrics/weight-unit.js';
 import {
@@ -161,6 +161,9 @@ export function captureAnalyticsPosition() {
 
 export function setAnalyticsContext(ctx, options = {}) {
   _forceLegacyHub = options.legacyHub === true;
+  if (_forceLegacyHub && options.reportRange) {
+    _progressRangeSpec = normalizeRangeSpec(options.reportRange);
+  }
   const analyticsView = typeof document !== 'undefined' ? document.getElementById('view-analytics') : null;
   if (analyticsView) {
     if (_forceLegacyHub) analyticsView.dataset.dshLegacyHub = '1';
@@ -1110,19 +1113,26 @@ function renderRangeChip() {
   if (!chip) return;
   const onHub = _analyticsContext === 'hub';
   const fromProgress = !onHub && (_analyticsParentContext === 'hub' || !!_analyticsBandOrigin || _analyticsOrigin === 'insights');
-  if (!fromProgress || SELF_RANGED_CONTEXTS.has(_analyticsContext)) {
+  // Review screens show their own calendar periods, independent of the hub.
+  const ownCalendar = (WEEK_SCOPED_CONTEXTS.includes(_analyticsContext)
+    || ['weekly-review', 'monthly-report', 'year-review'].includes(_analyticsContext))
+    && dashboardExperience(_getState?.()?.settings, _getState?.()) === 'next';
+  if (!fromProgress || ownCalendar || SELF_RANGED_CONTEXTS.has(_analyticsContext)) {
     chip.hidden = true;
     chip.textContent = '';
     return;
   }
   chip.hidden = false;
+  const inDashboard = dashboardExperience(_getState?.()?.settings, _getState?.()) === 'next';
+  const chipPrefix = inDashboard ? 'Analytics' : 'Progress';
   if (TODAY_SCOPED_CONTEXTS.has(_analyticsContext)) {
-    chip.textContent = 'Progress · Today';
+    chip.textContent = `${chipPrefix} · Today`;
     return;
   }
   const range = activeProgressRange();
-  const chipPrefix = dashboardExperience(_getState?.()?.settings, _getState?.()) === 'next' ? 'Analytics' : 'Progress';
-  chip.textContent = `${chipPrefix} · ${range?.label || '30D'}${range?.spanLabel ? ` · ${range.spanLabel}` : ''}`;
+  const label = inDashboard && range?.id === '7d' ? '1W'
+    : inDashboard && range?.id === '30d' ? '1M' : range?.label;
+  chip.textContent = `${chipPrefix} · ${label || '30D'}${range?.spanLabel ? ` · ${range.spanLabel}` : ''}`;
 }
 
 export function renderAnalytics() {
@@ -1221,6 +1231,7 @@ export function renderAnalytics() {
         days,
       });
       renderProgressHub(hubEl, buildProgressLanding(st), st.settings?.ui?.progress?.hidden || [], {
+        dashboardLabels: nextExperience,
         bands: progressDashboard.bands,
         summary: progressDashboard.summary,
         story: progressDashboard.story,

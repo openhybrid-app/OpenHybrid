@@ -654,6 +654,8 @@ function renderList() {
         : _activationFilter ? (_activationLabel || 'Previous program run')
           : 'All training history';
 
+  const primaryList = historyPrimaryMode();
+  const showContext = !primaryList || filterLabel !== 'All training history';
   const filters = `<div class="activity-filter-row">
     <div class="activity-filter-bar" role="group" aria-label="Activity type">
       ${[['all', 'All'], ['strength', 'Strength'], ['run', 'Runs & walks'], ['activity', 'Other']].map(([value, label]) =>
@@ -681,7 +683,7 @@ function renderList() {
 
   const search = `<label class="history-search">
     <span aria-hidden="true">⌕</span>
-    <input id="historySearchInput" type="search" value="${esc(_search)}" placeholder="Search history" autocomplete="off">
+    <input id="historySearchInput" type="search" value="${esc(_search)}" aria-label="Search history" placeholder="Search history" autocomplete="off">
   </label>`;
 
   const visibleRows = _view === 'list' ? rows.slice(0, Math.max(0, _listLimit)) : rows;
@@ -702,8 +704,8 @@ function renderList() {
     <div class="activity-history-hero">
       <div class="activity-history-hero-top">
         <div>
-          <span class="activity-history-eyebrow">Training history</span>
-          <h2>${esc(filterLabel)}</h2>
+          ${primaryList ? '' : '<span class="activity-history-eyebrow">Training history</span>'}
+          ${showContext ? `<h2>${esc(filterLabel)}</h2>` : ''}
           <p>${rows.length} ${rows.length === 1 ? 'activity' : 'activities'}</p>
         </div>
         ${historyViewToggle()}

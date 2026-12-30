@@ -216,6 +216,9 @@ function calendarIcon() {
  * order before persisting.
  */
 function rangeControlsHTML(extras) {
+  const presets = extras.dashboardLabels ? RANGE_PRESETS.map((entry) => ({
+    ...entry, label: entry.id === '7d' ? '1W' : entry.id === '30d' ? '1M' : entry.label,
+  })) : RANGE_PRESETS;
   const range = extras.range || null;
   const rangeId = range?.id || extras.rangeId || '30d';
   const today = localDayKey(new Date());
@@ -224,7 +227,7 @@ function rangeControlsHTML(extras) {
   const startValue = range?.startISO || fallbackStart;
   const endValue = range?.endISO || today;
   return `<div class="pg-range-row">
-      ${rangeBar(RANGE_PRESETS, rangeId)}
+      ${rangeBar(presets, rangeId)}
       <details class="pg-custom${customActive ? ' is-active' : ''}" data-pg-custom>
         <summary class="pg-custom__toggle" data-pg-custom-toggle aria-label="${esc(customActive && range?.spanLabel ? `Custom date range: ${range.spanLabel}` : 'Choose custom date range')}" title="Custom date range">${calendarIcon()}</summary>
         <div class="pg-custom__panel">
@@ -274,6 +277,7 @@ function headerActions(extras) {
  * @param {{
  *   bands?: Array<{ id: string, collapsed?: boolean, model?: any, error?: string }>,
  *   summary?: any,
+ *   dashboardLabels?: boolean,
  *   rangeId?: string,
  *   focus?: string,
  *   focusAvailable?: { strength: boolean, endurance: boolean },

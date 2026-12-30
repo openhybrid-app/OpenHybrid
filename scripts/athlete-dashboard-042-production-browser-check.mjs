@@ -137,7 +137,12 @@ async function main() {
     }
     await wait(350);
   };
+  const revealAreas = async (page) => {
+    const picker = page.locator('.dsh-picker');
+    if (await picker.isVisible() && await picker.getAttribute('aria-expanded') !== 'true') await picker.click();
+  };
   const openAnalyticsArea = async (page, area) => {
+    await revealAreas(page);
     await page.locator(`[data-dsh-action="area"][data-area="${area}"]`).click();
     await wait(320);
   };

@@ -314,7 +314,7 @@ document.addEventListener('app:history-changed', () => {
 
 document.addEventListener('app:open-analytics-context', (e) => {
   const context = e.detail?.context;
-  if (context) openAnalyticsView(context, null, { origin: 'insights', legacyHub: e.detail?.legacyHub === true });
+  if (context) openAnalyticsView(context, null, { origin: 'insights', legacyHub: e.detail?.legacyHub === true, reportRange: e.detail?.reportRange });
 });
 
 document.addEventListener('app:open-metric', (e) => {

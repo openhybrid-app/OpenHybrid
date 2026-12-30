@@ -24,6 +24,7 @@ import {
   exportDashboardTransfer, importDashboardTransfer, commitDashboardTransfer,
 } from './layout-transfer.js';
 import { setDashboardMode, buildProductionDashboard, buildProductionToday, buildProductionAnalytics, isNextDashboard, DASHBOARD_AREAS } from './state.js';
+import { moduleEnabled } from '../modules.js';
 import { PRIMARY_ANALYTICS_RANGE_IDS, COMPLETED_WEEK_RANGES } from './analytics-model.js';
 
 const SHEET_ID = 'dshDialog';
@@ -589,7 +590,7 @@ function renderChartSvg(chart, activeIndex, compare) {
   const all = [...primary, ...secondary, ...previous].filter((v) => v != null);
   if (!points.length || !all.length) return `<div class="dsh-empty"><strong>${esc(chart.emptyHeadline || 'No data in this range')}</strong></div>`;
   const { W, compact } = chartDimensions();
-  const H = compact ? 116 : 220;
+  const H = compact ? 178 : 220;
   // Real rendered pixels match viewBox user units closely at both phone and
   // desktop widths, so a 12-unit label is approximately 12 CSS pixels.
   const fontSize = compact ? 11.5 : 12;
@@ -704,25 +705,21 @@ function renderChart(chart) {
   const seriesButtons = series.map((entry, index) => `<button type="button" class="dsh-chip${index === activeIndex ? ' is-active' : ''}" data-dsh-action="series" data-chart="${esc(chart.id)}" data-index="${index}" aria-pressed="${index === activeIndex}">${esc(entry.label)}</button>`).join('');
   const xButtons = points.map((point, index) => `<button type="button" class="dsh-xbtn${index === selected ? ' is-active' : ''}" data-dsh-action="point" data-chart="${esc(chart.id)}" data-index="${index}" aria-pressed="${index === selected}">${esc(point.label || index + 1)}</button>`).join('');
   const activeField = seriesField(series[activeIndex] || series[0] || { field: 'value' }, activeIndex);
-  const selectedPoint = points[selected] || null;
-  const selectedLegend = selectedPoint
-    ? `<span class="dsh-legend-item dsh-legend-selected"><b>${esc(datesLabel(selectedPoint))}:</b> ${esc(chartField(selectedPoint, activeField) == null ? '—' : chartDisplay(selectedPoint, activeField))}</span>`
-    : '';
-  const legend = `<span class="dsh-legend-item"><i class="dsh-swatch"></i>${esc(series[activeIndex]?.label || chart.title)}</span>${chart.previous ? `<span class="dsh-legend-item${chart.previous.hasData && compare ? '' : ' is-muted'}"><i class="dsh-swatch dsh-swatch--dashed"></i>Previous period${chart.previous.label ? ` · ${esc(chart.previous.label)}` : ''}${chart.previous.hasData ? '' : ' · no data'}</span>` : ''}${chart.gaps ? `<span class="dsh-legend-item dsh-muted">${chart.gaps} gap${chart.gaps === 1 ? '' : 's'}</span>` : ''}${selectedLegend}`;
+  const legend = `<span class="dsh-legend-item"><i class="dsh-swatch"></i>${esc(activeForIndex.label || chart.title)}${activeForIndex.unit ? ` · ${esc(activeForIndex.unit)}` : ''}</span>${chart.previous && compare ? `<span class="dsh-legend-item"><i class="dsh-swatch dsh-swatch--dashed"></i>Previous period${chart.previous.label ? ` · ${esc(chart.previous.label)}` : ''}${chart.previous.hasData ? '' : ' · no data'}</span>` : ''}${chart.gaps ? `<span class="dsh-legend-item dsh-muted">${chart.gaps} gap${chart.gaps === 1 ? '' : 's'}</span>` : ''}`;
   const head = `<tr><th>Period</th>${series.map((entry) => `<th>${esc(entry.label)}</th>`).join('')}<th>Previous</th><th>Change</th></tr>`;
   return `<article class="dsh-panel dsh-chart" data-dsh-chart-wrap="${esc(chart.id)}">
     <div class="dsh-chart-head">
-      <h3 class="dsh-chart-title">${esc(chart.title)}</h3>
-      <div class="dsh-actions dsh-chart-actions">
-        ${chart.previous ? `<button type="button" class="dsh-chip${compare ? ' is-active' : ''}" data-dsh-action="compare" data-chart="${esc(chart.id)}" aria-pressed="${compare}">${compare ? 'Compare previous ✓' : 'Compare previous'}</button>` : ''}
-        <button type="button" class="dsh-chip" data-dsh-action="drilldown" data-chart="${esc(chart.id)}">Open period detail</button>
-      </div>
+      <h3 class="dsh-chart-title${series.length > 1 && chart.title === series[activeIndex]?.label ? ' dsh-repeat-title' : ''}">${esc(chart.title)}</h3>
     </div>
     ${series.length > 1 ? `<div class="dsh-chips dsh-chart-series" role="group" aria-label="Select metric">${seriesButtons}</div>` : ''}
     <div class="dsh-legend dsh-chart-legend" aria-label="Legend">${legend}</div>
     <div class="dsh-chart-stage">${renderChartSvg(chart, activeIndex, compare)}</div>
     <div class="dsh-xstrip dsh-chart-x" role="group" aria-label="Data points">${xButtons}</div>
     ${chartReadout(chart, activeIndex, compare)}
+      <div class="dsh-actions dsh-chart-actions">
+        ${chart.previous ? `<button type="button" class="dsh-chip${compare ? ' is-active' : ''}" data-dsh-action="compare" data-chart="${esc(chart.id)}" aria-pressed="${compare}">${compare ? 'Compare previous ✓' : 'Compare previous'}</button>` : ''}
+        <button type="button" class="dsh-chip" data-dsh-action="drilldown" data-chart="${esc(chart.id)}">Open period detail</button>
+      </div>
     <details class="dsh-details dsh-chart-details"><summary>All values, previous-period table &amp; method</summary><p class="dsh-muted dsh-small dsh-chart-desc">${esc(chart.description || '')}</p><div class="dsh-scroll-x"><table class="dsh-table"><thead>${head}</thead><tbody>${chartTableRows(chart, activeIndex)}</tbody></table></div></details>
   </article>`;
 }
@@ -867,35 +864,45 @@ function renderArea(area, model) {
   const primaryRange = new Set(PRIMARY_ANALYTICS_RANGE_IDS);
   const rangeButtons = rangeOptions.filter((option) => primaryRange.has(option.id)).map((option) => `<button type="button" class="dsh-chip${analytics.range.id === option.id ? ' is-active' : ''}" data-dsh-action="range" data-range="${esc(option.id)}" aria-pressed="${analytics.range.id === option.id}">${esc(option.label)}</button>`).join('');
   const completedActive = COMPLETED_WEEK_RANGES.some((entry) => entry.id === analytics.range.id);
-  const weekSelect = `<label class="dsh-select-label dsh-range-advanced"><span>Completed weeks</span><select class="dsh-select" data-dsh-change="range-weeks" aria-label="Completed training weeks"><option value="">${completedActive ? 'Choose weeks…' : 'Off'}</option>${COMPLETED_WEEK_RANGES.map((entry) => `<option value="${esc(entry.id)}"${analytics.range.id === entry.id ? ' selected' : ''}>${esc(entry.longLabel)}</option>`).join('')}</select></label>`;
+  const weekSelect = `<label class="dsh-select-label dsh-range-advanced"><span>Completed weeks</span><select class="dsh-select" data-dsh-change="range-weeks" aria-label="Completed training weeks"><option value="">${completedActive ? '1M' : 'Weeks'}</option><optgroup label="Completed weeks">${COMPLETED_WEEK_RANGES.map((entry) => `<option value="${esc(entry.id)}"${analytics.range.id === entry.id ? ' selected' : ''}>${esc(entry.weeks)} wk</option>`).join('')}</optgroup></select></label>`;
   const areaReports = {
-    overview: [['reports-hub','All Progress bands & reports'],['weekly-review','Weekly review'],['monthly-report','Monthly report'],['year-review','Annual review']],
+    overview: [['reports-hub','All progress reports'],['weekly-review','Weekly review'],['monthly-report','Monthly report'],['year-review','Annual review']],
     strength: [['strength','Full Strength report'],['strength_pr','Records & all lifts'],['strength-volume','Volume & gym performance'],['muscle-load','Muscle load detail'],['set-effort','Set effort & failure']],
     load: [['training-load','Training load detail'],['recovery','Recovery & load report'],['recovery-metrics','All recovery metrics']],
-    conditioning: [['reports-hub','Conditioning band & reports'],['weekly-review','Weekly review'],['monthly-report','Monthly report']],
-    running: [['running','Full Running report'],['run-performance','Run performance'],['projections','Race projections'],['reports-hub','All Progress bands & reports']],
+    conditioning: [['reports-hub','All progress reports'],['weekly-review','Weekly review'],['monthly-report','Monthly report']],
+    running: [['running','Full Running report'],['run-performance','Run performance'],['projections','Race projections'],['reports-hub','All progress reports']],
     recovery: [['recovery','Recovery & load report'],['recovery-metrics','All recovery metrics'],['recovery-performance','Recovery trends'],['training-load','Training load detail']],
-    body: [['bodyweight','Bodyweight detail'],['measures','Measures & progress photos'],['reports-hub','All Progress bands & reports']],
-    motorsport: [['weekly-review','Weekly review'],['monthly-report','Monthly report'],['reports-hub','All Progress bands & reports']],
-    consistency: [['weekly-review','Weekly review'],['monthly-report','Monthly report'],['year-review','Annual review'],['reports-hub','All Progress bands & reports']],
-  }[area.id] || [['reports-hub','All Progress bands & reports']];
+    body: [['bodyweight','Bodyweight detail'],['measures','Measures & progress photos'],['reports-hub','All progress reports']],
+    motorsport: [['weekly-review','Weekly review'],['monthly-report','Monthly report'],['reports-hub','All progress reports']],
+    consistency: [['weekly-review','Weekly review'],['monthly-report','Monthly report'],['year-review','Annual review'],['reports-hub','All progress reports']],
+  }[area.id] || [['reports-hub','All progress reports']];
+  if (area.id === 'body' && moduleEnabled(appState, 'fasting')) {
+    areaReports.push(['fasting', 'Fasting history']);
+  }
   const reportLinks = areaReports.map(([context,label]) => context === 'reports-hub'
     ? `<button type="button" class="dsh-report-link" data-dsh-action="open-reports-hub">${esc(label)} →</button>`
     : `<button type="button" class="dsh-report-link" data-action="open-analytics" data-context="${esc(context)}">${esc(label)} →</button>`).join('');
   const partial = analytics.partial || analytics.range?.isPartial;
-  return `<div class="dsh dsh-analytics" data-selected-area="${esc(area.id)}" data-range-id="${esc(analytics.range.id)}">
+  return `<div class="dsh dsh-analytics" data-selected-area="${esc(area.id)}" data-range-id="${esc(analytics.range.id)}" data-start="${esc(analytics.range.startISO)}" data-end="${esc(analytics.range.endISO)}">
     <header class="dsh-analytics-head">
-      <div><h1>Analytics</h1><div class="dsh-range-title"><b>${esc(analytics.range.label)}</b> <span>${esc(analytics.range.spanLabel)}</span>${partial ? '<span class="dsh-chip is-warn">Partial week</span>' : ''}</div></div>
-      <div class="dsh-range-nav">${state.anchorOffset !== 0 ? '<button type="button" class="dsh-ghost" data-dsh-action="latest">Latest</button>' : ''}<button type="button" class="dsh-iconbtn" data-dsh-action="prev" aria-label="Previous range period">${svgIcon('chevron-left')}</button><button type="button" class="dsh-iconbtn" data-dsh-action="next" aria-label="Next range period"${analytics.canGoNext ? '' : ' disabled'}>${svgIcon('chevron-right')}</button></div>
+      <div class="dsh-heading-group">
+        <h1>Analytics</h1>
+        <button type="button" class="dsh-picker" data-dsh-action="pick-area" aria-controls="dshAreas" aria-expanded="false" aria-label="Change analytics category, ${esc(area.label)}">${esc(area.label)}<span aria-hidden="true"></span></button>
+      </div>
+      ${!area.disabled && reportLinks ? '<button type="button" class="dsh-report-link dsh-jump" data-dsh-action="jump-reports">Reports ↓</button>' : ''}
     </header>
+    <nav id="dshAreas" class="dsh-area-tabs" aria-label="Analytics areas">${areaTabs}</nav>
     <div class="dsh-range-bar">
       <div class="dsh-chips dsh-range-chips" role="group" aria-label="Analytics date range">${rangeButtons}</div>
-      ${weekSelect}
+      <div class="dsh-period-row">
+        <div class="dsh-range-title"><b>${esc(analytics.range.label)}</b><span>${esc(analytics.range.spanLabel)}</span>${partial ? '<span class="dsh-partial">Partial week</span>' : ''}</div>
+        ${weekSelect}
+      <div class="dsh-range-nav">${state.anchorOffset !== 0 ? '<button type="button" class="dsh-ghost" data-dsh-action="latest">Latest</button>' : ''}<button type="button" class="dsh-iconbtn" data-dsh-action="prev" aria-label="Previous range period">${svgIcon('chevron-left')}</button><button type="button" class="dsh-iconbtn" data-dsh-action="next" aria-label="Next range period"${analytics.canGoNext ? '' : ' disabled'}>${svgIcon('chevron-right')}</button></div>
+      </div>
     </div>
-    <nav class="dsh-area-tabs" aria-label="Analytics areas">${areaTabs}</nav>
     ${area.disabled ? `<section class="dsh-panel"><div class="dsh-empty"><strong>${esc(area.label)} is gated off</strong>${esc(area.disabledReason || '')}</div></section>` : `
     <section class="dsh-area-hero">
-      <div class="dsh-eyebrow">${esc(area.label)}</div>
+      <div class="dsh-eyebrow dsh-current-area">${esc(area.label)}</div>
       <strong class="dsh-hero-value">${esc(heroValue)}</strong>
       ${heroLabel ? `<div class="dsh-muted">${esc(heroLabel)}</div>` : ''}
       ${heroChange ? `<div class="dsh-change">${esc(heroChange)}</div>` : ''}
@@ -1691,8 +1698,40 @@ function handleAction(intent, target) {
     })();
     return;
   }
-  if (intent === 'open-reports-hub') { document.dispatchEvent(new CustomEvent('app:open-analytics-context', { detail: { context: 'hub', legacyHub: true } })); return; }
-  if (intent === 'area') { state.area = DASHBOARD_AREAS.includes(target.dataset.area) ? target.dataset.area : 'overview'; state.anchorOffset = 0; renderDashboardAnalytics(); return; }
+  if (intent === 'pick-area') {
+    const opening = target.getAttribute('aria-expanded') !== 'true';
+    target.setAttribute('aria-expanded', String(opening));
+    document.getElementById('dshAreas')?.classList.toggle('is-open', opening);
+    return;
+  }
+  if (intent === 'jump-reports') {
+    const links = document.querySelector('#dshAnalyticsRoot .dsh-report-links');
+    if (links instanceof HTMLElement) {
+      links.scrollIntoView({ block: 'center' });
+      links.querySelector('button')?.focus({ preventScroll: true });
+    }
+    return;
+  }
+  if (intent === 'open-reports-hub') {
+    // Anchored, 180-day and completed-week windows have no equivalent
+    // Progress preset. Pass the exact inclusive dates, without saving a preference.
+    const { rangeId, start, end } = target.closest('.dsh-analytics').dataset;
+    const reportRange = state.anchorOffset === 0 && ['7d', '30d', '3m', '1y', 'all'].includes(rangeId)
+      ? { id: rangeId }
+      : { id: 'custom', startISO: start, endISO: end };
+    document.dispatchEvent(new CustomEvent('app:open-analytics-context', {
+      detail: { context: 'hub', legacyHub: true, reportRange },
+    }));
+    return;
+  }
+  if (intent === 'area') {
+    state.area = DASHBOARD_AREAS.includes(target.dataset.area) ? target.dataset.area : 'overview';
+    renderDashboardAnalytics();
+    const picker = document.querySelector('.dsh-picker');
+    const focusTarget = picker?.getClientRects().length ? picker : document.querySelector('.dsh-area-tab.is-active');
+    if (focusTarget instanceof HTMLElement) focusTarget.focus({ preventScroll: true });
+    return;
+  }
   if (intent === 'open-area') {
     state.area = DASHBOARD_AREAS.includes(target.dataset.area) ? target.dataset.area : 'overview';
     state.anchorOffset = 0;
@@ -1738,7 +1777,16 @@ function applyCustomRange() {
   state.range = { id: 'custom', startISO: start, endISO: end }; state.anchorOffset = 0; closeDialog(); renderDashboardAnalytics();
 }
 
+function closeAreaPicker(restoreFocus = false) {
+  const picker = document.querySelector('.dsh-picker[aria-expanded="true"]');
+  if (!(picker instanceof HTMLElement)) return;
+  picker.setAttribute('aria-expanded', 'false');
+  document.getElementById('dshAreas')?.classList.remove('is-open');
+  if (restoreFocus) picker.focus({ preventScroll: true });
+}
+
 function onDocumentClick(event) {
+  if (event.target instanceof Element && !event.target.closest('.dsh-picker, #dshAreas')) closeAreaPicker();
   const target = event.target instanceof Element ? event.target.closest('[data-dsh-action]') : null;
   if (target) {
     const intents = target.getAttribute('data-dsh-action') || '';
@@ -1782,6 +1830,12 @@ function onChange(event) {
 export function initDashboardExperience() {
   if (bound || typeof document === 'undefined') return;
   bound = true;
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !document.querySelector('#dshAreas.is-open')?.getClientRects().length) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeAreaPicker(true);
+  }, true);
   document.addEventListener('click', onDocumentClick, true);
   document.addEventListener('change', onChange, true);
   document.addEventListener('app:dashboard-experience-changed', () => {

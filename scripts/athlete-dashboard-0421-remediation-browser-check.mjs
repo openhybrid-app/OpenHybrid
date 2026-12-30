@@ -9,7 +9,11 @@
 //     tab state/scroll, detail Back, Android Back and browser Back/Forward.
 //  4. Restored Home shortcuts/modules and every detailed Analytics report
 //     inside the New shell (weekly/monthly/year reviews, Progress bands, full
-//     Strength/Running/Recovery/Body reports) without switching to Classic.
+//     Strength/Running/Recovery/Body reports) through the visible report
+//     links without switching to Classic.
+//  5. Phone History record-first layout and preserved four-tab History modal.
+//  6. All nine Analytics categories readable at 320 and desktop: full-row
+//     controls, wrapped point buttons, picker/label fit and 200% tick/reflow.
 //
 //   node scripts/athlete-dashboard-0421-remediation-browser-check.mjs
 // =============================================================================
@@ -117,6 +121,10 @@ async function main() {
     return { context, page, errors, external };
   }
 
+  const revealAreas = async (page) => {
+    const picker = page.locator('.dsh-picker');
+    if (await picker.isVisible() && await picker.getAttribute('aria-expanded') !== 'true') await picker.click();
+  };
   const txt = async (page, selector) => ((await page.locator(selector).first().innerText()) || '').replace(/\s+/g, ' ').trim();
   const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -195,12 +203,30 @@ async function main() {
         await page.locator('[data-dsh-change="range-weeks"]').selectOption('12w');
         await wait(320);
         assert.match(await txt(page, '.dsh-range-title'), /12 completed weeks/);
+        await revealAreas(page);
         await page.locator('[data-dsh-action="area"][data-area="running"]').click();
         await wait(320);
         assert.match(await txt(page, '.dsh-range-title'), /12 completed weeks/, 'selected range persists across compatible categories');
         assert.equal(await page.locator('[data-dsh-change="range-weeks"]').inputValue(), '12w');
         assert.equal(await page.locator('[aria-label="Analytics date range"]:visible').count(), 1, 'one visible primary range group');
         assert.equal(await overflow(page), 0);
+        const dates = () => page.locator('.dsh-analytics').evaluate(el => [el.dataset.start, el.dataset.end]);
+        const latest = await dates();
+        await page.locator('[data-dsh-action="prev"]').click();
+        const historical = await dates();
+        assert.ok(historical[1] < latest[0], 'previous completed weeks end before current weeks');
+        await revealAreas(page);
+        await page.locator('[data-dsh-action="area"][data-area="overview"]').click();
+        assert.deepEqual(await dates(), historical, 'switching category must preserve exact dates');
+        await page.locator('[data-dsh-action="jump-reports"]').click();
+        assert.ok(await page.locator('.dsh-report-links button:focus').count());
+        await page.locator('.dsh-report-links [data-dsh-action="open-reports-hub"]').click();
+        await page.waitForSelector('#analytics-hub.active');
+        assert.deepEqual(await page.locator('#analytics-hub input[type=date]').evaluateAll(inputs => inputs.slice(0, 2).map(input => input.value)), historical);
+        await page.locator('#view-analytics .subview-back-btn:visible').click();
+        await page.waitForSelector('.dsh-analytics');
+        assert.deepEqual(await dates(), historical);
+        await page.locator('[data-dsh-action="latest"]').click();
         // Real 200% text reflow: controls wrap rather than being clipped inside hidden surfaces.
         await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
         await wait(250);
@@ -220,6 +246,37 @@ async function main() {
         assert.deepEqual(clipped, [], `controls remain within the 200% viewport (${clipped.join(', ')})`);
         assert.deepEqual(errors, []);
       } finally { await context.close(); }
+    });
+
+    await check('Phone History shows records early and keeps four-tab History modal', async () => {
+      for (const nav of ['five', 'four']) {
+        const { context, page, errors } = await openState({ width: 390, height: 844, mutate: st => { st.settings.ui.dashboard.presentation.nav = nav; } });
+        try {
+          await page.locator(nav === 'five' ? '#navHistoryItem' : '.dsh-home [data-action="open-activities"]').first().click();
+          await page.waitForSelector('.activity-history-row');
+          const position = await page.locator('#activitiesScreen').evaluate(el => getComputedStyle(el).position);
+          assert.equal(position, nav === 'five' ? 'static' : 'fixed');
+          if (nav === 'five') {
+            assert.equal(await page.locator('#activitiesScreen .activity-history-eyebrow:visible').count(), 0);
+            assert.ok((await page.locator('.activity-history-row').first().boundingBox()).y < 400);
+            assert.equal(await page.locator('#historySourceFilter').isVisible(), true);
+            assert.equal(await page.locator('#historyTypeFilter').isVisible(), true);
+            await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+            for (const width of [320, 390, 412]) {
+              await page.setViewportSize({ width, height: 844 });
+              const row = page.locator('.activity-history-row').first();
+              const badge = await row.locator('.activity-source-badge').boundingBox();
+              const metrics = await row.locator('.activity-history-metrics').boundingBox();
+              assert.ok(badge && metrics && badge.y + badge.height <= metrics.y + 1, 'source badge clears metrics at ' + width);
+              assert.equal(await overflow(page), 0);
+            }
+          } else {
+            await page.locator('#activitiesBack').click();
+            await page.waitForSelector('.dsh-home');
+          }
+          assert.deepEqual(errors, []);
+        } finally { await context.close(); }
+      }
     });
 
     await check('History is a primary destination: persistent dock, active tab, scroll/tab memory, detail Back, browser Back/Forward and Android Back', async () => {
@@ -350,26 +407,46 @@ async function main() {
           await wait(300);
         }
         // Detailed reports across all analytical domains.
+        // Use the public UI. Injecting synthetic buttons here hides broken or
+        // missing entry points even when the destination renderer still works.
         const contexts = [
-          ['strength', 'analytics-strength'], ['strength_pr', 'analytics-strength'], ['strength-volume', 'analytics-strength-volume'],
-          ['exercise', 'analytics-strength-entity'], ['muscle-load', 'analytics-muscle-load'], ['set-effort', 'analytics-set-effort'],
-          ['running', 'analytics-running'], ['running-metric', 'analytics-running-metric'], ['run-performance', 'analytics-run-performance'],
-          ['projections', 'analytics-projections'], ['recovery', 'analytics-recovery'], ['recovery-metric', 'analytics-recovery-metric'],
-          ['recovery-metrics', 'analytics-recovery-metrics'], ['recovery-performance', 'analytics-recovery-performance'],
-          ['training-load', 'analytics-training-load'], ['bodyweight', 'analytics-bodyweight'], ['measures', 'analytics-measures'],
-          ['muscle-load', 'analytics-muscle-load'], ['fasting', 'analytics-fasting'],
+          ['strength', 'strength', 'analytics-strength'],
+          ['strength', 'strength_pr', 'analytics-strength'],
+          ['strength', 'strength-volume', 'analytics-strength-volume'],
+          ['strength', 'strength', 'analytics-strength-entity', 'exercise'],
+          ['strength', 'muscle-load', 'analytics-muscle-load'],
+          ['strength', 'set-effort', 'analytics-set-effort'],
+          ['running', 'running', 'analytics-running'],
+          ['running', 'running', 'analytics-running-metric', 'running-metric'],
+          ['running', 'run-performance', 'analytics-run-performance'],
+          ['running', 'projections', 'analytics-projections'],
+          ['recovery', 'recovery', 'analytics-recovery'],
+          ['recovery', 'recovery', 'analytics-recovery-metric', 'recovery-metric'],
+          ['recovery', 'recovery-metrics', 'analytics-recovery-metrics'],
+          ['recovery', 'recovery-performance', 'analytics-recovery-performance'],
+          ['load', 'training-load', 'analytics-training-load'],
+          ['body', 'bodyweight', 'analytics-bodyweight'],
+          ['body', 'measures', 'analytics-measures'],
+          ['body', 'fasting', 'analytics-fasting'],
         ];
-        for (const [context, sectionId] of contexts) {
-          await page.evaluate((ctx) => {
-            const b = document.createElement('button');
-            b.type = 'button'; b.dataset.action = 'open-analytics'; b.dataset.context = ctx; b.id = '__remediation_probe';
-            document.body.appendChild(b); b.click(); b.remove();
-          }, context);
+        for (const [area, context, sectionId, child] of contexts) {
+          await revealAreas(page);
+          await page.locator(`[data-dsh-action="area"][data-area="${area}"]`).click();
+          await page.locator('[data-dsh-action="jump-reports"]').click();
+          await page.locator(`.dsh-report-links [data-context="${context}"]`).click();
+          if (child === 'exercise') await page.locator('#analytics-strength [data-an-tab="stats"]').click();
+          if (child) {
+            await page.locator(`#view-analytics [data-context="${child}"][data-entity]:visible`).first().click({ timeout: 8000 });
+          }
           await wait(380);
           assert.equal(await page.locator(`#${sectionId}.active`).isVisible(), true, `${context} renders its full canonical section #${sectionId}`);
           assert.equal(await page.locator('.bottom-nav').isVisible(), true, `${context} keeps persistent bottom nav`);
           assert.equal(await page.locator('.bottom-nav [data-target="analytics"]').getAttribute('aria-current'), 'page');
           await page.locator('#view-analytics .subview-back-btn:visible').click();
+          if (child) {
+            await page.waitForSelector(`#analytics-${context}.active`);
+            await page.locator('#view-analytics .subview-back-btn:visible').click();
+          }
           await page.waitForSelector('.dsh-analytics');
           await wait(250);
         }
@@ -392,6 +469,85 @@ async function main() {
         assert.equal(await page.locator('#view-home').evaluate((el) => el.classList.contains('active')), true, 'Back restores the originating Home root');
         assert.deepEqual(errors, []);
       } finally { await context.close(); }
+    });
+
+    await check('All nine Analytics categories stay readable at 320 and desktop: full-width controls, wrapped point buttons, no clipped labels or horizontal overflow', async () => {
+      const areas = ['overview', 'strength', 'load', 'conditioning', 'running', 'recovery', 'body', 'motorsport', 'consistency'];
+      for (const width of [320, 1440]) {
+        const { context, page, errors } = await openState({ width, height: width === 320 ? 844 : 900 });
+        try {
+          await page.locator('.bottom-nav [data-target="analytics"]').click();
+          await page.waitForSelector('.dsh-analytics');
+          await wait(280);
+          for (const area of areas) {
+            if (width <= 900) await revealAreas(page);
+            await page.locator(`[data-dsh-action="area"][data-area="${area}"]`).click();
+            await wait(220);
+            const info = await page.evaluate(() => {
+              const root = document.querySelector('.dsh-analytics');
+              const xstrip = document.querySelector('.dsh-chart-x');
+              const xbuttons = xstrip ? [...xstrip.querySelectorAll('.dsh-xbtn')] : [];
+              const xr = xstrip?.getBoundingClientRect();
+              const range = document.querySelector('.dsh-range-bar');
+              const controls = [...document.querySelectorAll('.dsh-controls .dsh-select-label')];
+              return {
+                selected: root?.dataset.selectedArea,
+                overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                rangeScroll: range ? range.scrollWidth - range.clientWidth : 0,
+                xstripScroll: xstrip ? xstrip.scrollWidth - xstrip.clientWidth : 0,
+                xbuttonsOutside: xr ? xbuttons.filter((button) => {
+                  const rect = button.getBoundingClientRect();
+                  return rect.left < xr.left - 1 || rect.right > xr.right + 1 || rect.top < xr.top - 1 || rect.bottom > xr.bottom + 1;
+                }).length : 0,
+                labels: controls.map((label) => ({
+                  text: (label.textContent || '').trim().slice(0, 24),
+                  width: Math.round(label.getBoundingClientRect().width),
+                  fits: label.scrollWidth <= label.clientWidth + 1,
+                })),
+                reportLinks: [...document.querySelectorAll('.dsh-report-links button')].length,
+                chart: !!document.querySelector('.dsh-chart-svg, .dsh-chart .dsh-empty'),
+                hero: !!document.querySelector('.dsh-area-hero .dsh-hero-value'),
+                tabsInside: [...document.querySelectorAll('#dshAreas .dsh-area-tab')].every((tab) => {
+                  const rect = tab.getBoundingClientRect();
+                  return rect.left >= -1 && rect.right <= document.documentElement.clientWidth + 1;
+                }),
+              };
+            });
+            assert.equal(info.selected, area, `${width}: ${area} selected`);
+            assert.equal(info.overflow, 0, `${width}: ${area} no horizontal overflow`);
+            assert.equal(info.rangeScroll, 0, `${width}: ${area} range control fits`);
+            assert.equal(info.xstripScroll, 0, `${width}: ${area} point strip does not hide points`);
+            assert.equal(info.xbuttonsOutside, 0, `${width}: ${area} point buttons stay inside the strip`);
+            assert.equal(info.tabsInside, true, `${width}: ${area} category tabs stay inside the viewport`);
+            assert.equal(info.hero, true, `${width}: ${area} hero rendered`);
+            assert.ok(info.chart, `${width}: ${area} chart or explicit empty state rendered`);
+            assert.ok(info.reportLinks >= 3, `${width}: ${area} report links present`);
+            for (const label of info.labels) {
+              assert.ok(label.fits, `${width}: ${area} control label fits (${label.text})`);
+              if (width === 320 && area === 'recovery') assert.ok(label.width >= 240, `${width}: recovery metric control uses the full row (${label.width})`);
+            }
+          }
+          if (width === 1440) {
+            await revealAreas(page);
+            await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+            await wait(220);
+            const zoom = await page.evaluate(() => {
+              const vw = document.documentElement.clientWidth;
+              const tabs = [...document.querySelectorAll('#dshAreas .dsh-area-tab')];
+              return {
+                overflow: document.documentElement.scrollWidth - vw,
+                clipped: tabs.filter((tab) => {
+                  const rect = tab.getBoundingClientRect();
+                  return rect.left < -1 || rect.right > vw + 1 || tab.scrollWidth > tab.clientWidth + 2;
+                }).length,
+              };
+            });
+            assert.equal(zoom.overflow, 0);
+            assert.equal(zoom.clipped, 0);
+          }
+          assert.deepEqual(errors, []);
+        } finally { await context.close(); }
+      }
     });
   } finally {
     await browser.close();

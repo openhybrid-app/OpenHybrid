@@ -52,3 +52,30 @@ test('existing rolling and completed-week calculations retain their exact defini
   assert.equal(completed.range.startISO, '2026-11-02');
   assert.equal(completed.range.isPartial, false);
 });
+
+test('all New Analytics chart point detail rows use the label/value contract (no undefined rows)', async () => {
+  const { buildProductionAnalytics } = await import('../js/dashboard/state.js');
+  const { buildA2State, PREVIEW_TODAY } = await import('../prototype/athlete-dashboard-0.42-a2/fixtures.js');
+  const state = buildA2State('experienced');
+  const areas = ['overview', 'strength', 'load', 'conditioning', 'running', 'recovery', 'body', 'motorsport', 'consistency'];
+  let checked = 0;
+  for (const area of areas) {
+    const model = buildProductionAnalytics(state, { todayISO: PREVIEW_TODAY, tz: 'Australia/Sydney', area, range: '30d' });
+    const selected = model.analytics.selectedArea;
+    const charts = [...(selected.charts || []), ...(selected.chart ? [selected.chart] : [])];
+    for (const chart of charts) {
+      for (const point of chart.points || []) {
+        for (const row of point?.detail?.rows || []) {
+          checked += 1;
+          assert.equal(typeof row.label, 'string', `${area}/${chart.id}: row label is text`);
+          assert.ok(row.label.trim().length > 0, `${area}/${chart.id}: row label is not empty`);
+          assert.ok(!/undefined/i.test(row.label), `${area}/${chart.id}: row label has no undefined (${row.label})`);
+          assert.equal(typeof row.value, 'string', `${area}/${chart.id}: row value is text`);
+          assert.ok(row.value.trim().length > 0, `${area}/${chart.id}: row value is not empty`);
+          assert.ok(!/undefined/i.test(row.value), `${area}/${chart.id}: row value has no undefined (${row.value})`);
+        }
+      }
+    }
+  }
+  assert.ok(checked > 0, 'at least one contributing-record row was inspected');
+});

@@ -165,7 +165,15 @@ async function main() {
   const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const stored = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}'), STORAGE_KEY);
   const clickAnalytics = async (page) => { await page.locator('.bottom-nav [data-target="analytics"]').click(); await page.waitForSelector('.dsh-analytics'); await page.waitForTimeout(220); };
-  const openArea = async (page, area) => { await page.locator(`[data-dsh-action="area"][data-area="${area}"]`).click(); await page.waitForTimeout(240); };
+  const revealAreas = async (page) => {
+    const picker = page.locator('.dsh-picker');
+    if (await picker.isVisible() && await picker.getAttribute('aria-expanded') !== 'true') await picker.click();
+  };
+  const openArea = async (page, area) => {
+    await revealAreas(page);
+    await page.locator(`[data-dsh-action="area"][data-area="${area}"]`).click();
+    await page.waitForTimeout(240);
+  };
   const openCustomise = async (page) => { await page.locator('[data-dsh-action="open-customise"]').first().click(); await page.waitForSelector('#dshDialog[open]'); await page.waitForTimeout(180); };
 
   try {
@@ -829,16 +837,25 @@ async function main() {
         try {
           await page.locator('.bottom-nav [data-target="analytics"]').click();
           await page.waitForSelector('.dsh-analytics'); await wait(240);
+          const plot = await page.evaluate(() => {
+            const nav = document.querySelector('.bottom-nav')?.getBoundingClientRect();
+            const stage = document.querySelector('.dsh-chart-stage')?.getBoundingClientRect();
+            const support = document.querySelector('.dsh-support-grid')?.getBoundingClientRect();
+            return { navTop: nav?.top || 0, stageBottom: stage?.bottom || 0, stageTop: stage?.top || 0, supportTop: support?.top || 0 };
+          });
+          await revealAreas(page);
           const tabs = await page.evaluate(() => {
             const buttons = [...document.querySelectorAll('.dsh-area-tabs .dsh-area-tab')];
             const rects = buttons.map((button) => { const r = button.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: r.width, h: r.height, label: button.getAttribute('aria-label') || '', current: button.getAttribute('aria-current'), text: button.textContent.trim(), sw: button.scrollWidth, cw: button.clientWidth }; });
             const xs = [...new Set(rects.map((r) => r.x))];
             const ys = [...new Set(rects.map((r) => r.y))];
-            const nav = document.querySelector('.bottom-nav')?.getBoundingClientRect();
-            const stage = document.querySelector('.dsh-chart-stage')?.getBoundingClientRect();
-            const support = document.querySelector('.dsh-support-grid')?.getBoundingClientRect();
-            return { count: buttons.length, xs: xs.length, ys: ys.length, rects, navTop: nav?.top || 0, stageBottom: stage?.bottom || 0, stageTop: stage?.top || 0, supportTop: support?.top || 0, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+            return { count: buttons.length, xs: xs.length, ys: ys.length, rects, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
           });
+          if (await page.locator('.dsh-picker').isVisible()) {
+            await page.keyboard.press('Escape');
+            assert.equal(await page.locator('.dsh-picker').getAttribute('aria-expanded'), 'false');
+            assert.ok(await page.locator('.dsh-picker').evaluate(el => document.activeElement === el));
+          }
           assert.equal(tabs.count, 9, `${width}: nine categories`);
           assert.equal(tabs.xs, cols, `${width}: ${cols} columns`);
           assert.equal(tabs.ys, rows, `${width}: ${rows} rows`);
@@ -852,9 +869,9 @@ async function main() {
           const current = tabs.rects.filter((tab) => tab.current === 'page');
           assert.equal(current.length, 1, `${width}: one current category`);
           assert.match(current[0].label, /current category/i);
-          if (width <= 448) assert.ok(tabs.stageTop >= 0 && tabs.stageBottom <= tabs.navTop + 2, `${width}: chart remains in first view above nav (${tabs.stageBottom} <= ${tabs.navTop})`);
-          else assert.ok(tabs.stageTop >= 0 && tabs.stageTop < height, `${width}: chart stage remains in the viewport flow`);
-          assert.ok(tabs.stageTop < tabs.supportTop, `${width}: chart precedes supporting cards`);
+          if (width <= 448) assert.ok(plot.stageTop >= 0 && plot.stageBottom <= plot.navTop + 2, `${width}: chart remains in first view above nav (${plot.stageBottom} <= ${plot.navTop})`);
+          else assert.ok(plot.stageTop >= 0 && plot.stageTop < height, `${width}: chart stage remains in the viewport flow`);
+          assert.ok(plot.stageTop < plot.supportTop, `${width}: chart precedes supporting cards`);
           await openArea(page, 'strength');
           const active = await page.evaluate(() => {
             const element = document.querySelector('.dsh-area-tab.is-active');
@@ -939,6 +956,7 @@ async function main() {
         await zoomCtx.page.locator('.bottom-nav [data-target="analytics"]').click();
         await zoomCtx.page.waitForSelector('.dsh-analytics'); await wait(250);
         await openArea(zoomCtx.page, 'strength');
+        await revealAreas(zoomCtx.page);
         const zoomed = await zoomCtx.page.evaluate(() => {
           const tabs = [...document.querySelectorAll('.dsh-area-tabs .dsh-area-tab')].map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), h: r.height, w: r.width }; });
           const controls = document.querySelector('.dsh-strength-controls');

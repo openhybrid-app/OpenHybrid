@@ -188,7 +188,7 @@ html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legac
 html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legacy"] .hub-head h2.hub-title { font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.035em; }
 
 /* ── History as a genuine primary destination with persistent navigation ── */
-html[data-dashboard-experience="next"] body #activitiesScreen {
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] body #activitiesScreen {
   position: static !important;
   inset: auto !important;
   z-index: auto !important;
@@ -202,9 +202,9 @@ html[data-dashboard-experience="next"] body #activitiesScreen {
   background: var(--bg);
   padding: calc(10px + var(--safe-top)) max(14px, var(--safe-left)) calc(94px + var(--safe-bottom)) max(14px, var(--safe-right)) !important;
 }
-html[data-dashboard-experience="next"] body #activitiesScreen[style*="display: block"],
-html[data-dashboard-experience="next"] body #activitiesScreen[style*="display:block"] { display: block !important; }
-html[data-dashboard-experience="next"] #activitiesScreen .activities-topbar {
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] body #activitiesScreen[style*="display: block"],
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] body #activitiesScreen[style*="display:block"] { display: block !important; }
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] #activitiesScreen .activities-topbar {
   top: 0;
   margin: 0 0 10px;
   padding: 4px 0 8px;
@@ -212,9 +212,9 @@ html[data-dashboard-experience="next"] #activitiesScreen .activities-topbar {
   background: var(--bg);
   backdrop-filter: none;
 }
-html[data-dashboard-experience="next"] #activitiesScreen .activities-topbar h1 { font-size: 1.45rem; text-align: left; letter-spacing: -.035em; }
-html[data-dashboard-experience="next"] #activitiesScreen .activities-topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
-html[data-dashboard-experience="next"] #activitiesScreen .activities-topbar .subview-back-btn[style*="display: none"] { display: none !important; }
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] #activitiesScreen .activities-topbar h1 { font-size: 1.45rem; text-align: left; letter-spacing: -.035em; }
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] #activitiesScreen .activities-topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] #activitiesScreen .activities-topbar .subview-back-btn[style*="display: none"] { display: none !important; }
 html[data-dashboard-experience="next"] .bottom-nav #navHistoryItem.active,
 html[data-dashboard-experience="next"] .bottom-nav #navHistoryItem[aria-current="page"] { color: var(--accent-text); font-weight: 750; }
 html[data-dashboard-experience="next"] .bottom-nav #navHistoryItem[aria-current="page"]::before { content: ''; }
@@ -227,14 +227,14 @@ html[data-dashboard-experience="next"] .bottom-nav #navHistoryItem[aria-current=
   html[data-dashboard-experience="next"] body .dsh {
     padding: calc(18px + var(--safe-top)) clamp(20px, 3vw, 40px) calc(58px + var(--safe-bottom));
   }
-  html[data-dashboard-experience="next"] body #activitiesScreen {
+  html[data-dashboard-experience="next"][data-dashboard-nav="five"] body #activitiesScreen {
     padding: calc(18px + var(--safe-top)) calc(clamp(20px, 3vw, 40px) + var(--safe-right)) calc(60px + var(--safe-bottom)) calc(var(--studio-nav-width, 0px) + clamp(20px, 3vw, 40px) + var(--safe-left)) !important;
   }
-  html[data-dashboard-experience="next"] body #activitiesScreen .activities-topbar { top: 0; }
+  html[data-dashboard-experience="next"][data-dashboard-nav="five"] body #activitiesScreen .activities-topbar { top: 0; }
   html[data-dashboard-experience="next"] .dsh-quick-actions { margin-bottom: 12px; }
 }
 @media (max-width: 759px) {
-  html[data-dashboard-experience="next"] body #activitiesScreen {
+  html[data-dashboard-experience="next"][data-dashboard-nav="five"] body #activitiesScreen {
     padding-top: calc(4px + var(--safe-top)) !important;
   }
 
@@ -282,3 +282,353 @@ html[data-dashboard-experience="next"] .bottom-nav #navHistoryItem[aria-current=
 .dsh-home-more__head .dsh-eyebrow { margin: 0; }
 
 html[data-dashboard-experience="next"] #activitiesTitle:focus { outline: none; }
+
+/* History already has a page heading. Give the records priority. */
+html[data-dashboard-history="open"] #activitiesScreen {
+  & .activity-history-hero { padding: 0; margin: 0 0 8px; background: none; border: 0; }
+  & .activity-history-hero-top { align-items: center; gap: 6px; }
+  & .activity-history-hero h2 { font-size: 1rem; overflow-wrap: anywhere; }
+  & .activity-filter-row { display: grid; gap: 6px; margin: 0; }
+  & .activity-filter-bar {
+    display: grid; grid-template-columns: minmax(44px, .7fr) 1fr 1.45fr .85fr;
+    gap: 4px;
+  }
+  & .activity-filter { min-width: 44px; padding: 4px; overflow-wrap: anywhere; }
+  & .history-filter-selects { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  & .activity-source-filter, & .activity-source-filter select { min-width: 0; width: 100%; }
+  & .activity-source-filter span { display: none; }
+  & .history-search { margin: 6px 0; }
+  & .history-view-btn { min-height: 44px; }
+}
+@media (max-width: 23em) {
+  html[data-dashboard-history="open"] #activitiesScreen .activity-filter-bar { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+.dsh-analytics .dsh-jump { margin-left: auto; font-size: .85rem; }
+.dsh-analytics .dsh-partial { color: var(--text-2); font-weight: 600; }
+.dsh-analytics .dsh-area-tabs { background: var(--surface-1); border-radius: 12px; }
+.dsh-analytics .dsh-area-tab:not(.is-active) { border-color: transparent; background: transparent; }
+.dsh-analytics .dsh-chart-actions { justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
+.dsh-analytics .dsh-repeat-title {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+.dsh-analytics .dsh-chart-head:has(.dsh-repeat-title) { margin: 0; padding: 0; min-height: 0; }
+
+/* Account for text zoom as well as viewport width. Source badges and long
+   recorded distances must not compete for the same horizontal space. */
+html[data-dashboard-history="open"] #activitiesScreen[data-view="list"] #activitiesContent {
+  container: history-list / inline-size;
+  overflow-wrap: anywhere;
+}
+@container history-list (max-width: 21rem) {
+  #activitiesScreen #activitiesContent .activity-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #activitiesScreen .activity-history-row { grid-template-columns: 36px minmax(0, 1fr) 16px; gap: 6px; }
+  #activitiesScreen .activity-history-metrics {
+    grid-column: 2 / -1;
+    white-space: normal;
+    text-align: left;
+    flex-flow: row wrap;
+  }
+  #activitiesScreen .activity-history-chevron { grid-column: 3; grid-row: 1; }
+  #activitiesScreen .activity-source-badge { max-width: 100%; white-space: normal; margin-left: 0; }
+  #activitiesScreen .activity-history-sub { white-space: normal; }
+}
+@container history-list (max-width: 17rem) {
+  #activitiesScreen #activitiesContent .history-filter-selects { grid-template-columns: minmax(0, 1fr); }
+  #activitiesScreen .activity-history-metrics { grid-column: 1 / -1; }
+}
+
+/* Keep category selection, period navigation and chart series visually distinct. */
+.dsh-analytics .dsh-analytics-head {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: 2px 0 8px;
+}
+.dsh-analytics .dsh-heading-group { flex: 1 1 12rem; min-width: 0; }
+.dsh-heading-group .dsh-picker { display: none; }
+.dsh-analytics .dsh-jump {
+  align-self: center;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--surface-1);
+  color: var(--accent-text);
+}
+.dsh-analytics .dsh-range-bar { display: block; margin: 0; }
+.dsh-analytics .dsh-range-chips {
+  padding: 3px;
+  gap: 2px;
+  border-radius: 14px;
+  background: var(--surface-1);
+  margin: 0;
+}
+.dsh-analytics .dsh-range-bar .dsh-range-chips .dsh-chip {
+  flex: 1 0 auto;
+  padding: 0 5px;
+  font-size: .79rem;
+  border: 0;
+  border-radius: 11px;
+}
+.dsh-analytics .dsh-range-chips .dsh-chip:not(.is-active) { background: transparent; color: var(--text-2); }
+.dsh-analytics .dsh-period-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0 10px; }
+.dsh-analytics .dsh-range-title { flex: 1 1 8rem; min-width: 0; gap: 2px 6px; font-size: .75rem; }
+.dsh-range-title b { color: var(--text); }
+.dsh-analytics .dsh-partial { font-weight: 500; }
+.dsh-period-row .dsh-range-advanced { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.dsh-period-row .dsh-range-advanced select.dsh-select { font-size: .8rem; padding: 0 6px; }
+.dsh-analytics .dsh-range-nav { flex-wrap: wrap; margin-left: auto; }
+.dsh-analytics .dsh-area-hero { padding: 4px 0 12px; margin: 0; }
+.dsh-analytics .dsh-area-hero .dsh-hero-value {
+  font-size: clamp(2rem, 6vw, 2.7rem);
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+}
+.dsh-analytics .dsh-area-hero > .dsh-muted { margin-top: 4px; font-size: .8rem; line-height: 1.4; }
+.dsh-analytics .dsh-area-hero > .dsh-change { margin-top: 3px; font-size: .78rem; }
+.dsh-analytics .dsh-chart > .dsh-chart-series { margin: 0; gap: 12px; }
+.dsh-analytics .dsh-chart-series button.dsh-chip {
+  background: transparent;
+  color: var(--text-2);
+  padding: 0 3px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: .82rem;
+}
+.dsh-analytics .dsh-chart-series button.is-active { color: var(--accent-text); border-bottom-color: currentColor; }
+.dsh-analytics .dsh-chart > .dsh-chart-legend { margin: 7px 0 9px; font-size: .74rem; gap: 3px 12px; }
+.dsh-analytics .dsh-chart-stage { background: transparent; border-color: transparent; padding: 0 4px; }
+.dsh-analytics .dsh-chart-x .dsh-xbtn { background: transparent; border-color: transparent; color: var(--text-2); font-size: .74rem; }
+.dsh-analytics .dsh-chart-x .is-active { color: var(--accent-text); border-color: currentColor; }
+.dsh-analytics .dsh-readout { border-radius: 14px; padding: 12px; }
+.dsh-analytics .dsh-readout__value { font-size: 1.4rem; line-height: 1.3; }
+.dsh-analytics .dsh-chart-actions { margin: 8px 0; }
+.dsh-analytics .dsh-report-links { scroll-margin-block: 100px; padding-block: 10px; }
+.dsh-analytics .dsh-report-links button { font-size: .85rem; }
+@media (max-width: 900px) {
+  .dsh-analytics .dsh-analytics-head h1 {
+    text-transform: uppercase;
+    font-size: .72rem;
+    letter-spacing: .1em;
+    color: var(--text-2);
+    line-height: 1.4;
+  }
+  .dsh-heading-group .dsh-picker {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    background: transparent;
+    border: 0;
+    padding: 0 4px 0 0;
+    color: var(--text);
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 750;
+    letter-spacing: -.035em;
+    text-align: left;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .dsh-picker span {
+    width: 10px; height: 10px; flex: none; transform: rotate(45deg);
+    border: solid var(--accent-text); border-width: 0 2px 2px 0; margin-bottom: 4px;
+  }
+  .dsh-picker[aria-expanded="true"] span { transform: rotate(225deg); margin-bottom: -4px; }
+  .dsh-analytics #dshAreas:not(.is-open), .dsh-analytics .dsh-current-area { display: none; }
+  .dsh-analytics #dshAreas.is-open { margin: 0 0 12px; padding: 4px; }
+  .dsh-analytics #dshAreas .dsh-area-tab { font-size: .79rem; min-height: 52px; }
+  .dsh-analytics .dsh-range-advanced > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .dsh-period-row .dsh-range-advanced select.dsh-select { width: 5.5rem; max-width: 100%; }
+  .dsh-analytics .dsh-range-title b { flex-basis: 100%; }
+  .dsh-analytics .dsh-range-title .dsh-partial { font-size: .69rem; }
+  .dsh-analytics .dsh-range-nav { gap: 3px; }
+}
+@media (min-width: 901px) {
+  .dsh-analytics .dsh-range-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0; }
+  .dsh-analytics .dsh-range-chips { max-width: 33rem; }
+  .dsh-analytics .dsh-period-row { flex: 1 1 28rem; margin: 0; }
+  .dsh-analytics #dshAreas { padding: 4px; }
+}
+@media (max-width: 759px) {
+  .dsh-analytics .dsh-controls.dsh-strength-controls {
+    grid-template-columns: minmax(4rem, 21%) minmax(0, 1fr);
+    padding: 5px 8px;
+  }
+  .dsh-analytics .dsh-strength-controls .dsh-select-label {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(4rem, 21%) minmax(0, 1fr);
+    grid-template-columns: subgrid;
+    font-size: .65rem;
+  }
+  .dsh-analytics .dsh-strength-controls .dsh-select { font-size: .8rem; text-overflow: ellipsis; }
+}
+@media (max-width: 369px) {
+  .dsh-analytics .dsh-range-bar .dsh-range-chips .dsh-chip { flex: 1 0 21%; }
+  .dsh-analytics .dsh-chart > .dsh-chart-series { flex-wrap: wrap; gap: 2px 9px; }
+}
+
+/* ── Final 0.42.1 design refinement ───────────────────────────────────────
+   Review-driven polish: readable full-width controls, tighter narrow-screen
+   period controls, no clipped point strip, focused desktop History and legacy
+   analytical reports that share the New dashboard's surfaces and accents. */
+
+/* Settings search uses one field surface, not a native input pill inside it. */
+html[data-dashboard-experience="next"] #settingsOverlay .s-search input {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Narrow screens: one labelled row per control, matching the Strength group. */
+@media (max-width: 759px) {
+  .dsh-analytics .dsh-controls,
+  .dsh-analytics .dsh-controls.dsh-strength-controls {
+    display: grid;
+    grid-template-columns: minmax(4.75rem, 22%) minmax(0, 1fr);
+    gap: 5px 8px;
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid var(--divider);
+    border-radius: 12px;
+    background: var(--surface-1);
+  }
+  .dsh-analytics .dsh-controls .dsh-select-label {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(4.75rem, 22%) minmax(0, 1fr);
+    grid-template-columns: subgrid;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-size: .66rem;
+    letter-spacing: .04em;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+  }
+  .dsh-analytics .dsh-controls .dsh-select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: .8rem;
+    text-overflow: ellipsis;
+  }
+  .dsh-analytics .dsh-chart > .dsh-chart-x {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 2px;
+  }
+}
+@media (max-width: 420px) {
+  .dsh-analytics .dsh-period-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title title" "weeks nav";
+    align-items: center;
+    gap: 4px 8px;
+    margin: 6px 0 8px;
+  }
+  .dsh-analytics .dsh-range-title { grid-area: title; width: 100%; }
+  .dsh-analytics .dsh-range-title b { flex-basis: auto; }
+  .dsh-analytics .dsh-period-row .dsh-range-advanced { grid-area: weeks; justify-self: start; min-width: 0; }
+  .dsh-analytics .dsh-range-nav { grid-area: nav; justify-self: end; margin-left: 0; }
+}
+
+/* Desktop History list reads as a focused column rather than a full-bleed row. */
+@media (min-width: 900px) {
+  html[data-dashboard-experience="next"][data-dashboard-nav="five"] #activitiesScreen[data-view="list"] .activities-topbar,
+  html[data-dashboard-experience="next"][data-dashboard-nav="five"] #activitiesScreen[data-view="list"] #activitiesContent {
+    max-width: 1040px;
+  }
+}
+
+/* Restored analytical reports share the Studio accent, flat surfaces and
+   segmented controls instead of retaining the legacy blue card system. */
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] {
+  --color-blue: var(--accent-text);
+  --color-indigo: var(--accent-text);
+}
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .an-tabbar {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--divider);
+  border-radius: 14px;
+  background: var(--surface-1);
+}
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .an-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: .79rem;
+  font-weight: 650;
+}
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .an-tab--active {
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-weight: 750;
+}
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .card-dark {
+  padding: 14px 16px !important;
+  border: 1px solid var(--divider) !important;
+  border-radius: 16px !important;
+  background: var(--surface-1) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .an-spark polyline { stroke: var(--accent) !important; }
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .an-hero { padding: 18px 16px; }
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .an-hero__val { font-size: clamp(2.4rem, 9vw, 3rem); }
+.wrev-empty { display: grid; place-items: center; gap: 10px; padding: 10px 0 4px; color: var(--accent-text); }
+.wrev-empty .ic { width: 28px; height: 28px; }
+.streak-freeze-pips { display: inline-flex; gap: 4px; margin-left: 6px; vertical-align: middle; }
+.streak-freeze-pip { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--accent-text); opacity: .32; }
+.streak-freeze-pip.is-available { background: var(--accent); border-color: transparent; opacity: 1; }
+@media (max-width: 759px) {
+  .dsh-analytics .dsh-controls .dsh-select-label {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+  }
+}
+@media (max-width: 360px) {
+  .dsh-analytics .dsh-chart-x .dsh-xbtn { padding: 0 6px; font-size: .71rem; }
+}
+@media (max-width: 600px) {
+  .dsh-analytics #dshAreas {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.2em), 1fr));
+    font-size: .79rem;
+  }
+  .dsh-analytics #dshAreas .dsh-area-tab {
+    font-size: 1em;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}
+
+/* Wide period/value tables scroll inside their disclosure instead of
+   squeezing the date column into one word per line. */
+.dsh-analytics .dsh-scroll-x .dsh-table { min-width: 560px; }
+.dsh-analytics .dsh-scroll-x .dsh-table th:first-child,
+.dsh-analytics .dsh-scroll-x .dsh-table td:first-child { white-space: nowrap; }

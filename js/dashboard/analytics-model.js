@@ -588,7 +588,12 @@ function buildOverviewArea(ctx) {
             : 'No sessions recorded in this bucket',
           `Strength category duration ${formatDurationMinutes(volume)}`,
         ],
-        rows: sessionList,
+        rows: sessionList.map((session) => ({
+          label: `${session.title} · ${fmtDate(session.date)}`,
+          value: session.rpe != null
+            ? `${session.minutes} min · RPE ${session.rpe}${session.load != null ? ` · ${fmtNumber(session.load)} pts` : ''}`
+            : `${session.minutes} min · Effort unknown`,
+        })),
         sessionIds: bucketSessions.map((session) => session.id),
       },
     });
