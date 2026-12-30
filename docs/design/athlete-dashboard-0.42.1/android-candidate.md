@@ -50,7 +50,7 @@ Artifact hashes are recorded in the private candidate `SHA256SUMS.txt`.
   published public `OpenHybrid-0.42.0.apk` (hash above), launched it, then
   `adb install -r OpenHybrid-0.42.1.apk` succeeded; package reports
   `versionName=0.42.1 versionCode=1666`, `firstInstallTime` preserved
-  (`2026-12-30 15:11:35`), same certificate, MainActivity resumed, no crash in
+  (`2026-12-30 15:34:11`), same certificate, MainActivity resumed, no crash in
   logcat. Log: `evidence/signed-upgrade.log`.
 - **Android WebView interactive check (debug shell with final web assets,
   WebView 133/API 36 emulator, CDP):** New dashboard opens at 0.42.1, five-item
@@ -61,7 +61,8 @@ Artifact hashes are recorded in the private candidate `SHA256SUMS.txt`.
   losing state. Evidence: `evidence/android-webview-dashboard-check.log`,
   `webview-dashboard-evidence.json`, `android-webview-dashboard.png`,
   `android-webview-active.png` (copied into the public gallery under
-  `gallery/c/`).
+  `gallery/c/`). One transient WebView reload timeout on the first cold debug
+  launch passed on unchanged rerun; no code change was needed.
 - **Manual gates deferred (not simulated):** physical Pixel 8 Pro acceptance
   (sensors, permissions/alarms, real WebView/TalkBack, launcher timing,
   background GPS/Health Connect/notification behaviour), live Garmin Connect

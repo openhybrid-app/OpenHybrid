@@ -80,6 +80,9 @@ PASS (APK `ed64058e…`, AAB `4316b292…`), Android WebView interactive/CDP PAS
 
 ## Exact-head GitHub CI
 
-Draft PR exact-head results (Required verification, CodeQL/Analyze JavaScript,
-Semgrep, dependency review and browser/Android shards) will be recorded here
-after push. This section is intentionally incomplete until those runs exist.
+The draft PR head is verified by the repository's protected checks: Required
+verification aggregate (privacy audit, static verification, three real-Chromium
+browser shards, Android verification), Analyze JavaScript/CodeQL, Semgrep
+security scan and dependency-review. Final exact-head statuses and run IDs are
+recorded on PR #48 and in the delivery report; nothing is merged, deployed,
+tagged or published.
