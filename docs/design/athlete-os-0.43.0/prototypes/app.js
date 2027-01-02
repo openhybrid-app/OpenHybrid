@@ -41,6 +41,7 @@
     flame: '<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-5 .5 1.5 1.5 2 2.5 2C12 7.5 11.5 5 12 3z"/>',
     droplet: '<path d="M12 3c3 4 6 6.8 6 10.5A6 6 0 0 1 6 13.5C6 9.8 9 7 12 3z"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    history: '<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M12 7v5l3 2"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
     dumbbell: '<path d="M4 9v6M20 9v6M7 6v12M17 6v12M7 12h10"/>',
     run: '<circle cx="14" cy="4.5" r="1.6"/><path d="m7 20 3-5 3 1 2-4-3-2 2-4 4 3 3-1M10 15l-3-3 2-4"/>',
@@ -184,6 +185,11 @@
     },
     energyUnit: 'kcal',
     diary: initDiary(),
+    navMode: params.get('nav') === 'four' ? 'four' : 'five',
+    historyQuery: '',
+    historyFilter: 'All',
+    historyView: 'list',
+    historySelected: null,
     searchQuery: params.get('q') !== null ? params.get('q') : 'yoghurt',
     searchSource: 'All',
     searchMeal: 'lunch',
@@ -441,15 +447,29 @@
 
   // ---- Shared UI fragments -------------------------------------------------
   function mobileDock(active = 'home') {
-    const tabs = [
-      { id: 'home', label: 'Home', icon: 'home', href: '#/home' },
-      { id: 'train', label: 'Train', icon: 'train', preserved: true },
-      { id: 'progress', label: 'Progress', icon: 'progress', preserved: true },
-      { id: 'plans', label: 'Plans', icon: 'plans', preserved: true }
-    ];
-    return `<nav class="dock" aria-label="Primary">${tabs.map((t) => t.href
+    const five = state.navMode !== 'four';
+    const tabs = five
+      ? [
+          { id: 'home', label: 'Home', icon: 'home', href: '#/home' },
+          { id: 'train', label: 'Train', icon: 'train', preserved: true },
+          { id: 'history', label: 'History', icon: 'history', href: '#/history' },
+          { id: 'analytics', label: 'Analytics', icon: 'progress', preserved: true },
+          { id: 'plans', label: 'Plans', icon: 'plans', preserved: true }
+        ]
+      : [
+          { id: 'home', label: 'Home', icon: 'home', href: '#/home' },
+          { id: 'train', label: 'Train', icon: 'train', preserved: true },
+          { id: 'analytics', label: 'Analytics', icon: 'progress', preserved: true },
+          { id: 'plans', label: 'Plans', icon: 'plans', preserved: true }
+        ];
+    return `<nav class="dock ${five ? 'dock--five' : 'dock--four'}" aria-label="Primary">${tabs.map((t) => t.href
       ? `<a href="${t.href}" class="${active === t.id ? 'is-active' : ''}" ${active === t.id ? 'aria-current="page"' : ''}>${icon(t.icon)}<span>${t.label}</span></a>`
       : `<button type="button" data-action="preserved" data-name="${t.label}">${icon(t.icon)}<span>${t.label}</span></button>`).join('')}</nav>`;
+  }
+  function historyQuickLink() {
+    return state.navMode === 'four'
+      ? `<a class="icon-btn" href="#/history" aria-label="History">${icon('history')}</a>`
+      : '';
   }
   function mobileShell(content, { dock = true, active = 'home' } = {}) {
     return `<div class="mobile-app${dock ? '' : ' no-dock'}">${content}</div>${dock ? mobileDock(active) : ''}`;
@@ -477,7 +497,7 @@
       { id: 'desktop', label: 'Dashboard', icon: 'home', href: '#/desktop' },
       { id: 'calendar', label: 'Calendar', icon: 'calendar', href: '#/calendar' },
       { id: 'editor', label: 'Plan editor', icon: 'edit', href: '#/editor' },
-      { id: 'history', label: 'History', icon: 'clock', preserved: true }
+      { id: 'history', label: 'History', icon: 'history', href: '#/history' }
     ];
     const fuel = [
       { id: 'desktop-food', label: 'Food diary', icon: 'utensils', href: '#/desktop-food' },
@@ -560,6 +580,7 @@
       <header class="app-head">
         <div class="wordmark">open<span>Hybrid</span></div>
         <div class="head-actions">
+          ${historyQuickLink()}
           <a class="sync-btn" href="#/sync" aria-label="Sync status: synced 2 minutes ago"><span class="dot" aria-hidden="true"></span>Synced</a>
           <a class="icon-btn" href="#/appearance" aria-label="Appearance and personalisation">${icon('settings')}</a>
         </div>
@@ -586,7 +607,8 @@
             <p class="eyebrow">Readiness · ${esc(D.home.readiness.confidence)} confidence</p>
             <h3 style="font-size:1rem;margin:.1rem 0 .2rem">${esc(D.home.readiness.label)}</h3>
             <p class="muted" style="font-size:.72rem">${esc(D.home.readiness.signals)}</p>
-            <p class="faint" style="font-size:.66rem;margin-top:.25rem">Limiting signal: ${esc(D.home.readiness.limiting)} · vs ${esc(D.home.readiness.baseline)}</p>
+            <p class="faint" style="font-size:.66rem;margin-top:.25rem">${esc(D.home.readiness.confidenceNote)}</p>
+            <p class="faint" style="font-size:.66rem;margin-top:.2rem">Limiting signal: ${esc(D.home.readiness.limiting)} · ${esc(D.home.readiness.baselineLabel)} · latest HRV ${esc(D.home.readiness.latest.hrv.value)} (${esc(D.home.readiness.latest.hrv.date)})</p>
           </div>
         </section>
 
@@ -655,7 +677,7 @@
     const heroStyle = `--photo-dim:${(p.dim / 100).toFixed(2)};--photo-top:${Math.max(0.25, p.dim / 100 - 0.12).toFixed(2)};--photo-blur:${p.blur}px;--photo-pos:${p.focusX}% ${p.focusY}%;--photo-image:url(assets/synthetic-backdrop.svg)`;
     const hero = p.enabled ? `
       <section class="photo-hero" style="${heroStyle}" aria-label="Home with personal background">
-        <div class="photo-bg" style="filter:${variant.filter} blur(${p.blur}px)"></div>
+        <div class="photo-bg" aria-hidden="true" style="filter:${variant.filter} blur(${p.blur}px)"></div>
         <div class="photo-scrim" aria-hidden="true"></div>
         <header class="app-head">
           <div class="wordmark">open<span>Hybrid</span></div>
@@ -677,7 +699,7 @@
       </section>` : `
       <header class="app-head">
         <div class="wordmark">open<span>Hybrid</span></div>
-        <div class="head-actions"><a class="sync-btn" href="#/sync"><span class="dot"></span>Synced</a><a class="icon-btn" href="#/appearance" aria-label="Appearance">${icon('settings')}</a></div>
+        <div class="head-actions">${historyQuickLink()}<a class="sync-btn" href="#/sync"><span class="dot"></span>Synced</a><a class="icon-btn" href="#/appearance" aria-label="Appearance">${icon('settings')}</a></div>
       </header>
       <div class="mobile-content">
         <section class="card today-card"><p class="eyebrow">Background removed</p><h2 style="font-size:1.5rem">Studio surface restored</h2><p class="sub">The stock Studio surface is back. Your photo was removed only after confirmation in the production app.</p><div class="today-actions"><button class="btn primary" data-action="restore-photo">Restore background</button></div></section>
@@ -703,7 +725,7 @@
 
         <section class="card readiness-card">
           ${ringSvg(D.home.readiness.score)}
-          <div class="grow"><p class="eyebrow">Readiness · Medium confidence</p><h3 style="font-size:1rem;margin:.1rem 0 .2rem">Ready to train</h3><p class="muted" style="font-size:.72rem">Sleep 7 h 42 m · RHR 52 bpm · HRV 61 ms</p><p class="faint" style="font-size:.66rem">Limiting signal: hard session 16 h ago</p></div>
+          <div class="grow"><p class="eyebrow">Readiness · Medium confidence</p><h3 style="font-size:1rem;margin:.1rem 0 .2rem">Ready to train</h3><p class="muted" style="font-size:.72rem">${esc(D.home.readiness.signals)}</p><p class="faint" style="font-size:.66rem">${esc(D.home.readiness.confidenceNote)}</p></div>
         </section>
 
         <section class="card fuel-card">
@@ -760,13 +782,16 @@
           <div class="row readiness-panel-row" style="align-items:center;gap:.8rem;flex-wrap:wrap">
             ${ringSvg(D.home.readiness.score)}
             <div class="grow stack tight">
-              <div class="detail-kv"><span>Sleep</span><strong>7 h 42 m</strong></div>
-              <div class="detail-kv"><span>Resting HR</span><strong>52 bpm</strong></div>
-              <div class="detail-kv"><span>HRV</span><strong>61 ms</strong></div>
-              <div class="detail-kv"><span>Missing</span><strong>Today’s HRV</strong></div>
+              <div class="detail-kv"><span>Sleep · last night</span><strong>7 h 42 m</strong></div>
+              <div class="detail-kv"><span>Resting HR · today</span><strong>52 bpm</strong></div>
+              <div class="detail-kv"><span>HRV · today</span><strong>Not recorded</strong></div>
+              <div class="detail-kv"><span>Latest HRV · 3 Jan</span><strong>61 ms</strong></div>
+              <div class="detail-kv"><span>28-day baseline</span><strong>Sleep 7 h 32 m · RHR 54 · HRV 58 ms</strong></div>
+              <div class="detail-kv"><span>7-day rolling</span><strong>HRV 59 ms · 6 of 7 days</strong></div>
+              <div class="detail-kv"><span>Missing today</span><strong>HRV</strong></div>
             </div>
           </div>
-          <p class="faint" style="font-size:.66rem;margin-top:.55rem">Limiting signal: hard session 16 h ago. No fabricated score when signals are stale.</p>
+          <p class="faint" style="font-size:.66rem;margin-top:.55rem">Limiting signal: hard session 16 h ago. Medium confidence because today’s HRV is missing; the score uses latest available HRV (3 Jan), never a fabricated today reading.</p>
         </section>
 
         <section class="span-8 panel" aria-labelledby="dashWeekTitle">
@@ -1361,7 +1386,7 @@
             <div class="insight-item"><strong>Training</strong><span>Complete for the week · 4 recorded sessions, all rated</span></div>
             <div class="insight-item"><strong>Sleep</strong><span>${esc(W.sleepCoverage)} · average ${esc(W.sleepAvg)}</span></div>
             <div class="insight-item"><strong>Nutrition</strong><span>${esc(W.nutritionAdherence)}</span></div>
-            <div class="insight-item"><strong>Missing</strong><span>Sunday run reason; HRV; 2 sleep nights</span></div>
+            <div class="insight-item"><strong>Missing</strong><span>Sunday run reason; today’s HRV; 2 sleep nights</span></div>
           </div>
         </section>
         <section class="span-7 stack">${W.suggestions.map(suggestionCard).join('')}</section>
@@ -1497,7 +1522,7 @@
 
           <section class="panel" aria-labelledby="receiptTitle">
             <div class="panel-head"><div><p class="eyebrow">Last sync · 09:38</p><h2 id="receiptTitle">What moved</h2></div><span class="chip good">Complete</span></div>
-            <div class="table-scroll"><table class="receipt-table">
+            <div class="table-scroll" data-allow-x-scroll="local"><table class="receipt-table">
               <thead><tr><th scope="col">Entity</th><th scope="col">Up</th><th scope="col">Down</th><th scope="col">Skipped</th></tr></thead>
               <tbody>${S.receipt.map((r) => `<tr><td>${esc(r.label)}${r.note ? `<br><span class="faint" style="font-size:.62rem">${esc(r.note)}</span>` : ''}</td><td>${r.uploaded}</td><td>${r.downloaded}</td><td>${r.skipped}</td></tr>`).join('')}</tbody>
             </table></div>
@@ -1689,35 +1714,85 @@
   }
 
   // =========================================================================
+  // PRIMARY HISTORY CONCEPT (R1) — five-item persistent destination
+  // =========================================================================
+  function historyFiltered() {
+    const q = state.historyQuery.trim().toLowerCase();
+    return (D.historyRecords || []).filter((r) => {
+      const matchFilter = state.historyFilter === 'All' || r.domain === state.historyFilter.toLowerCase().replace('running', 'endurance') || (state.historyFilter === 'All');
+      const filterValue = state.historyFilter.toLowerCase();
+      const okFilter = state.historyFilter === 'All' || filterValue === r.kind || (filterValue === 'strength' && r.domain === 'strength') || (filterValue === 'running' && r.domain === 'endurance') || (filterValue === 'conditioning' && r.domain === 'conditioning') || (filterValue === 'motorsport' && r.domain === 'motorised') || (filterValue === 'recovery' && r.domain === 'recovery');
+      const okQuery = !q || `${r.title} ${r.meta} ${r.source} ${r.date}`.toLowerCase().includes(q);
+      return okFilter && okQuery;
+    });
+  }
+  function historyScreen() {
+    const record = state.historySelected ? (D.historyRecords || []).find((r) => r.id === state.historySelected) : null;
+    const filters = ['All', 'Strength', 'Running', 'Conditioning', 'Motorsport', 'Recovery'];
+    const content = record ? `
+      <header class="app-head"><div class="wordmark">open<span>Hybrid</span></div><div class="head-actions">${historyQuickLink()}<a class="icon-btn" href="#/appearance" aria-label="Settings">${icon('settings')}</a></div></header>
+      <main class="mobile-content">
+        <button type="button" class="back-link" data-action="history-back" aria-label="Back to History">${icon('chevronLeft', 'icon-sm')}History</button>
+        <section class="card" aria-labelledby="historyDetailTitle">
+          <div class="row wrap" style="gap:.35rem"><span class="chip">${esc(record.kind)}</span><span class="chip">${esc(record.source)}</span><span class="chip">${esc(record.date)}</span></div>
+          <h1 id="historyDetailTitle" style="font-size:1.5rem;margin:.45rem 0 .2rem">${esc(record.title)}</h1>
+          <p class="muted" style="font-size:.78rem">${esc(record.meta)}</p>
+          <hr class="flat-divider">
+          <p class="muted" style="font-size:.78rem">${esc(record.detail)}</p>
+          <div class="row wrap" style="margin-top:.85rem"><button type="button" class="btn primary small" data-action="preserved" data-name="Repeat workout">Repeat</button><button type="button" class="btn quiet small" data-action="preserved" data-name="Edit saved record">Edit</button><button type="button" class="btn ghost small" data-action="preserved" data-name="Share record">Share</button></div>
+        </section>
+        <p class="faint" style="font-size:.64rem">Exact record detail · Back returns to the History list with the previous search/filter preserved.</p>
+      </main>` : `
+      <header class="app-head"><div class="wordmark">open<span>Hybrid</span></div><div class="head-actions">${historyQuickLink()}<a class="icon-btn" href="#/appearance" aria-label="Settings">${icon('settings')}</a></div></header>
+      <main class="mobile-content">
+        <section class="page-head"><div><p class="eyebrow">Exact records</p><h1>History</h1></div><span class="chip">${state.navMode === 'five' ? 'Primary destination' : 'Header action'}</span></section>
+        <label><span class="sr-only">Search history</span><div class="row" style="gap:.35rem"><input id="historySearchInput" class="input grow" type="search" placeholder="Search records, dates, sources" value="${esc(state.historyQuery)}" data-input="history-search"><button type="button" class="btn quiet small" data-action="preserved" data-name="History filters" aria-label="History filters" style="min-width:44px;width:44px">${icon('filter', 'icon-sm')}</button></div></label>
+        <div class="pill-tabs" role="group" aria-label="History view">${[['list', 'List'], ['calendar', 'Calendar']].map(([id, label]) => `<button type="button" class="${state.historyView === id ? 'is-selected' : ''}" data-action="set-history-view" data-view="${id}" aria-pressed="${state.historyView === id}">${label}</button>`).join('')}</div>
+        <div class="row wrap" role="group" aria-label="Filter history by activity">${filters.map((f) => `<button type="button" class="chip ${state.historyFilter === f ? 'accent' : ''}" data-action="set-history-filter" data-filter="${f}" aria-pressed="${state.historyFilter === f}" style="min-height:44px">${f}</button>`).join('')}</div>
+        ${state.historyView === 'calendar' ? `<section class="card" aria-label="January 2027 history calendar"><div class="card-title-row"><h3 style="font-size:.9rem">January 2027</h3><span class="faint" style="font-size:.64rem">Recorded days</span></div><div class="mini-month" style="margin-top:.55rem"><div class="head"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>${[28,29,30,31,1,2,3,4,5,6,7,8,9,10].map((n, i) => `<span class="${n === 2 && i >= 7 ? 'has-plan' : i === 7 ? 'today' : ''}">${n}</span>`).join('')}</div><p class="faint" style="font-size:.64rem;margin-top:.5rem">Calendar and list read the exact same records; days with records can be opened for detail.</p></section>` : ''}
+        <section aria-label="History records" class="stack tight">
+          <div class="row between"><h2 style="font-size:.85rem">${historyFiltered().length} ${historyFiltered().length === 1 ? 'record' : 'records'}</h2><span class="faint" style="font-size:.64rem">${state.historyFilter} · newest first</span></div>
+          ${historyFiltered().length ? historyFiltered().map((r) => `<button type="button" class="food-result" data-action="history-open" data-id="${esc(r.id)}">
+            <span class="row between"><strong style="font-size:.84rem">${esc(r.title)}</strong><span class="faint" style="font-size:.64rem">${esc(r.date)}</span></span>
+            <span class="muted" style="font-size:.7rem">${esc(r.meta)}</span>
+            <span class="row wrap" style="gap:.3rem"><span class="chip" style="font-size:.56rem;padding:.06rem .3rem">${esc(r.source)}</span><span class="chip" style="font-size:.56rem;padding:.06rem .3rem">${esc(r.kind)}</span></span>
+          </button>`).join('') : `<div class="banner"><span>No records match that search/filter. Clear the search or choose All to see exact history.</span></div>`}
+        </section>
+        <p class="faint" style="font-size:.62rem">Synthetic exact records · search, filters and calendar use the same rows. Detail opens with an explicit Back to History.</p>
+      </main>`;
+    return mobileShell(content, { dock: true, active: 'history' });
+  }
+
+  // =========================================================================
   // SCREEN: 16 — Integrated navigation concepts
   // =========================================================================
   function navigationPreview(conceptId) {
-    const dockNames = conceptId === 'B'
-      ? ['Home', 'Train', 'Food', 'Progress', 'Plans']
-      : conceptId === 'C'
-        ? ['Home', 'Train', 'Food', 'Progress']
-        : ['Home', 'Train', 'Progress', 'Plans'];
-    const activeIndex = conceptId === 'C' ? 0 : 0;
+    const dockNames = ['Home', 'Train', 'History', 'Analytics', 'Plans'];
+    const screenText = conceptId === 'A'
+      ? 'Home · five-item default<br>Optional four-item mode keeps History action'
+      : conceptId === 'B'
+        ? 'Home module hub · same five-item nav'
+        : 'Analytics-led insights · same five-item nav';
     return `<div class="nav-phone" aria-label="Mobile dock preview concept ${conceptId}">
-      <div class="nav-phone-screen">${conceptId === 'A' ? 'Home<br>Today → Fuel card → Food diary' : conceptId === 'B' ? 'Home / Train / Food / Progress / Plans' : 'Chosen 4 of 6 destinations'}</div>
-      <div class="nav-dock-demo ${dockNames.length === 5 ? 'five' : 'four'}">${dockNames.map((n, i) => `<span class="${i === activeIndex ? 'active' : ''}">${n}</span>`).join('')}</div>
+      <div class="nav-phone-screen">${screenText}</div>
+      <div class="nav-dock-demo five">${dockNames.map((n, i) => `<span class="${i === 0 ? 'active' : ''}">${n}</span>`).join('')}</div>
     </div>`;
   }
   function navigationScreen() {
     const selected = state.navConcept || D.navigation.recommended;
     const concept = D.navigation.concepts.find((c) => c.id === selected) || D.navigation.concepts[0];
     const content = `
-      <div class="banner info">${icon('info', 'icon-sm')}<span><strong>Do not add five tabs or overcrowd Home.</strong> Concept A is recommended: four destinations stay unchanged; Food and Coach are progressive, contextual modules with one-tap access and a direct desktop sidebar entry.</span></div>
+      <div class="banner info">${icon('info', 'icon-sm')}<span><strong>Five-item default preserved.</strong> New keeps Home | Train | History | Analytics | Plans by default, with optional four-item mode and Classic behaviour preserved. No sixth tab is added; Fuel and Coach remain contextual through Home, Analytics, quick actions, Settings and desktop navigation.</span></div>
       <div class="grid-12">
         <section class="span-7 panel" aria-labelledby="navConceptTitle">
-          <div class="panel-head"><div><p class="eyebrow">Three mobile navigation concepts</p><h2 id="navConceptTitle">Choose a direction to inspect</h2><p class="sub">Every concept keeps workout logging first and preserves the existing 552-intent destination registry.</p></div><span class="chip accent">Recommended: A</span></div>
+          <div class="panel-head"><div><p class="eyebrow">Three reviewed navigation concepts</p><h2 id="navConceptTitle">Choose a direction to inspect</h2><p class="sub">All three preserve the five-item default, optional four-item mode, History as a genuine primary destination and the existing 552-intent registry.</p></div><span class="chip accent">Recommended: A</span></div>
           <div class="pill-tabs" role="group" aria-label="Navigation concept" style="margin-bottom:.6rem">
-            ${D.navigation.concepts.map((c) => `<button type="button" data-action="set-nav-concept" data-concept="${c.id}" aria-pressed="${selected === c.id}" class="${selected === c.id ? 'is-selected' : ''}">${c.id} · ${c.id === 'A' ? 'Contextual' : c.id === 'B' ? 'Five tabs' : 'Modular dock'}</button>`).join('')}
+            ${D.navigation.concepts.map((c) => `<button type="button" data-action="set-nav-concept" data-concept="${c.id}" aria-pressed="${selected === c.id}" class="${selected === c.id ? 'is-selected' : ''}">${c.id} · ${c.id === 'A' ? 'Five + four' : c.id === 'B' ? 'Home hub' : 'Analytics-led'}</button>`).join('')}
           </div>
           <div class="row" style="align-items:flex-start;gap:1rem;flex-wrap:wrap">
             ${navigationPreview(selected)}
             <div class="grow" style="min-width:min(14rem, 100%)">
-              <div class="row wrap" style="gap:.35rem"><span class="chip ${selected === 'A' ? 'accent' : ''}">${selected === 'A' ? 'Recommended' : concept.tagline}</span><span class="chip">4–5 dock items</span></div>
+              <div class="row wrap" style="gap:.35rem"><span class="chip ${selected === 'A' ? 'accent' : ''}">${selected === 'A' ? 'Recommended' : concept.tagline}</span><span class="chip">5 default · 4 optional</span></div>
               <h3 style="font-size:1.1rem;margin:.4rem 0 .25rem">${esc(concept.name)}</h3>
               <p class="muted" style="font-size:.74rem">${esc(concept.summary)}</p>
               <div class="row wrap" style="margin-top:.6rem"><span class="chip good">${esc(concept.pros[0])}</span><span class="chip warn">${esc(concept.cons[0])}</span></div>
@@ -1744,13 +1819,13 @@
           </section>
         </aside>
         <section class="span-12 panel" aria-labelledby="navMapTitle">
-          <div class="panel-head"><div><p class="eyebrow">One app, every surface</p><h2 id="navMapTitle">Integrated entry map (recommended direction A)</h2><p class="sub">Mobile dock keeps four destinations. Desktop sidebar exposes the same canonical owners directly. No feature requires a new backend or a new tab.</p></div></div>
+          <div class="panel-head"><div><p class="eyebrow">One app, every surface</p><h2 id="navMapTitle">Integrated entry map (recommended direction A)</h2><p class="sub">Mobile dock keeps the New five-item default (Home, Train, History, Analytics, Plans) or optional four-item mode with a persistent History action. Classic remains Home, Train, Progress, Plans. Desktop navigation exposes the same canonical owners directly.</p></div></div>
           <div class="nav-map-grid">
-            <div class="nav-map-card"><strong>Home</strong><span>Today decision · Fuel card · Coach note · quick actions · week rail.</span><span class="nav-path"><b>Food diary:</b> Home → Fuel card (1 tap). <b>Coach:</b> Home → Coach note (1 tap).</span></div>
-            <div class="nav-map-card"><strong>Train</strong><span>Unchanged workout landing, logger, library and history. Nutrition/coaching stay out of the cockpit.</span><span class="nav-path"><b>Food:</b> not here. <b>Active workout:</b> focus mode, 0 distractions.</span></div>
-            <div class="nav-map-card"><strong>Progress</strong><span>All nine Analytics categories and detailed reports preserved. Adds a Nutrition band (when enabled) linking to insights.</span><span class="nav-path"><b>Insights:</b> Progress → Nutrition → Diary / Coach.</span></div>
-            <div class="nav-map-card"><strong>Plans</strong><span>Existing plans, calendar, programme editor and routines. Desktop calendar adds drag/keyboard scheduling.</span><span class="nav-path"><b>Editor:</b> Plans → Week → Day; desktop sidebar direct.</span></div>
-            <div class="nav-map-card"><strong>Settings</strong><span>Gear on Home. Existing 4.0 categories preserved; new leaves: Backgrounds, Nutrition, Sync &amp; server, Coaching.</span><span class="nav-path"><b>Server:</b> Settings → Data &amp; privacy → Self-hosted server.</span></div>
+            <div class="nav-map-card"><strong>Home</strong><span>Today decision · Fuel card · Coach note · quick actions · week rail.</span><span class="nav-path"><b>Food diary:</b> Home → Fuel card/quick action (1 tap). <b>Coach:</b> Home → Coach note (1 tap).</span></div>
+            <div class="nav-map-card"><strong>Train</strong><span>Unchanged workout landing, logger, library and history entry. Nutrition/coaching stay out of the cockpit.</span><span class="nav-path"><b>Food:</b> not here. <b>Active workout:</b> focus mode, 0 distractions.</span></div>
+            <div class="nav-map-card"><strong>History</strong><span>Genuine primary destination in five-item mode with persistent dock, correct Back, search, filters, calendar/list and exact record details.</span><span class="nav-path"><b>History:</b> persistent dock (five-item) or persistent header action (four-item).</span></div>
+            <div class="nav-map-card"><strong>Analytics</strong><span>All nine Analytics categories and detailed reports preserved (Classic label: Progress). Adds a Nutrition band (when enabled) linking to insights.</span><span class="nav-path"><b>Insights:</b> Analytics → Nutrition → Diary / Coach.</span></div>
+            <div class="nav-map-card"><strong>Plans &amp; Settings</strong><span>Existing plans, calendar, editor, routines; Settings gear on Home with 4.0 categories; new leaves: Backgrounds, Nutrition, Sync &amp; server, Coaching.</span><span class="nav-path"><b>Server:</b> Settings → Data &amp; privacy. <b>Editor:</b> Plans → Week → Day.</span></div>
             <div class="nav-map-card"><strong>Desktop sidebar</strong><span>Dashboard, Calendar, Plan editor, History then Fuel, Coach, Sync, Server.</span><span class="nav-path"><b>Every module:</b> 1 click; keyboard landmarks and [ / ] week navigation.</span></div>
           </div>
         </section>
@@ -1769,9 +1844,9 @@
         <section class="alt-card">
           <p class="eyebrow">Navigation</p><h3>How Food and Coach enter the app</h3>
           <div class="alt-options">
-            ${opt('A · Four destinations + contextual modules', 'Home Fuel card and quick action, Progress Nutrition band, desktop sidebar. Workout path untouched.', 'Recommended', true)}
-            ${opt('B · Five destinations adding Fuel', 'Daily visibility but five docks at 320 px and nutrition feels mandatory.', 'Alternative', false)}
-            ${opt('C · Personalised modular dock', 'Strong customisation; hidden surprises and extra support burden.', 'Not recommended', false)}
+            ${opt('A · Five-item default + optional four-item + contextual modules', 'New keeps Home | Train | History | Analytics | Plans by default; optional four-item mode + persistent History action; Classic unchanged. Fuel/Coach contextual via Home, Analytics, Settings, desktop.', 'Recommended', true)}
+            ${opt('B · Five-item default + Home module hub', 'Same navigation; Fuel/Coach grouped in a Home Modules hub. History preserved; no sixth tab.', 'Alternative', false)}
+            ${opt('C · Five-item default + Analytics-led modules', 'Same navigation; nutrition insights and coaching review led by Analytics; less daily Food visibility.', 'Alternative', false)}
           </div>
           <a class="btn quiet small" href="#/navigation">Inspect concept A/B/C</a>
         </section>
@@ -1819,7 +1894,7 @@
       </div>
       <section class="panel">
         <div class="panel-head"><div><p class="eyebrow">Recommended combined direction</p><h2>Quiet Studio, progressive modules, deliberate desktop</h2></div><span class="chip accent">M0 recommendation</span></div>
-        <p class="muted" style="font-size:.76rem">Keep the four-destination mobile dock and workout-first loop. Add Food and Coach as optional contextual modules with a Home Fuel card, Progress band and desktop sidebar entries. Use Studio tokens, full-bleed hero backgrounds with contrast controls, a persistent desktop sidebar with focus-mode cockpit, an entity-based offline-first sync protocol with explicit conflict resolution, and deterministic evidence-based coaching. Every new feature remains optional, device-local by default and exportable.</p>
+        <p class="muted" style="font-size:.76rem">Preserve the New five-item default (Home | Train | History | Analytics | Plans), optional four-item mode and Classic behaviour. Add Food and Coach as optional contextual modules via Home, Analytics, quick actions, Settings and desktop navigation. Use Studio tokens, full-bleed hero backgrounds with contrast controls, a persistent desktop sidebar with focus-mode cockpit, an entity-based offline-first sync protocol with explicit conflict resolution, and deterministic evidence-based coaching. Every new feature remains optional, device-local by default and exportable.</p>
       </section>`;
     return desktopShell({ active: 'alternatives', eyebrow: 'M0 · Design decision support', title: 'Design alternatives', content });
   }
@@ -1829,9 +1904,9 @@
     const bg = 'assets/synthetic-backdrop.svg';
     const phone = (cls, label, title, desc, recommended) => {
       const art = cls === 'variant-card'
-        ? `<div class="mini-hero mini-hero--plain"><div style="position:relative;z-index:1"><p class="eyebrow" style="color:var(--text-3)">Monday 4 January</p><h4 style="color:var(--text)">Good morning, Avery</h4><p style="color:var(--text-2)">Upper A · Week 4</p></div><div class="mini-card-treatment"><div class="mini-card-photo" style="background-image:url('${bg}')"></div><div class="mini-card-copy"><p class="eyebrow">Today · Strength</p><strong>Upper A</strong><span>60 min</span></div></div></div>`
+        ? `<div class="mini-hero mini-hero--plain"><div style="position:relative;z-index:1"><p class="eyebrow" style="color:var(--text-3)">Monday 4 January</p><h4 style="color:var(--text)">Good morning, Avery</h4><p style="color:var(--text-2)">Upper A · Week 4</p></div><div class="mini-card-treatment"><div class="mini-card-photo" aria-hidden="true" style="background-image:url('${bg}')"></div><div class="mini-card-copy"><p class="eyebrow">Today · Strength</p><strong>Upper A</strong><span>60 min</span></div></div></div>`
         : cls === 'variant-wash'
-          ? `<div class="mini-hero mini-hero--wash"><div class="mini-wash-photo" style="background-image:url('${bg}')"></div><div style="position:relative;z-index:1"><p class="eyebrow" style="color:var(--text-3)">Monday 4 January</p><h4 style="color:var(--text)">Good morning, Avery</h4><p style="color:var(--text-2)">Upper A · Week 4</p></div><div class="mini-wash-card"><strong>Upper A</strong><span>60 min · 4 exercises</span></div></div>`
+          ? `<div class="mini-hero mini-hero--wash"><div class="mini-wash-photo" aria-hidden="true" style="background-image:url('${bg}')"></div><div style="position:relative;z-index:1"><p class="eyebrow" style="color:var(--text-3)">Monday 4 January</p><h4 style="color:var(--text)">Good morning, Avery</h4><p style="color:var(--text-2)">Upper A · Week 4</p></div><div class="mini-wash-card"><strong>Upper A</strong><span>60 min · 4 exercises</span></div></div>`
           : `<div class="mini-hero" style="background-image:url('${bg}');background-size:cover;background-position:center">
         <div class="mini-bg" style="background-image:url('${bg}');background-size:cover;background-position:50% 45%"></div>
         <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,12,11,.42),rgba(8,12,11,.74));z-index:0"></div>
@@ -1926,6 +2001,7 @@
     let html = '';
     switch (route) {
       case 'home': html = homeScreen(); break;
+      case 'history': html = historyScreen(); break;
       case 'home-photo': html = homePhotoScreen(); break;
       case 'desktop': html = desktopDashboardScreen(); break;
       case 'calendar': html = desktopCalendarScreen(); break;
@@ -2136,6 +2212,10 @@
 
     // Navigation / calendar / editor
     if (action === 'set-nav-concept') { state.navConcept = dataset.concept; rerender(); return; }
+    if (action === 'history-open') { state.historySelected = dataset.id; rerender(); return; }
+    if (action === 'history-back') { state.historySelected = null; rerender(); return; }
+    if (action === 'set-history-filter') { state.historyFilter = dataset.filter; rerender(); return; }
+    if (action === 'set-history-view') { state.historyView = dataset.view === 'calendar' ? 'calendar' : 'list'; rerender(); return; }
     if (action === 'set-calendar-filter') { state.calendarFilter = dataset.filter; rerender(); return; }
     if (action === 'select-day') { state.calendarSelected = dataset.day; rerender(); return; }
     if (action === 'select-week') { state.editor.weekId = dataset.week; rerender(); return; }
@@ -2193,6 +2273,7 @@
       render();
       return;
     }
+    if (kind === 'history-search') { state.historyQuery = target.value; state.focusSelector = '#historySearchInput'; render(); return; }
     if (kind === 'serving-select') { state.servingId = target.value; render(); return; }
     if (kind === 'meal-select') { state.searchMeal = target.value; render(); return; }
     if (kind === 'barcode') { state.barcodeInput = target.value; return; }

@@ -19,11 +19,12 @@ local static server).
 | `prototype.css` | Studio-token-based layout and responsive CSS for phone/tablet/desktop/200% text |
 | `assets/synthetic-backdrop.svg` | Procedurally authored synthetic dusk mountain/lake fixture used to represent a personal photo; no real photograph/licensed artwork |
 
-## Routes (20)
+## Routes (21)
 
 | Route | Concept |
 | --- | --- |
-| `#/home` | 1 — Refined personalised mobile Home |
+| `#/home` | 1 — Refined personalised mobile Home (five-item default dock; `?nav=four` for optional four-item) |
+| `#/history` | R1 — Genuine History primary destination (five-item default, search/filters/calendar/detail/Back) |
 | `#/home-photo` | 2 — Home with personal photographic background + controls |
 | `#/desktop` | 3 — Desktop athlete dashboard |
 | `#/calendar` | 4 — Desktop training calendar |
@@ -39,7 +40,7 @@ local static server).
 | `#/sync` | 13 — Device pairing & sync status |
 | `#/conflicts` | 14 — Sync conflict resolution |
 | `#/appearance` | 15 — Appearance & launcher icon settings |
-| `#/navigation` | 16 — Integrated navigation concepts A/B/C |
+| `#/navigation` | 16 — Integrated navigation concepts A/B/C (modified Concept A preserves five-item default) |
 | `#/alternatives` | Design alternatives overview (decisions/rejected options) |
 | `#/home-background-options` | Background treatment comparison |
 | `#/desktop-food` | Extra M2 desktop food diary |
@@ -57,6 +58,7 @@ Append query parameters before the hash:
 - `?dim=46&blur=2`
 - `?icon=studio|christmas|...`
 - `?q=yoghurt` (prefill food search)
+- `?nav=four` (optional four-item New navigation; History becomes persistent header action)
 
 Example: `prototype.html?theme=light#/appearance`.
 
@@ -92,7 +94,7 @@ Example: `prototype.html?theme=light#/appearance`.
 ## Isolation and privacy
 
 - No fetch/XHR/WebSocket/remote fonts/images; the verification script confirms
-  zero external network requests across 380 renders.
+  zero external network requests across 399 renders.
 - `window.__athleteOsPrototype` exposes state only for the local verification
   script; it is not imported by production code.
 - No real names (synthetic “Avery Chen”), no real health/location/nutrition

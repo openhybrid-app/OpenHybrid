@@ -3,10 +3,30 @@
   "release": "0.43.0",
   "phase": "M0",
   "syntheticDataOnly": true,
-  "total": 75,
-  "passed": 75,
+  "total": 93,
+  "passed": 93,
   "failed": 0,
   "checks": [
+    {
+      "name": "R4 detector regression: failure fixture is caught",
+      "pass": true,
+      "detail": "missing [] found [truncated-content, container-clip, clipped-svg-text, viewport-clip, obscured-control, small-control, keyboard-overlap]"
+    },
+    {
+      "name": "R4 detector regression: fixed dock/focus overlap is caught",
+      "pass": true,
+      "detail": "keyboard-overlap: button#coveredFocus \"Covered focus target\" covered by dock after focus scrollIntoView"
+    },
+    {
+      "name": "R4 detector regression: every expected fixture category detected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R4 detector exceptions: decorative/explicit scroll/sr-only stay clean",
+      "pass": true,
+      "detail": "0 violation(s):  "
+    },
     {
       "name": "No external network requests from prototype",
       "pass": true,
@@ -353,17 +373,87 @@
       "detail": ""
     },
     {
-      "name": "Navigation: concept B shows five-dock preview",
+      "name": "Navigation: concept B keeps five-item default and History",
       "pass": true,
       "detail": ""
     },
     {
-      "name": "Navigation: concept A restores four-dock recommendation",
+      "name": "Navigation: concept C keeps five-item default and History",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Navigation: concept A preserves five-item default and optional four-item",
       "pass": true,
       "detail": ""
     },
     {
       "name": "Navigation: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 Home: five-item default dock with History and Analytics",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 History: persistent five-item dock reaches History",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 History: search filters exact records",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 History: filters narrow records",
+      "pass": true,
+      "detail": "2"
+    },
+    {
+      "name": "R1 History: calendar/list switch keeps same records accessible",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 History: exact record detail opens with explicit Back",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 History: Back returns to History with filter preserved",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 History: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 optional four-item mode preserves History header action",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 optional four-item: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R2 Home: separates today observations, latest HRV date and missing today",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R2 Desktop: never displays HRV 61 ms as today",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R2 readiness: no page errors",
       "pass": true,
       "detail": ""
     },

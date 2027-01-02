@@ -274,18 +274,54 @@
       d.setUTCDate(d.getUTCDate() + i);
       const iso = d.toISOString().slice(0, 10);
       const logged = kcalLogged[i];
-      const weightBase = 75.55 - i * 0.025;
-      const weight = (i % 5 === 2 || i === 0 || i === 29) ? null : Math.round((weightBase + Math.sin(i * 0.9) * 0.22) * 10) / 10;
+      const weightBase = 75.55 - i * 0.035;
+      const weight = (i % 5 === 2) ? null : Math.round((weightBase + Math.sin(i * 0.9) * 0.16) * 10) / 10;
       nutritionSeries.push({
         date: iso,
         kcal: logged,
-        protein: logged == null ? null : Math.round((148 + (i * 7) % 35) + (i % 3 === 0 ? 8 : 0)),
-        fibre: logged == null ? null : Math.round((22 + (i * 5) % 11) * 10) / 10,
+        protein: logged == null ? null : Math.round(150 + ((i * 11) % 30) + (i % 5 === 0 ? 12 : 0)),
+        fibre: logged == null ? null : Math.round((24 + ((i * 5) % 9) + (i % 4 === 0 ? 3 : 0)) * 10) / 10,
         weightKg: weight
       });
     }
   }
 
+  // ---- History records (completed exact records; synthetic) ------------------
+  const historyRecords = [
+    { id: 'hist_run_long', kind: 'run', domain: 'endurance', date: '2027-01-02', title: 'Long run', meta: '10.2 km · 6:02/km · 61:30 · RPE 7', source: 'Garmin · FIT', detail: 'Zone 2 aerobic run. Splits and route preserved in IndexedDB; map consent remains off.' },
+    { id: 'hist_f45', kind: 'conditioning', domain: 'conditioning', date: '2026-12-31', title: 'F45-style conditioning', meta: '45 min · RPE 8 · 360 sRPE', source: 'Manual · conditioning', detail: 'Functional circuits logged once with session RPE. No borrowed exercises or fabricated sets.' },
+    { id: 'hist_lower', kind: 'strength', domain: 'strength', date: '2026-12-29', title: 'Lower A', meta: '56 min · 8,160 kg volume · RPE 8', source: 'OpenHybrid strength', detail: 'Back Squat 4 × 5 @ 102.5 kg · Romanian Deadlift 3 × 8 @ 82.5 kg · Walking Lunge 3 × 10 @ 22.5 kg.' },
+    { id: 'hist_upper', kind: 'strength', domain: 'strength', date: '2026-12-28', title: 'Upper A', meta: '61 min · 7,940 kg volume · RPE 8', source: 'OpenHybrid strength', detail: 'Bench Press 4 × 5 @ 82.5 kg · Barbell Row 3 × 8 @ 70 kg · Overhead Press 3 × 5 @ 47.5 kg.' },
+    { id: 'hist_walk', kind: 'walk', domain: 'recovery', date: '2026-12-26', title: 'Recovery walk', meta: '30 min · unrated effort', source: 'Manual · walking', detail: 'Effort not recorded — shown as unknown, never as zero.' },
+    { id: 'hist_enduro', kind: 'motorised', domain: 'motorised', date: '2026-12-19', title: 'Enduro practice', meta: '90 min · RPE 6 · motorised', source: 'Manual · motorsport', detail: 'Recorded evidence only. Motorised distance is never combined with human-powered load or distance.' }
+  ];
+
+  function seriesStats(series) {
+    const logged = series.filter((d) => d.kcal != null);
+    const weighed = series.filter((d) => d.weightKg != null);
+    const avg = (list, key) => list.length ? Math.round(list.reduce((sum, d) => sum + d[key], 0) / list.length) : null;
+    const proteinAvg = avg(logged, 'protein');
+    const fibreAvg = Math.round((logged.reduce((sum, d) => sum + (d.fibre || 0), 0) / Math.max(1, logged.length)) * 10) / 10;
+    const firstWeight = weighed.length ? weighed[0].weightKg : null;
+    const lastWeight = weighed.length ? weighed[weighed.length - 1].weightKg : null;
+    // Deterministic linear slope over observed weigh-ins (kg/day), labelled observed trend.
+    const n = weighed.length;
+    let slope = 0;
+    if (n >= 2) {
+      const meanX = weighed.reduce((sum, d, i) => sum + i, 0) / n;
+      const meanY = weighed.reduce((sum, d) => sum + d.weightKg, 0) / n;
+      let num = 0; let den = 0;
+      weighed.forEach((d, i) => { num += (i - meanX) * (d.weightKg - meanY); den += (i - meanX) ** 2; });
+      slope = den ? num / den : 0;
+    }
+    const weekly = slope * 7;
+    const windowAvg = weighed.length ? weighed.reduce((sum, d) => sum + d.weightKg, 0) / weighed.length : null;
+    return { loggedDays: logged.length, weighIns: weighed.length, avgKcal: avg(logged, 'kcal'), proteinAvg, fibreAvg,
+      proteinMet: logged.filter((d) => d.protein >= 180).length, fibreMet: logged.filter((d) => d.fibre >= 32).length,
+      firstWeight, lastWeight, weeklySlope: weekly, windowAvg };
+  }
+  const stats = seriesStats(nutritionSeries);
+  const signed = (v, digits = 1) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(digits)}`;
   // ---- Training calendar week (4–10 January 2027) --------------------------
   const weekDays = [
     {
@@ -402,16 +438,16 @@
     totalSessions: 4,
     sleepAvg: '7 h 28 m',
     sleepCoverage: '5 of 7 nights recorded',
-    strengthSummary: 'Bench estimated 1RM 96.3 kg (est.) · +3.2% over 4 weeks',
+    strengthSummary: 'Bench estimated 1RM 96.3 kg (est.) · +3.1% over 4 weeks',
     runningSummary: 'Long run 10.2 km · 6:02/km · 61:30',
     missed: 'Sunday easy run (5 km) — no recorded reason',
-    nutritionAdherence: '24 of 30 days logged · protein target met on 11 of 24 logged days',
+    nutritionAdherence: `${stats.loggedDays} of 30 days logged · protein target met on ${stats.proteinMet} of ${stats.loggedDays} logged days`,
     suggestions: [
       {
         id: 'wr1', title: 'Build the bench by 2.5 kg next Upper A',
         why: 'Two consecutive Upper A sessions completed all 4 × 5 at 82.5 kg with RPE 7.5–8 and no missed reps. That meets the double-progression rule for a load increase.',
         evidence: ['2 of 2 recent sessions at target reps', 'Reported RPE 7.5 and 8', 'No session override active'],
-        confidence: 'Medium-high', missing: 'No HRV recorded this week',
+        confidence: 'Medium-high', missing: 'Today’s HRV (Mon 4 Jan) not recorded',
         alternatives: ['Hold 82.5 kg for one more week', 'Keep load and add one rep on the last set'],
         action: 'Preview next Upper A target'
       },
@@ -425,14 +461,14 @@
       },
       {
         id: 'wr3', title: 'Protein is close; dinner is the gap',
-        why: 'On the 24 logged days you averaged 166 g protein against a 180 g target. Today’s log is at 88 g with dinner unlogged, so today is incomplete rather than low.',
-        evidence: ['24 of 30 days logged', 'Mean protein 166 g on logged days', 'Today: dinner not yet logged'],
-        confidence: 'Low today — day incomplete', missing: 'Dinner not logged · 6 days not logged',
+        why: `On the ${stats.loggedDays} logged days you averaged ${stats.proteinAvg} g protein against a 180 g target. Today’s log is at 89 g with dinner unlogged, so today is incomplete rather than low.`,
+        evidence: [`${stats.loggedDays} of 30 days logged`, `Mean protein ${stats.proteinAvg} g on logged days`, 'Today: dinner not yet logged'],
+        confidence: 'Low today — day incomplete', missing: `Dinner not logged · ${30 - stats.loggedDays} days not logged`,
         alternatives: ['Add a protein-rich dinner', 'No change today'],
         action: 'Open food diary'
       }
     ],
-    dataCoverage: 'Training complete for the week · 5 of 7 sleep nights · nutrition logged on 6 of 7 days'
+    dataCoverage: 'Training complete for the week · 5 of 7 sleep nights · nutrition logged on 6 of 7 days · HRV recorded 6 of 7 days (latest 3 Jan)'
   };
 
   // ---- Daily coaching (Monday 4 January 2027) ------------------------------
@@ -462,7 +498,7 @@
         why: 'Lower A on Tuesday and F45 on Thursday already give two higher-effort days this week. Keeping any Thursday aerobic work easy protects Friday’s recovery before the long run.',
         evidence: ['Last 7 days rated load 1,727 sRPE (+7%)', 'Tue lower strength · Thu F45 planned', 'Sat long run 10 km planned'],
         confidence: 'Medium',
-        missing: 'No sleep data for last night',
+        missing: 'No step count recorded yesterday',
         alternatives: ['Move the easy run to Friday', 'Leave the week as planned'],
         action: 'Review options'
       },
@@ -470,8 +506,8 @@
         id: 'coach_nutrition_gap',
         eyebrow: 'Nutrition · today',
         title: 'Dinner is still unlogged',
-        why: 'Breakfast, lunch and one snack are logged. Protein is at 88 g of 180 g and fibre is at 14 g of 32 g, so a decision about dinner would be more useful than a target change.',
-        evidence: ['1,101 kcal logged of 2,550 kcal', 'Protein 88 g · fibre 14 g', 'Dinner: empty'],
+        why: 'Breakfast, lunch and one snack are logged. Protein is at 89 g of 180 g and fibre is at 16 g of 32 g, so a decision about dinner would be more useful than a target change.',
+        evidence: ['1,104 kcal logged of 2,550 kcal', 'Protein 89 g · fibre 16 g', 'Dinner: empty'],
         confidence: 'Low — day incomplete',
         missing: 'Dinner · water 1.0 L remaining',
         alternatives: ['Open diary and log dinner', 'Copy yesterday’s dinner'],
@@ -624,33 +660,39 @@
 
   const navigation = {
     recommended: 'A',
+    defaultMode: 'five',
+    modes: [
+      { id: 'five', label: 'Five-item default (New)', items: ['Home', 'Train', 'History', 'Analytics', 'Plans'] },
+      { id: 'four', label: 'Optional four-item (New)', items: ['Home', 'Train', 'Analytics', 'Plans'], historyAction: 'History stays a persistent header/destination action' },
+      { id: 'classic', label: 'Classic', items: ['Home', 'Train', 'Progress', 'Plans'], historyAction: 'Classic History overlay preserved' }
+    ],
     concepts: [
       {
         id: 'A',
-        name: 'Four destinations + contextual modules',
+        name: 'Five-item default + optional four-item (modified Concept A)',
         tagline: 'Recommended',
-        summary: 'Keep Home, Train, Progress and Plans in the mobile dock. Nutrition and coaching appear where they are useful — a Home Fuel card and quick action, a Progress Nutrition band, and a Coach brief — with full pages one tap away. The desktop sidebar exposes them directly.',
-        taps: { diary: '1 tap from Home Fuel card', coaching: '1 tap from Home brief', sync: 'Header chip → status; setup in Settings', server: 'Settings → Data & privacy' },
-        pros: ['No dock squeeze at 320 px', 'Workout logging path untouched', 'Progressive disclosure matches local-first modules'],
-        cons: ['Food diary is one level below the dock', 'Needs a clear Home card when Nutrition is enabled']
+        summary: 'Preserve the existing New navigation exactly: Home | Train | History | Analytics | Plans by default, with the reversible four-item option (Home, Train, Analytics, Plans plus a persistent History action) and Classic unchanged. Nutrition and coaching integrate contextually through Home cards and quick actions, Analytics bands, Settings and the desktop navigation. No sixth or seventh mobile tab.',
+        taps: { diary: '1 tap from Home Fuel card/quick action', coaching: '1 tap from Home Coach note', sync: 'Header sync chip → status; setup in Settings → Data & privacy', server: 'Settings → Data & privacy' },
+        pros: ['Preserves existing five-item default and optional four-item mode', 'History stays a genuine primary destination with persistent navigation', 'No sixth tab; nutrition/coaching remain optional and contextual'],
+        cons: ['New modules rely on clear Home/Analytics entry points', 'Five-item labels need care at 320 px and 200% text (already supported)']
       },
       {
         id: 'B',
-        name: 'Five destinations — add Fuel',
+        name: 'Five-item default + Home module hub',
         tagline: 'Alternative',
-        summary: 'Add Food as a fifth dock destination between Train and Progress. Coaching remains contextual on Home and Progress.',
-        taps: { diary: '1 tap from any screen', coaching: '1 tap from Home brief', sync: 'Header chip → status; setup in Settings', server: 'Settings → Data & privacy' },
-        pros: ['Highest visibility for daily food logging', 'Clear mental model for nutrition-first users'],
-        cons: ['Five docks at 320 px crowds labels and targets', 'Makes nutrition look mandatory', 'Competes with training as the primary loop']
+        summary: 'Keep the same five-item default and optional four-item mode. Group optional Fuel and Coach entry points into a single quiet “Modules” area on Home, with Analytics bands below; Settings remains the configuration home. No navigation label changes and no extra permanent tab.',
+        taps: { diary: '1 tap from Home Modules → Fuel', coaching: '1 tap from Home Modules → Coach', sync: 'Header sync chip → status; setup in Settings → Data & privacy', server: 'Settings → Data & privacy' },
+        pros: ['One predictable optional-module hub on Home', 'History and five-item default preserved', 'Easy to hide when modules are off'],
+        cons: ['Adds one extra grouping layer on Home', 'Analytics-led discovery is less direct than concept A']
       },
       {
         id: 'C',
-        name: 'Personalised modular dock',
+        name: 'Five-item default + Analytics-led modules',
         tagline: 'Alternative',
-        summary: 'Athlete chooses any four of Home, Train, Food, Coach, Progress and Plans to sit in the dock; the rest live under a More sheet.',
-        taps: { diary: '1 tap if pinned; 2 taps otherwise', coaching: '1 tap if pinned; 2 taps otherwise', sync: 'Header chip → status; setup in Settings', server: 'Settings → Data & privacy' },
-        pros: ['Strong personalisation', 'Accommodates nutrition-only and coaching-heavy athletes'],
-        cons: ['Harder support and discoverability', 'Hidden features feel missing', 'Another layout store to validate and sync']
+        summary: 'Keep the same five-item default and optional four-item mode. Make Analytics the primary discoverability surface for nutrition insights and coaching review, with single Home quick actions/cards. No permanent nav changes.',
+        taps: { diary: '1 tap from Home quick action; 2 taps via Analytics', coaching: '1 tap from Home brief; 1 tap via Analytics', sync: 'Header sync chip → status; setup in Settings → Data & privacy', server: 'Settings → Data & privacy' },
+        pros: ['Strong link between training data and insights', 'History/five-item nav untouched', 'Good for data-focused athletes'],
+        cons: ['Food logging feels less connected to daily Home context', 'Depends on Analytics discoverability for nutrition']
       }
     ]
   };
@@ -661,8 +703,21 @@
     status: 'Week 4 of 8 · Build',
     workoutTitle: 'Upper A',
     workoutMeta: '60 min · Bench Press, Barbell Row, Overhead Press, Incline DB Press',
-    readiness: { label: 'Ready to train', confidence: 'Medium', score: 78, baseline: '28-day baseline', limiting: 'Hard session 16 h ago', signals: 'Sleep 7 h 42 m · RHR 52 bpm · HRV 61 ms' },
-    fuel: { kcalLeft: 1449, target: 2550, proteinLeft: 92, proteinTarget: 180, loggedMeals: '3 of 4 meals' },
+    readiness: {
+      label: 'Ready to train',
+      confidence: 'Medium',
+      score: 78,
+      baselineLabel: '28-day baseline',
+      limiting: 'Hard session 16 h ago',
+      today: { date: '2027-01-04', sleep: '7 h 42 m (last night)', restingHr: '52 bpm (today)', hrv: null },
+      latest: { hrv: { value: '61 ms', date: '3 Jan' } },
+      baseline: { window: '28 days', sleep: '7 h 32 m', restingHr: '54 bpm', hrv: '58 ms' },
+      rolling: { window: '7 days', hrv: '59 ms (6 of 7 days)', restingHr: '53 bpm', sleep: '7 h 35 m' },
+      missingToday: ['HRV'],
+      signals: 'Sleep 7 h 42 m (last night) · RHR 52 bpm (today) · HRV not recorded today (latest 61 ms, 3 Jan)',
+      confidenceNote: 'Score uses the latest available HRV (3 Jan); today’s HRV is missing and lower confidence rather than a fabricated reading.'
+    },
+    fuel: { kcalLeft: 1446, target: 2550, proteinLeft: 91, proteinTarget: 180, loggedMeals: '3 of 4 meals' },
     coachNote: 'Bench Press has hit the top of its target range twice. A +1 rep suggestion is ready to review — your plan has not changed.',
     week: [
       { day: 'Mon', date: '4', state: 'today', label: 'Upper A' },
@@ -686,18 +741,24 @@
     ]
   };
 
-  // 30-day analytics chart summary (derived from nutritionSeries where logged)
+  // 30-day analytics chart summary — derived from the synthetic series so
+  // counts, averages, observations and estimates cannot contradict the chart.
   const analytics = {
-    loggedDays: 24,
+    loggedDays: stats.loggedDays,
     windowDays: 30,
-    weighIns: 18,
-    avgKcalLogged: 2540,
-    energyEstimate: { kcal: 2520, range: '±170 kcal', confidence: 'Medium', basis: '24 logged days · 18 weigh-ins · 28-day weight trend', observedTrend: '−0.26 kg/week (observed)', targetTrend: '−0.25 kg/week' },
-    protein: { avg: 166, target: 180, daysMet: 11, loggedDays: 24 },
-    fibre: { avg: 27, target: 32, daysMet: 8, loggedDays: 24 },
-    weightStart: 75.4,
-    weightLatest: 74.8,
-    weightTrend: '7-day average 74.9 kg · down 0.6 kg over 30 days'
+    weighIns: stats.weighIns,
+    avgKcalLogged: stats.avgKcal,
+    energyEstimate: {
+      kcal: 2520, range: '±170 kcal', confidence: 'Medium',
+      basis: `${stats.loggedDays} logged days · ${stats.weighIns} weigh-ins · 28-day weight trend`,
+      observedTrend: `${signed(stats.weeklySlope, 2)} kg/week (observed)`,
+      targetTrend: '−0.25 kg/week'
+    },
+    protein: { avg: stats.proteinAvg, target: 180, daysMet: stats.proteinMet, loggedDays: stats.loggedDays },
+    fibre: { avg: stats.fibreAvg, target: 32, daysMet: stats.fibreMet, loggedDays: stats.loggedDays },
+    weightStart: Math.round(stats.firstWeight * 10) / 10,
+    weightLatest: Math.round(stats.lastWeight * 10) / 10,
+    weightTrend: `7-day average ${stats.windowAvg.toFixed(1)} kg · ${signed(stats.lastWeight - stats.firstWeight, 1).replace(/^[+−]/, (m) => m)} kg over the window`
   };
 
   window.ATHLETE_OS_DATA = Object.freeze({
@@ -711,6 +772,7 @@
     diary,
     nutritionSeries,
     weekDays,
+    historyRecords,
     program,
     weeklyReview,
     coaching,

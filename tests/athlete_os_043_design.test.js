@@ -46,6 +46,7 @@ const REQUIRED_DOCS = [
   '18-risks-and-owner-decisions.md',
   '19-sync-protocol-appendix.md',
   '20-synthetic-fixtures-plan.md',
+  'M0-REVIEW-CORRECTIONS.md',
   'RECONCILIATION-0.42.1.md'
 ];
 
@@ -131,6 +132,19 @@ test('prototype synthetic data is deterministic, internally consistent and synth
   assert.equal(first.appearance.icons.length, 8);
   assert.equal(first.conflicts.length, 3);
   assert.ok(first.conflicts.some((c) => c.state === 'protected'));
+  // R2: observations, latest values, baselines and missing data stay separate.
+  assert.equal(first.home.readiness.today.hrv, null);
+  assert.equal(first.home.readiness.latest.hrv.value, '61 ms');
+  assert.equal(first.home.readiness.latest.hrv.date, '3 Jan');
+  assert.equal(first.home.readiness.baseline.hrv, '58 ms');
+  assert.ok(first.home.readiness.signals.includes('HRV not recorded today'));
+  assert.ok(!first.home.readiness.signals.includes('HRV 61 ms'));
+  assert.ok(!/No HRV recorded this week/.test(JSON.stringify(first.weeklyReview)));
+  assert.equal(first.historyRecords.length >= 6, true);
+  // R1: navigation preserves the five-item default and History primary destination.
+  assert.equal(first.navigation.defaultMode, 'five');
+  assert.equal(JSON.stringify(first.navigation.modes[0].items), JSON.stringify(['Home', 'Train', 'History', 'Analytics', 'Plans']));
+  assert.ok(first.navigation.concepts.every((c) => `${c.name} ${c.summary}`.toLowerCase().includes('five-item')));
   // No network/storage code path in the isolated prototype files.
   for (const source of [dataSource, appSource]) {
     assert.doesNotMatch(source, /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/);
@@ -143,6 +157,31 @@ test('prototype synthetic data is deterministic, internally consistent and synth
   for (const page of [html, launcher]) {
     assert.doesNotMatch(page, /<(?:script|img|link)[^>]+(?:src|href)=["']https?:\/\//i);
   }
+});
+
+test('M0 review corrections R1–R4 evidence and fixtures exist', () => {
+  for (const file of [
+    'verification/fixtures/detector-failures.html',
+    'verification/fixtures/detector-exceptions.html'
+  ]) assert.ok(existsSync(path.join(DESIGN, file)), `missing R4 fixture ${file}`);
+  const failures = readFileSync(path.join(DESIGN, 'verification/fixtures/detector-failures.html'), 'utf8');
+  for (const rule of ['truncated-content', 'container-clip', 'clipped-svg-text', 'small-control', 'viewport-clip']) {
+    assert.ok(failures.includes(rule), `R4 failure fixture missing ${rule}`);
+  }
+  const corrections = readFileSync(path.join(DESIGN, 'M0-REVIEW-CORRECTIONS.md'), 'utf8');
+  for (const id of ['R1', 'R2', 'R3', 'R4', 'D1', 'D2', 'D19']) assert.ok(corrections.includes(id), `corrections missing ${id}`);
+  const nav = readFileSync(path.join(DESIGN, '05-navigation-and-discoverability.md'), 'utf8');
+  assert.match(nav, /Home \| Train \| History \| Analytics \| Plans/);
+  assert.match(nav, /No sixth or seventh/);
+  const storage = readFileSync(path.join(DESIGN, '07-personalisation-and-appearance.md'), 'utf8');
+  assert.match(storage, /settings\.ui\.home/);
+  assert.match(storage, /settings\.studio3/);
+  const layout = JSON.parse(readFileSync(path.join(DESIGN, 'verification/layout-measurements.json'), 'utf8'));
+  assert.ok(layout.detectorRegression, 'R4 detector regression evidence missing');
+  assert.deepEqual(layout.detectorRegression.missing, []);
+  assert.equal(layout.detectorRegression.exceptionsFocus.length, 0);
+  assert.ok(layout.rows.some((r) => r.route === 'history'));
+  assert.ok(layout.rows.every((r) => Array.isArray(r.violations)));
 });
 
 test('gallery manifest covers all 16 required concepts and matches committed images', () => {
@@ -204,7 +243,7 @@ test('M0 verification evidence is complete and passing', () => {
   assert.ok(layout.rows.some((r) => r.theme === 'black'));
   assert.equal(interactions.failed, 0);
   assert.equal(interactions.passed, interactions.total);
-  assert.ok(interactions.total >= 70);
+  assert.ok(interactions.total >= 90);
   for (const c of interactions.checks) assert.equal(c.pass, true, `interaction check failed: ${c.name}`);
 });
 
@@ -236,8 +275,8 @@ test('M0 docs flag owner decisions and do not claim production implementation', 
   const acceptance = readFileSync(path.join(DESIGN, '17-acceptance-criteria-and-verification-strategy.md'), 'utf8');
   assert.match(acceptance, /Proposed/);
   assert.match(acceptance, /none/i);
-  assert.match(acceptance, /75\/75/);
-  assert.match(acceptance, /380 renders/);
+  assert.match(acceptance, /93\/93/);
+  assert.match(acceptance, /399 renders/);
   const research = readFileSync(path.join(DESIGN, '03-competitive-research.md'), 'utf8');
   for (const source of ['OpenGym', 'Hevy', 'Strong', 'Liftosaur', 'Flex', 'Lyftr', 'MacroFactor', 'Cronometer', 'Garmin Connect', 'Intervals.icu', 'TrainingPeaks', 'Open Food Facts', 'USDA FoodData Central', 'AFCD', 'wger', 'FitTrackee', 'Mealie', 'Tandoor']) {
     assert.ok(research.includes(source), `research missing ${source}`);

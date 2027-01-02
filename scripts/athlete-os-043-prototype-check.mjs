@@ -26,7 +26,7 @@ const PROTOTYPE_URL = 'docs/design/athlete-os-0.43.0/prototypes/prototype.html';
 const ROUTES = [
   'home', 'home-photo', 'desktop', 'calendar', 'editor', 'food', 'food-search', 'food-scan',
   'recipe', 'nutrition-analytics', 'coaching', 'weekly-review', 'server', 'sync', 'conflicts',
-  'appearance', 'navigation', 'alternatives', 'home-background-options', 'desktop-food'
+  'appearance', 'history', 'navigation', 'alternatives', 'home-background-options', 'desktop-food'
 ];
 const WIDTHS = [320, 360, 390, 412, 768, 1024, 1280, 1440, 1920, 2560];
 const TEXT_WIDTHS = [320, 390, 768, 1024, 1440];
@@ -63,10 +63,11 @@ function check(name, pass, detail = '') {
   else console.log(`✓ ${name}`);
 }
 
-function makeUrl(base, route, { theme = 'dark', text = '', accent = '' } = {}) {
+function makeUrl(base, route, { theme = 'dark', text = '', accent = '', nav = '' } = {}) {
   const q = new URLSearchParams({ theme });
   if (text) q.set('text', String(text));
   if (accent) q.set('accent', accent);
+  if (nav) q.set('nav', nav);
   return `${base}/${PROTOTYPE_URL}?${q.toString()}#/${route}`;
 }
 
@@ -93,49 +94,251 @@ async function openRoute(browser, base, route, options = {}) {
 async function measure(page) {
   return page.evaluate(() => {
     const vw = window.innerWidth;
-    const ignore = (el) => el.closest('.sr-only, [hidden], .sheet-backdrop[hidden]');
-    const inScrollable = (el) => {
-      let parent = el.parentElement;
-      while (parent && parent !== document.body && parent !== document.documentElement) {
-        const overflow = getComputedStyle(parent).overflowX;
-        if (overflow === 'auto' || overflow === 'scroll' || overflow === 'hidden' || overflow === 'clip') return true;
-        parent = parent.parentElement;
-      }
-      return false;
-    };
+    const vh = window.innerHeight;
+    const label = (el) => `${el.tagName.toLowerCase()}${el.dataset.action ? `[${el.dataset.action}]` : ''}${typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''} "${(el.innerText || el.getAttribute('aria-label') || el.getAttribute('value') || '').trim().slice(0, 36).replace(/\s+/g, ' ')}"`;
+    const styleOf = (el) => getComputedStyle(el);
     const visible = (el) => {
-      const style = getComputedStyle(el);
+      if (!(el instanceof Element)) return false;
+      const style = styleOf(el);
       if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
       const rect = el.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0;
     };
-    const label = (el) => `${el.tagName.toLowerCase()}${el.dataset.action ? `[${el.dataset.action}]` : ''}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''} "${(el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 32).replace(/\s+/g, ' ')}"`;
-    const clipped = [];
+    const ignored = (el) => !!el.closest('.sr-only, [hidden], .sheet-backdrop[hidden], [data-verification-allow-clip], script, style, noscript');
+    const decorative = (el) => !!el.closest('[aria-hidden="true"], [data-verification-decorative]');
+    const isSvgPart = (el) => el instanceof SVGElement || !!el.closest('svg');
+    const visibleResult = (rule, el, detail = '') => ({ rule, detail, label: label(el) });
+
+    const results = [];
+    const add = (rule, el, detail = '') => {
+      if (results.length >= 60) return;
+      if (!results.some((r) => r.rule === rule && r.label === label(el))) results.push(visibleResult(rule, el, detail));
+    };
+
+    // 1) Undetected intersections with clipping ancestors. Unlike the previous
+    // detector, overflow-hidden/clip containers no longer exempt their
+    // descendants; only explicit scoped allow attributes or decorative/hidden
+    // content do.
+    const clippingAncestors = (el) => {
+      const out = [];
+      let parent = el.parentElement;
+      while (parent && parent !== document.body && parent !== document.documentElement) {
+        const st = styleOf(parent);
+        const ox = st.overflowX, oy = st.overflowY;
+        const clipsX = ox === 'hidden' || ox === 'clip' || ox === 'auto' || ox === 'scroll';
+        const clipsY = oy === 'hidden' || oy === 'clip' || oy === 'auto' || oy === 'scroll';
+        if (clipsX || clipsY) out.push({ el: parent, clipsX, clipsY, ox, oy, allowX: parent.hasAttribute('data-allow-x-scroll'), allowY: parent.hasAttribute('data-allow-y-scroll'), allowClip: parent.hasAttribute('data-verification-allow-clip') });
+        parent = parent.parentElement;
+      }
+      return out;
+    };
+
     for (const el of document.querySelectorAll('#app *')) {
-      if (ignore(el) || inScrollable(el) || !visible(el)) continue;
+      if (ignored(el) || !visible(el)) continue;
+      if (decorative(el)) continue;
       const rect = el.getBoundingClientRect();
-      if (rect.right > vw + 1 || rect.left < -1) clipped.push(label(el));
+
+      // Viewport overflow (horizontal or vertical beyond the layout viewport).
+      const allowX = !!el.closest('[data-allow-x-scroll]');
+      const allowY = !!el.closest('[data-allow-y-scroll]');
+      if ((!allowX && (rect.right > vw + 1 || rect.left < -1)) || (!allowY && false)) add('viewport-clip', el, `${Math.round(rect.left)}..${Math.round(rect.right)} vs ${vw}`);
+      if (!isSvgPart(el) && (rect.bottom > vh + 2 && styleOf(el).position !== 'fixed' && !el.closest('.dock') && !el.closest('.desk-sidebar'))) {
+        // Elements below the fold are normal scrolling content, not clipping.
+      }
+
+      // Content truncated/overflowing inside its own box (including fixed-height
+      // overflow-hidden text, ellipsis/nowrap labels and wrapping regressions).
+      if (!isSvgPart(el) && el.tagName !== 'INPUT' && el.tagName !== 'SELECT' && el.tagName !== 'TEXTAREA') {
+        const st = styleOf(el);
+        const hiddenX = st.overflowX === 'hidden' || st.overflowX === 'clip';
+        const hiddenY = st.overflowY === 'hidden' || st.overflowY === 'clip';
+        const ownText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim().length > 0);
+        if (ownText && (hiddenX || hiddenY) && (el.clientWidth > 0 || el.clientHeight > 0)) {
+          const overflowX = el.scrollWidth > el.clientWidth + 1;
+          const overflowY = el.scrollHeight > el.clientHeight + 1;
+          const allowX = !!el.closest('[data-allow-x-scroll]');
+          const allowY = !!el.closest('[data-allow-y-scroll]');
+          if ((overflowX && !allowX) || (overflowY && !allowY)) add('truncated-content', el, `${el.scrollWidth}x${el.scrollHeight} > ${el.clientWidth}x${el.clientHeight}`);
+        }
+      }
+
+      // Any visible element (text, value, control, icon) extending past a
+      // clipping ancestor's padding box, including partial buttons/values.
+      if (!isSvgPart(el) && !el.closest('[data-allow-x-scroll]') && !el.closest('[data-allow-y-scroll]')) {
+        for (const anc of clippingAncestors(el)) {
+          if (anc.allowClip) continue;
+          const ar = anc.el.getBoundingClientRect();
+          const tooWide = anc.clipsX && (rect.left < ar.left - 1 || rect.right > ar.right + 1) && !anc.allowX;
+          const tooTall = anc.clipsY && (rect.top < ar.top - 1 || rect.bottom > ar.bottom + 1) && !anc.allowY;
+          if (tooWide || tooTall) {
+            add('container-clip', el, `${anc.el.className || anc.el.tagName} clips ${Math.round(rect.width)}x${Math.round(rect.height)}`);
+            break;
+          }
+        }
+      }
+
+      // Truncated SVG chart/axis labels (getBBox outside its viewBox).
+      if (el instanceof SVGTextElement && !decorative(el)) {
+        const svg = el.ownerSVGElement;
+        const vb = svg?.viewBox?.baseVal;
+        if (vb && vb.width > 0 && vb.height > 0) {
+          let box;
+          try { box = el.getBBox(); } catch { box = null; }
+          if (box) {
+            const transformed = (() => {
+              try {
+                const m = el.getCTM();
+                const sm = svg.getCTM();
+                if (!m || !sm) return box;
+                const rel = sm.inverse().multiply(m);
+                const p1 = new DOMPoint(box.x, box.y).matrixTransform(rel);
+                const p2 = new DOMPoint(box.x + box.width, box.y + box.height).matrixTransform(rel);
+                return { x: Math.min(p1.x, p2.x), y: Math.min(p1.y, p2.y), width: Math.abs(p2.x - p1.x), height: Math.abs(p2.y - p1.y) };
+              } catch { return box; }
+            })();
+            if (transformed.x < -1 || transformed.y < -1 || transformed.x + transformed.width > vb.width + 1 || transformed.y + transformed.height > vb.height + 1) {
+              add('clipped-svg-text', el, `${Math.round(transformed.x)},${Math.round(transformed.y)} ${Math.round(transformed.width)}x${Math.round(transformed.height)} vs ${vb.width}x${vb.height}`);
+            }
+          }
+        }
+      }
     }
+
+    // 2) Interactive targets below 44×44 CSS px.
     const smallControls = [];
     for (const el of document.querySelectorAll('#app button, #app a[href], #app input, #app select, #app textarea, #app [role="button"]')) {
-      if (ignore(el) || !visible(el)) continue;
+      if (ignored(el) || !visible(el)) continue;
       if (el.tagName === 'INPUT' && ['hidden', 'checkbox', 'radio'].includes(el.type)) continue;
       const rect = el.getBoundingClientRect();
       if (rect.width < 44 || rect.height < 44) {
         smallControls.push(`${label(el)} ${Math.round(rect.width)}×${Math.round(rect.height)}`);
       }
-      if (smallControls.length >= 12) break;
+      if (smallControls.length >= 20) break;
     }
+    for (const item of smallControls) results.push({ rule: 'small-control', detail: item.length > 120 ? item.slice(0, 120) : item, label: item });
+    if (smallControls.length > 20) results.push({ rule: 'small-control-truncated', detail: `${smallControls.length}+ total` , label: 'small controls list truncated' });
+
+    // 3) Controls already covered by a fixed dock/overlay at the current
+    // scroll position (fixture proves this; routes additionally get a focused
+    // scroll-into-view check).
+    const obscured = [];
+    const pageLocked = document.documentElement.scrollHeight <= vh + 1;
+    for (const el of document.querySelectorAll('#app button, #app a[href], #app input, #app select, #app [role="button"]')) {
+      if (ignored(el) || !visible(el) || decorative(el)) continue;
+      const ownPos = styleOf(el).position;
+      if (!pageLocked && ownPos !== 'fixed' && ownPos !== 'sticky') continue;
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      if (cx < 1 || cy < 1 || cx > vw - 1 || cy > vh - 1) continue;
+      const top = document.elementFromPoint(cx, cy);
+      if (!top || top === el || el.contains(top) || top.contains(el)) continue;
+      if (top.closest('.dock, [data-fixed-overlay], .fixed-overlay')) {
+        obscured.push(`${label(el)} covered by ${label(top.closest('.dock, [data-fixed-overlay], .fixed-overlay'))}`);
+      }
+      if (obscured.length >= 10) break;
+    }
+    for (const item of obscured) results.push({ rule: 'obscured-control', detail: item.slice(0, 160), label: item.slice(0, 120) });
+
+    const clip = (rule) => results.filter((r) => r.rule === rule);
+    const clipped = results.filter((r) => r.rule !== 'small-control' && r.rule !== 'small-control-truncated');
     return {
       clientWidth: document.documentElement.clientWidth,
       scrollWidth: document.documentElement.scrollWidth,
       scrollHeight: document.documentElement.scrollHeight,
-      clipped: clipped.slice(0, 12),
+      violations: results.slice(0, 40),
+      violationCount: results.length,
+      clipped: clipped.slice(0, 15),
       clippedCount: clipped.length,
+      clippedRules: [...new Set(clipped.map((r) => r.rule))],
       smallControls: smallControls.slice(0, 12),
-      smallCount: smallControls.length
+      smallCount: smallControls.length,
+      obscuredCount: obscured.length
     };
   });
+}
+
+/**
+ * Focus/keyboard-overlap and fixed-dock clearance check.
+ * Scrolls to bottom to prove the last content is not permanently hidden
+ * behind a fixed dock, then focuses/scrolls controls into view and verifies a
+ * fixed dock does not cover the focused control.
+ */
+async function dockAndKeyboardCheck(page) {
+  return page.evaluate(async () => {
+    const issues = [];
+    const dock = document.querySelector('.dock, [data-fixed-overlay], .fixed-overlay');
+    if (!dock) return issues;
+    const label = (el) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.dataset.action ? `[${el.dataset.action}]` : ''} "${(el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 28).replace(/\s+/g, ' ')}"`;
+    const scrollY = window.scrollY;
+    const app = document.querySelector('#app .mobile-app') || document.querySelector('#app');
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+    const dockTop = dock.getBoundingClientRect().top;
+    if (app) {
+      const leaves = [...app.querySelectorAll('main *, .mobile-content *')].filter((el) => {
+        if (el.closest('.dock, [data-fixed-overlay], .fixed-overlay, .sr-only, [hidden], [aria-hidden="true"], svg')) return false;
+        if (el.children.length) return false;
+        const st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden') return false;
+        return (el.textContent || '').trim().length > 0 && el.getBoundingClientRect().height > 0;
+      });
+      const maxBottom = leaves.reduce((max, el) => Math.max(max, el.getBoundingClientRect().bottom), 0);
+      if (maxBottom > dockTop + 1.5) issues.push(`dock-clearance: last content bottom ${Math.round(maxBottom)} exceeds dock top ${Math.round(dockTop)}`);
+    }
+    window.scrollTo(0, scrollY);
+    await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+    const candidates = [...document.querySelectorAll('#app input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), #app select, #app textarea, #app [data-verify-focus]')].filter((el) => {
+      if (el.closest('.sr-only, [hidden]')) return false;
+      const st = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 0 && r.height > 0;
+    });
+    for (const el of candidates.slice(0, 6)) {
+      try {
+        el.focus({ preventScroll: true });
+        el.scrollIntoView({ block: 'center', inline: 'nearest' });
+        await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const top = document.elementFromPoint(cx, cy);
+        if (top && top !== el && !el.contains(top) && !top.contains(el) && top.closest('.dock, [data-fixed-overlay], .fixed-overlay')) {
+          issues.push(`keyboard-overlap: ${label(el)} covered by dock after focus scrollIntoView`);
+        }
+        if (r.bottom > window.innerHeight + 1 || r.top < -1) issues.push(`keyboard-overlap: ${label(el)} outside viewport after focus scrollIntoView`);
+      } catch { /* ignore non-focusable */ }
+    }
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
+    window.scrollTo(0, 0);
+    return issues;
+  });
+}
+
+async function runDetectorRegressions(browser, base) {
+  const failuresUrl = `${base}/docs/design/athlete-os-0.43.0/verification/fixtures/detector-failures.html`;
+  const exceptionsUrl = `${base}/docs/design/athlete-os-0.43.0/verification/fixtures/detector-exceptions.html`;
+  const context = await browser.newContext({ viewport: { width: 320, height: 240 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(failuresUrl, { waitUntil: 'load' });
+  await page.waitForTimeout(80);
+  const failedMeasure = await measure(page);
+  const focusIssues = await dockAndKeyboardCheck(page);
+  const expectedRules = ['truncated-content', 'container-clip', 'clipped-svg-text', 'small-control', 'viewport-clip', 'obscured-control'];
+  const foundRules = [...new Set([...failedMeasure.clippedRules, ...failedMeasure.violations.map((v) => v.rule), ...(focusIssues.length ? ['keyboard-overlap'] : [])])];
+  const missing = expectedRules.filter((r) => !foundRules.includes(r));
+  check('R4 detector regression: failure fixture is caught', missing.length === 0, `missing [${missing.join(', ')}] found [${foundRules.join(', ')}]`);
+  check('R4 detector regression: fixed dock/focus overlap is caught', focusIssues.some((i) => i.includes('keyboard-overlap')) || focusIssues.some((i) => i.includes('dock-clearance')), focusIssues.join('; '));
+  const fixtureExpects = await page.evaluate(() => [...document.querySelectorAll('[data-expect-rule]')].map((el) => ({ rule: el.dataset.expectRule, text: (el.textContent || '').trim().slice(0, 30) })));
+  const fixtureFound = new Set([...failedMeasure.violations.map((v) => v.rule), ...(focusIssues.length ? ['keyboard-overlap'] : [])]);
+  const uncovered = fixtureExpects.filter((e) => !fixtureFound.has(e.rule));
+  check('R4 detector regression: every expected fixture category detected', uncovered.length === 0, uncovered.map((u) => `${u.rule}:${u.text}`).join('; '));
+
+  await page.goto(exceptionsUrl, { waitUntil: 'load' });
+  await page.waitForTimeout(80);
+  const cleanMeasure = await measure(page);
+  const cleanFocus = await dockAndKeyboardCheck(page);
+  check('R4 detector exceptions: decorative/explicit scroll/sr-only stay clean', cleanMeasure.violationCount === 0 && cleanFocus.length === 0, `${cleanMeasure.violationCount} violation(s): ${cleanMeasure.violations.slice(0, 4).map((v) => v.rule + ':' + v.detail).join('; ')} ${cleanFocus.join('; ')}`);
+  await context.close();
+  return { failRules: foundRules, expectedRules, missing, focusIssues, exceptionsViolations: cleanMeasure.violations, exceptionsFocus: cleanFocus };
 }
 
 async function runLayoutSweep(browser, base) {
@@ -159,11 +362,13 @@ async function runLayoutSweep(browser, base) {
       await page.waitForSelector('#app > *');
       await page.waitForTimeout(20);
       const m = await measure(page);
-      const row = { route, width, theme: 'dark', text: 100, ...m };
+      const dockIssues = width === 390 ? await dockAndKeyboardCheck(page) : [];
+      const row = { route, width, theme: 'dark', text: 100, ...m, dockKeyboardIssues: dockIssues };
       rows.push(row);
       if (m.scrollWidth > m.clientWidth + 1) failures.push(`${route}@${width}: document scroll ${m.scrollWidth}>${m.clientWidth}`);
-      if (m.clippedCount > 0) failures.push(`${route}@${width}: clipped ${m.clipped.slice(0, 3).join(' | ')}`);
+      if (m.clippedCount > 0) failures.push(`${route}@${width}: ${m.clippedCount} clipping violation(s): ${m.clipped.slice(0, 3).map((v) => `${v.rule} ${v.label}`).join(' | ')}`);
       if (m.smallCount > 0) failures.push(`${route}@${width}: small target ${m.smallControls.slice(0, 3).join(' | ')}`);
+      for (const issue of dockIssues) failures.push(`${route}@${width}: ${issue}`);
     }
   }
   for (const width of TEXT_WIDTHS) {
@@ -176,7 +381,7 @@ async function runLayoutSweep(browser, base) {
       const row = { route, width, theme: 'dark', text: 200, ...m };
       rows.push(row);
       if (m.scrollWidth > m.clientWidth + 1) failures.push(`${route}@${width} text200: document scroll ${m.scrollWidth}>${m.clientWidth}`);
-      if (m.clippedCount > 0) failures.push(`${route}@${width} text200: clipped ${m.clipped.slice(0, 3).join(' | ')}`);
+      if (m.clippedCount > 0) failures.push(`${route}@${width} text200: ${m.clippedCount} clipping violation(s): ${m.clipped.slice(0, 3).map((v) => `${v.rule} ${v.label}`).join(' | ')}`);
       // Control sizes are checked at 100% text; at 200% wrapping is expected to reflow, targets remain ≥44.
       if (m.smallCount > 0) failures.push(`${route}@${width} text200: small target ${m.smallControls.slice(0, 3).join(' | ')}`);
     }
@@ -191,17 +396,18 @@ async function runLayoutSweep(browser, base) {
         const m = await measure(page);
         rows.push({ route, width, theme, text: 100, ...m });
         if (m.scrollWidth > m.clientWidth + 1) failures.push(`${route}@${width} ${theme}: document scroll ${m.scrollWidth}>${m.clientWidth}`);
-        if (m.clippedCount > 0) failures.push(`${route}@${width} ${theme}: clipped ${m.clipped.slice(0, 3).join(' | ')}`);
+        if (m.clippedCount > 0) failures.push(`${route}@${width} ${theme}: ${m.clippedCount} clipping violation(s): ${m.clipped.slice(0, 3).map((v) => `${v.rule} ${v.label}`).join(' | ')}`);
       }
     }
   }
   await page.close();
   externalTotal = listenerExternal.length;
   pageErrors = listenerErrors.length;
+  const detector = await runDetectorRegressions(browser, base);
   check('No external network requests from prototype', externalTotal === 0, `${externalTotal} external request(s)`);
   check('No prototype page errors during layout sweep', pageErrors === 0, listenerErrors.slice(0, 3).join('; '));
   check('Layout sweep: no document overflow/clipping/small targets', failures.length === 0, failures.slice(0, 8).join(' ; '));
-  return { rows, failures, externalTotal, pageErrors };
+  return { rows, failures, externalTotal, pageErrors, detector };
 }
 
 async function runInteractions(browser, base) {
@@ -426,10 +632,51 @@ async function runInteractions(browser, base) {
   {
     const { context, page, errors: pageErrors } = await openRoute(browser, base, 'navigation', { width: 1440 });
     await page.click('[data-action="set-nav-concept"][data-concept="B"]');
-    check('Navigation: concept B shows five-dock preview', await page.evaluate(() => document.querySelector('.nav-dock-demo').classList.contains('five') && document.querySelector('.nav-dock-demo').innerText.includes('Food')), '');
+    check('Navigation: concept B keeps five-item default and History', await page.evaluate(() => document.querySelector('.nav-dock-demo').classList.contains('five') && document.querySelector('.nav-dock-demo').innerText.includes('History') && !document.body.innerText.includes('Six destinations')), '');
+    await page.click('[data-action="set-nav-concept"][data-concept="C"]');
+    check('Navigation: concept C keeps five-item default and History', await page.evaluate(() => document.querySelector('.nav-dock-demo').classList.contains('five') && document.querySelector('.nav-dock-demo').innerText.includes('History')), '');
     await page.click('[data-action="set-nav-concept"][data-concept="A"]');
-    check('Navigation: concept A restores four-dock recommendation', await page.evaluate(() => document.querySelector('.nav-dock-demo').classList.contains('four') && document.body.innerText.includes('Four destinations + contextual modules')), '');
+    check('Navigation: concept A preserves five-item default and optional four-item', await page.evaluate(() => document.querySelector('.nav-dock-demo').classList.contains('five') && document.body.innerText.includes('Optional four-item mode') && document.body.innerText.includes('History')), '');
     check('Navigation: no page errors', pageErrors.length === 0, pageErrors.join('; '));
+    await context.close();
+  }
+  // -- R1 five-item default + optional four-item + History primary destination ---
+  {
+    const { context, page, errors: pageErrors } = await openRoute(browser, base, 'home', { width: 390 });
+    check('R1 Home: five-item default dock with History and Analytics', await page.evaluate(() => { const spans = [...document.querySelectorAll('.dock span')].map((x) => x.textContent); return document.querySelector('.dock').classList.contains('dock--five') && spans.join(',') === 'Home,Train,History,Analytics,Plans'; }), '');
+    await page.click('.dock a[href="#/history"]');
+    await page.waitForTimeout(40);
+    check('R1 History: persistent five-item dock reaches History', await page.evaluate(() => location.hash === '#/history' && document.querySelector('.dock .is-active span')?.textContent === 'History'), '');
+    await page.locator('#historySearchInput').fill('Enduro');
+    await page.waitForTimeout(40);
+    check('R1 History: search filters exact records', await page.locator('.food-result').count() === 1 && (await page.locator('.food-result').innerText()).includes('Enduro'), '');
+    await page.locator('#historySearchInput').fill('');
+    await page.waitForTimeout(30);
+    await page.click('[data-action="set-history-filter"][data-filter="Strength"]');
+    check('R1 History: filters narrow records', await page.locator('.food-result').count() === 2, String(await page.locator('.food-result').count()));
+    await page.click('[data-action="set-history-view"][data-view="calendar"]');
+    check('R1 History: calendar/list switch keeps same records accessible', await page.locator('.mini-month').isVisible() && await page.locator('.food-result').count() === 2, '');
+    await page.locator('.food-result').first().click();
+    check('R1 History: exact record detail opens with explicit Back', await page.locator('[data-action="history-back"]').isVisible() && await page.locator('#app').innerText().then((t) => t.includes('Exact record detail')), '');
+    await page.click('[data-action="history-back"]');
+    check('R1 History: Back returns to History with filter preserved', await page.evaluate(() => window.__athleteOsPrototype.state.historyFilter === 'Strength' && window.__athleteOsPrototype.state.historySelected === null), '');
+    check('R1 History: no page errors', pageErrors.length === 0, pageErrors.join('; '));
+    await context.close();
+  }
+  {
+    const { context, page, errors: pageErrors } = await openRoute(browser, base, 'home', { width: 390, nav: 'four' });
+    check('R1 optional four-item mode preserves History header action', await page.evaluate(() => document.querySelector('.dock').classList.contains('dock--four') && [...document.querySelectorAll('.dock span')].map((x) => x.textContent).join(',') === 'Home,Train,Analytics,Plans' && !!document.querySelector('.head-actions a[href="#/history"]')), '');
+    check('R1 optional four-item: no page errors', pageErrors.length === 0, pageErrors.join('; '));
+    await context.close();
+  }
+  // -- R2 readiness observation separation ------------------------------------
+  {
+    const { context, page, errors: pageErrors } = await openRoute(browser, base, 'home', { width: 390 });
+    check('R2 Home: separates today observations, latest HRV date and missing today', await page.locator('#app').innerText().then((t) => t.includes('HRV not recorded today') && t.includes('latest 61 ms, 3 Jan') && !t.includes('HRV 61 ms ·')), '');
+    await page.goto(makeUrl(base, 'desktop', { theme: 'dark' }), { waitUntil: 'load' });
+    await page.waitForTimeout(40);
+    check('R2 Desktop: never displays HRV 61 ms as today', await page.locator('#app').innerText().then((t) => t.includes('HRV · today') && t.includes('Not recorded') && t.includes('Latest HRV · 3 Jan') && t.includes('Missing today')), '');
+    check('R2 readiness: no page errors', pageErrors.length === 0, pageErrors.join('; '));
     await context.close();
   }
 
@@ -471,8 +718,10 @@ async function main() {
       failures: layout.failures,
       externalRequests: layout.externalTotal,
       pageErrors: layout.pageErrors,
+      detectorRegression: layout.detector,
       notes: [
-        'Each row is a real Chromium render of the isolated prototype. clipped counts elements whose visible bounding box extends outside the viewport; elements inside deliberate inner horizontal scrollers are excluded.',
+        'Each row is a real Chromium render of the isolated prototype. Violations cover viewport clipping, clipping by overflow ancestors, truncated/ellipsis content, cut-off SVG chart labels, oversized fixed overlays and controls under 44x44. Intentional decorative/scroll exceptions are explicit (aria-hidden, data-verification-allow-clip, data-allow-x-scroll, data-allow-y-scroll). Regression fixtures prove the detector catches actual failures.',
+        'dockKeyboardIssues cover fixed-dock clearance at the end of scroll and focused input/select visibility after scrollIntoView at 390px.',
         'Target sizes are measured in CSS pixels; 44×44 minimum is checked for interactive controls at 100% text and 200% text reflow.',
         'This prototype is documentation only and is never shipped in the staged web root or service-worker precache.'
       ],

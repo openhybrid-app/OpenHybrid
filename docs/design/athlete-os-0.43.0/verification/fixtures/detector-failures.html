@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R4 detector regression failures</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#111;color:#eee;font:14px system-ui;width:320px;overflow-x:hidden}
+  #app{width:320px;padding:8px;display:grid;gap:10px}
+  .truncated{width:110px;height:22px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .clip-helper{position:relative}
+  .clip-box{width:70px;height:28px;overflow:hidden}
+  .clip-box button{width:190px;height:44px}
+  .value-box{width:62px;height:20px;overflow:hidden;white-space:nowrap}
+  .wrap-box{width:60px;height:22px;overflow:hidden}
+  .fixed-dock{position:fixed;left:0;right:0;bottom:0;height:72px;background:#222;z-index:50;border-top:1px solid #555}
+  .focus-target{position:fixed;left:12px;bottom:12px;width:170px;height:44px;z-index:1}
+  .small-btn{width:30px;height:30px}
+  .offscreen{position:absolute;left:280px;width:120px;height:24px;white-space:nowrap}
+</style></head><body>
+<div id="app" data-verify-root>
+  <div class="truncated" data-expect-rule="truncated-content">This label is much too long for the box</div>
+  <div class="clip-helper"><div class="clip-box"><button type="button" data-expect-rule="container-clip">Partially hidden button</button></div></div>
+  <div class="value-box" data-expect-rule="truncated-content">Inaccessible value 1,234 kg</div>
+  <div class="wrap-box">Wrapping text regresses at enlarged size</div>
+  <svg width="110" height="28" viewBox="0 0 110 28" style="overflow:hidden;display:block" aria-label="Cut off chart">
+    <text x="55" y="18" font-size="13" fill="#eee" data-expect-rule="clipped-svg-text">Very long cut-off chart label</text>
+  </svg>
+  <div class="clip-helper"><div class="clip-box"><button type="button" data-expect-rule="container-clip">Background controls cut off</button></div></div>
+  <button type="button" class="small-btn" data-expect-rule="small-control">x</button>
+  <span class="offscreen" data-expect-rule="viewport-clip">Off-screen value</span>
+  <button type="button" class="focus-target" id="coveredFocus" data-verify-focus>Covered focus target</button>
+</div>
+<nav class="fixed-dock dock" data-fixed-overlay aria-label="Fixture dock"></nav>
+</body></html>
