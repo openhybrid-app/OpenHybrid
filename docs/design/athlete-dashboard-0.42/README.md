@@ -279,7 +279,7 @@ Highlights:
 - **Verification:** production goldens + 3-year/10-year synthetic history,
   persistence/cache/intro/integrity tests, four permanent production
   dashboard/navigation browser checks added to the authoritative inventory
-  (**103 checks**: 99 preserved + 4 new), build-id/precache regeneration and
+  (**104 checks** after the 0.42.1 remediation addition: 103 from 0.42.0 + 1 remediation check), build-id/precache regeneration and
   gate results recorded in [`phase-b/05-verification.md`](phase-b/05-verification.md);
   correction registers
   [`phase-b/11-b1-correction-register.md`](phase-b/11-b1-correction-register.md)

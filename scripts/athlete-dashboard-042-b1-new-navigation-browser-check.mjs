@@ -289,8 +289,10 @@ async function main() {
       assert.equal(await page.locator('#settingsProfilePanel [data-action="pick-avatar"]').count(), 1, 'profile avatar picker reachable via New Settings');
       // Weight history / body measures route into the New Analytics Body area from New Settings.
       await page.locator('#settingsProfilePanel [data-action="open-analytics"][data-context="bodyweight"]').first().click();
-      await page.waitForSelector('.dsh-analytics', { timeout: 10000 });
+      await page.waitForSelector('#analytics-bodyweight.active', { timeout: 10000 });
+      assert.equal(await page.locator('#analytics-bodyweight.active').isVisible(), true, 'full bodyweight history/edit owner opens in the New shell');
       assert.equal(await page.locator('.bottom-nav [data-target="analytics"]').getAttribute('aria-label'), 'Analytics', 'New Analytics remains the shell surface');
+      assert.equal(await page.locator('.bottom-nav').isVisible(), true, 'bottom navigation persists in detailed analytics');
       await clickHome();
 
       await openSettingsRoot();
@@ -299,7 +301,8 @@ async function main() {
       await page.locator('#settingsOverlay [data-action="open-settings-profile"]').first().click();
       await page.waitForSelector('#settingsProfilePanel.active', { timeout: 10000 });
       await page.locator('#settingsProfilePanel [data-action="open-analytics"][data-context="measures"]').first().click();
-      await page.waitForSelector('.dsh-analytics', { timeout: 10000 });
+      await page.waitForSelector('#analytics-measures.active', { timeout: 10000 });
+      assert.equal(await page.locator('#analytics-measures.active').isVisible(), true, 'measures and progress photos owner opens in the New shell');
       await clickHome();
 
       // Equipment page controls.

@@ -483,7 +483,7 @@ test('B1 R1 audit: all nine Analytics areas keep headline, first comparison, cha
       assert.ok(firstComp, `${scenario}/${areaId} first comparison exists`);
       assert.equal(primary.comparison.text, firstComp.text, `${scenario}/${areaId} chart comparison matches hero comparison`);
       if (areaId === 'load') {
-        assert.match(area.headline, /TSB|—/);
+        assert.match(area.headline, /TSB|No rated load history/);
         assert.match(primary.title, /TSB|Training balance/i, 'load hero TSB is matched by primary chart');
         assert.equal(primary.series[0].id, 'tsb');
         assert.match(firstComp.label, /TSB/);

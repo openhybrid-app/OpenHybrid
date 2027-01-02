@@ -65,9 +65,9 @@ export function renderStreakDetail(data, getState, getDays) {
       detailEl.innerHTML = '<p style="color:var(--text-muted);font-size:0.75rem;">Complete workouts to build your streak.</p>';
     } else {
       const streakMsg = escapeHtml(streak >= 7
-        ? `🔥 ${streak}-day streak! Momentum is everything.`
+        ? `${streak}-day streak. Momentum is everything.`
         : streak >= 3
-        ? `💪 ${streak} days in a row. Keep it going!`
+        ? `${streak} days in a row. Keep it going!`
         : streak === 0
         ? `Start today to begin a new streak.`
         : `${streak} day streak. Every day counts.`);
@@ -75,13 +75,13 @@ export function renderStreakDetail(data, getState, getDays) {
       const fz = streakFreezeInfo(appState);
       const freezeMax = Math.max(0, Number(fz.max) || 0);
       const freezeAvailable = Math.max(0, Math.min(freezeMax, Number(fz.available) || 0));
-      const freezeIcons = Array.from({ length: freezeMax }, (_, i) =>
-        `<span style="opacity:${i < freezeAvailable ? 1 : 0.25};font-size:1.1rem;">🧊</span>`).join(' ');
+      const freezePips = `<span class="streak-freeze-pips" aria-hidden="true">${Array.from({ length: freezeMax }, (_, i) =>
+        `<span class="streak-freeze-pip${i < freezeAvailable ? ' is-available' : ''}"></span>`).join('')}</span>`;
       const freezeCard = `
-        <div class="card-dark p-3 mb-3" style="border:1px solid rgba(59,130,246,0.28);background:rgba(59,130,246,0.06);">
+        <div class="card-dark p-3 mb-3">
           <div class="flex-between" style="align-items:center;">
             <div>
-              <div class="font-heavy text-inverse" style="font-size:0.9rem;">Streak freezes ${freezeIcons}</div>
+              <div class="font-heavy text-inverse" style="font-size:0.9rem;">Streak freezes ${freezePips}</div>
               <div class="text-muted" style="font-size:0.72rem;margin-top:3px;line-height:1.4;">
                 ${freezeAvailable > 0
                   ? `${freezeAvailable} of ${freezeMax} banked — one automatically covers a missed day so your streak survives.`
@@ -92,7 +92,7 @@ export function renderStreakDetail(data, getState, getDays) {
         </div>`;
 
       detailEl.innerHTML = `
-        <div class="card-dark p-3 mb-3" style="border:1px solid rgba(245,158,11,0.3);background:rgba(245,158,11,0.06);">
+        <div class="card-dark p-3 mb-3">
           <div class="font-heavy text-inverse" style="font-size:1rem;">${streakMsg}</div>
         </div>
         ${freezeCard}

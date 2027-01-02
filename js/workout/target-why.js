@@ -9,6 +9,13 @@
 // =============================================================================
 import { displayWeightString } from '../metrics/weight-unit.js';
 
+function programWeekNumber(week) {
+  if (typeof week === 'number') return Number.isInteger(week) && week > 0 ? week : null;
+  const text = String(week ?? '').trim();
+  if (!/^[1-9]\d*$/.test(text)) return null;
+  return Number(text);
+}
+
 /**
  * @param {{ message?: string, isStalled?: boolean, isFatigueOverload?: boolean, suggestedWeight?: string|number, progression?: { rationale?: string }|null }|null|undefined} diagnostic
  * @param {{ week?: string|number, sets?: number, reps?: string|number, hasVisibleHistory?: boolean }} [target]
@@ -23,8 +30,14 @@ export function explainTarget(diagnostic, { week, sets, reps, hasVisibleHistory 
   // A visible "Last performed" panel is history even when it is archived and
   // therefore outside this activation's progression scope; never claim first time.
   if (!hasHistory && !hasVisibleHistory) return 'First time logging this — today sets your baseline.';
-  if (week && sets && reps) {
-    return `Program prescription for week ${week} — ${sets} × ${reps}.`;
+  if (sets && reps) {
+    const weekNumber = programWeekNumber(week);
+    // One-off/routine/resumed sessions use non-numeric storage keys such as
+    // "session:..." or "ses_..."; never leak those internal identifiers into
+    // the athlete-facing explanation.
+    return weekNumber != null
+      ? `Program prescription for week ${weekNumber} — ${sets} × ${reps}.`
+      : `Program prescription — ${sets} × ${reps}.`;
   }
   return '';
 }

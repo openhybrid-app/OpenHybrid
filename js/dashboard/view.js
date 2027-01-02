@@ -24,6 +24,8 @@ import {
   exportDashboardTransfer, importDashboardTransfer, commitDashboardTransfer,
 } from './layout-transfer.js';
 import { setDashboardMode, buildProductionDashboard, buildProductionToday, buildProductionAnalytics, isNextDashboard, DASHBOARD_AREAS } from './state.js';
+import { moduleEnabled } from '../modules.js';
+import { PRIMARY_ANALYTICS_RANGE_IDS, COMPLETED_WEEK_RANGES } from './analytics-model.js';
 
 const SHEET_ID = 'dshDialog';
 /** @type {any} */
@@ -53,9 +55,6 @@ const state = {
   strengthGoalId: null,
   measuredChartWidth: null,
 };
-let classicHomeMarkup = '';
-let classicAnalyticsMarkup = '';
-let capturedClassic = false;
 let dialogHistoryEntry = false;
 let bound = false;
 
@@ -105,20 +104,45 @@ function formatNumber(value, decimals = 0) {
 function svgIcon(name, size = 20) { return icon(name, { size }); }
 
 function captureClassic() {
-  if (typeof document === 'undefined') return;
-  const home = document.getElementById('view-home');
-  const analytics = document.getElementById('view-analytics');
-  if (home && home.dataset.dshNext !== '1') classicHomeMarkup = home.innerHTML;
-  if (analytics && analytics.dataset.dshNext !== '1') classicAnalyticsMarkup = analytics.innerHTML;
-  capturedClassic = !!(home || analytics);
+  // Classic Home/Analytics DOM is preserved in place and only hidden while the
+  // New experience owns a dedicated mount. It is never replaced by markup
+  // snapshots, so every legacy detailed view can still render into its real
+  // canonical DOM when opened from the New shell.
 }
 function restoreClassicMarkup() {
-  if (!capturedClassic) return;
   const home = document.getElementById('view-home');
   const analytics = document.getElementById('view-analytics');
-  if (home && home.dataset.dshNext === '1') { home.innerHTML = classicHomeMarkup; delete home.dataset.dshNext; }
-  if (analytics && analytics.dataset.dshNext === '1') { analytics.innerHTML = classicAnalyticsMarkup; delete analytics.dataset.dshNext; }
+  // Canonical classic Home nodes were moved into the New mount; return them to
+  // their original parents BEFORE clearing the mount so Classic keeps them.
+  const overtraining = document.getElementById('homeOvertrainingCard');
+  const alerts = document.getElementById('homeAlerts');
+  if (overtraining && alerts && overtraining.parentElement !== alerts) alerts.appendChild(overtraining);
+  const modules = document.getElementById('homeModules');
+  const layout = document.querySelector('#view-home .hm-layout');
+  if (modules && layout && modules.parentElement !== layout) layout.appendChild(modules);
+  const nudge = document.getElementById('homeBackupNudge');
+  if (nudge && home && nudge.parentElement !== home) home.appendChild(nudge);
+  const firstRun = document.getElementById('homeFirstRun');
+  if (firstRun && home && firstRun.parentElement !== home) home.appendChild(firstRun);
+  if (home) delete home.dataset.dshNext;
+  if (analytics) delete analytics.dataset.dshNext;
+  const homeMount = document.getElementById('dshHomeRoot');
+  if (homeMount) homeMount.innerHTML = '';
+  const analyticsMount = document.getElementById('dshAnalyticsRoot');
+  if (analyticsMount) analyticsMount.innerHTML = '';
   document.querySelectorAll(`#${SHEET_ID}`).forEach((node) => node.remove());
+}
+function ensureDashboardMount(viewId, mountId) {
+  const root = document.getElementById(viewId);
+  if (!root) return null;
+  let mount = document.getElementById(mountId);
+  if (!mount) {
+    mount = document.createElement('div');
+    mount.id = mountId;
+    mount.className = mountId === 'dshHomeRoot' ? 'dsh-home-root' : 'dsh-analytics-root';
+    root.appendChild(mount);
+  }
+  return mount;
 }
 
 /* ── Artwork + readiness helpers ───────────────────────────────────────────── */
@@ -412,6 +436,9 @@ function renderToday(stateObj, model) {
   };
   const briefVisible = isVisible('brief');
   const orderedCards = cards.order.filter((id) => id !== 'brief' && isVisible(id)).map((id) => cardHtml[id]).join('');
+  const fasting = stateObj?.fastingSession?.active
+    ? `<button type="button" class="dsh-quick-chip dsh-quick-chip--active" data-action="open-fasting-detail">${svgIcon('timer', 16)}<span>Fasting · ${esc(Math.floor(Number(model.today.fasting?.hours) || 0))}h</span></button>`
+    : '';
   return `<div class="dsh dsh-home" data-today-style="${esc(todayStyle)}" data-artwork="${artworkOn ? 'on' : 'off'}">
     <header class="dsh-header">
       <div><div class="dsh-eyebrow">${esc(today.dateLabel || todayKey())}</div><h1>${esc(model.today.greeting || 'Today')}</h1></div>
@@ -430,12 +457,31 @@ function renderToday(stateObj, model) {
           <h2 id="dshHeroTitle">${esc(decision.title || 'Today')}</h2>
           <p>${esc(decision.subtitle || decision.guidance || '')}</p>
           ${todayStyle === 'athletic' ? `<div class="dsh-hero__stats"><span><b>${readiness.hasScore ? readiness.score : '—'}</b> Readiness</span><span><b>${esc(programme.split(' · ').pop() || '—')}</b> Phase</span></div>` : ''}
-          <div class="dsh-hero__actions">${primaryActionButton(decision, today)}</div>
+          <div class="dsh-hero__actions">${primaryActionButton(decision, today)}<button type="button" class="dsh-ghost dsh-hero__alt" data-action="open-program-workout-picker">Choose another</button></div>
         </div>
       </section>
       ${briefVisible ? cardHtml.brief : ''}
     </div>
     <div class="dsh-cards-grid">${orderedCards}</div>
+    <div class="dsh-quick-actions" aria-label="Quick actions">
+      <button type="button" class="dsh-quick-chip" data-action="open-bw-sheet">${svgIcon('scale', 16)}<span>Log weigh-in</span></button>
+      <button type="button" class="dsh-quick-chip" data-action="open-wellness-checkin">${svgIcon('heart', 16)}<span>Daily check-in</span></button>
+      <button type="button" class="dsh-quick-chip" data-action="start-empty-workout">${svgIcon('plus', 16)}<span>Empty workout</span></button>
+      <button type="button" class="dsh-quick-chip" data-action="open-manual-activity-log">${svgIcon('activity', 16)}<span>Log activity</span></button>
+      <button type="button" class="dsh-quick-chip" data-action="log-past-session">${svgIcon('history', 16)}<span>Log past</span></button>
+      ${fasting}
+    </div>
+    <section class="dsh-home-more" aria-label="More Home modules">
+      <div class="dsh-home-alerts" id="dshHomeExtras"></div>
+      <div class="dsh-home-more__head">
+        <span class="dsh-eyebrow">Classic Home modules</span>
+        <button type="button" class="dsh-report-link" data-action="open-customize" data-surface="home">Choose modules &amp; order →</button>
+      </div>
+      <details class="dsh-details dsh-legacy-modules" id="dshLegacyModules">
+        <summary>More Home modules · recent records, activity, muscles, trends &amp; volume</summary>
+        <div class="dsh-legacy-modules__grid" id="dshLegacyModulesMount"></div>
+      </details>
+    </section>
   </div>`;
 }
 
@@ -542,9 +588,9 @@ function renderChartSvg(chart, activeIndex, compare) {
   const secondary = overlayField ? points.map((p) => chartField(p, overlayField)) : points.map(() => null);
   const previous = compare && chart.previous ? points.map((_, i) => chartField(prev[i], field)) : points.map(() => null);
   const all = [...primary, ...secondary, ...previous].filter((v) => v != null);
-  if (!points.length || !all.length) return `<div class="dsh-empty"><strong>${esc(chart.emptyHeadline || 'No data in this range')}</strong></div>`;
+  if (!points.length || !all.length) return `<div class="dsh-empty"><strong>${esc(chart.emptyHeadline || 'No data recorded in this range')}</strong>${chart.description ? `<p class="dsh-muted dsh-small">${esc(chart.description)}</p>` : ''}</div>`;
   const { W, compact } = chartDimensions();
-  const H = compact ? 116 : 220;
+  const H = compact ? 178 : 220;
   // Real rendered pixels match viewBox user units closely at both phone and
   // desktop widths, so a 12-unit label is approximately 12 CSS pixels.
   const fontSize = compact ? 11.5 : 12;
@@ -610,20 +656,26 @@ function chartReadout(chart, activeIndex, compare) {
   const delta = currentValue != null && previousValue != null ? currentValue - previousValue : null;
   const allowPct = active.format !== 'percent' && active.format !== 'signed' && chart.id !== 'load-form' && previousValue > 0;
   const deltaUnit = active.format === 'weight' ? ` ${active.unit || ''}` : (active.unit && ['sets', 'reps', 'sessions'].includes(active.unit) ? ` ${active.unit}` : '');
-  const deltaText = delta == null ? (previousValue == null ? 'No previous value' : '—') : delta === 0 ? 'No change' : `${delta > 0 ? '+' : '−'}${esc(formatNumber(Math.abs(delta), 2))}${esc(deltaUnit)}${allowPct ? ` (${delta > 0 ? '+' : '−'}${esc(formatNumber(Math.abs((delta / previousValue) * 100), 1))}%)` : ''}`;
+  const currentMissing = point && currentValue == null ? (point.missingText || 'Not recorded for this period') : '';
+  const previousMissing = previousPoint && previousValue == null ? (previousPoint.missingText || 'Not recorded for the previous period') : '';
+  const deltaText = delta == null
+    ? (currentValue == null && previousValue == null ? 'No comparable values recorded'
+      : previousValue == null ? 'No previous value recorded' : 'No current value recorded')
+    : delta === 0 ? 'No change' : `${delta > 0 ? '+' : '−'}${esc(formatNumber(Math.abs(delta), 2))}${esc(deltaUnit)}${allowPct ? ` (${delta > 0 ? '+' : '−'}${esc(formatNumber(Math.abs((delta / previousValue) * 100), 1))}%)` : ''}`;
   const extra = series.filter((_, i) => i !== activeIndex).map((entry) => {
     const f = seriesField(entry, series.indexOf(entry));
-    return `<span><small>${esc(entry.label)}</small> <b>${esc(point ? chartDisplay(point, f) : '—')}</b></span>`;
+    const value = point ? chartField(point, f) : null;
+    return `<span><small>${esc(entry.label)}</small> <b>${esc(value == null ? (point?.missingText || 'Not recorded') : chartDisplay(point, f))}</b></span>`;
   }).join('');
   return `<div class="dsh-readout" data-dsh-readout data-chart="${esc(chart.id)}">
     <div class="dsh-readout__head"><small>Selected period</small><b>${esc(datesLabel(point))}</b></div>
-    <strong class="dsh-readout__value">${esc(point ? (currentValue == null ? '— (gap, not zero)' : chartDisplay(point, field)) : '—')}</strong>
+    <strong class="dsh-readout__value">${esc(point ? (currentValue == null ? currentMissing : chartDisplay(point, field)) : 'No period selected')}</strong>
     <span class="dsh-muted dsh-small">${esc(active.label || chart.title)}${active.unit ? ` · ${esc(active.unit)}` : ''}${point?.qualifier ? ` · ${esc(point.qualifier)}` : ''}</span>
     ${extra ? `<div class="dsh-readout__extra">${extra}</div>` : ''}
     ${chart.previous && compare ? `<div class="dsh-compare">
       <div><small>Previous period</small><b>${esc(previousPoint ? datesLabel(previousPoint) : chart.previous.label || '—')}</b></div>
-      <div><small>Current</small><b>${esc(currentValue == null ? '—' : chartDisplay(point, field))}</b></div>
-      <div><small>Previous</small><b>${esc(previousValue == null ? '—' : chartDisplay(previousPoint, field))}</b></div>
+      <div><small>Current</small><b>${esc(currentValue == null ? currentMissing || 'Not recorded' : chartDisplay(point, field))}</b></div>
+      <div><small>Previous</small><b>${esc(previousValue == null ? previousMissing || 'Not recorded' : chartDisplay(previousPoint, field))}</b></div>
       <div><small>Change</small><b>${esc(deltaText)}</b></div>
     </div>` : ''}
   </div>`;
@@ -642,9 +694,10 @@ function chartTableRows(chart, activeIndex) {
     const delta = cur != null && prevV != null ? cur - prevV : null;
     const cells = series.map((entry) => {
       const f = seriesField(entry, series.indexOf(entry));
-      return `<td>${esc(chartField(point, f) == null ? '—' : chartDisplay(point, f))}</td>`;
+      const value = chartField(point, f);
+      return `<td>${esc(value == null ? 'Not recorded' : chartDisplay(point, f))}</td>`;
     }).join('');
-    return `<tr><td>${esc(datesLabel(point))}${previous ? `<br><small>vs ${esc(datesLabel(previous))}</small>` : ''}</td>${cells}<td>${esc(prevV == null ? '—' : chartDisplay(previous, field))}</td><td>${esc(delta == null ? '—' : `${delta > 0 ? '+' : '−'}${formatNumber(Math.abs(delta), 2)}`)}</td></tr>`;
+    return `<tr><td>${esc(datesLabel(point))}${previous ? `<br><small>vs ${esc(datesLabel(previous))}</small>` : ''}</td>${cells}<td>${esc(prevV == null ? 'Not recorded' : chartDisplay(previous, field))}</td><td>${esc(delta == null ? '—' : `${delta > 0 ? '+' : '−'}${formatNumber(Math.abs(delta), 2)}`)}</td></tr>`;
   }).join('');
 }
 
@@ -659,25 +712,21 @@ function renderChart(chart) {
   const seriesButtons = series.map((entry, index) => `<button type="button" class="dsh-chip${index === activeIndex ? ' is-active' : ''}" data-dsh-action="series" data-chart="${esc(chart.id)}" data-index="${index}" aria-pressed="${index === activeIndex}">${esc(entry.label)}</button>`).join('');
   const xButtons = points.map((point, index) => `<button type="button" class="dsh-xbtn${index === selected ? ' is-active' : ''}" data-dsh-action="point" data-chart="${esc(chart.id)}" data-index="${index}" aria-pressed="${index === selected}">${esc(point.label || index + 1)}</button>`).join('');
   const activeField = seriesField(series[activeIndex] || series[0] || { field: 'value' }, activeIndex);
-  const selectedPoint = points[selected] || null;
-  const selectedLegend = selectedPoint
-    ? `<span class="dsh-legend-item dsh-legend-selected"><b>${esc(datesLabel(selectedPoint))}:</b> ${esc(chartField(selectedPoint, activeField) == null ? '—' : chartDisplay(selectedPoint, activeField))}</span>`
-    : '';
-  const legend = `<span class="dsh-legend-item"><i class="dsh-swatch"></i>${esc(series[activeIndex]?.label || chart.title)}</span>${chart.previous ? `<span class="dsh-legend-item${chart.previous.hasData && compare ? '' : ' is-muted'}"><i class="dsh-swatch dsh-swatch--dashed"></i>Previous period${chart.previous.label ? ` · ${esc(chart.previous.label)}` : ''}${chart.previous.hasData ? '' : ' · no data'}</span>` : ''}${chart.gaps ? `<span class="dsh-legend-item dsh-muted">${chart.gaps} gap${chart.gaps === 1 ? '' : 's'}</span>` : ''}${selectedLegend}`;
+  const legend = `<span class="dsh-legend-item"><i class="dsh-swatch"></i>${esc(activeForIndex.label || chart.title)}${activeForIndex.unit ? ` · ${esc(activeForIndex.unit)}` : ''}</span>${chart.previous && compare ? `<span class="dsh-legend-item"><i class="dsh-swatch dsh-swatch--dashed"></i>Previous period${chart.previous.label ? ` · ${esc(chart.previous.label)}` : ''}${chart.previous.hasData ? '' : ' · no data'}</span>` : ''}${chart.gaps ? `<span class="dsh-legend-item dsh-muted">${chart.gaps} gap${chart.gaps === 1 ? '' : 's'}</span>` : ''}`;
   const head = `<tr><th>Period</th>${series.map((entry) => `<th>${esc(entry.label)}</th>`).join('')}<th>Previous</th><th>Change</th></tr>`;
   return `<article class="dsh-panel dsh-chart" data-dsh-chart-wrap="${esc(chart.id)}">
     <div class="dsh-chart-head">
-      <h3 class="dsh-chart-title">${esc(chart.title)}</h3>
-      <div class="dsh-actions dsh-chart-actions">
-        ${chart.previous ? `<button type="button" class="dsh-chip${compare ? ' is-active' : ''}" data-dsh-action="compare" data-chart="${esc(chart.id)}" aria-pressed="${compare}">${compare ? 'Compare previous ✓' : 'Compare previous'}</button>` : ''}
-        <button type="button" class="dsh-chip" data-dsh-action="drilldown" data-chart="${esc(chart.id)}">Open period detail</button>
-      </div>
+      <h3 class="dsh-chart-title${series.length > 1 && chart.title === series[activeIndex]?.label ? ' dsh-repeat-title' : ''}">${esc(chart.title)}</h3>
     </div>
     ${series.length > 1 ? `<div class="dsh-chips dsh-chart-series" role="group" aria-label="Select metric">${seriesButtons}</div>` : ''}
     <div class="dsh-legend dsh-chart-legend" aria-label="Legend">${legend}</div>
     <div class="dsh-chart-stage">${renderChartSvg(chart, activeIndex, compare)}</div>
     <div class="dsh-xstrip dsh-chart-x" role="group" aria-label="Data points">${xButtons}</div>
     ${chartReadout(chart, activeIndex, compare)}
+      <div class="dsh-actions dsh-chart-actions">
+        ${chart.previous ? `<button type="button" class="dsh-chip${compare ? ' is-active' : ''}" data-dsh-action="compare" data-chart="${esc(chart.id)}" aria-pressed="${compare}">${compare ? 'Compare previous ✓' : 'Compare previous'}</button>` : ''}
+        <button type="button" class="dsh-chip" data-dsh-action="drilldown" data-chart="${esc(chart.id)}">Open period detail</button>
+      </div>
     <details class="dsh-details dsh-chart-details"><summary>All values, previous-period table &amp; method</summary><p class="dsh-muted dsh-small dsh-chart-desc">${esc(chart.description || '')}</p><div class="dsh-scroll-x"><table class="dsh-table"><thead>${head}</thead><tbody>${chartTableRows(chart, activeIndex)}</tbody></table></div></details>
   </article>`;
 }
@@ -818,29 +867,61 @@ function renderArea(area, model) {
     const current = entry.id === area.id;
     return `<button type="button" class="dsh-area-tab${current ? ' is-active' : ''}${entry.disabled ? ' is-disabled' : ''}" data-dsh-action="area" data-area="${esc(entry.id)}" data-current="${current ? 'true' : 'false'}" aria-pressed="${current}" aria-current="${current ? 'page' : 'false'}" aria-label="${esc(`${entry.label} analytics${current ? ', current category' : ''}${entry.disabled ? ', unavailable' : ''}`)}"${entry.disabled ? ' disabled' : ''}>${esc(entry.label)}</button>`;
   }).join('');
-  const rangeButtons = (analytics.rangeOptions || []).map((option) => `<button type="button" class="dsh-chip${analytics.range.id === option.id ? ' is-active' : ''}" data-dsh-action="range" data-range="${esc(option.id)}" aria-pressed="${analytics.range.id === option.id}">${esc(option.label)}</button>`).join('');
+  const rangeOptions = analytics.rangeOptions || [];
+  const primaryRange = new Set(PRIMARY_ANALYTICS_RANGE_IDS);
+  const rangeButtons = rangeOptions.filter((option) => primaryRange.has(option.id)).map((option) => `<button type="button" class="dsh-chip${analytics.range.id === option.id ? ' is-active' : ''}" data-dsh-action="range" data-range="${esc(option.id)}" aria-pressed="${analytics.range.id === option.id}">${esc(option.label)}</button>`).join('');
+  const completedActive = COMPLETED_WEEK_RANGES.some((entry) => entry.id === analytics.range.id);
+  const weekSelect = `<label class="dsh-select-label dsh-range-advanced"><span>Completed weeks</span><select class="dsh-select" data-dsh-change="range-weeks" aria-label="Completed training weeks"><option value="">${completedActive ? '1M' : 'Weeks'}</option><optgroup label="Completed weeks">${COMPLETED_WEEK_RANGES.map((entry) => `<option value="${esc(entry.id)}"${analytics.range.id === entry.id ? ' selected' : ''}>${esc(entry.weeks)} wk</option>`).join('')}</optgroup></select></label>`;
+  const areaReports = {
+    overview: [['reports-hub','All progress reports'],['weekly-review','Weekly review'],['monthly-report','Monthly report'],['year-review','Annual review']],
+    strength: [['strength','Full Strength report'],['strength_pr','Records & all lifts'],['strength-volume','Volume & gym performance'],['muscle-load','Muscle load detail'],['set-effort','Set effort & failure']],
+    load: [['training-load','Training load detail'],['recovery','Recovery & load report'],['recovery-metrics','All recovery metrics']],
+    conditioning: [['reports-hub','All progress reports'],['weekly-review','Weekly review'],['monthly-report','Monthly report']],
+    running: [['running','Full Running report'],['run-performance','Run performance'],['projections','Race projections'],['reports-hub','All progress reports']],
+    recovery: [['recovery','Recovery & load report'],['recovery-metrics','All recovery metrics'],['recovery-performance','Recovery trends'],['training-load','Training load detail']],
+    body: [['bodyweight','Bodyweight detail'],['measures','Measures & progress photos'],['reports-hub','All progress reports']],
+    motorsport: [['weekly-review','Weekly review'],['monthly-report','Monthly report'],['reports-hub','All progress reports']],
+    consistency: [['weekly-review','Weekly review'],['monthly-report','Monthly report'],['year-review','Annual review'],['reports-hub','All progress reports']],
+  }[area.id] || [['reports-hub','All progress reports']];
+  if (area.id === 'body' && moduleEnabled(appState, 'fasting')) {
+    areaReports.push(['fasting', 'Fasting history']);
+  }
+  const reportLinks = areaReports.map(([context,label]) => context === 'reports-hub'
+    ? `<button type="button" class="dsh-report-link" data-dsh-action="open-reports-hub">${esc(label)} →</button>`
+    : `<button type="button" class="dsh-report-link" data-action="open-analytics" data-context="${esc(context)}">${esc(label)} →</button>`).join('');
   const partial = analytics.partial || analytics.range?.isPartial;
-  return `<div class="dsh dsh-analytics" data-selected-area="${esc(area.id)}" data-range-id="${esc(analytics.range.id)}">
+  return `<div class="dsh dsh-analytics" data-selected-area="${esc(area.id)}" data-range-id="${esc(analytics.range.id)}" data-start="${esc(analytics.range.startISO)}" data-end="${esc(analytics.range.endISO)}">
     <header class="dsh-analytics-head">
-      <div><h1>Analytics</h1><div class="dsh-range-title"><b>${esc(analytics.range.label)}</b> <span>${esc(analytics.range.spanLabel)}</span>${partial ? '<span class="dsh-chip is-warn">Partial week</span>' : ''}</div></div>
-      <div class="dsh-range-nav">${state.anchorOffset !== 0 ? '<button type="button" class="dsh-ghost" data-dsh-action="latest">Latest</button>' : ''}<button type="button" class="dsh-iconbtn" data-dsh-action="prev" aria-label="Previous range period">${svgIcon('chevron-left')}</button><button type="button" class="dsh-iconbtn" data-dsh-action="next" aria-label="Next range period"${analytics.canGoNext ? '' : ' disabled'}>${svgIcon('chevron-right')}</button></div>
+      <div class="dsh-heading-group">
+        <h1>Analytics</h1>
+        <button type="button" class="dsh-picker" data-dsh-action="pick-area" aria-controls="dshAreas" aria-expanded="false" aria-label="Change analytics category, ${esc(area.label)}">${esc(area.label)}<span aria-hidden="true"></span></button>
+      </div>
+      ${!area.disabled && reportLinks ? '<button type="button" class="dsh-report-link dsh-jump" data-dsh-action="jump-reports">Reports ↓</button>' : ''}
     </header>
-    <div class="dsh-chips dsh-range-chips" role="group" aria-label="Analytics date range">${rangeButtons}</div>
-    <nav class="dsh-area-tabs" aria-label="Analytics areas">${areaTabs}</nav>
+    <nav id="dshAreas" class="dsh-area-tabs" aria-label="Analytics areas">${areaTabs}</nav>
+    <div class="dsh-range-bar">
+      <div class="dsh-chips dsh-range-chips" role="group" aria-label="Analytics date range">${rangeButtons}</div>
+      <div class="dsh-period-row">
+        <div class="dsh-range-title"><b>${esc(analytics.range.label)}</b><span>${esc(analytics.range.spanLabel)}</span>${partial ? '<span class="dsh-partial">Partial week</span>' : ''}</div>
+        ${weekSelect}
+      <div class="dsh-range-nav">${state.anchorOffset !== 0 ? '<button type="button" class="dsh-ghost" data-dsh-action="latest">Latest</button>' : ''}<button type="button" class="dsh-iconbtn" data-dsh-action="prev" aria-label="Previous range period">${svgIcon('chevron-left')}</button><button type="button" class="dsh-iconbtn" data-dsh-action="next" aria-label="Next range period"${analytics.canGoNext ? '' : ' disabled'}>${svgIcon('chevron-right')}</button></div>
+      </div>
+    </div>
     ${area.disabled ? `<section class="dsh-panel"><div class="dsh-empty"><strong>${esc(area.label)} is gated off</strong>${esc(area.disabledReason || '')}</div></section>` : `
     <section class="dsh-area-hero">
-      <div class="dsh-eyebrow">${esc(area.label)}</div>
+      <div class="dsh-eyebrow dsh-current-area">${esc(area.label)}</div>
       <strong class="dsh-hero-value">${esc(heroValue)}</strong>
       ${heroLabel ? `<div class="dsh-muted">${esc(heroLabel)}</div>` : ''}
       ${heroChange ? `<div class="dsh-change">${esc(heroChange)}</div>` : ''}
       ${controls.length ? `<div class="${area.id === 'strength' ? `dsh-controls dsh-strength-controls${(area.goalOptions || []).length ? ' has-goal' : ''}` : 'dsh-controls'}"${area.id === 'strength' ? ' role="group" aria-label="Strength exercise, goal and metric controls"' : ''}>${controls.join('')}</div>` : ''}
     </section>
-    ${area.empty ? `<div class="dsh-panel dsh-empty"><strong>No data in this range</strong>Try another range. Missing data is never replaced with zero.</div>` : ''}
+    ${area.empty ? `<div class="dsh-panel dsh-empty"><strong>${esc(area.emptyHeadline || 'No data recorded in this range')}</strong>${esc(area.emptyNote || 'Try another range. Missing data is never replaced with zero.')}</div>` : ''}
     ${primaryChart ? renderChart(primaryChart) : ''}
     ${supporting ? `<section class="dsh-support-grid">${supporting}</section>` : ''}
     ${observedPanel}${goalsPanel}
     ${area.id === 'strength' ? muscleMapHtml(area.muscleMap, area.provenance?.displayUnit || 'kg') : ''}
     ${extraCharts.map(renderChart).join('')}
+    <nav class="dsh-report-links" aria-label="${esc(area.label)} detailed reports">${reportLinks}</nav>
     ${moreComparisons ? `<details class="dsh-details"><summary>More period comparisons</summary><div class="dsh-table-rows">${moreComparisons}</div></details>` : ''}
     ${details}${tables}${method}`}
   </div>`;
@@ -855,71 +936,50 @@ export function renderDashboardHome() {
   captureClassic();
   const root = document.getElementById('view-home');
   if (!root || !isNextDashboard(appState)) return false;
+  const mount = ensureDashboardMount('view-home', 'dshHomeRoot');
+  if (!mount) return false;
   const model = buildProductionToday(appState, analyticsViewOptions());
   root.dataset.dshNext = '1';
-  root.innerHTML = renderToday(appState, model);
+  mount.innerHTML = renderToday(appState, model);
   syncDashboardNavigation();
   return true;
 }
 
-const ANALYTICS_CONTEXT_AREAS = Object.freeze({
-  hub: 'overview', overview: 'overview', progress: 'overview', streak: 'overview',
-  strength: 'strength', strength_pr: 'strength', 'weekly-volume': 'strength', 'strength-volume': 'strength',
-  'strength-volume-trends': 'strength', 'gym-performance': 'strength', 'set-effort': 'strength', 'muscle-load': 'strength',
-  running: 'running', 'run-performance': 'running', 'running-metric': 'running', projections: 'running', vdot: 'running', 'avg-pace': 'running', 'run-crossref': 'running',
-  recovery: 'recovery', 'recovery-metric': 'recovery', 'recovery-performance': 'recovery', 'recovery-metrics': 'recovery', 'recovery-score': 'recovery',
-  'training-load': 'load', 'load-focus': 'load', 'stress-balance': 'load', 'training-status': 'load',
-  bodyweight: 'body', measures: 'body',
-  'weekly-review': 'consistency', 'monthly-report': 'consistency', 'weekly-summary': 'consistency', 'year-review': 'consistency', 'goal-progress': 'consistency',
-});
-
-function mapAnalyticsContext(context) {
-  if (context == null) return null;
-  return ANALYTICS_CONTEXT_AREAS[String(context)] || null;
-}
-
+/**
+ * The New Analytics surface owns only the top-level hub route. Every explicit
+ * legacy detail/report context renders its complete canonical screen inside
+ * the New shell instead of being collapsed onto a generic category.
+ */
 export function syncDashboardAnalyticsContext(context) {
-  if (context === state.lastContext) return true;
-  state.lastContext = context;
-  const area = mapAnalyticsContext(context);
-  if (!area) return false;
-  state.area = area;
-  state.anchorOffset = 0;
-  state.exercise = '';
-  state.muscle = '';
-  return true;
+  return context === undefined || context === null || context === 'hub';
 }
 
 export function renderDashboardAnalytics(context = undefined) {
   captureClassic();
   const root = document.getElementById('view-analytics');
   if (!root || !isNextDashboard(appState)) return false;
-  if (context !== undefined) {
-    const area = mapAnalyticsContext(context);
-    if (!area) {
-      restoreClassicMarkup();
-      return false;
-    }
-    if (context !== state.lastContext) {
-      state.lastContext = context;
-      if (!state.preserveAreaOnce) {
-        state.area = area;
-        state.anchorOffset = 0;
-      }
-    }
-    state.preserveAreaOnce = false;
+  if (context !== undefined && context !== null && context !== 'hub') {
+    root.dataset.dshNext = 'legacy';
+    return false;
   }
+  if (root.dataset.dshLegacyHub === '1') {
+    root.dataset.dshNext = 'legacy';
+    return false;
+  }
+  const mount = ensureDashboardMount('view-analytics', 'dshAnalyticsRoot');
+  if (!mount) return false;
+  state.lastContext = 'hub';
   const model = buildProductionAnalytics(appState, analyticsViewOptions());
   root.dataset.dshNext = '1';
-  root.innerHTML = renderAnalytics(appState, model);
-  const stage = root.querySelector('.dsh-chart-stage');
+  mount.innerHTML = renderAnalytics(appState, model);
+  const stage = mount.querySelector('.dsh-chart-stage');
   const stageWidth = stage && typeof stage.getBoundingClientRect === 'function' ? Math.round(stage.getBoundingClientRect().width) : 0;
   const targetWidth = Math.max(0, stageWidth - 4);
   if (targetWidth >= 240 && Math.abs(targetWidth - (Number(state.measuredChartWidth) || 0)) > 4) {
     // Re-render charts once with their real container width so SVG viewBox
     // units match rendered CSS pixels (readable 12px labels, no scaling down).
     state.measuredChartWidth = targetWidth;
-    root.innerHTML = renderAnalytics(appState, model);
+    mount.innerHTML = renderAnalytics(appState, model);
   }
   syncDashboardNavigation();
   return true;
@@ -1103,13 +1163,16 @@ function openChartDialog(chartId) {
   const index = effectivePointIndex(chart, seriesField(activeSeries, 0), chart.points || []);
   const point = chart.points?.[index];
   const detail = point?.detail || { lines: [], rows: [] };
-  const rows = (detail.rows || []).map((row) => `<div class="dsh-kv"><span>${esc(row.label)}</span><strong>${esc(row.value)}</strong></div>`).join('');
+  const rows = (detail.rows || []).map((row) => `<div class="dsh-kv"><span>${esc(row.label)}</span><strong>${esc(row.value)}</strong>${row.note ? ` <small class="dsh-muted">${esc(row.note)}</small>` : ''}</div>`).join('');
   const sessions = (detail.sessionIds || point?.sessionIds || []);
   const date = detail.date || point?.startISO || '';
+  const detailLines = (detail.lines || []).length
+    ? detail.lines
+    : [point?.missingText || 'No supporting detail recorded for this period.'];
   openDialog(chart.title, `
     ${chartReadout(chart, Number.isInteger(state.chartSeries.get(chartId)) ? state.chartSeries.get(chartId) : 0, state.compare.get(chartId) !== false)}
-    <h3>What this point means</h3><ul>${(detail.lines || []).map((line) => `<li>${esc(line)}</li>`).join('')}</ul>
-    <h3>Contributing records</h3>${rows || '<p class="dsh-muted">No supporting rows recorded for this bucket.</p>'}
+    <h3>What this point means</h3><ul>${detailLines.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>
+    <h3>Contributing records</h3>${rows || '<p class="dsh-muted">No supporting records were recorded for this period.</p>'}
     ${sessions.length && date ? `<div class="dsh-actions"><button type="button" class="dsh-ghost" data-dsh-action="open-history-day" data-date="${esc(date)}">Open ${sessions.length > 1 ? `${sessions.length} sessions` : 'session'} in History</button></div>` : ''}
   `, getAreaLabel(model.analytics.selectedArea));
 }
@@ -1645,7 +1708,44 @@ function handleAction(intent, target) {
     })();
     return;
   }
-  if (intent === 'area') { state.area = DASHBOARD_AREAS.includes(target.dataset.area) ? target.dataset.area : 'overview'; state.anchorOffset = 0; renderDashboardAnalytics(); return; }
+  if (intent === 'pick-area') {
+    const opening = target.getAttribute('aria-expanded') !== 'true';
+    if (opening) openAreaPicker(target);
+    else {
+      target.setAttribute('aria-expanded', 'false');
+      document.getElementById('dshAreas')?.classList.remove('is-open');
+      target.focus({ preventScroll: true });
+    }
+    return;
+  }
+  if (intent === 'jump-reports') {
+    const links = document.querySelector('#dshAnalyticsRoot .dsh-report-links');
+    if (links instanceof HTMLElement) {
+      links.scrollIntoView({ block: 'center' });
+      links.querySelector('button')?.focus({ preventScroll: true });
+    }
+    return;
+  }
+  if (intent === 'open-reports-hub') {
+    // Anchored, 180-day and completed-week windows have no equivalent
+    // Progress preset. Pass the exact inclusive dates, without saving a preference.
+    const { rangeId, start, end } = target.closest('.dsh-analytics').dataset;
+    const reportRange = state.anchorOffset === 0 && ['7d', '30d', '3m', '1y', 'all'].includes(rangeId)
+      ? { id: rangeId }
+      : { id: 'custom', startISO: start, endISO: end };
+    document.dispatchEvent(new CustomEvent('app:open-analytics-context', {
+      detail: { context: 'hub', legacyHub: true, reportRange },
+    }));
+    return;
+  }
+  if (intent === 'area') {
+    state.area = DASHBOARD_AREAS.includes(target.dataset.area) ? target.dataset.area : 'overview';
+    renderDashboardAnalytics();
+    const picker = document.querySelector('.dsh-picker');
+    const focusTarget = picker?.getClientRects().length ? picker : document.querySelector('.dsh-area-tab.is-active');
+    if (focusTarget instanceof HTMLElement) focusTarget.focus({ preventScroll: true });
+    return;
+  }
   if (intent === 'open-area') {
     state.area = DASHBOARD_AREAS.includes(target.dataset.area) ? target.dataset.area : 'overview';
     state.anchorOffset = 0;
@@ -1691,7 +1791,33 @@ function applyCustomRange() {
   state.range = { id: 'custom', startISO: start, endISO: end }; state.anchorOffset = 0; closeDialog(); renderDashboardAnalytics();
 }
 
+function areaPickerTabs(nav = document.getElementById('dshAreas')) {
+  if (!nav) return [];
+  return [...nav.querySelectorAll('.dsh-area-tab:not([disabled])')].filter((tab) => tab instanceof HTMLElement);
+}
+
+function openAreaPicker(picker, focusMode = 'current') {
+  if (!(picker instanceof HTMLElement)) return;
+  picker.setAttribute('aria-expanded', 'true');
+  const nav = document.getElementById('dshAreas');
+  nav?.classList.add('is-open');
+  const tabs = areaPickerTabs(nav);
+  const target = focusMode === 'last'
+    ? tabs[tabs.length - 1]
+    : (nav?.querySelector('.dsh-area-tab[aria-current="page"], .dsh-area-tab.is-active') || tabs[0]);
+  if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+}
+
+function closeAreaPicker(restoreFocus = false) {
+  const picker = document.querySelector('.dsh-picker[aria-expanded="true"]');
+  if (!(picker instanceof HTMLElement)) return;
+  picker.setAttribute('aria-expanded', 'false');
+  document.getElementById('dshAreas')?.classList.remove('is-open');
+  if (restoreFocus) picker.focus({ preventScroll: true });
+}
+
 function onDocumentClick(event) {
+  if (event.target instanceof Element && !event.target.closest('.dsh-picker, #dshAreas')) closeAreaPicker();
   const target = event.target instanceof Element ? event.target.closest('[data-dsh-action]') : null;
   if (target) {
     const intents = target.getAttribute('data-dsh-action') || '';
@@ -1716,6 +1842,10 @@ function onChange(event) {
   if (kind === 'strength-metric') { state.strengthMetric = target.value || ''; state.area = 'strength'; renderDashboardAnalytics(); }
   if (kind === 'strength-goal') { state.strengthGoalId = target.value === 'none' ? 'none' : (target.value || null); state.strengthMetric = ''; state.strengthRepTarget = ''; state.area = 'strength'; renderDashboardAnalytics(); }
   if (kind === 'recovery-metric') { state.recoveryMetric = target.value; state.area = 'recovery'; renderDashboardAnalytics(); }
+  if (kind === 'range-weeks') {
+    if (target.value) { state.range = target.value; state.anchorOffset = 0; renderDashboardAnalytics(); }
+    else if (state.range !== '30d') { state.range = '30d'; state.anchorOffset = 0; renderDashboardAnalytics(); }
+  }
   if (kind === 'indicator-lift' || kind === 'indicator-goal') {
     const id = target.getAttribute('data-id') || '';
     const model = buildProductionToday(appState);
@@ -1731,6 +1861,40 @@ function onChange(event) {
 export function initDashboardExperience() {
   if (bound || typeof document === 'undefined') return;
   bound = true;
+  document.addEventListener('keydown', (event) => {
+    const nav = document.getElementById('dshAreas');
+    const active = document.activeElement;
+    if (event.key === 'Escape' && nav?.classList.contains('is-open') && nav.getClientRects().length) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeAreaPicker(true);
+      return;
+    }
+    if (!(active instanceof HTMLElement)) return;
+    if (active.classList.contains('dsh-picker')) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        openAreaPicker(active, event.key === 'ArrowUp' ? 'last' : 'current');
+      }
+      return;
+    }
+    if (!active.classList.contains('dsh-area-tab') || !nav?.contains(active)) return;
+    const keys = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    const tabs = areaPickerTabs(nav);
+    const currentIndex = tabs.indexOf(active);
+    if (currentIndex < 0 || !tabs.length) return;
+    if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      tabs[event.key === 'Home' ? 0 : tabs.length - 1].focus({ preventScroll: true });
+      return;
+    }
+    const columns = Math.max(1, (getComputedStyle(nav).gridTemplateColumns || '').trim().split(/\s+/).filter(Boolean).length);
+    const delta = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowDown' ? columns : -columns;
+    const nextIndex = Math.min(tabs.length - 1, Math.max(0, currentIndex + delta));
+    event.preventDefault();
+    if (nextIndex !== currentIndex) tabs[nextIndex].focus({ preventScroll: true });
+  }, true);
   document.addEventListener('click', onDocumentClick, true);
   document.addEventListener('change', onChange, true);
   document.addEventListener('app:dashboard-experience-changed', () => {
@@ -1745,7 +1909,9 @@ export function initDashboardExperience() {
   });
   document.addEventListener('app:dashboard-preference-changed', () => {
     syncDashboardNavigation();
-    document.querySelector('.view-container.active')?.id === 'view-home' ? renderDashboardHome() : renderDashboardAnalytics();
+    const active = /** @type {HTMLElement|null} */ (document.querySelector('.view-container.active'));
+    if (active?.id === 'view-home') renderDashboardHome();
+    else if (active?.id === 'view-analytics' && active.dataset.dshNext !== 'legacy') renderDashboardAnalytics();
   });
   window.addEventListener('popstate', () => {
     const dialog = document.getElementById(SHEET_ID);
@@ -1763,8 +1929,8 @@ export function initDashboardExperience() {
       if (resizeTimer) clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         if (!isNextDashboard(appState)) return;
-        const active = document.querySelector('.view-container.active');
-        if (active?.id === 'view-analytics') {
+        const active = /** @type {HTMLElement|null} */ (document.querySelector('.view-container.active'));
+        if (active?.id === 'view-analytics' && active.dataset.dshNext === '1') {
           state.measuredChartWidth = null;
           renderDashboardAnalytics();
         }

@@ -229,7 +229,7 @@ export function renderWeeklyReview(review, state) {
   const coaching = coachingRowHTML(review.coaching);
   if (!review.hasData) {
     el.innerHTML = `<article class="card-dark p-4 text-center">
-      <div style="font-size:2rem;margin-bottom:8px;">📭</div>
+      <div class="wrev-empty" aria-hidden="true">${icon('calendar', { size: 28 })}</div>
       <p style="color:var(--text-muted);font-size:0.85rem;line-height:1.5;">${review.isCurrentWeek
         ? 'Nothing logged this week yet.<br>Your review builds itself as you train.'
         : 'Nothing logged that week.<br>No sessions, sets or runs were recorded.'}</p>

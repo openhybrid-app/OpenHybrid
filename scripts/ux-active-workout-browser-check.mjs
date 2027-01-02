@@ -67,12 +67,15 @@ async function screenshot(page, name, { fullPage = false } = {}) {
   await page.screenshot({ path: path.join(shotDir, `${name}.png`), fullPage });
 }
 
-async function newPage(browser, { width = 390, height = 844, theme = 'dark', zoom = false, weightUnit = 'kg', stateTransform = null, safeBottom = 0 } = {}) {
+async function newPage(browser, { width = 390, height = 844, theme = 'dark', zoom = false, weightUnit = 'kg', stateTransform = null, safeBottom = 0, next = false } = {}) {
   const context = await createBrowserContext(browser, {
     viewport: { width, height },
     deviceScaleFactor: 2,
     timezoneId: SYNTHETIC_TIMEZONE,
     colorScheme: theme,
+    // The default helper models an established Classic profile; explicit
+    // New-shell checks opt out of that Classic-default shim.
+    preserveDashboardPreference: next,
   });
   if (safeBottom > 0) {
     await context.addInitScript((px) => {
@@ -81,6 +84,22 @@ async function newPage(browser, { width = 390, height = 844, theme = 'dark', zoo
     }, safeBottom);
   }
   const state = buildSyntheticAthleteState({ theme, weightUnit });
+  if (next) {
+    state.settings.ui = {
+      ...(state.settings.ui || {}),
+      dashboard: {
+        ...(state.settings.ui?.dashboard || {}),
+        experience: 'next',
+        introduction: 'accepted',
+        presentation: {
+          ...(state.settings.ui?.dashboard?.presentation || {}),
+          nav: 'five',
+          todayStyle: 'performance',
+          artwork: false,
+        },
+      },
+    };
+  }
   // Stamp prior completed sets into the current calculation cohort so live
   // PR badges/announcements have a comparable baseline (the remediation
   // contract: live evaluation must match the persisted stamped set).
@@ -1473,6 +1492,437 @@ async function runNotificationReturnPass(browser) {
   }
 }
 
+// 0.42.1 — Notification return across every Android entry surface and workout
+// type, plus stale-callback and reload safety. Native `MainActivity` sends
+// foreground reconciliation then `hybrid:open-workout`; the web layer must
+// restore the one active session without losing inputs, active exercise, rest
+// or scroll, and must close Settings / History before revealing the cockpit.
+async function runNotificationMatrixPass(browser) {
+  const readState = (page) => page.evaluate(() => {
+    const expanded = [...document.querySelectorAll('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)')]
+      .map((el) => el.getAttribute('data-liftname'));
+    const inputs = [...document.querySelectorAll('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-set-row')]
+      .map((row) => ({
+        w: row.querySelector('.input-weight-node')?.value ?? '',
+        v: row.querySelector('.input-set-value-node')?.value ?? '',
+      }));
+    const view = document.getElementById('view-workout');
+    const cockpit = document.getElementById('trainCockpit');
+    return {
+      activeView: document.querySelector('.view-container.active')?.id || '',
+      cockpitVisible: !!cockpit && !cockpit.hidden && !!view?.classList.contains('active'),
+      activeHead: !!document.getElementById('cockpitActiveHead') && !document.getElementById('cockpitActiveHead').hidden,
+      historyOpen: !!document.getElementById('activitiesScreen')
+        && getComputedStyle(document.getElementById('activitiesScreen')).display !== 'none',
+      historyPrimary: document.documentElement.dataset.dashboardHistory === 'open',
+      settingsRoute: document.documentElement.classList.contains('settings-route'),
+      navInert: !!document.querySelector('.bottom-nav')?.hasAttribute('inert'),
+      rootInert: !!document.getElementById('app-root')?.hasAttribute('inert'),
+      scrollY: Math.round(window.scrollY),
+      expanded,
+      inputs,
+      restActive: !!document.getElementById('cockpitTimerBar')?.classList.contains('active'),
+      restStatus: document.getElementById('restTimerStatus')?.textContent?.trim() || '',
+      restClock: document.getElementById('cockpitTimerClock')?.textContent?.trim() || '',
+      volume: document.getElementById('cockpitActiveVolume')?.textContent?.trim() || '',
+      sets: document.getElementById('cockpitActiveSets')?.textContent?.trim() || '',
+      checked: [...document.querySelectorAll('#cockpitExercisesContainer .cockpit-set-row .gym-check')]
+        .map((input) => input.checked),
+      historyLength: history.length,
+      title: document.getElementById('cockpitWorkoutTitle')?.textContent?.trim() || '',
+      sessionKey: localStorage.getItem('hybrid_workoutSessionKey'),
+      timerStart: localStorage.getItem('hybrid_workoutStartTime'),
+      selectedDay: document.querySelector('#cockpitDaySelectorBar .day-pill.active')?.getAttribute('data-day') || '',
+    };
+  });
+
+  const dispatchNativeReturn = (page) => page.evaluate(() => {
+    // Same order as MainActivity's WorkoutReturnGate drain.
+    window.dispatchEvent(new Event('app:foreground'));
+    window.dispatchEvent(new Event('hybrid:open-workout'));
+  });
+
+  const addExtraExercises = (state) => {
+    const week = state.weeks['5'];
+    week.liftMeta = week.liftMeta || { mon: {} };
+    week.liftMeta.mon = week.liftMeta.mon || {};
+    for (const name of ['Incline Dumbbell Press', 'Lateral Raise', 'Cable Triceps Pushdown']) {
+      week.lifts.mon[name] = Array.from({ length: 5 }, () => ({ r: '' }));
+      if (!week.liftOrder.mon.includes(name)) week.liftOrder.mon.push(name);
+      week.liftMeta.mon[name] = { origin: 'added' };
+    }
+  };
+
+  const openProgrammedActive = async (page, { logSet = true, scrollTo = 620 } = {}) => {
+    await enterCockpit(page);
+    await startOrResume(page);
+    if (logSet) {
+      const card = page.locator('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)').first();
+      const firstRow = card.locator('.cockpit-set-row').first();
+      await firstRow.locator('.input-weight-node').fill('60');
+      await firstRow.locator('.input-set-value-node').fill('5');
+      await firstRow.locator('.gym-check').click();
+      await page.waitForSelector('#cockpitTimerBar.active');
+      await page.waitForTimeout(700);
+      const unfinished = card.locator('.cockpit-set-row').nth(1);
+      await unfinished.locator('.input-weight-node').fill('62.5');
+      await unfinished.locator('.input-set-value-node').fill('6');
+      await page.waitForTimeout(350);
+    }
+    if (scrollTo > 0) {
+      await page.evaluate((y) => window.scrollTo(0, y), scrollTo);
+      await page.waitForTimeout(100);
+    }
+  };
+
+  const runScenario = async (label, {
+    next = false, stateTransform = null, setup, open, expectRest = true,
+    expectScroll = true, checkAway = null, afterReturn = null,
+  }) => {
+    const { context, page, errors } = await newPage(browser, {
+      width: 390, height: 620, theme: 'dark', next,
+      stateTransform: (state) => {
+        addExtraExercises(state);
+        stateTransform?.(state);
+      },
+    });
+    try {
+      await setup(page);
+      const base = await readState(page);
+      await open(page);
+      await page.waitForTimeout(250);
+      const away = await readState(page);
+      if (checkAway) checkAway(base, away);
+      await dispatchNativeReturn(page);
+      await page.waitForTimeout(400);
+      const back = await readState(page);
+      check(back.cockpitVisible, `${label}: cockpit is not visible after notification return (${JSON.stringify(back)})`);
+      check(back.activeHead, `${label}: active-session head is missing after return`);
+      check(!back.historyOpen && !back.historyPrimary, `${label}: History stayed open over the cockpit`);
+      check(!back.settingsRoute, `${label}: Settings stayed open over the cockpit`);
+      check(!back.navInert && !back.rootInert, `${label}: an inert overlay remained after return`);
+      check(back.title === base.title, `${label}: active workout title changed (${base.title} -> ${back.title})`);
+      check(back.sessionKey === base.sessionKey && back.sessionKey, `${label}: active session identity changed (${base.sessionKey} -> ${back.sessionKey})`);
+      check(JSON.stringify(back.expanded) === JSON.stringify(base.expanded),
+        `${label}: expanded exercise changed (${base.expanded} -> ${back.expanded})`);
+      check(JSON.stringify(back.inputs) === JSON.stringify(base.inputs),
+        `${label}: unfinished inputs changed (${JSON.stringify(base.inputs)} -> ${JSON.stringify(back.inputs)})`);
+      check(back.sets === base.sets && back.volume === base.volume,
+        `${label}: live totals changed (${base.sets}/${base.volume} -> ${back.sets}/${back.volume})`);
+      check(JSON.stringify(back.checked) === JSON.stringify(base.checked), `${label}: completed-set state changed`);
+      if (expectRest) {
+        check(base.restActive && back.restActive && back.restStatus === base.restStatus,
+          `${label}: rest timer was not preserved (${base.restActive}/${base.restStatus} -> ${back.restActive}/${back.restStatus})`);
+      }
+      if (expectScroll) {
+        check(base.scrollY > 0 && back.scrollY === base.scrollY,
+          `${label}: cockpit scroll was not preserved (${base.scrollY} -> ${back.scrollY})`);
+      }
+      check(errors.length === 0, `${label}: browser errors (${errors.join(' | ')})`);
+      if (afterReturn) await afterReturn({ page, base, back, errors });
+    } finally {
+      await context.close();
+    }
+  };
+
+  // Programmed workout returns from each alternate surface (New shell covers
+  // the primary History destination; Classic covers the History overlay).
+  for (const [label, next, open] of [
+    ['notification New Analytics', true, async (page) => {
+      await page.locator('.bottom-nav [data-target="analytics"]').click();
+      await page.waitForTimeout(250);
+    }],
+    ['notification New Plans', true, async (page) => {
+      await page.locator('.bottom-nav [data-target="program"]').click();
+      await page.waitForTimeout(250);
+    }],
+    ['notification New Settings', true, async (page) => {
+      await page.locator('.bottom-nav [data-target="home"]').click();
+      await page.waitForTimeout(200);
+      await page.locator('.dsh-header [data-action="open-settings"]').first().click();
+      await page.waitForSelector('#settingsOverlay.active');
+      await page.waitForTimeout(200);
+    }],
+    ['notification New History', true, async (page) => {
+      await page.locator('#navHistoryItem').click();
+      await page.waitForTimeout(250);
+    }],
+    ['notification Classic History overlay', false, async (page) => {
+      await page.locator('.bottom-nav [data-target="home"]').click();
+      await page.waitForTimeout(200);
+      await page.locator('#homeHistoryBtn, [data-action="open-activities"]').first().click();
+      await page.waitForTimeout(250);
+    }],
+  ]) {
+    await runScenario(label, {
+      next,
+      setup: (page) => openProgrammedActive(page),
+      open,
+      checkAway: (base, away) => {
+        check(away.cockpitVisible === false, `${label}: ${label.includes('History') ? 'History' : 'target surface'} did not replace the cockpit`);
+        if (label.includes('History')) check(away.historyOpen === true, `${label}: History did not open before the notification tap`);
+        if (label.includes('Settings')) check(away.settingsRoute === true, `${label}: Settings did not open before the notification tap`);
+      },
+    });
+  }
+
+  // Dated preview of another day's scheduled session away from the real timer.
+  await runScenario('notification dated preview', {
+    next: true,
+    setup: (page) => openProgrammedActive(page, { logSet: false, scrollTo: 420 }),
+    open: async (page) => {
+      await page.locator('.bottom-nav [data-target="workout"]').click();
+      await page.waitForSelector('#trainLanding .tl-today');
+      await page.waitForTimeout(200);
+      await page.locator('#trainWeekDays .home-week-day[data-home-date="2026-12-01"]').click();
+      await page.waitForTimeout(200);
+      const openScheduled = page.locator('#trainWeekDetail [data-action="select-program-workout"][data-date="2026-12-01"]');
+      check(await openScheduled.count() === 1, 'notification dated preview: scheduled session control missing');
+      await openScheduled.first().click();
+      await page.waitForTimeout(350);
+    },
+    expectRest: false,
+    checkAway: (base, away) => {
+      check(away.title === 'Lower Strength' && away.title !== base.title,
+        `notification dated preview: preview did not show the other day (${away.title} vs ${base.title})`);
+      check(away.cockpitVisible, 'notification dated preview: dated preview cockpit did not open');
+    },
+  });
+
+  // Routine-started one-off session.
+  await runScenario('notification routine-started', {
+    next: true,
+    stateTransform: (state) => {
+      state.routines = [{
+        id: 'rtn_notify_audit', name: 'Notify Audit Routine', kind: 'routine', note: 'Audit note',
+        days: { mon: { title: 'Notify Audit Routine', lifts: ['Barbell Bench Press', 'Barbell Row', 'Back Squat'] } },
+        prescriptions: { mon: {
+          'Barbell Bench Press': { sets: 4, reps: 5, weight: 60 },
+          'Barbell Row': { sets: 4, reps: 8, weight: 50 },
+          'Back Squat': { sets: 4, reps: 5, weight: 80 },
+        } },
+        createdAt: '2026-11-29T10:00:00.000Z', updatedAt: '2026-11-29T10:00:00.000Z',
+      }];
+    },
+    setup: async (page) => {
+      await page.locator('.bottom-nav [data-target="program"]').click();
+      await page.waitForTimeout(300);
+      await page.locator('#plansTabs [data-action="plans-tab"][data-tab="routines"]').click();
+      await page.waitForSelector('#progLibraryContent .routine-card [data-action="start-routine"]');
+      await page.locator('#progLibraryContent .routine-card [data-action="start-routine"]').first().click();
+      await page.waitForSelector('#trainCockpit:not([hidden])');
+      await page.waitForSelector('#cockpitExercisesContainer .cockpit-exercise');
+      const card = page.locator('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)').first();
+      await card.locator('.gym-check').first().click();
+      await page.waitForTimeout(500);
+      await card.locator('.cockpit-set-row').nth(1).locator('.input-weight-node').fill('61');
+      await page.waitForTimeout(300);
+      await page.evaluate(() => window.scrollTo(0, 420));
+      await page.waitForTimeout(100);
+    },
+    open: async (page) => {
+      await page.locator('.bottom-nav [data-target="analytics"]').click();
+      await page.waitForTimeout(250);
+    },
+    afterReturn: ({ base }) => {
+      check(String(base.sessionKey || '').startsWith('session:'),
+        `notification routine-started: expected a one-off session key, got ${base.sessionKey}`);
+      check(base.title === 'Notify Audit Routine', `notification routine-started: routine title changed (${base.title})`);
+    },
+  });
+
+  // Ad hoc empty workout with an added exercise and an added second set.
+  await runScenario('notification ad hoc workout', {
+    next: true,
+    setup: async (page) => {
+      await page.locator('.dsh-quick-actions [data-action="start-empty-workout"]').click();
+      await page.waitForSelector('#trainCockpit:not([hidden])');
+      await page.waitForSelector('#cockpitExercisesContainer [data-empty-workout]');
+      await page.locator('[data-empty-workout] [data-action="open-add-exercise"]').click();
+      await page.waitForSelector('#addExerciseModal.active');
+      await page.locator('#elSearchInput').fill('Barbell Bench Press');
+      await page.waitForTimeout(180);
+      await page.locator('#elList [data-action="el-pick"][data-exname="Barbell Bench Press"]').first().click();
+      await page.waitForFunction(() => !document.getElementById('addExerciseModal')?.classList.contains('active'));
+      await page.waitForSelector('#cockpitExercisesContainer .cockpit-exercise');
+      await page.locator('#cockpitExercisesContainer .cockpit-exercise [data-action="append-set"]').first().click();
+      await page.waitForFunction(() => document.querySelectorAll('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed) .cockpit-set-row').length >= 2);
+      await startOrResume(page);
+      const card = page.locator('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)').first();
+      await card.locator('.cockpit-set-row').first().locator('.input-weight-node').fill('40');
+      await card.locator('.cockpit-set-row').first().locator('.input-set-value-node').fill('10');
+      await card.locator('.gym-check').first().click();
+      await page.waitForSelector('#cockpitTimerBar.active');
+      await page.waitForTimeout(600);
+      await card.locator('.cockpit-set-row').nth(1).locator('.input-weight-node').fill('42.5');
+      await card.locator('.cockpit-set-row').nth(1).locator('.input-set-value-node').fill('11');
+      await page.waitForTimeout(350);
+      await page.evaluate(() => window.scrollTo(0, 200));
+      await page.waitForTimeout(100);
+    },
+    open: async (page) => {
+      await page.locator('.bottom-nav [data-target="analytics"]').click();
+      await page.waitForTimeout(250);
+    },
+    afterReturn: ({ base }) => {
+      check(String(base.sessionKey || '').startsWith('session:'),
+        `notification ad hoc: expected a one-off session key, got ${base.sessionKey}`);
+    },
+  });
+
+  // WebView reload / cold start rehydrates the active timer before the tap.
+  {
+    const { context, page, errors } = await newPage(browser, {
+      width: 390, height: 620, theme: 'dark',
+      stateTransform: addExtraExercises,
+    });
+    try {
+      await openProgrammedActive(page);
+      const before = await readState(page);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#homeWeekDays [data-home-date]', { state: 'attached', timeout: 30000 });
+      await page.waitForTimeout(150);
+      await dispatchNativeReturn(page);
+      await page.waitForTimeout(450);
+      const after = await readState(page);
+      check(after.cockpitVisible && after.activeHead, 'notification reload: active cockpit was not restored after reload');
+      check(after.sessionKey === before.sessionKey && after.title === before.title,
+        `notification reload: wrong session restored (${before.sessionKey}/${before.title} -> ${after.sessionKey}/${after.title})`);
+      check(after.sets === before.sets && JSON.stringify(after.checked) === JSON.stringify(before.checked),
+        `notification reload: completed work was not restored (${before.sets}/${JSON.stringify(before.checked)} -> ${after.sets}/${JSON.stringify(after.checked)})`);
+      check(after.restActive && after.restStatus === before.restStatus,
+        `notification reload: rest timer was not restored (${after.restActive}/${after.restStatus})`);
+      check(errors.length === 0, `notification reload: browser errors (${errors.join(' | ')})`);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // A cold-start native return can arrive after listeners register but before
+  // storage/timer restoration settles; it must be queued, not classified stale.
+  {
+    const { context, page, errors } = await newPage(browser, {
+      width: 390, height: 620, theme: 'dark',
+      stateTransform: addExtraExercises,
+    });
+    try {
+      await openProgrammedActive(page);
+      await page.waitForTimeout(450);
+      const before = await readState(page);
+      await page.addInitScript(() => {
+        window.addEventListener('DOMContentLoaded', () => {
+          setTimeout(() => {
+            window.dispatchEvent(new Event('app:foreground'));
+            window.dispatchEvent(new Event('hybrid:open-workout'));
+          }, 0);
+        });
+      });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#trainCockpit:not([hidden])', { timeout: 15000 });
+      await page.waitForFunction(() => {
+        const head = document.getElementById('cockpitActiveHead');
+        const view = document.getElementById('view-workout');
+        return !!head && !head.hidden && !!view?.classList.contains('active');
+      }, null, { timeout: 12000 });
+      await page.waitForTimeout(450);
+      const after = await readState(page);
+      check(after.cockpitVisible && after.activeHead,
+        'notification cold-start: early native return did not open the active cockpit');
+      check(after.sessionKey === before.sessionKey && after.title === before.title,
+        `notification cold-start: wrong session opened (${before.sessionKey}/${before.title} -> ${after.sessionKey}/${after.title})`);
+      check(after.sets === before.sets && after.volume === before.volume
+        && JSON.stringify(after.checked) === JSON.stringify(before.checked),
+        `notification cold-start: completed work was not restored (${before.sets}/${before.volume} -> ${after.sets}/${after.volume})`);
+      check(after.restActive && after.restStatus === before.restStatus,
+        `notification cold-start: rest timer was not restored (${after.restActive}/${after.restStatus})`);
+      check(errors.length === 0, `notification cold-start: browser errors (${errors.join(' | ')})`);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // Finish and discard cancel the timer; stale taps never reopen the cockpit.
+  for (const mode of ['finish', 'discard']) {
+    const { context, page, errors } = await newPage(browser, {
+      width: 390, height: 620, theme: 'dark',
+      stateTransform: addExtraExercises,
+    });
+    try {
+      await openProgrammedActive(page);
+      await page.locator('#cockpitActiveHead [data-action="open-finish-modal"]').click();
+      await page.waitForSelector('#summaryModal.active');
+      if (mode === 'finish') {
+        await page.locator('#summarySaveAction').click();
+        await page.waitForTimeout(400);
+        const recapDone = page.locator('[data-action="close-session-recap"]');
+        if (await recapDone.isVisible().catch(() => false)) {
+          await recapDone.click();
+          await page.waitForTimeout(250);
+        }
+      } else {
+        await page.locator('[data-action="discard-finish-workout"]').click();
+        await page.waitForSelector('#confirmResetModal.active');
+        await page.locator('#resetModalAction').click();
+      }
+      await page.waitForTimeout(800);
+      const cleared = await page.evaluate(() => ({
+        start: localStorage.getItem('hybrid_workoutStartTime'),
+        session: localStorage.getItem('hybrid_workoutSessionKey'),
+      }));
+      check(cleared.start === null && cleared.session === null,
+        `notification ${mode} stale: timer ownership persisted (${JSON.stringify(cleared)})`);
+      await dispatchNativeReturn(page);
+      await page.waitForTimeout(350);
+      const after = await readState(page);
+      check(!after.cockpitVisible && !after.activeHead,
+        `notification ${mode} stale: stale tap reopened a cockpit (${after.title})`);
+      check(after.activeView === 'view-workout',
+        `notification ${mode} stale: tap did not land on Train (${after.activeView})`);
+      check(errors.length === 0, `notification ${mode} stale: browser errors (${errors.join(' | ')})`);
+      if (mode === 'finish') {
+        // A newer ad-hoc session must remain the sole destination; the stale
+        // callback may return to it but can never resurrect the finished one.
+        await page.locator('.bottom-nav [data-target="workout"]').click();
+        await page.waitForSelector('#trainLanding .tl-today');
+        await page.waitForTimeout(200);
+        await page.locator('#trainLanding [data-action="start-empty-workout"]').first().click();
+        await page.waitForSelector('#trainCockpit:not([hidden])');
+        await page.waitForSelector('#cockpitExercisesContainer [data-empty-workout]');
+        await page.locator('[data-empty-workout] [data-action="open-add-exercise"]').click();
+        await page.waitForSelector('#addExerciseModal.active');
+        await page.locator('#elSearchInput').fill('Barbell Row');
+        await page.waitForTimeout(180);
+        await page.locator('#elList [data-action="el-pick"][data-exname="Barbell Row"]').first().click();
+        await page.waitForFunction(() => !document.getElementById('addExerciseModal')?.classList.contains('active'));
+        await page.waitForSelector('#cockpitExercisesContainer .cockpit-exercise');
+        await startOrResume(page);
+        const card = page.locator('#cockpitExercisesContainer .cockpit-exercise:not(.collapsed)').first();
+        await card.locator('.cockpit-set-row').first().locator('.input-weight-node').fill('50');
+        await card.locator('.cockpit-set-row').first().locator('.input-set-value-node').fill('8');
+        await card.locator('.gym-check').first().click();
+        await page.waitForTimeout(450);
+        const newerBefore = await readState(page);
+        await dispatchNativeReturn(page);
+        await page.waitForTimeout(350);
+        const newerAfter = await readState(page);
+        const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('hybrid_engine_v2_state') || '{}'));
+        check(newerBefore.sessionKey && newerBefore.sessionKey.startsWith('session:'),
+          `notification newer-session: new ad-hoc session was not active (${newerBefore.sessionKey})`);
+        check(newerAfter.cockpitVisible && newerAfter.title === newerBefore.title
+          && newerAfter.sessionKey === newerBefore.sessionKey
+          && newerAfter.sets === newerBefore.sets
+          && JSON.stringify(newerAfter.checked) === JSON.stringify(newerBefore.checked),
+          `notification newer-session: stale callback changed the newer session (${JSON.stringify(newerBefore)} -> ${JSON.stringify(newerAfter)})`);
+        check(stored.weeks?.['5']?.sessionStatus?.mon === 'finished',
+          `notification newer-session: completed workout status did not stay finished (${stored.weeks?.['5']?.sessionStatus?.mon})`);
+        check(errors.length === 0, `notification newer-session: browser errors (${errors.join(' | ')})`);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
 try {
   if (process.env.UX1_NOTIFY_ONLY !== '1') {
@@ -1503,6 +1953,7 @@ try {
     await runHybridPass(browser);
   }
   await runNotificationReturnPass(browser);
+  await runNotificationMatrixPass(browser);
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));

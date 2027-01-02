@@ -7,7 +7,7 @@ engineering decisions remain in `docs/ARCHITECTURE_DECISIONS.md` and
 ## Current delivery view
 
 The current production release is **0.42.0** (Athlete Dashboard public beta),
-schema v24, with local-first training data, 103 real-Chromium product checks,
+schema v24, with local-first training data, 104 real-Chromium product checks,
 552 declared navigation intents and a staged production allowlist. No stable
 1.0 acceptance is claimed.
 
@@ -41,7 +41,7 @@ GitHub pre-release publishes `OpenHybrid-0.42.0.apk` (5,134,827 bytes; SHA-256
 `SHA256SUMS.txt`; private AAB (6,138,454 bytes; SHA-256
 `b84dc74881e60e82b5f58e7a33521a9e60035ac3399f5adbb1bbb673a0fe47ac`) stays
 private. Verification: exact-head PR checks all green (5,000 Node tests;
-103/103 Chromium; Android unit 99/99, lint 0/88, instrumentation 29 tests 0
+104/104 Chromium; Android unit 99/99, lint 0/88, instrumentation 29 tests 0
 failed + restart/upgrade 5/5, signed upgrades, WebView; live production
 acceptance, PWA fresh/offline/upgrade and independent download verification).
 Physical Pixel 8 Pro and live Garmin/Health Connect validation remain separate

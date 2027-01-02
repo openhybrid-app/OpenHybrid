@@ -1,0 +1,651 @@
+/* ==========================================================================
+   OpenHybrid 0.42.1 — Athlete Dashboard remediation
+   Full-width New shell, real primary History, restored detailed reports,
+   coherent range controls and flatter editorial surfaces (Studio tokens).
+   Loaded after dashboard-next.css; scoped to the New experience/history states.
+   ========================================================================== */
+
+/* ── New mounts preserve the classic DOM underneath ─────────────────────── */
+#view-home[data-dsh-next="1"] > :not(#dshHomeRoot),
+#view-analytics[data-dsh-next="1"] > :not(#dshAnalyticsRoot) { display: none !important; }
+#view-analytics[data-dsh-next="legacy"] > #dshAnalyticsRoot { display: none !important; }
+#dshHomeRoot:empty, #dshAnalyticsRoot:empty { display: none !important; }
+
+/* ── Full-width shell and safe-area gutters ─────────────────────────────── */
+html[data-dashboard-experience="next"] body #view-home,
+html[data-dashboard-experience="next"] body #view-home.v7-surface.active,
+html[data-dashboard-experience="next"] body #view-analytics {
+  width: 100%;
+  max-width: none !important;
+  max-inline-size: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legacy"] {
+  padding: calc(12px + var(--safe-top)) max(14px, var(--safe-left)) calc(92px + var(--safe-bottom)) max(14px, var(--safe-right)) !important;
+}
+html[data-dashboard-experience="next"] body .dsh {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: calc(10px + var(--safe-top)) max(14px, var(--safe-left)) calc(92px + var(--safe-bottom)) max(14px, var(--safe-right));
+}
+html[data-dashboard-experience="next"] body .dsh-has-more { padding-bottom: calc(32px + var(--safe-bottom)); }
+
+/* ── Unified mobile header/hero rhythm, full-bleed artwork ──────────────── */
+@media (max-width: 759px) {
+  html[data-dashboard-experience="next"] body .dsh-home > .dsh-home-grid {
+    margin-left: calc(-1 * max(14px, var(--safe-left)));
+    margin-right: calc(-1 * max(14px, var(--safe-right)));
+    gap: 8px;
+  }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-hero {
+    margin: 0;
+    width: 100%;
+    min-height: 168px;
+    padding: 18px max(18px, var(--safe-right)) 18px max(18px, var(--safe-left));
+    border-radius: 0 0 22px 22px;
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+  }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-brief {
+    margin-left: max(14px, var(--safe-left));
+    margin-right: max(14px, var(--safe-right));
+  }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-hero .dsh-art { opacity: .96; }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-hero .dsh-hero__copy { max-width: 88%; }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-hero__actions { flex-wrap: wrap; }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-hero__actions .dsh-cta,
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-hero__actions .dsh-ghost { padding-inline: 11px; font-size: .74rem; white-space: nowrap; }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-header {
+    padding-top: calc(2px + var(--safe-top));
+    margin-bottom: 6px;
+  }
+  html[data-dashboard-experience="next"] body .dsh-home .dsh-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 0;
+    margin-bottom: 8px;
+  }
+  /* Align classic root tab headers with the New shell's 14px gutter. */
+  html[data-dashboard-experience="next"] body #view-workout.active,
+  html[data-dashboard-experience="next"] body #view-program.active {
+    max-inline-size: none !important;
+    margin-inline: 0 !important;
+    padding: calc(10px + var(--safe-top)) max(14px, var(--safe-left)) calc(92px + var(--safe-bottom)) max(14px, var(--safe-right)) !important;
+  }
+}
+
+/* ── Today quick actions and preserved Home modules ─────────────────────── */
+.dsh-quick-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.dsh-quick-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 11px;
+  border: 1px solid var(--divider); border-radius: 999px;
+  background: var(--surface-1); color: var(--text-2);
+  font: inherit; font-size: .74rem; font-weight: 650; cursor: pointer;
+  white-space: nowrap;
+}
+.dsh-quick-chip:hover, .dsh-quick-chip:focus-visible { color: var(--text); border-color: var(--border-strong); }
+.dsh-quick-chip--active { border-color: var(--accent); color: var(--accent-text); background: var(--accent-subtle); }
+.dsh-quick-chip .ic { inline-size: 16px; block-size: 16px; }
+.dsh-home-more { margin-top: 12px; min-width: 0; }
+.dsh-home-alerts { display: grid; gap: 8px; margin: 0 0 8px; }
+.dsh-home-alerts > * { margin: 0 !important; }
+.dsh-legacy-modules { margin: 8px 0 0; }
+.dsh-legacy-modules[hidden] { display: none !important; }
+.dsh-legacy-modules__grid { margin-top: 6px; min-width: 0; }
+.dsh-legacy-modules__grid #homeModules { width: 100%; max-width: none; padding: 0; border: 0; margin: 0; }
+.dsh-legacy-modules__grid #homeModules > .home-module { min-width: 0; }
+html[data-dashboard-experience="next"] .dsh-home .dsh-panel {
+  background: var(--surface-1);
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+}
+
+/* ── Analytics: one range control system, no chip scroller ──────────────── */
+.dsh-range-bar {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px;
+  margin: 4px 0 2px;
+}
+.dsh-range-bar .dsh-range-chips {
+  flex: 1 1 280px;
+  flex-wrap: wrap;
+  overflow: visible;
+  padding-bottom: 0;
+  gap: 4px;
+  min-width: 0;
+}
+.dsh-range-bar .dsh-range-chips .dsh-chip { flex: 0 0 auto; min-width: 44px; padding: 0 10px; min-height: 44px; }
+.dsh-range-advanced {
+  flex: 0 1 210px;
+  min-width: 154px;
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: .62rem;
+  color: var(--text-3);
+}
+.dsh-range-advanced .dsh-select { width: 100%; min-height: 44px; font-size: .74rem; }
+.dsh-report-links {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px;
+  margin: 2px 0 8px;
+  border-bottom: 1px solid var(--divider);
+}
+.dsh-report-link {
+  display: inline-flex; align-items: center;
+  min-height: 44px; padding: 0 2px;
+  border: 0; background: transparent;
+  color: var(--accent-text); font: inherit; font-size: .74rem; font-weight: 680;
+  cursor: pointer; text-align: left;
+}
+.dsh-report-link:hover, .dsh-report-link:focus-visible { text-decoration: underline; }
+
+/* Flatter analytical chrome: separators and typography instead of card stacks */
+.dsh-analytics .dsh-chart {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--divider) !important;
+  border-radius: 0 !important;
+  padding: 12px 0 4px !important;
+  margin: 0 0 10px !important;
+}
+.dsh-analytics .dsh-chart-stage {
+  background: var(--surface-1);
+  border: 1px solid var(--divider);
+  border-radius: 14px;
+  padding: 4px 5px 0;
+}
+.dsh-analytics .dsh-support-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(8.25rem, 100%), 1fr));
+  gap: 0;
+  margin: 0 0 10px;
+  border-top: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+}
+.dsh-analytics .dsh-support {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 10px 12px 10px 0;
+  min-width: 0;
+}
+.dsh-analytics .dsh-support > * { min-width: 0; overflow-wrap: anywhere; }
+.dsh-analytics .dsh-support + .dsh-support { border-left: 1px solid var(--divider) !important; padding-left: 12px; }
+.dsh-analytics .dsh-support strong { font-variant-numeric: tabular-nums; }
+.dsh-analytics .dsh-area-hero { padding-left: 0; padding-right: 0; }
+.dsh-analytics .dsh-controls.dsh-strength-controls { background: var(--surface-1); }
+.dsh-analytics .dsh-observed, .dsh-analytics .dsh-goals-panel, .dsh-analytics .dsh-muscle { border-radius: 16px; }
+
+/* ── New Analytics detailed legacy screens in the New shell ─────────────── */
+html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legacy"] .analytics-section,
+html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legacy"] .analytics-section.active {
+  max-width: none;
+  max-inline-size: none;
+}
+html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legacy"] .an-topline { margin-top: 0; }
+html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legacy"] .hub-head h2.hub-title { font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.035em; }
+
+/* ── History as a genuine primary destination with persistent navigation ── */
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] body #activitiesScreen {
+  position: static !important;
+  inset: auto !important;
+  z-index: auto !important;
+  display: none;
+  width: 100% !important;
+  max-width: none !important;
+  max-inline-size: none !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  overscroll-behavior: auto;
+  background: var(--bg);
+  padding: calc(10px + var(--safe-top)) max(14px, var(--safe-left)) calc(94px + var(--safe-bottom)) max(14px, var(--safe-right)) !important;
+}
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] body #activitiesScreen[style*="display: block"],
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] body #activitiesScreen[style*="display:block"] { display: block !important; }
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] #activitiesScreen .activities-topbar {
+  top: 0;
+  margin: 0 0 10px;
+  padding: 4px 0 8px;
+  border-bottom: 1px solid var(--divider);
+  background: var(--bg);
+  backdrop-filter: none;
+}
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] #activitiesScreen .activities-topbar h1 { font-size: 1.45rem; text-align: left; letter-spacing: -.035em; }
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] #activitiesScreen .activities-topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+html[data-dashboard-experience="next"][data-dashboard-nav="five"] #activitiesScreen .activities-topbar .subview-back-btn[style*="display: none"] { display: none !important; }
+html[data-dashboard-experience="next"] .bottom-nav #navHistoryItem.active,
+html[data-dashboard-experience="next"] .bottom-nav #navHistoryItem[aria-current="page"] { color: var(--accent-text); font-weight: 750; }
+html[data-dashboard-experience="next"] .bottom-nav #navHistoryItem[aria-current="page"]::before { content: ''; }
+
+/* ── Desktop spacing uses available width, never cumulative gutters ─────── */
+@media (min-width: 760px) {
+  html[data-dashboard-experience="next"] body #view-analytics[data-dsh-next="legacy"] {
+    padding: calc(18px + var(--safe-top)) clamp(20px, 3vw, 40px) calc(56px + var(--safe-bottom)) !important;
+  }
+  html[data-dashboard-experience="next"] body .dsh {
+    padding: calc(18px + var(--safe-top)) clamp(20px, 3vw, 40px) calc(58px + var(--safe-bottom));
+  }
+  html[data-dashboard-experience="next"][data-dashboard-nav="five"] body #activitiesScreen {
+    padding: calc(18px + var(--safe-top)) calc(clamp(20px, 3vw, 40px) + var(--safe-right)) calc(60px + var(--safe-bottom)) calc(var(--studio-nav-width, 0px) + clamp(20px, 3vw, 40px) + var(--safe-left)) !important;
+  }
+  html[data-dashboard-experience="next"][data-dashboard-nav="five"] body #activitiesScreen .activities-topbar { top: 0; }
+  html[data-dashboard-experience="next"] .dsh-quick-actions { margin-bottom: 12px; }
+}
+@media (max-width: 759px) {
+  html[data-dashboard-experience="next"][data-dashboard-nav="five"] body #activitiesScreen {
+    padding-top: calc(4px + var(--safe-top)) !important;
+  }
+
+}
+
+/* 200% / narrow text reflow: keep controls wrapping rather than clipped. */
+@media (max-width: 380px) {
+  .dsh-range-bar .dsh-range-chips .dsh-chip { padding: 0 8px; }
+  .dsh-quick-chip { font-size: .7rem; padding: 0 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-dashboard-experience="next"] * { scroll-behavior: auto !important; }
+}
+
+/* Compact, readable date-range and strength controls keep the chart in view. */
+.dsh-range-bar { margin-top: 2px; gap: 4px 10px; }
+.dsh-range-advanced {
+  flex-direction: row; align-items: center; gap: 6px;
+  min-height: 44px; min-width: 148px;
+}
+.dsh-range-advanced > span { flex: 0 0 auto; max-width: 9.5em; line-height: 1.15; }
+.dsh-range-advanced .dsh-select { flex: 1 1 auto; min-width: 0; width: auto; font-size: .7rem; }
+@media (max-width: 759px) {
+  .dsh-analytics .dsh-area-tabs { margin: 3px 0; gap: 3px; }
+  .dsh-analytics .dsh-area-hero { padding-top: 0; padding-bottom: 2px; margin-bottom: 3px; }
+  .dsh-analytics .dsh-controls { margin-top: 2px; }
+  .dsh-analytics .dsh-controls .dsh-select-label,
+  .dsh-analytics .dsh-strength-controls .dsh-select-label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    font-size: .54rem;
+    letter-spacing: .03em;
+    line-height: 1.12;
+    white-space: normal;
+  }
+  .dsh-analytics .dsh-strength-controls { padding: 3px 5px; gap: 3px 5px; }
+  .dsh-analytics .dsh-strength-controls .dsh-select { padding: 0 4px; font-size: .66rem; }
+}
+.dsh-hero__alt { background: color-mix(in srgb, var(--dsh-hero-overlay, var(--surface-1)) 68%, transparent) !important; border-color: color-mix(in srgb, var(--dsh-hero-ink, var(--text)) 26%, transparent) !important; color: var(--dsh-hero-ink, var(--text)) !important; }
+.dsh-hero.has-art .dsh-hero__alt { background: color-mix(in srgb, var(--dsh-hero-overlay) 72%, transparent); }
+.dsh-home-more__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; border-top: 1px solid var(--divider); padding-top: 4px; }
+.dsh-home-more__head .dsh-eyebrow { margin: 0; }
+
+html[data-dashboard-experience="next"] #activitiesTitle:focus { outline: none; }
+
+/* History already has a page heading. Give the records priority. */
+html[data-dashboard-history="open"] #activitiesScreen {
+  & .activity-history-hero { padding: 0; margin: 0 0 8px; background: none; border: 0; }
+  & .activity-history-hero-top { align-items: center; gap: 6px; }
+  & .activity-history-hero h2 { font-size: 1rem; overflow-wrap: anywhere; }
+  & .activity-filter-row { display: grid; gap: 6px; margin: 0; }
+  & .activity-filter-bar {
+    display: grid; grid-template-columns: minmax(44px, .7fr) 1fr 1.45fr .85fr;
+    gap: 4px;
+  }
+  & .activity-filter { min-width: 44px; padding: 4px; overflow-wrap: anywhere; }
+  & .history-filter-selects { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  & .activity-source-filter, & .activity-source-filter select { min-width: 0; width: 100%; }
+  & .activity-source-filter span { display: none; }
+  & .history-search { margin: 6px 0; }
+  & .history-view-btn { min-height: 44px; }
+}
+@media (max-width: 23em) {
+  html[data-dashboard-history="open"] #activitiesScreen .activity-filter-bar { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+.dsh-analytics .dsh-jump { margin-left: auto; font-size: .85rem; }
+.dsh-analytics .dsh-partial { color: var(--text-2); font-weight: 600; }
+.dsh-analytics .dsh-area-tabs { background: var(--surface-1); border-radius: 12px; }
+.dsh-analytics .dsh-area-tab:not(.is-active) { border-color: transparent; background: transparent; }
+.dsh-analytics .dsh-chart-actions { justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
+.dsh-analytics .dsh-repeat-title {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+.dsh-analytics .dsh-chart-head:has(.dsh-repeat-title) { margin: 0; padding: 0; min-height: 0; }
+
+/* Account for text zoom as well as viewport width. Source badges and long
+   recorded distances must not compete for the same horizontal space. */
+html[data-dashboard-history="open"] #activitiesScreen[data-view="list"] #activitiesContent {
+  container: history-list / inline-size;
+  overflow-wrap: anywhere;
+}
+@container history-list (max-width: 21rem) {
+  #activitiesScreen #activitiesContent .activity-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #activitiesScreen .activity-history-row { grid-template-columns: 36px minmax(0, 1fr) 16px; gap: 6px; }
+  #activitiesScreen .activity-history-metrics {
+    grid-column: 2 / -1;
+    white-space: normal;
+    text-align: left;
+    flex-flow: row wrap;
+  }
+  #activitiesScreen .activity-history-chevron { grid-column: 3; grid-row: 1; }
+  #activitiesScreen .activity-source-badge { max-width: 100%; white-space: normal; margin-left: 0; }
+  #activitiesScreen .activity-history-sub { white-space: normal; }
+}
+@container history-list (max-width: 17rem) {
+  #activitiesScreen #activitiesContent .history-filter-selects { grid-template-columns: minmax(0, 1fr); }
+  #activitiesScreen .activity-history-metrics { grid-column: 1 / -1; }
+}
+
+/* Keep category selection, period navigation and chart series visually distinct. */
+.dsh-analytics .dsh-analytics-head {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: 2px 0 8px;
+}
+.dsh-analytics .dsh-heading-group { flex: 1 1 12rem; min-width: 0; }
+.dsh-heading-group .dsh-picker { display: none; }
+.dsh-analytics .dsh-jump {
+  align-self: center;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--surface-1);
+  color: var(--accent-text);
+}
+.dsh-analytics .dsh-range-bar { display: block; margin: 0; }
+.dsh-analytics .dsh-range-chips {
+  padding: 3px;
+  gap: 2px;
+  border-radius: 14px;
+  background: var(--surface-1);
+  margin: 0;
+}
+.dsh-analytics .dsh-range-bar .dsh-range-chips .dsh-chip {
+  flex: 1 0 auto;
+  padding: 0 5px;
+  font-size: .79rem;
+  border: 0;
+  border-radius: 11px;
+}
+.dsh-analytics .dsh-range-chips .dsh-chip:not(.is-active) { background: transparent; color: var(--text-2); }
+.dsh-analytics .dsh-period-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0 10px; }
+.dsh-analytics .dsh-range-title { flex: 1 1 8rem; min-width: 0; gap: 2px 6px; font-size: .75rem; }
+.dsh-range-title b { color: var(--text); }
+.dsh-analytics .dsh-partial { font-weight: 500; }
+.dsh-period-row .dsh-range-advanced { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.dsh-period-row .dsh-range-advanced select.dsh-select { font-size: .8rem; padding: 0 6px; }
+.dsh-analytics .dsh-range-nav { flex-wrap: wrap; margin-left: auto; }
+.dsh-analytics .dsh-area-hero { padding: 4px 0 12px; margin: 0; }
+.dsh-analytics .dsh-area-hero .dsh-hero-value {
+  font-size: clamp(2rem, 6vw, 2.7rem);
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+}
+.dsh-analytics .dsh-area-hero > .dsh-muted { margin-top: 4px; font-size: .8rem; line-height: 1.4; }
+.dsh-analytics .dsh-area-hero > .dsh-change { margin-top: 3px; font-size: .78rem; }
+.dsh-analytics .dsh-chart > .dsh-chart-series { margin: 0; gap: 12px; }
+.dsh-analytics .dsh-chart-series button.dsh-chip {
+  background: transparent;
+  color: var(--text-2);
+  padding: 0 3px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: .82rem;
+}
+.dsh-analytics .dsh-chart-series button.is-active { color: var(--accent-text); border-bottom-color: currentColor; }
+.dsh-analytics .dsh-chart > .dsh-chart-legend { margin: 7px 0 9px; font-size: .74rem; gap: 3px 12px; }
+.dsh-analytics .dsh-chart-stage { background: transparent; border-color: transparent; padding: 0 4px; }
+.dsh-analytics .dsh-chart-x .dsh-xbtn { background: transparent; border-color: transparent; color: var(--text-2); font-size: .74rem; }
+.dsh-analytics .dsh-chart-x .is-active { color: var(--accent-text); border-color: currentColor; }
+.dsh-analytics .dsh-readout { border-radius: 14px; padding: 12px; }
+.dsh-analytics .dsh-readout__value { font-size: 1.4rem; line-height: 1.3; }
+.dsh-analytics .dsh-chart-actions { margin: 8px 0; }
+.dsh-analytics .dsh-report-links { scroll-margin-block: 100px; padding-block: 10px; }
+.dsh-analytics .dsh-report-links button { font-size: .85rem; }
+#dshAnalyticsRoot { container: analytics / inline-size; }
+@media (max-width: 900px) {
+  .dsh-analytics .dsh-analytics-head h1 {
+    text-transform: uppercase;
+    font-size: .72rem;
+    letter-spacing: .1em;
+    color: var(--text-2);
+    line-height: 1.4;
+  }
+  .dsh-heading-group .dsh-picker {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    background: transparent;
+    border: 0;
+    padding: 0 4px 0 0;
+    color: var(--text);
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 750;
+    letter-spacing: -.035em;
+    text-align: left;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .dsh-heading-group .dsh-picker:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+  .dsh-picker span {
+    width: 10px; height: 10px; flex: none; transform: rotate(45deg);
+    border: solid var(--accent-text); border-width: 0 2px 2px 0; margin-bottom: 4px;
+  }
+  .dsh-picker[aria-expanded="true"] span { transform: rotate(225deg); margin-bottom: -4px; }
+  .dsh-analytics #dshAreas:not(.is-open), .dsh-analytics .dsh-current-area { display: none; }
+  .dsh-analytics #dshAreas.is-open { margin: 0 0 12px; padding: 4px; }
+  .dsh-analytics #dshAreas .dsh-area-tab { font-size: .79rem; min-height: 52px; }
+  .dsh-analytics .dsh-range-advanced > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .dsh-period-row .dsh-range-advanced select.dsh-select { width: 5.5rem; max-width: 100%; }
+  .dsh-analytics .dsh-range-title b { flex-basis: 100%; }
+  .dsh-analytics .dsh-range-title .dsh-partial { font-size: .69rem; }
+  .dsh-analytics .dsh-range-nav { gap: 3px; }
+}
+@media (min-width: 901px) {
+  .dsh-analytics .dsh-range-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0; }
+  .dsh-analytics .dsh-range-chips { max-width: 33rem; }
+  .dsh-analytics .dsh-period-row { flex: 1 1 28rem; margin: 0; }
+  .dsh-analytics #dshAreas { padding: 4px; }
+}
+@media (max-width: 759px) {
+  .dsh-analytics .dsh-controls.dsh-strength-controls {
+    grid-template-columns: minmax(4rem, 21%) minmax(0, 1fr);
+    padding: 5px 8px;
+  }
+  .dsh-analytics .dsh-strength-controls .dsh-select-label {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(4rem, 21%) minmax(0, 1fr);
+    grid-template-columns: subgrid;
+    font-size: .65rem;
+  }
+  .dsh-analytics .dsh-strength-controls .dsh-select { font-size: .8rem; text-overflow: ellipsis; }
+}
+@media (max-width: 369px) {
+  .dsh-analytics .dsh-range-bar .dsh-range-chips .dsh-chip { flex: 1 0 21%; }
+  .dsh-analytics .dsh-chart > .dsh-chart-series { flex-wrap: wrap; gap: 2px 9px; }
+}
+
+/* ── Final 0.42.1 design refinement ───────────────────────────────────────
+   Review-driven polish: readable full-width controls, tighter narrow-screen
+   period controls, no clipped point strip, focused desktop History and legacy
+   analytical reports that share the New dashboard's surfaces and accents. */
+
+/* Settings search uses one field surface, not a native input pill inside it. */
+html[data-dashboard-experience="next"] #settingsOverlay .s-search input {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Narrow screens: one labelled row per control, matching the Strength group. */
+@media (max-width: 759px) {
+  .dsh-analytics .dsh-controls,
+  .dsh-analytics .dsh-controls.dsh-strength-controls {
+    display: grid;
+    grid-template-columns: minmax(4.75rem, 22%) minmax(0, 1fr);
+    gap: 5px 8px;
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid var(--divider);
+    border-radius: 12px;
+    background: var(--surface-1);
+  }
+  .dsh-analytics .dsh-controls .dsh-select-label {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(4.75rem, 22%) minmax(0, 1fr);
+    grid-template-columns: subgrid;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-size: .66rem;
+    letter-spacing: .04em;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+  }
+  .dsh-analytics .dsh-controls .dsh-select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: .8rem;
+    text-overflow: ellipsis;
+  }
+  .dsh-analytics .dsh-chart > .dsh-chart-x {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 2px;
+  }
+}
+@media (max-width: 420px) {
+  .dsh-analytics .dsh-period-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title title" "weeks nav";
+    align-items: center;
+    gap: 4px 8px;
+    margin: 6px 0 8px;
+  }
+  .dsh-analytics .dsh-range-title { grid-area: title; width: 100%; }
+  .dsh-analytics .dsh-range-title b { flex-basis: auto; }
+  .dsh-analytics .dsh-period-row .dsh-range-advanced { grid-area: weeks; justify-self: start; min-width: 0; }
+  .dsh-analytics .dsh-range-nav { grid-area: nav; justify-self: end; margin-left: 0; }
+}
+
+/* Desktop History list reads as a focused column rather than a full-bleed row. */
+@media (min-width: 900px) {
+  html[data-dashboard-experience="next"][data-dashboard-nav="five"] #activitiesScreen[data-view="list"] .activities-topbar,
+  html[data-dashboard-experience="next"][data-dashboard-nav="five"] #activitiesScreen[data-view="list"] #activitiesContent {
+    max-width: 1040px;
+  }
+}
+
+/* Restored analytical reports share the Studio accent, flat surfaces and
+   segmented controls instead of retaining the legacy blue card system. */
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] {
+  --color-blue: var(--accent-text);
+  --color-indigo: var(--accent-text);
+}
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .an-tabbar {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--divider);
+  border-radius: 14px;
+  background: var(--surface-1);
+}
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .an-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: .79rem;
+  font-weight: 650;
+}
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .an-tab--active {
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-weight: 750;
+}
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .card-dark {
+  padding: 14px 16px !important;
+  border: 1px solid var(--divider) !important;
+  border-radius: 16px !important;
+  background: var(--surface-1) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .an-spark polyline { stroke: var(--accent) !important; }
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .an-hero { padding: 18px 16px; }
+html[data-dashboard-experience="next"] #view-analytics[data-dsh-next="legacy"] .an-hero__val { font-size: clamp(2.4rem, 9vw, 3rem); }
+.wrev-empty { display: grid; place-items: center; gap: 10px; padding: 10px 0 4px; color: var(--accent-text); }
+.wrev-empty .ic { width: 28px; height: 28px; }
+.streak-freeze-pips { display: inline-flex; gap: 4px; margin-left: 6px; vertical-align: middle; }
+.streak-freeze-pip { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--accent-text); opacity: .32; }
+.streak-freeze-pip.is-available { background: var(--accent); border-color: transparent; opacity: 1; }
+@media (max-width: 759px) {
+  .dsh-analytics .dsh-controls .dsh-select-label {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+  }
+}
+@media (max-width: 360px) {
+  .dsh-analytics .dsh-chart-x .dsh-xbtn { padding: 0 6px; font-size: .71rem; }
+}
+@media (max-width: 600px) {
+  .dsh-analytics #dshAreas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .dsh-analytics #dshAreas .dsh-area-tab {
+    /* No viewport cap: 200% text must really enlarge, then the grid reflows
+       to 2 or 1 columns via the container query below. */
+    font-size: .79rem;
+    line-height: 1.25;
+    padding: 6px 4px;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    hyphens: auto;
+  }
+}
+@container analytics (max-width: 16rem) {
+  .dsh-analytics #dshAreas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container analytics (max-width: 11rem) {
+  .dsh-analytics #dshAreas { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Wide period/value tables scroll inside their disclosure instead of
+   squeezing the date column into one word per line. Keep the scroll container
+   itself shrinkable at 320px/200% text so long missing-data labels never widen
+   the page. */
+.dsh-analytics .dsh-scroll-x { min-width: 0; max-width: 100%; width: 100%; }
+.dsh-analytics .dsh-details { min-width: 0; max-width: 100%; }
+.dsh-analytics .dsh-scroll-x .dsh-table { min-width: 560px; }
+.dsh-analytics .dsh-scroll-x .dsh-table th:first-child,
+.dsh-analytics .dsh-scroll-x .dsh-table td:first-child { white-space: nowrap; }

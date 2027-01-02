@@ -185,7 +185,7 @@
 
 - `Required verification` — always-on privacy audit (tree, generated evidence,
   every PR commit tree/metadata/message, tags and screenshot metadata), static
-  verification, three real-Chromium browser shards (103 checks), Android
+  verification, three real-Chromium browser shards (104 checks), Android
   unit/lint/debug verification and the fail-closed aggregate.
 - `Analyze JavaScript` and `CodeQL` — CodeQL analysis.
 - `Semgrep security scan` — retained Semgrep Community ruleset.

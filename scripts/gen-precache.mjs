@@ -39,6 +39,7 @@ const CORE = [
   './css/adaptive.css',
   './css/studio-2.css',
   './css/dashboard-next.css',
+  './css/dashboard-remediation.css',
   './css/studio3.css',
   './css/analytics.css',
   './css/brand-consistency.css',

@@ -165,7 +165,15 @@ async function main() {
   const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const stored = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}'), STORAGE_KEY);
   const clickAnalytics = async (page) => { await page.locator('.bottom-nav [data-target="analytics"]').click(); await page.waitForSelector('.dsh-analytics'); await page.waitForTimeout(220); };
-  const openArea = async (page, area) => { await page.locator(`[data-dsh-action="area"][data-area="${area}"]`).click(); await page.waitForTimeout(240); };
+  const revealAreas = async (page) => {
+    const picker = page.locator('.dsh-picker');
+    if (await picker.isVisible() && await picker.getAttribute('aria-expanded') !== 'true') await picker.click();
+  };
+  const openArea = async (page, area) => {
+    await revealAreas(page);
+    await page.locator(`[data-dsh-action="area"][data-area="${area}"]`).click();
+    await page.waitForTimeout(240);
+  };
   const openCustomise = async (page) => { await page.locator('[data-dsh-action="open-customise"]').first().click(); await page.waitForSelector('#dshDialog[open]'); await page.waitForTimeout(180); };
 
   try {
@@ -829,16 +837,25 @@ async function main() {
         try {
           await page.locator('.bottom-nav [data-target="analytics"]').click();
           await page.waitForSelector('.dsh-analytics'); await wait(240);
+          const plot = await page.evaluate(() => {
+            const nav = document.querySelector('.bottom-nav')?.getBoundingClientRect();
+            const stage = document.querySelector('.dsh-chart-stage')?.getBoundingClientRect();
+            const support = document.querySelector('.dsh-support-grid')?.getBoundingClientRect();
+            return { navTop: nav?.top || 0, stageBottom: stage?.bottom || 0, stageTop: stage?.top || 0, supportTop: support?.top || 0 };
+          });
+          await revealAreas(page);
           const tabs = await page.evaluate(() => {
             const buttons = [...document.querySelectorAll('.dsh-area-tabs .dsh-area-tab')];
             const rects = buttons.map((button) => { const r = button.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: r.width, h: r.height, label: button.getAttribute('aria-label') || '', current: button.getAttribute('aria-current'), text: button.textContent.trim(), sw: button.scrollWidth, cw: button.clientWidth }; });
             const xs = [...new Set(rects.map((r) => r.x))];
             const ys = [...new Set(rects.map((r) => r.y))];
-            const nav = document.querySelector('.bottom-nav')?.getBoundingClientRect();
-            const stage = document.querySelector('.dsh-chart-stage')?.getBoundingClientRect();
-            const support = document.querySelector('.dsh-support-grid')?.getBoundingClientRect();
-            return { count: buttons.length, xs: xs.length, ys: ys.length, rects, navTop: nav?.top || 0, stageBottom: stage?.bottom || 0, stageTop: stage?.top || 0, supportTop: support?.top || 0, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+            return { count: buttons.length, xs: xs.length, ys: ys.length, rects, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
           });
+          if (await page.locator('.dsh-picker').isVisible()) {
+            await page.keyboard.press('Escape');
+            assert.equal(await page.locator('.dsh-picker').getAttribute('aria-expanded'), 'false');
+            assert.ok(await page.locator('.dsh-picker').evaluate(el => document.activeElement === el));
+          }
           assert.equal(tabs.count, 9, `${width}: nine categories`);
           assert.equal(tabs.xs, cols, `${width}: ${cols} columns`);
           assert.equal(tabs.ys, rows, `${width}: ${rows} rows`);
@@ -852,9 +869,9 @@ async function main() {
           const current = tabs.rects.filter((tab) => tab.current === 'page');
           assert.equal(current.length, 1, `${width}: one current category`);
           assert.match(current[0].label, /current category/i);
-          if (width <= 448) assert.ok(tabs.stageTop >= 0 && tabs.stageBottom <= tabs.navTop + 2, `${width}: chart remains in first view above nav (${tabs.stageBottom} <= ${tabs.navTop})`);
-          else assert.ok(tabs.stageTop >= 0 && tabs.stageTop < height, `${width}: chart stage remains in the viewport flow`);
-          assert.ok(tabs.stageTop < tabs.supportTop, `${width}: chart precedes supporting cards`);
+          if (width <= 448) assert.ok(plot.stageTop >= 0 && plot.stageBottom <= plot.navTop + 2, `${width}: chart remains in first view above nav (${plot.stageBottom} <= ${plot.navTop})`);
+          else assert.ok(plot.stageTop >= 0 && plot.stageTop < height, `${width}: chart stage remains in the viewport flow`);
+          assert.ok(plot.stageTop < plot.supportTop, `${width}: chart precedes supporting cards`);
           await openArea(page, 'strength');
           const active = await page.evaluate(() => {
             const element = document.querySelector('.dsh-area-tab.is-active');
@@ -931,7 +948,10 @@ async function main() {
         } finally { await context.close(); }
       }
 
-      // 200% text reflow for the 3×3 category grid and grouped strength controls.
+      // 200% text reflow for the category grid and grouped strength controls.
+      // Normal 390px keeps 3×3 (asserted above); at 200% text the picker must
+      // enlarge labels to a true 25px+ (never viewport-capped) and reflow
+      // accessibly to 2 columns without overflow or clipped labels.
       const zoomCtx = await openState({ state: baseNext('experienced'), width: 390, height: 844, reducedMotion: 'reduce' });
       try {
         await zoomCtx.page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
@@ -939,8 +959,10 @@ async function main() {
         await zoomCtx.page.locator('.bottom-nav [data-target="analytics"]').click();
         await zoomCtx.page.waitForSelector('.dsh-analytics'); await wait(250);
         await openArea(zoomCtx.page, 'strength');
+        await revealAreas(zoomCtx.page);
         const zoomed = await zoomCtx.page.evaluate(() => {
-          const tabs = [...document.querySelectorAll('.dsh-area-tabs .dsh-area-tab')].map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), h: r.height, w: r.width }; });
+          const tabEls = [...document.querySelectorAll('.dsh-area-tabs .dsh-area-tab')];
+          const tabs = tabEls.map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), h: r.height, w: r.width, sw: el.scrollWidth, cw: el.clientWidth }; });
           const controls = document.querySelector('.dsh-strength-controls');
           const selects = [...document.querySelectorAll('.dsh-strength-controls select')];
           return {
@@ -948,15 +970,20 @@ async function main() {
             tabCols: new Set(tabs.map((r) => r.x)).size,
             tabRows: new Set(tabs.map((r) => r.y)).size,
             tabShort: tabs.filter((r) => r.h < 43.5).length,
+            tabClipped: tabEls.filter((el) => el.scrollWidth > el.clientWidth + 2).length,
+            tabFont: parseFloat(getComputedStyle(tabEls[0]).fontSize) || 0,
             controlsRight: controls?.getBoundingClientRect().right || 0,
             innerWidth,
             selectShort: selects.filter((el) => el.getBoundingClientRect().height < 43.5).length,
             chart: !!document.querySelector('.dsh-chart-svg'),
+            count: tabEls.length,
           };
         });
         assert.equal(zoomed.overflow, 0, '200%: no horizontal overflow');
-        assert.equal(zoomed.tabCols, 3, '200%: category grid retains 3 columns');
-        assert.equal(zoomed.tabRows, 3, '200%: category grid keeps all 3 rows');
+        assert.ok(zoomed.tabCols >= 2 && zoomed.tabCols <= 3, `200%: category grid reflows compactly (${zoomed.tabCols} columns)`);
+        assert.equal(zoomed.tabRows, Math.ceil(zoomed.count / zoomed.tabCols), '200%: all nine categories flow into the reflowed grid');
+        assert.ok(zoomed.tabFont >= 24.9, `200%: category text really enlarges (${zoomed.tabFont}px)`);
+        assert.equal(zoomed.tabClipped, 0, '200%: category labels are not clipped');
         assert.equal(zoomed.tabShort, 0, '200%: category targets >=44px');
         assert.ok(zoomed.controlsRight <= zoomed.innerWidth + 1, '200%: strength controls stay in viewport');
         assert.equal(zoomed.selectShort, 0, '200%: strength selects >=44px');
