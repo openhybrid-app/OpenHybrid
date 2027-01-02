@@ -1,0 +1,476 @@
+{
+  "generatedBy": "scripts/athlete-os-043-prototype-check.mjs",
+  "release": "0.43.0",
+  "phase": "M0",
+  "syntheticDataOnly": true,
+  "total": 93,
+  "passed": 93,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "R4 detector regression: failure fixture is caught",
+      "pass": true,
+      "detail": "missing [] found [truncated-content, container-clip, clipped-svg-text, viewport-clip, obscured-control, small-control, keyboard-overlap]"
+    },
+    {
+      "name": "R4 detector regression: fixed dock/focus overlap is caught",
+      "pass": true,
+      "detail": "keyboard-overlap: button#coveredFocus \"Covered focus target\" covered by dock after focus scrollIntoView"
+    },
+    {
+      "name": "R4 detector regression: every expected fixture category detected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R4 detector exceptions: decorative/explicit scroll/sr-only stay clean",
+      "pass": true,
+      "detail": "0 violation(s):  "
+    },
+    {
+      "name": "No external network requests from prototype",
+      "pass": true,
+      "detail": "0 external request(s)"
+    },
+    {
+      "name": "No prototype page errors during layout sweep",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Layout sweep: no document overflow/clipping/small targets",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Appearance: Light mode applies",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Appearance: Violet accent applies",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Appearance: live contrast readout rendered",
+      "pass": true,
+      "detail": "openHybrid Light  TODAY · UPPER A  Ready to train Start Violet AA 4.5:1 accent contrast Season auto"
+    },
+    {
+      "name": "Appearance: launcher icon selection updates",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Appearance: seasonal toggle state updates",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Appearance: reset restores defaults",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Appearance: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Home photo: background image renders",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Home photo: dimming slider updates live",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Home photo: blur slider updates live",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Home photo: picker sheet opens",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Home photo: picker selects alternate fixture",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Home photo: remove restores Studio surface",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Home photo: restore brings hero back",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Home photo: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Diary: kJ toggle converts display",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Diary: remove entry updates list and totals",
+      "pass": true,
+      "detail": "7 -> 6"
+    },
+    {
+      "name": "Diary: removal toast offers Undo",
+      "pass": true,
+      "detail": "Removed from Breakfast\nUndo"
+    },
+    {
+      "name": "Diary: Undo restores removed entry",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Diary: water +250 ml updates",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Diary: Add food opens search with target meal",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Search: typing filters foods live",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "Search: adding Chicken breast updates diary totals",
+      "pass": true,
+      "detail": "kcal 1104 -> 1331"
+    },
+    {
+      "name": "Search: back returns to diary with new entry",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Diary/search: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Barcode: unknown code shows no-match state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Barcode: cached synthetic match appears",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Barcode: online lookup requires explicit toggle",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Barcode: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Recipe: servings change recomputes per-serving totals",
+      "pass": true,
+      "detail": "Per serving · energy 447 kcal -> Per serving · energy 894 kcal"
+    },
+    {
+      "name": "Recipe: add ingredient adds a row",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Recipe: save increments version and preserves history note",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Recipe: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Coaching: alternative selectable",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Coaching: accept states preview-only with Undo",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Coaching: accepted decision stored",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Coaching: Undo reverses decision",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Coaching: dismiss reversible and clearly labelled",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Coaching: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Weekly review: accept suggestion records preview-only state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Weekly review: undo restores suggestion actions",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Weekly review: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Conflicts: candidate selection is visible/accessible",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Conflicts: explicit choice resolves with kept value",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Conflicts: Undo restores both candidates",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Conflicts: protected active workout has no destructive choice",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Conflicts: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Sync: generate new single-use code changes code",
+      "pass": true,
+      "detail": "K7M4-Q2XP -> R9D2-W5HN"
+    },
+    {
+      "name": "Sync: revoke device shows revoked state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Sync: revoke is reversible before sync",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Sync: sync-now reports receipt result",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Sync: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Server: test connection shows synthetic healthy result",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Server: secure access step shows HTTPS/passkey rules",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Server: backup step shows verified schedule",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Server: test backup action confirms outcome",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Server: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Editor: edit marks unsaved draft",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Editor: add exercise adds a draft row",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Editor: save commits draft and shows confirmation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Editor: second edit is unsaved",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Editor: discard restores saved reps",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Editor: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Calendar: selecting a day updates day detail",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Calendar: modality filter narrows sessions",
+      "pass": true,
+      "detail": "7 -> 2"
+    },
+    {
+      "name": "Calendar: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Navigation: concept B keeps five-item default and History",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Navigation: concept C keeps five-item default and History",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Navigation: concept A preserves five-item default and optional four-item",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Navigation: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 Home: five-item default dock with History and Analytics",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 History: persistent five-item dock reaches History",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 History: search filters exact records",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 History: filters narrow records",
+      "pass": true,
+      "detail": "2"
+    },
+    {
+      "name": "R1 History: calendar/list switch keeps same records accessible",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 History: exact record detail opens with explicit Back",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 History: Back returns to History with filter preserved",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 History: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 optional four-item mode preserves History header action",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 optional four-item: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R2 Home: separates today observations, latest HRV date and missing today",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R2 Desktop: never displays HRV 61 ms as today",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "R2 readiness: no page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Home: Log food reaches food diary",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Food: Back returns Home",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Home: no page errors",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

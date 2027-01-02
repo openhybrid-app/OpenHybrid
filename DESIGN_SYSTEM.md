@@ -23,9 +23,17 @@ Do not add a design library, new palette, downloaded font, decorative background
 gradient, glass/glow treatments, emoji chrome, oversized card covers or a second
 component for the same job. Use the existing border/radius/spacing variables.
 Preference identifiers are stable: dark `midnight` is labelled **Studio**, not a
-new stored id. `slate`, `forest`, `ember`, and Light also exist. No independent
-accent picker or paper palette is implemented; old proposals in
-Historical UI refresh notes are not source for new settings.
+new stored id. `slate`, `forest`, `ember`, and Light also exist. **Studio 3.0
+(reconciled 2 January 2027 per owner decision D19):** the shipped Appearance
+surface (`js/theme/tokens.studio3.js`, `js/studio3/*`, `settings.studio3`) does
+provide 12 curated accents plus a validated custom hex colour, neutral/tinted
+surfaces, Light/Dark/System/AMOLED modes, optional seasonal themes and
+launcher-icon selection. Those are the single approved accent/personalisation
+owner; do not add a second palette/theme store or roll back Studio 3.0. 0.43.0
+personalisation extends this owner (density, local backgrounds, dashboard
+presets per the M0 design package), with contrast derivation and Studio tokens
+staying authoritative. Old proposals in Historical UI refresh notes are not
+source for new settings.
 
 ## 2. Colour (resolved values; use tokens in implementation)
 
@@ -110,8 +118,12 @@ shadow from ordinary surfaces and nav. Reserve elevation for actual overlays.
 
 **Viewport contract:** centered `.view-container` max-width 600px, normal
 16px side padding, 20px top plus safe area. Bottom nav is opaque `--bg`, fixed
-at `--safe-bottom`, max-width 600px, four equal destinations and a 24×2px top
-selection indicator. Each tap target at least `--touch-target` = 44px (primary
+at `--safe-bottom`, max-width 600px, equal destinations and a 24×2px top
+selection indicator. **Navigation reconciled 2 January 2027 (owner decision D1):**
+New experience defaults to five items (Home, Train, History, Analytics, Plans);
+the reversible four-item mode (Home, Train, Analytics, Plans with a persistent
+History action) and Classic (Home, Train, Progress, Plans) remain. Do not add a
+sixth/seventh permanent mobile tab for optional modules. Each tap target at least `--touch-target` = 44px (primary
 48px or 51px). `--safe-top/bottom` = maximum of browser env inset and Android
 `--app-safe-*` value (currently native top publisher; bottom fallback kept).
 Retain env-only fallback before token where existing. Do not introduce a nested

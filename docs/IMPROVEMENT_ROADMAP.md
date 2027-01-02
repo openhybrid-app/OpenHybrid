@@ -49,11 +49,9 @@ post-release owner manual gates. Evidence: `docs/release-notes/0.42.0.md`,
 `docs/release-0.42.0/` (including live production gallery), and
 `docs/design/athlete-dashboard-0.42/phase-b/`.
 
-**Provisional future directions (not implemented in 0.42.0):** 0.42.1
-personalised visual experience refinement; season planning and long-term
-athletic goals; connected health data centre; nutrition and body composition;
-optional self-hosting and cross-device synchronisation; explainable
-personalised coaching. Await owner feedback before commencing 0.42.1.
+**0.43.0 — The Personal Athlete OS (owner-approved 2 January 2027; in development):** M0 discovery, architecture, research, interactive prototype and real-browser visual evidence were reviewed; M0 review corrections R1–R4 and owner decisions D1–D19 are recorded in [`docs/design/athlete-os-0.43.0/M0-REVIEW-CORRECTIONS.md`](design/athlete-os-0.43.0/M0-REVIEW-CORRECTIONS.md) and [`18-risks-and-owner-decisions.md`](design/athlete-os-0.43.0/18-risks-and-owner-decisions.md). The approved programme consolidates M1 personalisation/visual customisation, M2 desktop/tablet optimisation, M3 optional self-hosted sync, M4 opt-in nutrition, M5 deterministic coaching, M6 cross-feature integration/quality and M7 deferred README/release preparation. Navigation preserves the existing New five-item default (Home | Train | History | Analytics | Plans), optional four-item mode and Classic. The frozen 0.42.1 candidate (PR #48) remains untouched. No production 0.43.0 feature is claimed delivered until its milestone passes verification and owner review.
+
+**Provisional future directions (not part of 0.42.0):** season planning and long-term athletic goals; connected health data centre. 0.43.0 workstreams above are approved for the current development programme; M7 README simplification and release preparation are deferred until the product is stable.
 
 **Delivered 0.41.1 (Smarter Workout Logging & Interactive Maps, preserved):** honest
 structured working-volume accounting and readable conventions; live card

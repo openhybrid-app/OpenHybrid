@@ -13,7 +13,7 @@ start a redesign, new analytics family or broader feature expansion without
 reviewed maintainer scope. Running expansion is limited to maintaining the
 existing native GPS run recording, FIT import/detail and regression checks.
 
-Current release: **0.42.0** (**Athlete Dashboard** public beta; schema v24,
+Current production release: **0.42.0** (**Athlete Dashboard** public beta; schema v24,
 Android `versionCode` 1665) — production web at
 [openhybrid.app](https://openhybrid.app/) with the interactive public demo at
 [openhybrid.app/demo](https://openhybrid.app/demo) and the signed Garmin-enabled
@@ -47,22 +47,23 @@ post-release owner gates; there is no Play Store listing and no stable
    security hardening and the exercise catalogue.
 4. Complete privacy/legal review before any store listing; keep Play Store
    publication paused and retain AAB releases privately.
-5. Await owner feedback before commencing 0.42.1.
+5. **0.43.0 — The Personal Athlete OS (owner-approved, in development):** consolidate personalisation/visual customisation, desktop/tablet optimisation, optional self-hosting and cross-device synchronisation, opt-in nutrition and food tracking, deterministic intelligent coaching, cross-feature integration/quality and deferred README/release preparation. The approved M0 research, architecture, interactive prototypes, 16-concept visual gallery and decisions D1–D19 are in [`docs/design/athlete-os-0.43.0/`](docs/design/athlete-os-0.43.0/README.md); implementation proceeds through the milestone gates there. The frozen 0.42.1 candidate (PR #48) remains untouched pending owner acceptance.
 
-## Provisional future directions (not implemented in 0.42.0)
+0.43.0 preserves the existing local-first, offline, privacy and feature-preservation rules, the New five-item navigation default (`Home | Train | History | Analytics | Plans`), the optional four-item mode and Classic behaviour. Optional capabilities remain opt-in; no central account/backend is introduced.
 
-These are provisional roadmap directions only, not current commitments or
-delivered features:
+## Provisional future directions (not part of 0.42.0)
 
-- 0.42.1 personalised visual experience refinement.
-- Season planning and long-term athletic goals.
-- Connected health data centre.
-- Nutrition and body composition.
-- Optional self-hosting and cross-device synchronisation.
-- Explainable personalised coaching.
+These directions are not delivered in 0.42.0; those marked 0.43.0 are owner-approved for the current development programme:
+
+- 0.43.0 personalisation and visual customisation (approved, in development).
+- 0.43.0 desktop/tablet optimisation (approved, in development).
+- 0.43.0 optional self-hosting and cross-device synchronisation (approved, in development).
+- 0.43.0 opt-in nutrition and food tracking (approved, in development; food-source legal/licensing approval before distribution).
+- 0.43.0 deterministic explainable coaching (approved, in development; optional AI deferred).
+- Season planning, long-term athletic goals, connected health data centre (provisional future directions, not current 0.43.0 commitments).
 ## Non-goals
 
-- Account system, backend, cloud sync, advertising, analytics SDK or telemetry.
+- Central account system, central cloud backend, advertising, analytics SDK or telemetry. (Optional user-owned self-hosted sync is approved under 0.43.0 user-owned-server/privacy gates.)
 - Watch app or initial iOS application.
 - Unlicensed exercise media or copied competitor assets.
 - Premature `v1.0.0` or stable-release claims before the acceptance gates and

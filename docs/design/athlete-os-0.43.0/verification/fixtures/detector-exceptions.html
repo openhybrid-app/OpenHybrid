@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R4 detector accepted exceptions</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#111;color:#eee;font:14px system-ui;width:320px}
+  #app{width:320px;padding:8px;display:grid;gap:10px}
+  .decor{width:120px;height:40px;overflow:hidden;pointer-events:none}
+  .decor svg{width:260px;height:90px;transform:translateX(10px)}
+  .explicit-art{width:80px;height:20px;overflow:hidden}
+  .scroll{width:160px;overflow-x:auto;border:1px solid #444}
+  .scroll table{width:420px;border-collapse:collapse}
+  .scroll td{padding:6px;border:1px solid #444;white-space:nowrap}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  .fit{width:200px;min-height:44px}
+</style></head><body>
+<div id="app">
+  <div class="decor" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="70" cy="30" r="20" fill="#3dd6b4"/></svg></div>
+  <div class="explicit-art" data-verification-allow-clip><span>Decorative clipped art</span></div>
+  <div class="scroll" data-allow-x-scroll="local" role="region" aria-label="Wide table"><table><tr><td>Column one value</td><td>Column two value</td><td>Column three value</td><td>Column four value</td></tr></table></div>
+  <span class="sr-only">Screen reader only content that is intentionally clipped</span>
+  <button type="button" class="fit">Readable control</button>
+</div>
+</body></html>

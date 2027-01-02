@@ -67,3 +67,15 @@ user-visible toast.
 
 **Consequences.** External content can never execute in the bridged context. A rare
 device with no browser shows a toast instead of silently failing.
+
+
+---
+
+## ADR-004 — Approve 0.43.0 consolidated Personal Athlete OS direction
+**Date:** 2027-01-02 · **Status:** accepted (owner-approved scope; implementation gated by milestone reviews)
+
+**Context.** The repository's 0.42.1 candidate is frozen pending physical owner acceptance. The owner reviewed the 0.43.0 M0 design package and approved a consolidated programme spanning personalisation, desktop/tablet, optional self-hosting/sync, opt-in nutrition and deterministic coaching, with all continuing local-first/privacy/feature-preservation rules.
+
+**Decision.** Implement 0.43.0 through the gated sequence in `docs/design/athlete-os-0.43.0/16-milestone-dependencies-and-sequence.md` and decisions D1–D19 recorded in `docs/design/athlete-os-0.43.0/18-risks-and-owner-decisions.md` (owner review corrections R1–R4 in `M0-REVIEW-CORRECTIONS.md`). Preserve the New five-item navigation default `Home | Train | History | Analytics | Plans`, optional four-item mode and Classic; optional modules are opt-in/contextual with no sixth/seventh mobile tab. `settings.ui.home` is the canonical Home layout owner and `settings.studio3` the appearance owner (presets are saved snapshots, not a second authority). M1 additive preference fields do not require a schema version bump; schema v25+ activations each require their own migration/validation/recovery/review gate. No central backend/account; optional self-hosted sync is opt-in and standalone stays complete. The 0.42.1 candidate/PR #48 is not modified or merged by this ADR.
+
+**Consequences.** Canonical PRODUCT/ROADMAP/AGENTS/DESIGN_SYSTEM and delivery ledger are reconciled with this approved direction. Milestone branches integrate into `opencode/0.43.0-athlete-os`; production release identity remains provisional 0.43.0 / Android 1667 until verified. Existing feature-preservation, privacy, verification and physical-device gates remain mandatory.

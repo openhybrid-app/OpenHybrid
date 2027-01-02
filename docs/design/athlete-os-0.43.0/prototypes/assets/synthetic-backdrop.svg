@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="Synthetic dusk mountain and lake backdrop">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3347"/>
+      <stop offset="0.38" stop-color="#7c6b7d"/>
+      <stop offset="0.62" stop-color="#d59a78"/>
+      <stop offset="0.82" stop-color="#f2c79d"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#93a0a8"/>
+      <stop offset="0.35" stop-color="#40505b"/>
+      <stop offset="1" stop-color="#152128"/>
+    </linearGradient>
+    <linearGradient id="ridgeFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5d6478"/>
+      <stop offset="1" stop-color="#3e4757"/>
+    </linearGradient>
+    <linearGradient id="ridgeMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#343d4c"/>
+      <stop offset="1" stop-color="#202a34"/>
+    </linearGradient>
+    <linearGradient id="ridgeNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#19232a"/>
+      <stop offset="1" stop-color="#0d1519"/>
+    </linearGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="soft-light"/>
+    </filter>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <circle cx="1120" cy="310" r="86" fill="#ffe0ad" opacity="0.82"/>
+  <circle cx="1120" cy="310" r="160" fill="#ffcf96" opacity="0.16"/>
+  <path d="M0 520 L180 392 L292 446 L468 320 L606 452 L760 364 L918 478 L1072 390 L1240 466 L1404 360 L1600 468 L1600 1000 L0 1000 Z" fill="url(#ridgeFar)"/>
+  <path d="M0 610 L154 486 L300 566 L456 448 L628 572 L790 492 L960 588 L1140 502 L1328 578 L1472 488 L1600 558 L1600 1000 L0 1000 Z" fill="url(#ridgeMid)"/>
+  <path d="M0 684 L210 592 L380 648 L560 566 L756 662 L938 590 L1120 656 L1308 582 L1480 650 L1600 614 L1600 1000 L0 1000 Z" fill="url(#ridgeNear)"/>
+  <rect x="0" y="700" width="1600" height="300" fill="url(#water)"/>
+  <path d="M0 700 Q400 676 800 702 T1600 698 L1600 732 Q1200 712 800 736 T0 728 Z" fill="#d9a982" opacity="0.22"/>
+  <path d="M980 700 Q1120 716 1238 700 Q1180 744 1080 754 Q1014 742 980 700 Z" fill="#ffe6bf" opacity="0.28"/>
+  <g fill="#0c1417">
+    <path d="M120 1000 L120 772 L96 820 L122 760 L104 802 L136 740 L164 806 L146 770 L176 826 L150 1000 Z"/>
+    <path d="M210 1000 L210 810 L190 846 L214 796 L198 830 L226 780 L252 838 L236 806 L262 850 L238 1000 Z" opacity="0.86"/>
+    <path d="M1430 1000 L1430 790 L1408 834 L1434 774 L1416 812 L1448 756 L1476 816 L1458 782 L1488 836 L1462 1000 Z" opacity="0.9"/>
+    <path d="M1542 1000 L1542 826 L1524 860 L1546 812 L1530 842 L1558 796 L1580 846 L1566 818 L1590 862 L1568 1000 Z" opacity="0.8"/>
+    <path d="M0 1000 L0 846 L44 816 L96 858 L142 832 L196 884 L248 850 L300 900 L360 862 L424 920 L500 884 L560 940 L610 912 L660 1000 Z" opacity="0.95"/>
+  </g>
+  <rect width="1600" height="1000" filter="url(#grain)" opacity="0.5"/>
+</svg>
