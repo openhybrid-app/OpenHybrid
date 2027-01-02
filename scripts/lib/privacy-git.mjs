@@ -54,22 +54,30 @@ export function readGitBlobs(root, shas) {
   /** @type {Map<string, Buffer>} */
   const out = new Map();
   if (unique.length === 0) return out;
-  const data = /** @type {Buffer} */ (inspectGit(root, ['cat-file', '--batch'], 'blob-read-failed', {
-    input: unique.join('\n') + '\n', binary: true, maxBuffer: 256 * 1024 * 1024,
-  }));
-  let offset = 0;
-  for (const sha of unique) {
-    const newline = data.indexOf(0x0a, offset);
-    if (newline < 0) throw new PrivacyInspectionError('blob-read-failed');
-    const header = data.toString('utf8', offset, newline).split(' ');
-    offset = newline + 1;
-    if (header[1] !== 'blob') throw new PrivacyInspectionError('blob-read-failed');
-    const size = Number.parseInt(header[2] || '', 10);
-    if (!Number.isFinite(size) || size < 0 || offset + size > data.length) {
-      throw new PrivacyInspectionError('blob-read-failed');
+  // Process bounded batches. A staged index can legitimately contain more raw
+  // blob bytes than one process buffer (the repository already carries large
+  // visual evidence), and batching preserves the exact fail-closed scan
+  // without weakening any rule or inspecting fewer blobs.
+  const BATCH_SIZE = 256;
+  for (let start = 0; start < unique.length; start += BATCH_SIZE) {
+    const batch = unique.slice(start, start + BATCH_SIZE);
+    const data = /** @type {Buffer} */ (inspectGit(root, ['cat-file', '--batch'], 'blob-read-failed', {
+      input: batch.join('\n') + '\n', binary: true, maxBuffer: 256 * 1024 * 1024,
+    }));
+    let offset = 0;
+    for (const sha of batch) {
+      const newline = data.indexOf(0x0a, offset);
+      if (newline < 0) throw new PrivacyInspectionError('blob-read-failed');
+      const header = data.toString('utf8', offset, newline).split(' ');
+      offset = newline + 1;
+      if (header[1] !== 'blob') throw new PrivacyInspectionError('blob-read-failed');
+      const size = Number.parseInt(header[2] || '', 10);
+      if (!Number.isFinite(size) || size < 0 || offset + size > data.length) {
+        throw new PrivacyInspectionError('blob-read-failed');
+      }
+      out.set(sha, data.subarray(offset, offset + size));
+      offset += size + 1;
     }
-    out.set(sha, data.subarray(offset, offset + size));
-    offset += size + 1;
   }
   return out;
 }

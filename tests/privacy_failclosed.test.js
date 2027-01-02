@@ -74,6 +74,25 @@ function assertInspectionError(fn, rule) {
   });
 }
 
+test('blob batch reader returns every staged blob across bounded Git batches', () => {
+  const repo = makeRepo();
+  try {
+    const shas = [];
+    for (let i = 0; i < 270; i += 1) {
+      const created = spawnSync('git', ['hash-object', '-w', '--stdin'], {
+        cwd: repo.root, input: `synthetic fixture ${i}\n`, encoding: 'utf8',
+      });
+      assert.equal(created.status, 0, created.stderr);
+      shas.push(created.stdout.trim());
+    }
+    const blobs = readGitBlobs(repo.root, [...shas, shas[0]]);
+    assert.equal(blobs.size, 270, 'deduplicates and reads across batch boundaries');
+    assert.equal(blobs.get(shas[0]).toString('utf8'), 'synthetic fixture 0\n');
+    assert.equal(blobs.get(shas[269]).toString('utf8'), 'synthetic fixture 269\n');
+    assertInspectionError(() => readGitBlobs(repo.root, [missingSha()]), 'blob-read-failed');
+  } finally { cleanup(repo); }
+});
+
 test('mandatory Git operations fail closed instead of returning empty successful results', () => {
   const repo = makeRepo();
   try {
