@@ -8,7 +8,7 @@
   "readOnlyPreview": true,
   "productionGuard": {
     "shippedAssetCount": 613,
-    "shippedAssetAggregateSha256": "790264eae6d28bf93d57e8e40c3992d8b6743dcd070c36c86a2f85ed7b815e44",
+    "shippedAssetAggregateSha256": "353fc8f4a3d4f8854bd865e48147b472a3460d7868846fd5e39c230835526037",
     "packageVersion": "0.43.0",
     "androidVersionCode": 1667,
     "note": "Any change to a shipped/precached production asset, package version or versionCode changes this guard; compare against the preserved Phase A.2/A.3 evidence. Phase B production integration is documented separately under docs/design/athlete-dashboard-0.42/phase-b/."

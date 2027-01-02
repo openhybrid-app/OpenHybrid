@@ -457,7 +457,10 @@ test('M1 settings routes, search and Android resources are registered', () => {
     const slug = id;
     assert.ok(existsSync(path.join(ROOT, `android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_${slug}.xml`)));
     for (const layer of ['background', 'foreground', 'mono']) {
-      assert.ok(existsSync(path.join(ROOT, `android/app/src/main/res/drawable/ic_launcher_${slug}_${layer}.xml`)), `${id} ${layer}`);
+      const file = path.join(ROOT, `android/app/src/main/res/drawable/ic_launcher_${slug}_${layer}.xml`);
+      assert.ok(existsSync(file), `${id} ${layer}`);
+      const xml = readFileSync(file, 'utf8');
+      assert.doesNotMatch(xml, /<circle[^>]*(?<!android:)\b(cx|cy|r)=/, `${id} ${layer} uses android-namespaced circle attributes`);
     }
     assert.ok(manifest.includes(`android:icon="@mipmap/ic_launcher_${slug}"`));
   }
