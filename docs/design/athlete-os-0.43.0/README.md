@@ -86,6 +86,7 @@ Captures inspected during M0: Home (dark/light/AMOLED/accent/320/768/200%), Home
 - No modification, merge, tag, deploy or comment on the frozen 0.42.1 PR #48 branch.
 - No change to `package.json` version/`versionCode` yet (documentation-only work does not require a bump; see `docs/versioning.md`).
 - No production README rewrite (M7 deferred until product stable).
+- One narrow repository-tooling fix was required: `scripts/lib/privacy-git.mjs` now reads staged blobs in bounded batches instead of one `git cat-file --batch` process. The existing repository already carried ~255 MiB of unique blobs under a 256 MiB process buffer, so the new visual evidence could not be staged without this reliability fix. All privacy rules, findings and fail-closed errors are unchanged; a boundary test was added in `tests/privacy_failclosed.test.js`.
 - No real athlete data, credentials, production server hostnames or unlicensed imagery. The home background is a procedural synthetic SVG fixture.
 
 ## Decisions needed from the owner before implementation

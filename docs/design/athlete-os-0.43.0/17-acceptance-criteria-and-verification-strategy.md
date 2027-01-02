@@ -137,8 +137,9 @@ Actual result on the final M0 working tree (recorded before commit):
   (`tsc -p jsconfig.json`), `version:check` (package remains 0.42.1 /
   `androidVersionCode` 1666; documentation-only change), `build-id:check`,
   `precache:check`, `workflow:check`, `theme:guard`,
-  `studio3:evidence:check`, Node tests **5,020 passed / 0 failed** (5,012
-  baseline + 8 M0 docs/evidence tests), and `smoke` (`SMOKE OK`).
+  `studio3:evidence:check`, Node tests **5,021 passed / 0 failed** (5,012
+  baseline + 8 M0 docs/evidence tests + 1 privacy batching test), and `smoke` (`SMOKE OK`).
+- Repository tooling note: `scripts/lib/privacy-git.mjs` `readGitBlobs()` was changed from one `git cat-file --batch` (256 MiB `maxBuffer`) to bounded 256-blob batches because the existing index's unique blobs (~255 MiB) plus the M0 gallery exceeded the single buffer. Fail-closed error rules and scanning of every blob are preserved; `tests/privacy_failclosed.test.js` gained a 270-blob batch-boundary test. This is the only non-docs/prototype/test change in the M0 branch and is separated in its own commit.
 - The prototype scripts above were run separately and are not part of
   `npm run verify`/the production browser inventory (they test isolated docs
   prototypes only): 380 renders / 0 failures; 75/75 checks; 85 captures + 4
