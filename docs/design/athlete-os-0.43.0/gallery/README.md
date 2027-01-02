@@ -3,8 +3,8 @@
 **Open [`index.html`](index.html) offline in any browser.** No development
 environment or network is required for review.
 
-- **85 real Chromium prototype screenshots** + **4 comparison sheets**
-  (16.49 MiB) captured by `scripts/athlete-os-043-capture.mjs` from the
+- **89 real Chromium prototype screenshots** + **4 comparison sheets**
+  (17.32 MiB) captured by `scripts/athlete-os-043-capture.mjs` from the
   isolated prototype using deterministic synthetic data only.
 - Every one of the **16 required concepts** has at least one capture (enforced
   by the capture script and the M0 docs test).
@@ -13,8 +13,8 @@ environment or network is required for review.
   full-page flag, bytes).
 - Companion verification:
   [`../verification/interaction-checks.json`](../verification/interaction-checks.json)
-  (75/75 checks), [`../verification/layout-measurements.json`](../verification/layout-measurements.json)
-  (380 renders, 0 failures).
+  (93/93 checks), [`../verification/layout-measurements.json`](../verification/layout-measurements.json)
+  (399 renders, 0 failures, including R4 stricter clipping/truncation/SVG-text/dock-keyboard detector + regression fixtures).
 
 ## Comparison sheets
 
@@ -44,7 +44,7 @@ environment or network is required for review.
 | 13 | Device pairing & sync status | `13-sync-status-*` (desktop/light/1024/mobile/regenerated code) |
 | 14 | Sync conflict resolution | `14-conflict-*` (dark/light/mobile/resolved) |
 | 15 | Appearance & launcher icons | `15-appearance-*` (dark/light/full/320/200%/violet+icon+season) |
-| 16 | Integrated navigation | `16-navigation-*` (A/light/mobile/B/C) |
+| 16 | Integrated navigation | `16-navigation-*` (A/B/C/light/mobile), `16-history-mobile-dark-390.png`, `16-history-calendar-mobile-dark-390.png`, `16-history-exact-detail-mobile-dark-390.png`, `16-home-four-item-mobile-dark-390.png` |
 | — | Alternatives & supporting | `alt-alternatives-*`, `alt-background-options-*`, `alt-desktop-food-*` |
 
 ## Evidence limits (do not over-claim)

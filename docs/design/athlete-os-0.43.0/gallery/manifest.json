@@ -106,7 +106,7 @@
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/01-home-mobile-dark-390.png",
       "title": "Refined personalised Home",
-      "caption": "Mobile Home: Today decision, readiness, week rail, optional Fuel card, Coach note, quick actions and weekly performance.",
+      "caption": "Mobile Home: five-item default dock (Home, Train, History, Analytics, Plans), Today decision, readiness, week rail, optional Fuel/Coach cards, quick actions.",
       "concept": 1,
       "section": "core",
       "route": "#/home",
@@ -118,7 +118,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 75462
+      "bytes": 82465
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/01-home-mobile-dark-390-full.png",
@@ -135,7 +135,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 116764
+      "bytes": 125982
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/01-home-mobile-light-390.png",
@@ -152,7 +152,7 @@
       "theme": "light",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 75075
+      "bytes": 81767
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/01-home-mobile-black-390.png",
@@ -169,7 +169,7 @@
       "theme": "black",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 75701
+      "bytes": 82786
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/01-home-mobile-violet-390.png",
@@ -186,7 +186,7 @@
       "theme": "dark",
       "accent": "violet",
       "textScale": 100,
-      "bytes": 75573
+      "bytes": 82418
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/01-home-mobile-dark-320.png",
@@ -203,7 +203,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 61936
+      "bytes": 68419
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/01-home-mobile-dark-390-text200.png",
@@ -220,7 +220,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 200,
-      "bytes": 60245
+      "bytes": 62720
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/01-home-mobile-dark-768.png",
@@ -237,7 +237,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 104535
+      "bytes": 106358
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/02-home-photo-mobile-dark-390.png",
@@ -254,7 +254,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 121217
+      "bytes": 129610
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/02-home-photo-mobile-light-390.png",
@@ -271,7 +271,7 @@
       "theme": "light",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 121216
+      "bytes": 129315
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/02-home-photo-mobile-dark-320.png",
@@ -288,7 +288,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 108507
+      "bytes": 107651
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/02-home-photo-mobile-dark-390-removed.png",
@@ -305,7 +305,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 59941
+      "bytes": 61004
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/03-desktop-dashboard-dark-1440.png",
@@ -316,13 +316,13 @@
       "route": "#/desktop",
       "device": "desktop",
       "width": 1440,
-      "height": 1084,
+      "height": 1225,
       "viewportHeight": 900,
       "fullPage": true,
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 228657
+      "bytes": 247785
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/03-desktop-dashboard-light-1440.png",
@@ -333,13 +333,13 @@
       "route": "#/desktop",
       "device": "desktop",
       "width": 1440,
-      "height": 1084,
+      "height": 1225,
       "viewportHeight": 900,
       "fullPage": true,
       "theme": "light",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 228255
+      "bytes": 247436
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/03-desktop-dashboard-black-1440.png",
@@ -350,13 +350,13 @@
       "route": "#/desktop",
       "device": "desktop",
       "width": 1440,
-      "height": 1084,
+      "height": 1225,
       "viewportHeight": 900,
       "fullPage": true,
       "theme": "black",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 229406
+      "bytes": 248461
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/03-desktop-dashboard-dark-768.png",
@@ -367,13 +367,13 @@
       "route": "#/desktop",
       "device": "tablet",
       "width": 768,
-      "height": 2077,
+      "height": 2196,
       "viewportHeight": 1024,
       "fullPage": true,
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 197845
+      "bytes": 214588
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/03-desktop-dashboard-dark-1024.png",
@@ -384,13 +384,13 @@
       "route": "#/desktop",
       "device": "tablet",
       "width": 1024,
-      "height": 1624,
+      "height": 1765,
       "viewportHeight": 900,
       "fullPage": true,
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 228925
+      "bytes": 247548
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/03-desktop-dashboard-dark-1920.png",
@@ -401,13 +401,13 @@
       "route": "#/desktop",
       "device": "desktop",
       "width": 1920,
-      "height": 1080,
+      "height": 1174,
       "viewportHeight": 1080,
       "fullPage": true,
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 231276
+      "bytes": 249824
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/03-desktop-dashboard-dark-2560.png",
@@ -424,7 +424,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 240684
+      "bytes": 258940
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/03-desktop-dashboard-dark-390.png",
@@ -435,13 +435,13 @@
       "route": "#/desktop",
       "device": "mobile",
       "width": 390,
-      "height": 2525,
+      "height": 2666,
       "viewportHeight": 844,
       "fullPage": true,
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 191147
+      "bytes": 206500
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/03-desktop-dashboard-dark-1440-text200.png",
@@ -475,7 +475,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 162651
+      "bytes": 162695
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/04-desktop-calendar-light-1440.png",
@@ -492,7 +492,7 @@
       "theme": "light",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 164145
+      "bytes": 164189
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/04-desktop-calendar-dark-1024.png",
@@ -509,7 +509,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 157026
+      "bytes": 157022
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/04-desktop-calendar-selected-tuesday-dark-1440.png",
@@ -526,7 +526,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 163002
+      "bytes": 163048
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/05-desktop-editor-dark-1440.png",
@@ -543,7 +543,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 185215
+      "bytes": 185233
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/05-desktop-editor-light-1440.png",
@@ -560,7 +560,7 @@
       "theme": "light",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 186133
+      "bytes": 186156
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/05-desktop-editor-draft-light-1440.png",
@@ -577,7 +577,7 @@
       "theme": "light",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 187018
+      "bytes": 187039
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/06-food-mobile-dark-390.png",
@@ -849,7 +849,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 205519
+      "bytes": 205616
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/09-nutrition-analytics-desktop-light-1440.png",
@@ -866,7 +866,7 @@
       "theme": "light",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 204428
+      "bytes": 204632
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/09-nutrition-analytics-mobile-dark-390.png",
@@ -883,7 +883,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 149856
+      "bytes": 149709
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/09-nutrition-analytics-mobile-dark-390-text200.png",
@@ -900,7 +900,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 200,
-      "bytes": 343031
+      "bytes": 344603
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/10-coaching-mobile-dark-390.png",
@@ -934,7 +934,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 153908
+      "bytes": 154041
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/10-coaching-mobile-light-390.png",
@@ -1002,7 +1002,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 81034
+      "bytes": 81198
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/11-weekly-review-desktop-dark-1440.png",
@@ -1019,7 +1019,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 344534
+      "bytes": 345915
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/11-weekly-review-desktop-light-1440.png",
@@ -1036,7 +1036,7 @@
       "theme": "light",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 343500
+      "bytes": 344743
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/11-weekly-review-accepted-dark-1440.png",
@@ -1053,7 +1053,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 348536
+      "bytes": 349788
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/12-server-setup-desktop-dark-1440.png",
@@ -1070,7 +1070,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 208379
+      "bytes": 208396
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/12-server-setup-desktop-light-1440.png",
@@ -1087,7 +1087,7 @@
       "theme": "light",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 208569
+      "bytes": 208600
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/12-server-setup-access-dark-1440.png",
@@ -1104,7 +1104,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 197235
+      "bytes": 197236
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/12-server-setup-backup-dark-1440.png",
@@ -1121,7 +1121,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 189750
+      "bytes": 189759
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/13-sync-status-desktop-dark-1440.png",
@@ -1138,7 +1138,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 241704
+      "bytes": 241729
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/13-sync-status-desktop-light-1440.png",
@@ -1155,7 +1155,7 @@
       "theme": "light",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 241220
+      "bytes": 241229
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/13-sync-status-desktop-1024.png",
@@ -1172,7 +1172,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 238738
+      "bytes": 238735
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/13-sync-status-mobile-dark-390.png",
@@ -1206,7 +1206,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 241863
+      "bytes": 241895
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/14-conflict-desktop-dark-1440.png",
@@ -1223,7 +1223,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 254823
+      "bytes": 254809
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/14-conflict-desktop-light-1440.png",
@@ -1240,7 +1240,7 @@
       "theme": "light",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 254300
+      "bytes": 254311
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/14-conflict-mobile-dark-390.png",
@@ -1274,7 +1274,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 224121
+      "bytes": 224144
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/15-appearance-mobile-dark-390.png",
@@ -1381,19 +1381,19 @@
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/16-navigation-desktop-dark-1440.png",
       "title": "Integrated navigation — concept A",
-      "caption": "Recommended four-destination plus contextual modules, tap paths, workout-focus rule and integrated entry map.",
+      "caption": "Modified Concept A: five-item default (Home, Train, History, Analytics, Plans) + optional four-item mode, History primary destination, contextual Fuel/Coach, tap paths and integrated entry map.",
       "concept": 16,
       "section": "core",
       "route": "#/navigation",
       "device": "desktop",
       "width": 1440,
-      "height": 1126,
+      "height": 1256,
       "viewportHeight": 900,
       "fullPage": true,
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 266877
+      "bytes": 319593
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/16-navigation-desktop-light-1440.png",
@@ -1404,13 +1404,13 @@
       "route": "#/navigation",
       "device": "desktop",
       "width": 1440,
-      "height": 1126,
+      "height": 1256,
       "viewportHeight": 900,
       "fullPage": true,
       "theme": "light",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 266437
+      "bytes": 318997
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/16-navigation-mobile-dark-390.png",
@@ -1421,47 +1421,115 @@
       "route": "#/navigation",
       "device": "mobile",
       "width": 390,
-      "height": 2463,
+      "height": 2776,
       "viewportHeight": 844,
       "fullPage": true,
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 224271
+      "bytes": 270270
+    },
+    {
+      "file": "docs/design/athlete-os-0.43.0/gallery/16-history-mobile-dark-390.png",
+      "title": "History primary destination — five-item default",
+      "caption": "History remains a genuine primary destination with persistent five-item navigation, search, modality filters, calendar/list and exact record details.",
+      "concept": 16,
+      "section": "core",
+      "route": "#/history",
+      "device": "mobile",
+      "width": 390,
+      "height": 844,
+      "viewportHeight": 844,
+      "fullPage": false,
+      "theme": "dark",
+      "accent": "teal",
+      "textScale": 100,
+      "bytes": 63942
+    },
+    {
+      "file": "docs/design/athlete-os-0.43.0/gallery/16-history-calendar-mobile-dark-390.png",
+      "title": "History calendar view",
+      "caption": "After switching to Calendar: same exact records remain listed and detail opens with explicit Back.",
+      "concept": 16,
+      "section": "states",
+      "route": "#/history",
+      "device": "mobile",
+      "width": 390,
+      "height": 844,
+      "viewportHeight": 844,
+      "fullPage": false,
+      "theme": "dark",
+      "accent": "teal",
+      "textScale": 100,
+      "bytes": 60796
+    },
+    {
+      "file": "docs/design/athlete-os-0.43.0/gallery/16-history-exact-detail-mobile-dark-390.png",
+      "title": "History exact record detail",
+      "caption": "Exact record detail opened from History with explicit Back to History; persistent dock stays active.",
+      "concept": 16,
+      "section": "states",
+      "route": "#/history",
+      "device": "mobile",
+      "width": 390,
+      "height": 844,
+      "viewportHeight": 844,
+      "fullPage": false,
+      "theme": "dark",
+      "accent": "teal",
+      "textScale": 100,
+      "bytes": 37385
+    },
+    {
+      "file": "docs/design/athlete-os-0.43.0/gallery/16-home-four-item-mobile-dark-390.png",
+      "title": "Optional four-item mode + persistent History action",
+      "caption": "Optional four-item mode: Home, Train, Analytics, Plans with a persistent History header action. Five-item default remains unchanged.",
+      "concept": 16,
+      "section": "states",
+      "route": "#/home",
+      "device": "mobile",
+      "width": 390,
+      "height": 844,
+      "viewportHeight": 844,
+      "fullPage": false,
+      "theme": "dark",
+      "accent": "teal",
+      "textScale": 100,
+      "bytes": 82121
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/16-navigation-concept-b-dark-1440.png",
       "title": "Navigation — alternative B (five tabs)",
-      "caption": "Concept B adds Food as a fifth dock destination; compared with the recommended concept A.",
+      "caption": "Concept B keeps the five-item default and groups optional Fuel/Coach entry points in a Home module hub; no sixth tab.",
       "concept": 16,
       "section": "alternatives",
       "route": "#/navigation",
       "device": "desktop",
       "width": 1440,
-      "height": 1126,
+      "height": 1174,
       "viewportHeight": 900,
       "fullPage": true,
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 257743
+      "bytes": 293691
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/16-navigation-concept-c-dark-1440.png",
       "title": "Navigation — alternative C (modular dock)",
-      "caption": "Concept C lets the athlete pin any four of six destinations; hidden-feature trade-offs are documented.",
+      "caption": "Concept C keeps the five-item default with Analytics-led nutrition and coaching discovery.",
       "concept": 16,
       "section": "alternatives",
       "route": "#/navigation",
       "device": "desktop",
       "width": 1440,
-      "height": 1126,
+      "height": 1174,
       "viewportHeight": 900,
       "fullPage": true,
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 257441
+      "bytes": 296348
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/alt-alternatives-desktop-dark-1440.png",
@@ -1472,13 +1540,13 @@
       "route": "#/alternatives",
       "device": "desktop",
       "width": 1440,
-      "height": 1257,
+      "height": 1303,
       "viewportHeight": 900,
       "fullPage": true,
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 319336
+      "bytes": 338573
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/alt-background-options-desktop-dark-1440.png",
@@ -1495,7 +1563,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 269251
+      "bytes": 269257
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/alt-desktop-food-dark-1440.png",
@@ -1512,7 +1580,7 @@
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 199479
+      "bytes": 199494
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/alt-desktop-food-light-1440.png",
@@ -1529,7 +1597,7 @@
       "theme": "light",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 200529
+      "bytes": 200544
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/alt-alternatives-mobile-dark-390.png",
@@ -1540,13 +1608,13 @@
       "route": "#/alternatives",
       "device": "mobile",
       "width": 390,
-      "height": 3080,
+      "height": 3175,
       "viewportHeight": 844,
       "fullPage": true,
       "theme": "dark",
       "accent": "teal",
       "textScale": 100,
-      "bytes": 310001
+      "bytes": 324634
     }
   ],
   "comparisonSheets": [
@@ -1557,7 +1625,7 @@
       "columns": 2,
       "width": 1440,
       "height": 3240,
-      "bytes": 1273178
+      "bytes": 1301710
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/comparison-themes-home.png",
@@ -1566,7 +1634,7 @@
       "columns": 4,
       "width": 1440,
       "height": 916,
-      "bytes": 356403
+      "bytes": 387819
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/comparison-responsive-dashboard.png",
@@ -1574,8 +1642,8 @@
       "description": "The same dashboard at 768 tablet, 1024 laptop, 1440 desktop and 1920 wide desktop. Content stays bounded; no stretched cards at wide widths. (2560 capture is also in the gallery.)",
       "columns": 2,
       "width": 1440,
-      "height": 2640,
-      "bytes": 621593
+      "height": 2814,
+      "bytes": 667881
     },
     {
       "file": "docs/design/athlete-os-0.43.0/gallery/comparison-text-200.png",
@@ -1584,10 +1652,10 @@
       "columns": 2,
       "width": 1440,
       "height": 4802,
-      "bytes": 1231544
+      "bytes": 1269186
     }
   ],
-  "totalCaptures": 85,
-  "totalImages": 89,
-  "totalBytes": 17294403
+  "totalCaptures": 89,
+  "totalImages": 93,
+  "totalBytes": 18158003
 }
