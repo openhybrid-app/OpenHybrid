@@ -33,6 +33,9 @@ class Studio3LauncherIconInstrumentedTest {
         "stealth" to "LauncherIconStealth",
         "christmas" to "LauncherIconChristmas",
         "halloween" to "LauncherIconHalloween",
+        "newyear" to "LauncherIconNewYear",
+        "easter" to "LauncherIconEaster",
+        "birthday" to "LauncherIconBirthday",
     )
 
     private fun component(id: String) = ComponentName(context.packageName, "${context.packageName}.${aliases.getValue(id)}")
@@ -78,7 +81,7 @@ class Studio3LauncherIconInstrumentedTest {
 
     @Test
     fun allAliasesAreDiscoverableIncludingManifestDisabledOnes() {
-        assertTrue("all nine launcher aliases should be discoverable", bridge.supported())
+        assertTrue("all twelve launcher aliases should be discoverable", bridge.supported())
         for (id in aliases.keys) assertTrue("$id should exist even when disabled", exists(id))
         assertEquals(listOf("original"), enabledAliases())
         assertEquals("original", bridge.getSelected())
@@ -86,7 +89,7 @@ class Studio3LauncherIconInstrumentedTest {
 
     @Test
     fun everyIconSwitchWorksAndLeavesExactlyOneEnabledLauncherEntry() {
-        val order = listOf("studio", "midnight", "arctic", "signature-teal", "performance-blue", "stealth", "christmas", "halloween", "studio", "original", "arctic", "original")
+        val order = listOf("studio", "midnight", "arctic", "signature-teal", "performance-blue", "stealth", "christmas", "halloween", "newyear", "easter", "birthday", "studio", "original", "arctic", "original")
         for (id in order) {
             assertTrue("switch to $id should succeed", bridge.setIcon(id))
             assertEquals("$id should be selected after switch", id, bridge.getSelected())

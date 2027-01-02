@@ -171,7 +171,7 @@ export const SETTINGS_REGISTRY = freeze([
   { key: 'textSize', label: 'Text size', type: 'select', group: 'appearance', section: 'once', page: 'once.look', default: 'default', choices: ['default', 'large', 'xlarge'], keywords: ['text', 'font', 'size', 'larger', 'accessibility'], summary: (s) => { const v = s?.settings?.textSize; return v === 'large' ? 'Large' : v === 'xlarge' ? 'Extra large' : 'Default'; } },
   { key: 'haptics', label: 'Haptics', type: 'toggle', group: 'appearance', section: 'once', page: 'once.look', default: true, keywords: ['vibration', 'haptic', 'buzz', 'feedback'], summary: (s) => s?.settings?.haptics === false ? 'Off' : 'On' },
   { key: 'shareStudio', label: 'Share Studio preferences', type: 'object', group: 'appearance', section: 'once', page: 'once.look', default: defaultShareStudioPrefs(), keywords: ['share', 'image', 'template', 'preset'], summary: () => 'Workout images' },
-  { key: 'ui', label: 'Home and Progress layout', type: 'object', group: 'appearance', section: 'once', page: 'once.look', default: {}, keywords: ['customize', 'hidden', 'order', 'home layout', 'progress layout', 'layout'], summary: (s) => {
+  { key: 'ui', label: 'Home and Progress layout', type: 'object', group: 'appearance', section: 'once', page: 'once.look', default: {}, keywords: ['customize', 'hidden', 'order', 'home layout', 'progress layout', 'layout', 'dashboard presets', 'preset', 'quick actions', 'greeting', 'card size', 'card density', 'background per preset'], summary: (s) => {
     const ui = normalizeUi(s?.settings?.ui);
     const hiddenHome = ui.home.hidden.length;
     const hiddenProgress = ui.progress.hidden.length;
@@ -179,12 +179,16 @@ export const SETTINGS_REGISTRY = freeze([
     const progressDefaults = cardsFor('progress').map((card) => card.id);
     const customProgressOrder = ui.progress.order.length !== progressDefaults.length
       || ui.progress.order.some((id, index) => id !== progressDefaults[index]);
+    const extraLayout = !!ui.home.cardSize || typeof ui.home.showGreeting === 'boolean' || !!ui.home.quickActions || !!ui.home.activePresetId || (Array.isArray(ui.home.presets?.items) && ui.home.presets.items.length > 0);
     const customised = hasCustomHomeOrder(s?.settings) || hiddenHome > 0 || hiddenProgress > 0 || compact
-      || customProgressOrder;
+      || customProgressOrder || extraLayout;
     if (!customised) return 'Default layout';
     const bits = ['Customized'];
     if (hiddenHome) bits.push(`${hiddenHome} Home hidden`);
     if (compact) bits.push('Compact Home');
+    if (ui.home.cardSize) bits.push(`${ui.home.cardSize === 'compact' ? 'Compact' : ui.home.cardSize === 'spacious' ? 'Spacious' : 'Standard'} cards`);
+    if (ui.home.activePresetId) bits.push('preset applied');
+    if (Array.isArray(ui.home.presets?.items) && ui.home.presets.items.length) bits.push(`${ui.home.presets.items.length} saved ${ui.home.presets.items.length === 1 ? 'preset' : 'presets'}`);
     if (hiddenProgress) bits.push(`${hiddenProgress} Progress hidden`);
     return bits.join(' · ');
   } },
@@ -210,7 +214,7 @@ export const SETTINGS_REGISTRY = freeze([
     if (prefs.mode === 'interactive') return prefs.tileConsent ? 'Interactive map tiles on' : 'Interactive (tiles off)';
     return 'Route only (offline)';
   } },
-  { key: 'studio3', label: 'Appearance & Personalisation', type: 'object', group: 'appearance', section: 'once', page: 'appearance', default: defaultStudio3Prefs(), anchor: 'studio3', keywords: ['appearance', 'theme', 'dark', 'light', 'amoled', 'accent', 'colour', 'color', 'custom', 'home layout', 'seasonal', 'christmas', 'halloween', 'icon'], summary: (s) => { const p = normalizeStudio3Prefs(s?.settings?.studio3 || defaultStudio3Prefs()); return `${accentDefinition(p.appearance.accent === 'custom' ? 'teal' : p.appearance.accent).name} · ${p.appearance.mode === 'black' ? 'AMOLED' : titleCase(p.appearance.mode)}${p.season.mode === 'off' ? '' : ' · ' + titleCase(p.season.mode === 'auto' ? 'Automatic season' : p.season.theme)}`; } },
+  { key: 'studio3', label: 'Appearance & Personalisation', type: 'object', group: 'appearance', section: 'once', page: 'appearance', default: defaultStudio3Prefs(), anchor: 'studio3', keywords: ['appearance', 'theme', 'dark', 'light', 'amoled', 'accent', 'colour', 'color', 'custom', 'home layout', 'seasonal', 'christmas', 'halloween', 'new year', 'easter', 'birthday', 'icon', 'launcher', 'adaptive icon', 'monochrome', 'seasonal automatic icon', 'density', 'compact', 'comfortable', 'background', 'backgrounds', 'image', 'photo', 'wallpaper', 'personal background'], summary: (s) => { const p = normalizeStudio3Prefs(s?.settings?.studio3 || defaultStudio3Prefs()); return `${accentDefinition(p.appearance.accent === 'custom' ? 'teal' : p.appearance.accent).name} · ${p.appearance.mode === 'black' ? 'AMOLED' : titleCase(p.appearance.mode)}${p.appearance.density === 'compact' ? ' · Compact' : ''}${p.season.mode === 'off' ? '' : ' · ' + titleCase(p.season.mode === 'auto' ? 'Automatic season' : p.season.theme)}${p.season.iconAuto ? ' · seasonal icon auto' : ''}${p.backgrounds.activeId ? ' · personal background' : ''}`; } },
 
   // ── Retired / legacy stores (registered so nothing hides) ────────────────
   { key: 'recoveryFeel', label: 'Recovery feel (retired)', type: 'select', group: 'system', section: 'system', page: 'system', default: null, keywords: ['recovery', 'retired'], deprecated: true, summary: () => 'Retired' },
@@ -278,6 +282,7 @@ export const SETTINGS_SUBPAGES = Object.freeze([
   { id: 'appearance.home', label: 'Customise Home', route: 'appearance/home', section: 'once' },
   { id: 'appearance.icons', label: 'App icon', route: 'appearance/icons', section: 'once' },
   { id: 'appearance.seasons', label: 'Seasonal themes', route: 'appearance/seasons', section: 'once' },
+  { id: 'appearance.backgrounds', label: 'Backgrounds', route: 'appearance/backgrounds', section: 'once' },
 ]);
 
 const ALL_PAGES = [...SETTINGS_PAGES, ...SETTINGS_LEGACY_PAGES, ...SETTINGS_SUBPAGES];

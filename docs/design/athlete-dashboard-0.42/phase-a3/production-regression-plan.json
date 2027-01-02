@@ -1,7 +1,7 @@
 {
   "generatedBy": "scripts/athlete-dashboard-042-a3-regression-plan.mjs",
   "baseline": "docs/design/athlete-dashboard-0.42/phase-a2/baseline.json",
-  "baselineCapabilities": 731,
+  "baselineCapabilities": 732,
   "productionWorkflowResults": "docs/design/athlete-dashboard-0.42/phase-a3/production-workflow-results.json",
   "productionWorkflowSummary": {
     "total": 10,
@@ -12,13 +12,13 @@
   "riskCounts": {
     "Critical": 144,
     "High": 364,
-    "Low": 60,
+    "Low": 61,
     "Medium": 163
   },
   "coverageCounts": {
     "inventory-only": 550,
     "real-production-workflow": 55,
-    "simulated-preview": 126
+    "simulated-preview": 127
   },
   "riskCoverage": {
     "Critical": {
@@ -38,7 +38,7 @@
     },
     "Low": {
       "real-production-workflow": 4,
-      "simulated-preview": 45,
+      "simulated-preview": 46,
       "inventory-only": 11
     }
   },
@@ -1140,6 +1140,20 @@
       "owner": "js/studio3/appearance-page.js",
       "currentPath": "/settings/appearance/seasons",
       "proposedProduction": "settings/appearance/seasons",
+      "risk": "Low",
+      "coverage": "simulated-preview",
+      "simulatedPreview": true,
+      "realProductionWorkflowIds": [],
+      "requiredRegression": "Preview journey exists (scripts/athlete-dashboard-042-a2-browser-check.mjs); production equivalent remains inventory-only for this capability. Run owning production browser checks from the 99-check inventory plus the preview regression before promoting the related surface.",
+      "sourceStatus": "preview-represented-readonly"
+    },
+    {
+      "id": "dest:settings/appearance/backgrounds",
+      "type": "destination:screen",
+      "label": "Backgrounds",
+      "owner": "js/studio3/backgrounds-page.js",
+      "currentPath": "/settings/appearance/backgrounds",
+      "proposedProduction": "settings/appearance/backgrounds",
       "risk": "Low",
       "coverage": "simulated-preview",
       "simulatedPreview": true,

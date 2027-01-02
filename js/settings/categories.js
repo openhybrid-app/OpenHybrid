@@ -139,19 +139,23 @@ export const SETTINGS_PAGE_META = Object.freeze({
   },
   'appearance': {
     icon: 'sparkle', tone: 'purple', module: '',
-    keywords: ['appearance', 'personalisation', 'theme', 'dark', 'light', 'amoled', 'black', 'system', 'accent', 'colour', 'color', 'custom colour', 'home layout', 'customise home', 'seasonal themes', 'christmas', 'halloween', 'app icon', 'launcher icon'],
+    keywords: ['appearance', 'personalisation', 'theme', 'dark', 'light', 'amoled', 'black', 'system', 'accent', 'colour', 'color', 'custom colour', 'density', 'compact', 'home layout', 'customise home', 'dashboard presets', 'presets', 'quick actions', 'greeting', 'seasonal themes', 'christmas', 'halloween', 'new year', 'easter', 'birthday', 'app icon', 'launcher icon', 'adaptive icon', 'monochrome', 'seasonal automatic icon', 'backgrounds', 'background image', 'wallpaper'],
   },
   'appearance.home': {
     icon: 'sliders', tone: 'blue', module: '',
-    keywords: ['customise home', 'readiness', 'performance metrics', 'optional sections', 'reorder', 'hide sections', 'home layout'],
+    keywords: ['customise home', 'readiness', 'performance metrics', 'optional sections', 'reorder', 'hide sections', 'home layout', 'dashboard presets', 'preset', 'save preset', 'duplicate', 'rename', 'delete', 'undo', 'card size', 'card density', 'greeting', 'quick actions', 'background per preset'],
   },
   'appearance.icons': {
     icon: 'grid', tone: 'teal', module: '',
-    keywords: ['app icon', 'launcher icon', 'icons', 'christmas icon', 'halloween icon', 'monochrome', 'adaptive icon'],
+    keywords: ['app icon', 'launcher icon', 'icons', 'christmas icon', 'halloween icon', 'new year icon', 'easter icon', 'birthday icon', 'monochrome', 'adaptive icon', 'seasonal automatic icon', 'auto icon'],
   },
   'appearance.seasons': {
     icon: 'sparkle', tone: 'purple', module: '',
     keywords: ['seasonal themes', 'christmas', 'halloween', 'new year', 'easter', 'birthday', 'festive', 'snowfall', 'seasonal accent'],
+  },
+  'appearance.backgrounds': {
+    icon: 'image', tone: 'purple', module: '',
+    keywords: ['background', 'backgrounds', 'background image', 'personal background', 'home background', 'photo', 'image', 'wallpaper', 'dim', 'blur', 'focus', 'zoom', 'background pack', 'backup backgrounds', 'missing image'],
   },
   'once.look': {
     icon: 'sparkle', tone: 'blue', module: '',

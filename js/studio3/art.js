@@ -16,6 +16,9 @@ export const STUDIO3_ICON_ART = Object.freeze({
   stealth: { bg: '#121514', bg2: '#181d1b', bar: '#59635f', diag: '#8b9995' },
   christmas: { bg: '#0d3a2a', bg2: '#0a2e21', bar: '#f6efe1', diag: '#d64e60' },
   halloween: { bg: '#151214', bg2: '#1d171a', bar: '#ff8a2a', diag: '#f0c04e' },
+  newyear: { bg: '#101a35', bg2: '#0a1228', bar: '#f6efdc', diag: '#e7b54e' },
+  easter: { bg: '#efe6f8', bg2: '#e2d4f2', bar: '#2e2450', diag: '#5c9b79' },
+  birthday: { bg: '#4a1d3c', bg2: '#35142b', bar: '#fbeaf3', diag: '#f3b46b' },
 });
 
 let iconUid = 0;
@@ -31,6 +34,9 @@ function iconExtras(id, mono) {
     case 'stealth': return '<path d="M23 25l7 7-7 7M85 69l-7 7 7 7" fill="none" stroke="#8b9995" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".65"/>';
     case 'christmas': return '<path d="M79 20l2.2 5 5 2.2-5 2.2L79 35l-2.2-5.6-5-2.2 5-2.2L79 20Z" fill="#f2cd6b"/><path d="M25 29l3-8 3 8h-2l3 7H21l3-7h-2Z" fill="#f6efe1" opacity=".9" transform="translate(-2 2)"/><circle cx="27" cy="27" r="2.1" fill="#d64e60"/><circle cx="31" cy="75" r="1.7" fill="#f4efe4" opacity=".8"/><circle cx="81" cy="78" r="1.8" fill="#f4efe4" opacity=".85"/><path d="M79 76l2 4 4 1-4 1-2 4-2-4-4-1 4-1 2-4Z" fill="#f6efe1" opacity=".85"/>';
     case 'halloween': return '<path d="M76 20a9 9 0 1 0 7.5 14.5A7.4 7.4 0 0 1 76 20Z" fill="#f0c04e" opacity=".95"/><path d="M22 74c0-6 5-10 11-10s11 4 11 10c0 2-1 4-3 4h-16c-2 0-3-2-3-4Z" fill="#ff8a2a" opacity=".9"/><path d="M29 63c1-3 3-4 4-3-1 1-2 2-4 3Zm10 0c1-3 3-4 4-3-1 1-2 2-4 3Z" fill="#0d3a2a" opacity=".8"/><path d="M80 79l3 6-4-2-2 4-1-5-4 1 3-4h5Z" fill="#f0c04e" opacity=".85"/>';
+    case 'newyear': return '<path d="M78 18l2.4 5.4 5.8.8-4.2 4 1 5.8-5-2.8-5 2.8 1-5.8-4.2-4 5.8-.8L78 18Z" fill="#e7b54e" opacity=".95"/><path d="M22 26l2 4 4 1-4 1-2 4-2-4-4-1 4-1 2-4Zm58 44l1.8 3.6 3.6.9-3.6.9L80 80l-1.8-4.6-3.6-.9 3.6-.9L80 70Z" fill="#f6efdc" opacity=".85"/><circle cx="86" cy="66" r="1.5" fill="#e7b54e"/><circle cx="28" cy="78" r="1.4" fill="#f6efdc" opacity=".7"/>';
+    case 'easter': return '<path d="M26 72c8-3 12-11 12-18 0-6-3-11-8-11-4 0-7 3-7 8 0 7 3 14 3 21Zm0 0c-8-3-12-11-12-18 0-6 3-11 8-11 4 0 7 3 7 8 0 7-3 14-3 21Z" fill="#5c9b79" opacity=".85"/><circle cx="82" cy="28" r="4" fill="#b18be0" opacity=".8"/><circle cx="88" cy="40" r="2" fill="#f3d989" opacity=".9"/><path d="M78 74c4-5 10-6 14-3-3 6-9 8-14 3Z" fill="#b18be0" opacity=".75"/>';
+    case 'birthday': return '<path d="M24 74h18v12H24zM22 68c3-4 6-4 9 0 3-4 6-4 9 0v4H22v-4Z" fill="#f3b46b" opacity=".95"/><path d="M31 56v10M36 52v14" stroke="#fbeaf3" stroke-width="2" stroke-linecap="round"/><path d="M33 46c2-3 3-6 1-8-3 2-4 5-1 8Z" fill="#fbeaf3"/><circle cx="82" cy="30" r="3" fill="#f3b46b" opacity=".9"/><circle cx="88" cy="46" r="1.8" fill="#fbeaf3" opacity=".8"/><circle cx="76" cy="64" r="2.2" fill="#f3b46b" opacity=".7"/>';
     default: return '';
   }
 }

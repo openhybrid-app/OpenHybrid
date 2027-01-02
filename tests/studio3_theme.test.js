@@ -27,7 +27,7 @@ test('M1 defaults: Follow system, Teal, neutral, seasons off, Original icon', ()
   assert.equal(d.appIcon, 'original');
   assert.equal(STUDIO3_ACCENTS.length, 12);
   assert.equal(STUDIO3_APPEARANCE_MODES.length, 4);
-  assert.equal(STUDIO3_ICONS.length, 9);
+  assert.equal(STUDIO3_ICONS.length, 12);
   assert.equal(STUDIO3_SEASONS.length, 5);
   assert.deepEqual(STUDIO3_APPEARANCE_MODES.map((m) => m.id), ['system', 'light', 'dark', 'black']);
 });
@@ -190,14 +190,15 @@ test('M6 Android launcher icon aliases, bridge and drawables are present and con
   const bridge = readFileSync(path.join(ROOT, 'android/app/src/main/java/app/openhybrid/android/Studio3LauncherIconBridge.kt'), 'utf8');
   const main = readFileSync(path.join(ROOT, 'android/app/src/main/java/app/openhybrid/android/MainActivity.kt'), 'utf8');
   const icons = new Set(STUDIO3_ICONS.map((icon) => icon.id));
-  assert.equal(icons.size, 9);
+  assert.equal(icons.size, 12);
   const aliasNames = {
     original: 'Original', studio: 'Studio', midnight: 'Midnight', arctic: 'Arctic',
     'signature-teal': 'SignatureTeal', 'performance-blue': 'PerformanceBlue', stealth: 'Stealth',
-    christmas: 'Christmas', halloween: 'Halloween',
+    christmas: 'Christmas', halloween: 'Halloween', newyear: 'NewYear',
+    easter: 'Easter', birthday: 'Birthday',
   };
   const aliasBlocks = [...manifest.matchAll(/<activity-alias\s+android:name="\.LauncherIcon(\w+)"([\s\S]*?)<\/activity-alias>/g)];
-  assert.equal(aliasBlocks.length, 9, 'exactly nine launcher aliases, including Original');
+  assert.equal(aliasBlocks.length, 12, 'exactly twelve launcher aliases, including Original');
   for (const [id, alias] of Object.entries(aliasNames)) {
     assert.ok(bridge.includes(`"${id}" to "LauncherIcon${alias}"`), `bridge maps ${id}`);
     const block = aliasBlocks.find((match) => match[1] === alias);

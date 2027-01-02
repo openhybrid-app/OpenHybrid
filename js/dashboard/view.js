@@ -16,7 +16,7 @@ import { anatomyFigureHTML } from '../analytics/anatomy.js';
 import { escapeHtml as esc } from '../util.js';
 import { todayKey } from '../dates.js';
 import { showToast } from '../toast.js';
-import { normalizeUi, normalizeDashboardUi, shouldShowDashboardIntroduction, setDashboardIntroduction } from '../ui/customize.js';
+import { normalizeUi, normalizeDashboardUi, shouldShowDashboardIntroduction, setDashboardIntroduction, homeCardSize, homeShowGreeting, homeQuickActions } from '../ui/customize.js';
 import { fromCanonicalWeight } from '../metrics/weight-unit.js';
 import { DASHBOARD_ART_TOKENS } from '../theme/tokens.js';
 import { MAX_STRENGTH_GOALS, inspectLegacyPrGoals, normalizeStrengthGoals } from './persistence-contract.js';
@@ -439,16 +439,20 @@ function renderToday(stateObj, model) {
   const fasting = stateObj?.fastingSession?.active
     ? `<button type="button" class="dsh-quick-chip dsh-quick-chip--active" data-action="open-fasting-detail">${svgIcon('timer', 16)}<span>Fasting · ${esc(Math.floor(Number(model.today.fasting?.hours) || 0))}h</span></button>`
     : '';
-  return `<div class="dsh dsh-home" data-today-style="${esc(todayStyle)}" data-artwork="${artworkOn ? 'on' : 'off'}">
+  const cardSize = homeCardSize(stateObj.settings);
+  const showGreeting = homeShowGreeting(stateObj.settings);
+  const bgMissing = typeof document !== 'undefined' && document.documentElement.dataset.s3Background === 'missing';
+  const bgBanner = bgMissing ? `<div class="dsh-banner dsh-banner--warn" role="status"><b>Personal background image is missing on this device.</b> Re-add it or restore a background pack in Appearance → Backgrounds. <button type="button" class="dsh-link" data-dsh-action="open-backgrounds">Open Backgrounds</button></div>` : '';
+  return `<div class="dsh dsh-home" data-today-style="${esc(todayStyle)}" data-artwork="${artworkOn ? 'on' : 'off'}" data-card-size="${esc(cardSize)}">
     <header class="dsh-header">
-      <div><div class="dsh-eyebrow">${esc(today.dateLabel || todayKey())}</div><h1>${esc(model.today.greeting || 'Today')}</h1></div>
+      <div><div class="dsh-eyebrow">${esc(today.dateLabel || todayKey())}</div><h1>${esc(showGreeting ? (model.today.greeting || 'Today') : 'Today')}</h1></div>
       <div class="dsh-header__actions">
         ${navFive ? '' : `<button type="button" class="dsh-iconbtn" data-action="open-activities" aria-label="History">${svgIcon('history')}</button>`}
         <button type="button" class="dsh-iconbtn" data-dsh-action="open-customise" aria-label="Personalise dashboard">${svgIcon('sliders')}</button>
         <button type="button" class="dsh-iconbtn" data-action="open-settings" aria-label="Open Settings">${svgIcon('gear')}</button>
       </div>
     </header>
-    ${resume}${reduced}
+    ${bgBanner}${resume}${reduced}
     <div class="dsh-home-grid${briefVisible ? '' : ' no-brief'}">
       <section class="dsh-hero${showArt ? ' has-art' : ''} dsh-hero--${esc(todayStyle)}" aria-labelledby="dshHeroTitle">
         ${showArt ? activityArt(today.artworkTopic) : ''}
@@ -464,11 +468,7 @@ function renderToday(stateObj, model) {
     </div>
     <div class="dsh-cards-grid">${orderedCards}</div>
     <div class="dsh-quick-actions" aria-label="Quick actions">
-      <button type="button" class="dsh-quick-chip" data-action="open-bw-sheet">${svgIcon('scale', 16)}<span>Log weigh-in</span></button>
-      <button type="button" class="dsh-quick-chip" data-action="open-wellness-checkin">${svgIcon('heart', 16)}<span>Daily check-in</span></button>
-      <button type="button" class="dsh-quick-chip" data-action="start-empty-workout">${svgIcon('plus', 16)}<span>Empty workout</span></button>
-      <button type="button" class="dsh-quick-chip" data-action="open-manual-activity-log">${svgIcon('activity', 16)}<span>Log activity</span></button>
-      <button type="button" class="dsh-quick-chip" data-action="log-past-session">${svgIcon('history', 16)}<span>Log past</span></button>
+      ${homeQuickActions(stateObj.settings).map((entry) => `<button type="button" class="dsh-quick-chip" data-action="${esc(entry.action)}">${svgIcon(entry.icon, 16)}<span>${esc(entry.label)}</span></button>`).join('')}
       ${fasting}
     </div>
     <section class="dsh-home-more" aria-label="More Home modules">
@@ -1510,6 +1510,18 @@ function handleAction(intent, target) {
     trigger.remove();
     return;
   }
+  if (intent === 'open-backgrounds') {
+    closeDialog();
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.dataset.action = 'open-settings-page';
+    trigger.dataset.context = 'appearance.backgrounds';
+    trigger.hidden = true;
+    document.body.appendChild(trigger);
+    trigger.click();
+    trigger.remove();
+    return;
+  }
   if (intent === 'experience') {
     const value = target.dataset.value === 'classic' ? 'classic' : 'next';
     closeDialog();
@@ -1912,6 +1924,11 @@ export function initDashboardExperience() {
     const active = /** @type {HTMLElement|null} */ (document.querySelector('.view-container.active'));
     if (active?.id === 'view-home') renderDashboardHome();
     else if (active?.id === 'view-analytics' && active.dataset.dshNext !== 'legacy') renderDashboardAnalytics();
+  });
+  document.addEventListener('appearance:background-status', () => {
+    if (!isNextDashboard(appState)) return;
+    const active = /** @type {HTMLElement|null} */ (document.querySelector('.view-container.active'));
+    if (active?.id === 'view-home') renderDashboardHome();
   });
   window.addEventListener('popstate', () => {
     const dialog = document.getElementById(SHEET_ID);

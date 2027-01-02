@@ -4,21 +4,21 @@
   "a3RegressionPlan": "docs/design/athlete-dashboard-0.42/phase-a3/production-regression-plan.json",
   "separationNotice": "Coverage labels distinguish direct next-dashboard workflows, New-shell navigation/return verification for preserved classic-owner surfaces, and non-Critical baseline classes. Counts are never parity claims.",
   "summary": {
-    "baselineCapabilities": 731,
+    "baselineCapabilities": 732,
     "newPhaseBCapabilities": 35,
-    "totalCapabilities": 766,
+    "totalCapabilities": 767,
     "riskCounts": {
       "baseline": {
         "Critical": 144,
         "High": 364,
         "Medium": 163,
-        "Low": 60
+        "Low": 61
       },
       "total": {
         "Critical": 153,
         "High": 380,
         "Medium": 172,
-        "Low": 61
+        "Low": 62
       }
     },
     "critical": {
@@ -2561,6 +2561,26 @@
       "owner": "js/studio3/appearance-page.js",
       "currentPath": "/settings/appearance/seasons",
       "proposedProduction": "settings/appearance/seasons",
+      "risk": "Low",
+      "coverage": "simulated-preview",
+      "simulatedPreview": true,
+      "realProductionWorkflowIds": [],
+      "requiredRegression": "Preview journey exists (scripts/athlete-dashboard-042-a2-browser-check.mjs); production equivalent remains inventory-only for this capability. Run owning production browser checks from the 99-check inventory plus the preview regression before promoting the related surface.",
+      "sourceStatus": "preview-represented-readonly",
+      "phaseB": {
+        "status": "preserved-baseline-capability",
+        "evidence": [],
+        "meaningfulCoverage": null,
+        "note": "Not in the 153 Critical set; baseline A.3 coverage class preserved without promotion. See A.3 regression plan/requiredRegression for owning checks."
+      }
+    },
+    {
+      "id": "dest:settings/appearance/backgrounds",
+      "type": "destination:screen",
+      "label": "Backgrounds",
+      "owner": "js/studio3/backgrounds-page.js",
+      "currentPath": "/settings/appearance/backgrounds",
+      "proposedProduction": "settings/appearance/backgrounds",
       "risk": "Low",
       "coverage": "simulated-preview",
       "simulatedPreview": true,

@@ -378,7 +378,7 @@ async function openOrigin(originId) {
       await clickVisible('#settingsPageHost [data-action="open-settings-profile"]');
     } else {
       const token = originId.slice('settings/'.length);
-      const appearanceSub = ['appearance/home', 'appearance/icons', 'appearance/seasons'].includes(token);
+      const appearanceSub = ['appearance/home', 'appearance/icons', 'appearance/seasons', 'appearance/backgrounds'].includes(token);
       const category = SETTINGS_CATEGORIES.find((item) => item.id === token);
       if (appearanceSub) {
         // Studio 3.0 Appearance & Personalisation subpages are reached through

@@ -52,6 +52,7 @@ import {
 } from './map/map-preferences.js';
 import { stripDeviceLocalForExport } from './portability/export-sanitize.js';
 import { restoreDashboardPrefsForDevice } from './ui/customize.js';
+import { clearAppearanceDatabase } from './appearance/backgrounds.js';
 import { normalizeStrengthGoalsField } from './dashboard/persistence-contract.js';
 import { releaseWorkoutWakeLock } from './workout/keep-awake.js';
 import { parseWorkoutCsv, previewWorkoutCsvImport, applyWorkoutCsvImport, CSV_IMPORT_LIMITS, decodeCsvBytes } from './portability/import-workout-csv.js';
@@ -1324,8 +1325,8 @@ function _hideSettings() {
 
 function resolveSettings(page, anchor = '') {
   // Studio 3 appearance subpages share the /settings/appearance prefix:
-  // #/settings/appearance/home|icons|seasons arrive as page='appearance' + rest[0].
-  if (page === 'appearance' && ['home', 'icons', 'seasons'].includes(anchor)) {
+  // #/settings/appearance/home|icons|seasons|backgrounds arrive as page='appearance' + rest[0].
+  if (page === 'appearance' && ['home', 'icons', 'seasons', 'backgrounds'].includes(anchor)) {
     const subRoute = `appearance/${anchor}`;
     if (settingsPageForRoute(subRoute)) { page = subRoute; anchor = ''; }
   }
@@ -1439,7 +1440,7 @@ export function backToSettings() {
     showResolvedSettings({ page: 'integrations', anchor: '' });
     return;
   }
-  if (currentPage === 'appearance' && currentRoute?.rest?.[0] && ['home', 'icons', 'seasons'].includes(currentRoute.rest[0])) {
+  if (currentPage === 'appearance' && currentRoute?.rest?.[0] && ['home', 'icons', 'seasons', 'backgrounds'].includes(currentRoute.rest[0])) {
     showResolvedSettings({ page: 'appearance', anchor: '' });
     return;
   }
@@ -4532,6 +4533,7 @@ export async function confirmResetAllData() {
   clearOnboardingDraft();
   clearRestTimerPersistence();
   try { await clearRouteDatabase(); } catch { /* best-effort */ }
+  try { await clearAppearanceDatabase(); } catch { /* best-effort */ }
   await clearSplitStorageForReset();
   try { await clearBackupStagingStreams(); } catch { /* best-effort */ }
   await clearMirror();

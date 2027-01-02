@@ -7,6 +7,7 @@
 // appState.settings.studio3 (device-local) and the legacy settings.theme /
 // settings.palette values remain compatible mirrors.
 // =============================================================================
+import { normalizeBackgroundPrefs } from '../appearance/backgrounds.js';
 
 export const STUDIO3_APPEARANCE_MODES = Object.freeze([
   { id: 'system', label: 'Follow system' },
@@ -36,6 +37,11 @@ export const STUDIO3_ACCENTS = Object.freeze([
   { id: 'mono', name: 'Monochrome', hex: '#8a9290' },
 ]);
 
+export const STUDIO3_DENSITIES = Object.freeze([
+  { id: 'comfortable', label: 'Comfortable' },
+  { id: 'compact', label: 'Compact' },
+]);
+
 export const STUDIO3_ICONS = Object.freeze([
   { id: 'original', name: 'Original' },
   { id: 'studio', name: 'Studio' },
@@ -46,7 +52,15 @@ export const STUDIO3_ICONS = Object.freeze([
   { id: 'stealth', name: 'Stealth' },
   { id: 'christmas', name: 'Christmas' },
   { id: 'halloween', name: 'Halloween' },
+  { id: 'newyear', name: 'New Year' },
+  { id: 'easter', name: 'Easter' },
+  { id: 'birthday', name: 'Birthday' },
 ]);
+
+/** Seasonal theme id → optional seasonal launcher icon id. */
+export const STUDIO3_SEASON_ICON = Object.freeze({
+  christmas: 'christmas', halloween: 'halloween', newyear: 'newyear', easter: 'easter', birthday: 'birthday',
+});
 
 export const STUDIO3_SEASONS = Object.freeze([
   { id: 'christmas', name: 'Christmas', window: '1–31 December', windowText: '1–31 Dec', accent: '#a82f44', secondary: '#2f9e68', glow: '#f1cc70' },
@@ -75,9 +89,10 @@ const HOME_METRIC_ALIASES = Object.freeze({ running: 'conditioning', load: 'dura
 export function defaultStudio3Prefs() {
   return {
     version: 1,
-    appearance: { mode: 'system', accent: 'teal', customHex: '', surfaceStyle: 'neutral', recent: [] },
+    appearance: { mode: 'system', accent: 'teal', customHex: '', surfaceStyle: 'neutral', density: 'comfortable', recent: [] },
     home: { readinessMode: 'auto', metrics: ['volume', 'duration', 'sessions', 'conditioning'] },
-    season: { mode: 'off', theme: 'christmas', accentOverride: true, intensity: 'subtle', animations: true, showDuringWorkouts: false, birthdayEnabled: false },
+    season: { mode: 'off', theme: 'christmas', accentOverride: true, intensity: 'subtle', animations: true, showDuringWorkouts: false, birthdayEnabled: false, iconAuto: false },
+    backgrounds: normalizeBackgroundPrefs(null),
     appIcon: 'original',
   };
 }
@@ -267,6 +282,17 @@ function pickAction(baseRgb, surfaces, prefer, preferWhiteInk) {
  * @param {'light'|'dark'|'black'} mode
  * @param {{accentId?:string, surfaceStyle?:'neutral'|'tinted'}} [opts]
  */
+/**
+ * Theme-aware scrim shown above a personal background so text and panels stay
+ * readable for any image. Light uses a pale veil; dark/AMOLED use near-black.
+ * @param {'light'|'dark'|'black'} mode @param {number} dim 0..85
+ */
+export function studio3BackgroundScrim(mode, dim) {
+  const d = Math.max(0, Math.min(85, Number(dim) || 0));
+  const alpha = (0.38 + (d / 100) * 0.42).toFixed(2);
+  return mode === 'light' ? `rgba(242, 247, 245, ${alpha})` : `rgba(8, 12, 11, ${alpha})`;
+}
+
 export function deriveStudio3Palette(rawAccentHex, mode, opts = {}) {
   const accentId = opts.accentId || 'custom';
   const surfaceStyle = opts.surfaceStyle === 'tinted' ? 'tinted' : 'neutral';
@@ -334,21 +360,25 @@ export function normalizeStudio3Prefs(raw) {
   const customHex = normalizeHexColor(ap.customHex) || '';
   const recent = (Array.isArray(ap.recent) ? ap.recent : []).map((h) => normalizeHexColor(h)).filter((h, i, a) => h && a.indexOf(h) === i).slice(0, 8);
   const surfaceStyle = STUDIO3_SURFACE_STYLES.some((s) => s.id === ap.surfaceStyle) ? ap.surfaceStyle : 'neutral';
+  const density = STUDIO3_DENSITIES.some((d) => d.id === ap.density) ? ap.density : 'comfortable';
   const homeRaw = raw.home && typeof raw.home === 'object' ? raw.home : {};
   const readinessMode = ['auto', 'compact', 'expanded'].includes(homeRaw.readinessMode) ? homeRaw.readinessMode : 'auto';
   const metrics = (Array.isArray(homeRaw.metrics) ? homeRaw.metrics : base.home.metrics).map((id) => HOME_METRIC_ALIASES[id] || id).filter((id, i, a) => STUDIO3_HOME_METRICS.some((m) => m.id === id) && a.indexOf(id) === i).slice(0, 4);
   const seasonRaw = raw.season && typeof raw.season === 'object' ? raw.season : {};
   const theme = STUDIO3_SEASONS.some((s) => s.id === seasonRaw.theme) ? seasonRaw.theme : 'christmas';
   const appIcon = STUDIO3_ICONS.some((i) => i.id === raw.appIcon) ? raw.appIcon : 'original';
+  const backgrounds = normalizeBackgroundPrefs(raw.backgrounds);
   return {
     version: 1,
-    appearance: { mode, accent, customHex, surfaceStyle, recent },
+    appearance: { mode, accent, customHex, surfaceStyle, density, recent },
     home: { readinessMode, metrics: metrics.length ? metrics : base.home.metrics.slice() },
     season: {
       mode: ['off', 'auto', 'on'].includes(seasonRaw.mode) ? seasonRaw.mode : 'off', theme,
       accentOverride: seasonRaw.accentOverride !== false, intensity: seasonRaw.intensity === 'festive' ? 'festive' : 'subtle',
       animations: seasonRaw.animations !== false, showDuringWorkouts: seasonRaw.showDuringWorkouts === true, birthdayEnabled: seasonRaw.birthdayEnabled === true,
+      iconAuto: seasonRaw.iconAuto === true,
     },
+    backgrounds,
     appIcon,
   };
 }
@@ -434,6 +464,30 @@ export function seasonDefinition(id) {
 }
 
 /**
+ * Optional seasonal launcher icon for a date. Off unless the athlete explicitly
+ * enables season.iconAuto. Calendar windows match the seasonal themes; the
+ * birthday icon requires the stored-birthday opt-in.
+ * @param {any} prefs @param {any} state @param {Date|string} [dateValue]
+ * @returns {string|null}
+ */
+export function seasonalAppIconForDate(prefs, state, dateValue = new Date()) {
+  const normalized = normalizeStudio3Prefs(prefs);
+  if (normalized.season.iconAuto !== true) return null;
+  for (const id of ['christmas', 'halloween', 'newyear', 'easter']) {
+    if (isSeasonWindow(id, dateValue)) return STUDIO3_SEASON_ICON[id] || null;
+  }
+  if (normalized.season.birthdayEnabled && isBirthdayDate(dateValue, state?.settings?.birthDate)) {
+    return STUDIO3_SEASON_ICON.birthday || null;
+  }
+  return null;
+}
+
+/** Resolve the launcher icon preference that should be active for a date. */
+export function effectiveSeasonalAppIcon(prefs, state, dateValue = new Date()) {
+  return seasonalAppIconForDate(prefs, state, dateValue) || normalizeStudio3Prefs(prefs).appIcon;
+}
+
+/**
  * Apply base/seasonal palette tokens and metadata to the document element.
  * The runtime calls this after prefs changes and on system theme changes.
  * @param {HTMLElement} root
@@ -457,6 +511,8 @@ export function applyStudio3Tokens(root, prefs, opts = {}) {
   root.dataset.theme = resolvedMode === 'light' ? 'light' : 'dark';
   root.dataset.appearanceMode = ap.mode;
   root.dataset.surfaceStyle = ap.surfaceStyle;
+  root.dataset.density = ap.density;
+  root.dataset.s3BgScope = normalized.backgrounds.scope;
   root.dataset.season = seasonId || '';
   if (season) {
     root.style.setProperty('--s3-season-secondary', season.secondary);
@@ -466,6 +522,7 @@ export function applyStudio3Tokens(root, prefs, opts = {}) {
     root.style.removeProperty('--s3-season-glow');
   }
   root.style.colorScheme = resolvedMode === 'light' ? 'light' : 'dark';
+  root.style.setProperty('--s3-bg-scrim', studio3BackgroundScrim(resolvedMode, normalized.backgrounds.dim));
   const meta = typeof document !== 'undefined' ? document.querySelector('meta[name="theme-color"]') : null;
   if (meta) meta.setAttribute('content', palette.surfaces.bg);
   return palette;

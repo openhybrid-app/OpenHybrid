@@ -2,7 +2,7 @@
 // =============================================================================
 // Athlete Dashboard 0.42 Phase A.3 — R6 register + production regression plan
 // -----------------------------------------------------------------------------
-// Verifies the preserved 731-capability register still carries specific owners
+// Verifies the preserved 732-capability register still carries specific owners
 // and lands on concrete destinations/paths, and that the risk-prioritised
 // production regression plan + representative workflow evidence stay honest
 // about the boundary between inventory, simulated preview and real production.
@@ -24,17 +24,17 @@ const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
 const plan = JSON.parse(readFileSync(PLAN_JSON, 'utf8'));
 const workflows = JSON.parse(readFileSync(WORKFLOW_RESULTS, 'utf8'));
 
-test('A3 baseline preserves 731 capabilities with the A.3 golden scenario and no generic owner placeholders', () => {
+test('A3 baseline preserves 732 capabilities with the A.3 golden scenario and no generic owner placeholders', () => {
   const generated = generateOutputs();
   assert.equal(readFileSync(BASELINE_PATH, 'utf8'), generated.json, 'baseline.json is in sync');
   assert.equal(readFileSync(new URL('../docs/design/athlete-dashboard-0.42/phase-a2/feature-parity-matrix.md', import.meta.url), 'utf8'), generated.markdown, 'feature-parity-matrix.md is in sync');
-  assert.equal(baseline.counts.capabilities, 731);
-  assert.equal(baseline.capabilities.length, 731);
+  assert.equal(baseline.counts.capabilities, 732);
+  assert.equal(baseline.capabilities.length, 732);
   assert.deepEqual(baseline.counts.capabilitiesByStatus, {
-    'preview-only-simulated': 39, 'preview-represented-readonly': 82,
+    'preview-only-simulated': 39, 'preview-represented-readonly': 83,
     'preview-simulated-readonly': 30, 'production-preserved': 580,
   });
-  assert.deepEqual(baseline.counts.capabilitiesByCoverage, { 'inventory-only': 580, 'simulated-preview': 151 });
+  assert.deepEqual(baseline.counts.capabilitiesByCoverage, { 'inventory-only': 580, 'simulated-preview': 152 });
   assert.equal(baseline.counts.previewControls, 31);
   assert.equal(baseline.counts.previewFlows, 8);
   assert.deepEqual(baseline.states.scenarios, [...A2_SCENARIOS]);
@@ -84,20 +84,20 @@ test('A3 representative production workflows executed against the unchanged app 
   assert.equal(new Set(workflows.workflows.map((workflow) => workflow.script)).size, 10, 'ten distinct existing production checks');
 });
 
-test('A3 regression plan covers all 731 capabilities, is risk-prioritised and separates the three coverage classes', () => {
+test('A3 regression plan covers all 732 capabilities, is risk-prioritised and separates the three coverage classes', () => {
   assert.ok(existsSync(PLAN_MD));
-  assert.equal(plan.baselineCapabilities, 731);
-  assert.equal(plan.capabilities.length, 731);
+  assert.equal(plan.baselineCapabilities, 732);
+  assert.equal(plan.capabilities.length, 732);
   assert.equal(plan.unknownRepresentativeCapabilityIds.length, 0);
   assert.deepEqual(new Set(plan.capabilities.map((row) => row.id)), new Set(baseline.capabilities.map((entry) => entry.id)), 'stable capability universe preserved');
   assert.deepEqual(Object.keys(plan.riskCounts).sort(), ['Critical', 'High', 'Low', 'Medium']);
-  assert.equal(Object.values(plan.riskCounts).reduce((sum, value) => sum + value, 0), 731);
+  assert.equal(Object.values(plan.riskCounts).reduce((sum, value) => sum + value, 0), 732);
   assert.deepEqual(Object.keys(plan.coverageCounts).sort(), ['inventory-only', 'real-production-workflow', 'simulated-preview']);
-  assert.equal(Object.values(plan.coverageCounts).reduce((sum, value) => sum + value, 0), 731);
-  assert.equal(plan.coverageCounts['simulated-preview'], 126, 'baseline 151 simulated-preview minus 25 explicitly mapped into real workflows');
+  assert.equal(Object.values(plan.coverageCounts).reduce((sum, value) => sum + value, 0), 732);
+  assert.equal(plan.coverageCounts['simulated-preview'], 127, 'baseline 152 simulated-preview minus 25 explicitly mapped into real workflows');
   assert.equal(plan.coverageCounts['real-production-workflow'], 55, '55 explicit representative capability mappings across 10 passed workflows');
   assert.equal(plan.coverageCounts['inventory-only'], 550);
-  assert.equal(plan.coverageCounts['inventory-only'] + plan.coverageCounts['simulated-preview'] + plan.coverageCounts['real-production-workflow'], 731);
+  assert.equal(plan.coverageCounts['inventory-only'] + plan.coverageCounts['simulated-preview'] + plan.coverageCounts['real-production-workflow'], 732);
   for (const [risk, tiers] of Object.entries(plan.riskCoverage)) {
     assert.equal(tiers['real-production-workflow'] + tiers['simulated-preview'] + tiers['inventory-only'], plan.riskCounts[risk], `${risk} matrix row sums`);
   }
@@ -122,12 +122,12 @@ test('A3 regression plan covers all 731 capabilities, is risk-prioritised and se
   }
   // Risk priority ordering: Critical first in the readable ledger and explicit caveat.
   const md = readFileSync(PLAN_MD, 'utf8');
-  assert.match(md, /not a claim that all 731 capabilities were individually exercised/i);
+  assert.match(md, /not a claim that all 732 capabilities were individually exercised/i);
   assert.match(md, /real-production-workflow/i);
   assert.match(md, /simulated-preview/i);
   assert.match(md, /inventory-only/i);
   assert.ok(md.indexOf('| `dest:settings/data.backup`') >= 0 || md.includes('Critical'));
-  assert.ok(md.length > 100000, 'all 731 capability rows included in readable plan');
+  assert.ok(md.length > 100000, 'all 732 capability rows included in readable plan');
   assert.equal(plan.separationNotice.includes('never establish full production functional preservation'), true);
   assert.ok(existsSync(new URL('../scripts/athlete-dashboard-042-a3-regression-plan.mjs', import.meta.url)));
 });

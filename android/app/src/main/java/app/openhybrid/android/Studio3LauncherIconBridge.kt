@@ -17,7 +17,7 @@ import android.webkit.JavascriptInterface
  * session and never changes app data or package identity.
  *
  * Component discovery uses PackageManager.MATCH_DISABLED_COMPONENTS so the
- * eight manifest-disabled alternatives are recognised as existing without
+ * eleven manifest-disabled alternatives are recognised as existing without
  * being treated as enabled. Effective enablement comes from the explicit
  * component state, falling back to ActivityInfo.enabled for DEFAULT.
  */
@@ -39,6 +39,9 @@ class Studio3LauncherIconBridge(context: Context) {
             "stealth" to "LauncherIconStealth",
             "christmas" to "LauncherIconChristmas",
             "halloween" to "LauncherIconHalloween",
+            "newyear" to "LauncherIconNewYear",
+            "easter" to "LauncherIconEaster",
+            "birthday" to "LauncherIconBirthday",
         )
         private fun component(context: Context, id: String): ComponentName {
             val alias = ALIASES[id] ?: ALIASES.getValue("original")
@@ -83,7 +86,7 @@ class Studio3LauncherIconBridge(context: Context) {
         internal fun enabledAliases(context: Context): List<String> =
             ALIASES.keys.filter { effectivelyEnabled(context, it) }
 
-        /** All nine alternatives exist and can be addressed on this build. */
+        /** All twelve alternatives exist and can be addressed on this build. */
         internal fun supported(context: Context): Boolean =
             ALIASES.keys.all { exists(context, it) }
 
