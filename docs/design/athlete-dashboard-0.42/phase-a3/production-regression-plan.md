@@ -1,15 +1,15 @@
 # Phase A.3 — risk-prioritised production regression plan
 
-Generated from the preserved 731-capability baseline and the executed representative production workflow results. **This is a plan and coverage ledger, not a claim that all 731 capabilities were individually exercised.** The isolated preview never proves production preservation by itself.
+Generated from the preserved 732-capability baseline and the executed representative production workflow results. **This is a plan and coverage ledger, not a claim that all 732 capabilities were individually exercised.** The isolated preview never proves production preservation by itself.
 
 ## Coverage separation (mutually exclusive per capability)
 
 | Coverage class | Count | Meaning |
 |---|---:|---|
 | real-production-workflow | 55 | A representative existing production browser check executed and **passed** against the unchanged shipped app for an explicitly mapped representative capability. Only the listed representative IDs, not a whole domain. |
-| simulated-preview | 126 | Read-only Phase A.3 isolated preview journey exists over synthetic fixtures; production control is untouched. |
+| simulated-preview | 127 | Read-only Phase A.3 isolated preview journey exists over synthetic fixtures; production control is untouched. |
 | inventory-only | 550 | Registry/source inventory only; no preview recreation and no representative production browser execution recorded for this exact capability. |
-| **Total** | **731** | Matches baseline 731 capabilities (destinations 140 + action intents 552 + preview controls/flows 39). |
+| **Total** | **732** | Matches baseline 732 capabilities (destinations 141 + action intents 552 + preview controls/flows 39). |
 
 ### Representative production workflows executed (real app, unchanged production head)
 
@@ -26,7 +26,7 @@ Generated from the preserved 731-capability baseline and the executed representa
 | health-providers | Health providers | `scripts/connected-services-browser-check.mjs` | **pass** | 10s | 7 |
 | settings | Settings & appearance | `scripts/settings-nav-browser-check.mjs` | **pass** | 51s | 6 |
 
-> **Important boundary:** these ten existing production checks are representative high-risk journeys (Home, workout logging, plan activation, edits, History, recovery, import/export, maps, health providers, settings). They do **not** exercise every capability; every other capability remains inventory-only or simulated-preview as classified below. Full `npm run browser:verify` (99-check inventory) remains required for any production integration stage.
+> **Important boundary:** these ten existing production checks are representative high-risk journeys (Home, workout logging, plan activation, edits, History, recovery, import/export, maps, health providers, settings). They do **not** exercise every capability; every other capability remains inventory-only or simulated-preview as classified below. Full `npm run browser:verify` (the complete browser-check inventory) remains required for any production integration stage.
 
 ## Risk × coverage matrix (all capabilities)
 
@@ -35,8 +35,8 @@ Generated from the preserved 731-capability baseline and the executed representa
 | **Critical** | 144 | 30 | 7 | 107 |
 | **High** | 364 | 18 | 48 | 298 |
 | **Medium** | 163 | 3 | 26 | 134 |
-| **Low** | 60 | 4 | 45 | 11 |
-| **Total** | **731** | **55** | **126** | **550** |
+| **Low** | 61 | 4 | 46 | 11 |
+| **Total** | **732** | **55** | **127** | **550** |
 
 ## Risk-prioritised regression rules
 
@@ -45,7 +45,7 @@ Generated from the preserved 731-capability baseline and the executed representa
 - **Medium:** read-only analytical views, Progress dashboards, appearance/personalisation controls and preview-only comparison strategies. Run domain checks and preserve navigation/layout invariants.
 - **Low:** support/about/licence/static informational destinations with no data mutation. Verify links, accessibility and precache/offline inclusion during release checks.
 
-## Capability-by-capability regression ledger (all 731)
+## Capability-by-capability regression ledger (all 732)
 
 | Stable ID | Capability | Owner | Proposed production target / current path | Risk | Coverage | Required production regression |
 |---|---|---|---|---|---|---|
@@ -760,6 +760,7 @@ Generated from the preserved 731-capability baseline and the executed representa
 | `dest:settings/appearance/home` | destination:screen — Customise Home | `js/studio3/appearance-page.js` | settings/appearance/home · /settings/appearance/home | Low | simulated-preview | Preview journey exists (scripts/athlete-dashboard-042-a2-browser-check.mjs); production equivalent remains inventory-only for this capability. Run owning production browser checks from the 99-check inventory plus the preview regression before promoting the related surface. |
 | `dest:settings/appearance/icons` | destination:screen — App icon | `js/studio3/appearance-page.js` | settings/appearance/icons · /settings/appearance/icons | Low | simulated-preview | Preview journey exists (scripts/athlete-dashboard-042-a2-browser-check.mjs); production equivalent remains inventory-only for this capability. Run owning production browser checks from the 99-check inventory plus the preview regression before promoting the related surface. |
 | `dest:settings/appearance/seasons` | destination:screen — Seasonal themes | `js/studio3/appearance-page.js` | settings/appearance/seasons · /settings/appearance/seasons | Low | simulated-preview | Preview journey exists (scripts/athlete-dashboard-042-a2-browser-check.mjs); production equivalent remains inventory-only for this capability. Run owning production browser checks from the 99-check inventory plus the preview regression before promoting the related surface. |
+| `dest:settings/appearance/backgrounds` | destination:screen — Backgrounds | `js/studio3/backgrounds-page.js` | settings/appearance/backgrounds · /settings/appearance/backgrounds | Low | simulated-preview | Preview journey exists (scripts/athlete-dashboard-042-a2-browser-check.mjs); production equivalent remains inventory-only for this capability. Run owning production browser checks from the 99-check inventory plus the preview regression before promoting the related surface. |
 | `dest:settings/once.look` | destination:screen — Look & Home | `js/settings/render.js` | settings/once.look · /settings/look-home | Low | simulated-preview | Preview journey exists (scripts/athlete-dashboard-042-a2-browser-check.mjs); production equivalent remains inventory-only for this capability. Run owning production browser checks from the 99-check inventory plus the preview regression before promoting the related surface. |
 | `dest:settings/about` | destination:screen — About | `js/settings/render.js` | settings/about · /settings/about | Low | simulated-preview | Preview journey exists (scripts/athlete-dashboard-042-a2-browser-check.mjs); production equivalent remains inventory-only for this capability. Run owning production browser checks from the 99-check inventory plus the preview regression before promoting the related surface. |
 | `dest:sheet/photo` | destination:sheet — Progress photo | `js/ui/photo-viewer.js` | sheet/photo · parent:progress/measures | Low | inventory-only | Inventory-only in A.3: run the owning production browser check(s) for js/ui/photo-viewer.js; add focused regression if no existing check reaches this control. Do not treat registry inventory as execution evidence. |

@@ -14,13 +14,13 @@ const JSON_PATH = path.join(ROOT, 'docs/design/athlete-dashboard-0.42/phase-b/ca
 const MD_PATH = path.join(ROOT, 'docs/design/athlete-dashboard-0.42/phase-b/capability-register.md');
 const A3_PATH = path.join(ROOT, 'docs/design/athlete-dashboard-0.42/phase-a3/production-regression-plan.json');
 
-test('B1 R6 register covers 731 preserved + new Phase B capabilities with unchanged baseline metadata', () => {
+test('B1 R6 register covers 732 preserved + new Phase B capabilities with unchanged baseline metadata', () => {
   const register = JSON.parse(readFileSync(JSON_PATH, 'utf8'));
   const a3 = JSON.parse(readFileSync(A3_PATH, 'utf8'));
-  assert.equal(register.summary.baselineCapabilities, 731);
+  assert.equal(register.summary.baselineCapabilities, 732);
   assert.equal(register.summary.newPhaseBCapabilities, 35);
-  assert.equal(register.summary.totalCapabilities, 766);
-  assert.equal(register.capabilities.length, 766);
+  assert.equal(register.summary.totalCapabilities, 767);
+  assert.equal(register.capabilities.length, 767);
   for (const original of a3.capabilities) {
     const row = register.capabilities.find((entry) => entry.id === original.id);
     assert.ok(row, `missing baseline capability ${original.id}`);
@@ -33,7 +33,7 @@ test('B1 R6 register covers 731 preserved + new Phase B capabilities with unchan
   const newRows = register.capabilities.filter((entry) => !baselineIds.has(entry.id));
   assert.equal(newRows.length, 35);
   assert.ok(newRows.every((row) => row.id.startsWith('phase-b:')));
-  assert.equal(new Set(register.capabilities.map((row) => row.id)).size, 766, 'no duplicate capability ids');
+  assert.equal(new Set(register.capabilities.map((row) => row.id)).size, 767, 'no duplicate capability ids');
 });
 
 test('B1.1 R11 all 153 Critical capabilities (144 + 9 Phase B) have complete per-capability metadata and executable evidence', () => {
@@ -126,7 +126,7 @@ test('B1.1 R11 all 153 Critical capabilities (144 + 9 Phase B) have complete per
 test('B1.1 R11 register outputs are in sync, inventory is recomputed and new-dashboard/navigation workflows are named', () => {
   execFileSync(process.execPath, ['scripts/athlete-dashboard-042-b1-capability-register.mjs', '--check'], { cwd: ROOT, stdio: 'pipe' });
   const md = readFileSync(MD_PATH, 'utf8');
-  assert.match(md, /Total capabilities\*\* \| \*\*766/);
+  assert.match(md, /Total capabilities\*\* \| \*\*767/);
   assert.match(md, /Critical total\*\* \| \*\*153/);
   assert.match(md, /153 \/ 153/);
   assert.match(md, /athlete-dashboard-042-b1-new-dashboard-workflows\.mjs/);
@@ -137,7 +137,7 @@ test('B1.1 R11 register outputs are in sync, inventory is recomputed and new-das
   assert.match(pkg.scripts.verify, /dashboard:register:check/);
   assert.match(pkg.scripts['dashboard:register:check'], /athlete-dashboard-042-b1-capability-register\.mjs --check/);
   // Inventory recomputed after adding the navigation/return check.
-  assert.equal(BROWSER_CHECK_INVENTORY.length, 104);
+  assert.equal(BROWSER_CHECK_INVENTORY.length, 105);
   assert.equal(BROWSER_CHECK_INVENTORY.some((entry) => entry.script === 'scripts/athlete-dashboard-042-b1-new-navigation-browser-check.mjs'), true);
   assert.equal(BROWSER_CHECK_INVENTORY.some((entry) => entry.script === 'scripts/athlete-dashboard-0421-remediation-browser-check.mjs'), true);
 });

@@ -2,28 +2,28 @@
   "schema": "openhybrid.athlete-dashboard-042-a2.baseline",
   "schemaVersion": 1,
   "generatedBy": "scripts/athlete-dashboard-042-a2-baseline.mjs",
-  "packageVersion": "0.42.1",
+  "packageVersion": "0.43.0",
   "sourceCommitNote": "Recompute from the checkout rather than trusting a stored commit; --check fails on drift.",
   "syntheticDataOnly": true,
   "readOnlyPreview": true,
   "productionGuard": {
-    "shippedAssetCount": 611,
-    "shippedAssetAggregateSha256": "194678355c105a015ccaa112c1513634455d16c817adcb9841456ef6143b88c4",
-    "packageVersion": "0.42.1",
-    "androidVersionCode": 1666,
+    "shippedAssetCount": 613,
+    "shippedAssetAggregateSha256": "353fc8f4a3d4f8854bd865e48147b472a3460d7868846fd5e39c230835526037",
+    "packageVersion": "0.43.0",
+    "androidVersionCode": 1667,
     "note": "Any change to a shipped/precached production asset, package version or versionCode changes this guard; compare against the preserved Phase A.2/A.3 evidence. Phase B production integration is documented separately under docs/design/athlete-dashboard-0.42/phase-b/."
   },
   "counts": {
-    "destinations": 140,
+    "destinations": 141,
     "destinationsByKind": {
       "face": 5,
-      "screen": 74,
+      "screen": 75,
       "sheet": 57,
       "tab": 4
     },
     "destinationsByStatus": {
       "alias": 4,
-      "live": 125,
+      "live": 126,
       "orphan": 11
     },
     "declaredOrphans": 11,
@@ -38,16 +38,16 @@
     },
     "settingsEntries": 87,
     "settingsPages": 14,
-    "settingsSubpages": 6,
+    "settingsSubpages": 7,
     "settingsCategories": 7,
     "modules": 4,
     "progressSections": 9,
-    "browserCheckInventory": 104,
-    "browserInventoryFingerprint": "fnv1a-eeb8ff63",
-    "capabilities": 731,
+    "browserCheckInventory": 105,
+    "browserInventoryFingerprint": "fnv1a-abf1a302",
+    "capabilities": 732,
     "capabilitiesByStatus": {
       "preview-only-simulated": 39,
-      "preview-represented-readonly": 82,
+      "preview-represented-readonly": 83,
       "preview-simulated-readonly": 30,
       "production-preserved": 580
     },
@@ -55,11 +55,11 @@
       "browser-and-unit-covered": 39,
       "inventory-mapped; production control untouched": 30,
       "inventory-only-production-untouched": 580,
-      "preview-journey-covered-readonly": 82
+      "preview-journey-covered-readonly": 83
     },
     "capabilitiesByCoverage": {
       "inventory-only": 580,
-      "simulated-preview": 151
+      "simulated-preview": 152
     },
     "previewControls": 31,
     "previewFlows": 8
@@ -939,6 +939,21 @@
         "open": {
           "kind": "hash",
           "value": "/settings/appearance/seasons"
+        },
+        "declaredOrphan": false
+      },
+      {
+        "id": "settings/appearance/backgrounds",
+        "kind": "screen",
+        "label": "Backgrounds",
+        "owner": "js/studio3/backgrounds-page.js",
+        "parent": "settings/appearance",
+        "module": null,
+        "status": "live",
+        "root": false,
+        "open": {
+          "kind": "hash",
+          "value": "/settings/appearance/backgrounds"
         },
         "declaredOrphan": false
       },
@@ -5991,6 +6006,11 @@
           "id": "appearance.seasons",
           "label": "Seasonal themes",
           "page": null
+        },
+        {
+          "id": "appearance.backgrounds",
+          "label": "Backgrounds",
+          "page": null
         }
       ],
       "categories": [
@@ -6386,6 +6406,10 @@
       {
         "script": "scripts/m1-first-week-browser-check.mjs",
         "seconds": 45
+      },
+      {
+        "script": "scripts/m1-personalisation-browser-check.mjs",
+        "seconds": 35
       },
       {
         "script": "scripts/m1-rollback-browser-check.mjs",
@@ -8976,6 +9000,41 @@
       ],
       "writes": "Production owner js/studio3/appearance-page.js only — preview is read-only and never writes",
       "entry": "parent:settings/appearance control → settings/appearance/seasons",
+      "return": "parent:settings/appearance",
+      "evidence": [
+        "P0 registry inventory",
+        "scripts/athlete-dashboard-042-a2-browser-check.mjs",
+        "scripts/athlete-dashboard-042-a3-browser-check.mjs",
+        "tests/athlete_dashboard_a2_analytics.test.js",
+        "tests/athlete_dashboard_a3_corrections.test.js",
+        "tests/athlete_dashboard_a3_persistence_contract.test.js",
+        "tests/athlete_dashboard_a3_baseline_and_plan.test.js",
+        "tests/athlete_dashboard_a2_baseline.test.js"
+      ],
+      "status": "preview-represented-readonly",
+      "coverage": "simulated-preview",
+      "productionStatus": "live",
+      "declaredOrphan": false,
+      "verification": "preview-journey-covered-readonly"
+    },
+    {
+      "id": "dest:settings/appearance/backgrounds",
+      "type": "destination:screen",
+      "label": "Backgrounds",
+      "currentPath": "/settings/appearance/backgrounds",
+      "prerequisites": [
+        "app-boot",
+        "parent:settings/appearance"
+      ],
+      "newPath": "preview: preserved Settings surface sheet from Today gear; appearance preview is in-memory",
+      "proposedProductionDestination": "settings/appearance/backgrounds",
+      "owner": "js/studio3/backgrounds-page.js",
+      "reads": [
+        "owner:js/studio3/backgrounds-page.js",
+        "appState"
+      ],
+      "writes": "Production owner js/studio3/backgrounds-page.js only — preview is read-only and never writes",
+      "entry": "parent:settings/appearance control → settings/appearance/backgrounds",
       "return": "parent:settings/appearance",
       "evidence": [
         "P0 registry inventory",

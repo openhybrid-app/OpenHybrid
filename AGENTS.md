@@ -35,7 +35,7 @@ public OpenHybrid repository.*
   acceptance and live Garmin/Health Connect validation remain separate
   post-release owner manual gates. See
   [`docs/release-0.42.0/README.md`](docs/release-0.42.0/README.md).
-- **0.43.0 programme:** The owner approved the consolidated **0.43.0 — The Personal Athlete OS** scope on 2 January 2027 (M1 personalisation, M2 desktop/tablet, M3 optional self-hosted sync, M4 opt-in nutrition, M5 deterministic coaching, M6 integration/quality, M7 deferred README/release prep). M0 review corrections and decisions D1–D19 are recorded in [`docs/design/athlete-os-0.43.0/M0-REVIEW-CORRECTIONS.md`](docs/design/athlete-os-0.43.0/M0-REVIEW-CORRECTIONS.md) and [`18-risks-and-owner-decisions.md`](docs/design/athlete-os-0.43.0/18-risks-and-owner-decisions.md). The frozen 0.42.1 candidate / PR #48 remains untouched until owner acceptance; do not merge/deploy/tag/publish without explicit approval.
+- **0.43.0 programme:** The owner approved the consolidated **0.43.0 — The Personal Athlete OS** scope on 2 January 2027 (M1 personalisation, M2 desktop/tablet, M3 optional self-hosted sync, M4 opt-in nutrition, M5 deterministic coaching, M6 integration/quality, M7 deferred README/release prep). M0 review corrections and decisions D1–D19 are recorded in [`docs/design/athlete-os-0.43.0/M0-REVIEW-CORRECTIONS.md`](docs/design/athlete-os-0.43.0/M0-REVIEW-CORRECTIONS.md) and [`18-risks-and-owner-decisions.md`](docs/design/athlete-os-0.43.0/18-risks-and-owner-decisions.md). The frozen 0.42.1 candidate / PR #48 remains untouched until owner acceptance; do not merge/deploy/tag/publish without explicit approval. M1 personalisation is implemented on stacked draft branch `opencode/0.43.0-m1-personalisation` (package **0.43.0**, Android `versionCode` **1667**, schema **v24** unchanged) and stopped for independent review; evidence: `docs/design/athlete-os-0.43.0/M1-PERSONALISATION.md`.
 - Historical repositories are private maintainer archives; never target them
   for new development. Operational, CI and release details live in
   [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
@@ -148,7 +148,7 @@ Active goal: experience-first, strength-first Studio refinement and reliable dai
 | `npm run precache:gen` | Regenerate `sw.js` after shipped changes; review generated output. |
 | `npm run version:check` | Verify `package.json` version/versionCode and mirrors stay synced. |
 | `npm run verify` | Required before commit: typecheck, version/build-id/precache/workflow/theme guards, Node tests and smoke. |
-| `npm run browser:verify` | 104 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs` (baseline count; new milestone checks extend the inventory and this count together); bounded timeout/retry. |
+| `npm run browser:verify` | 105 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs` (baseline count; new milestone checks extend the inventory and this count together); bounded timeout/retry. |
 | `npm run preflight` | `verify` plus the full browser suite; required for high-risk changes (storage/schema, PWA/SW, Android/release/signing, shared UI/navigation/theme, CI). |
 | `npm run contrast:audit`, `npm run perf:baseline`, `npm run tap:map` | Extra audits for visual/performance/navigation changes. |
 

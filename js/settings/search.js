@@ -173,6 +173,22 @@ const SETTINGS_SUBPAGE_META = Object.freeze({
     icon: 'check', tone: 'slate', module: 'health',
     keywords: ['activity matching', 'review', 'recordings', 'garmin activities', 'duplicate', 'link'],
   },
+  'appearance.home': {
+    icon: 'sliders', tone: 'blue',
+    keywords: ['customise home', 'dashboard presets', 'preset', 'card size', 'card density', 'greeting', 'quick actions', 'readiness', 'performance metrics'],
+  },
+  'appearance.icons': {
+    icon: 'grid', tone: 'teal',
+    keywords: ['app icon', 'launcher icon', 'adaptive icon', 'monochrome', 'seasonal automatic icon', 'christmas', 'halloween', 'new year', 'easter', 'birthday'],
+  },
+  'appearance.seasons': {
+    icon: 'sparkle', tone: 'purple',
+    keywords: ['seasonal themes', 'christmas', 'halloween', 'new year', 'easter', 'birthday', 'festive'],
+  },
+  'appearance.backgrounds': {
+    icon: 'image', tone: 'purple',
+    keywords: ['backgrounds', 'background image', 'personal background', 'home background', 'wallpaper', 'photo', 'dim', 'blur', 'focus', 'zoom', 'background pack', 'backup', 'restore'],
+  },
 });
 
 /** Collapse a category · page path when both names are identical. */
@@ -266,7 +282,7 @@ export function searchSettings(state, query, { limit = 16 } = {}) {
     const meta = SETTINGS_SUBPAGE_META[subpage.id];
     if (!meta) continue;
     if (meta.module && !moduleEnabled(state, meta.module)) continue;
-    const category = String(subpage.id).startsWith('connections.') ? settingsCategoryById('connected-apps') : null;
+    const category = String(subpage.id).startsWith('connections.') ? settingsCategoryById('connected-apps') : String(subpage.id).startsWith('appearance.') ? settingsCategoryById('personalisation') : null;
     const scored = scoreResult(subpage.label, meta.keywords, category?.label || '');
     if (!scored) continue;
     const value = pageSearchPreview(subpage.id, state);

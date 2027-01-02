@@ -8,14 +8,14 @@ This is a **read-only Phase A.2/A.3 preview audit**: production routes, IDs, dat
 
 | Registry | Count | Breakdown |
 |---|---:|---|
-| Destinations | 140 | face 5, screen 74, sheet 57, tab 4 · status: alias 4, live 125, orphan 11 |
+| Destinations | 141 | face 5, screen 75, sheet 57, tab 4 · status: alias 4, live 126, orphan 11 |
 | Declared orphans (must only shrink) | 11 | `progress/weekly-volume`, `progress/strength-volume-trends`, `progress/gym-performance`, `progress/hybrid-score`, `progress/load-focus`, `progress/stress-balance`, `progress/goal-progress`, `progress/run-crossref`, `progress/vdot`, `progress/avg-pace`, `progress/weekly-summary` |
 | Action intents | 552 | destructive 18, dismiss 51, external 51, mutate 299, navigate 50, sheet 83 |
-| Settings registry | 87 entries / 14 pages / 6 subpages / 7 categories | Profile, Training, Connected apps, Notifications, Appearance, Data & privacy, About |
+| Settings registry | 87 entries / 14 pages / 7 subpages / 7 categories | Profile, Training, Connected apps, Notifications, Appearance, Data & privacy, About |
 | Modules | 4 | Running & GPS, Fasting, Health Connect, Recovery & Load |
 | Progress sections | 9 | Pulse, Readiness, Main exercises, Muscles, Body, Reviews, Balance, Endurance, Fasting |
-| Production browser-check inventory | 104 | fingerprint `fnv1a-eeb8ff63` |
-| Capabilities in JSON | 731 | status: preview-only-simulated 39, preview-represented-readonly 82, preview-simulated-readonly 30, production-preserved 580 · coverage: inventory-only 580, simulated-preview 151 |
+| Production browser-check inventory | 105 | fingerprint `fnv1a-abf1a302` |
+| Capabilities in JSON | 732 | status: preview-only-simulated 39, preview-represented-readonly 83, preview-simulated-readonly 30, production-preserved 580 · coverage: inventory-only 580, simulated-preview 152 |
 
 ## Reference availability (blocked / unverified)
 
@@ -29,7 +29,7 @@ This is a **read-only Phase A.2/A.3 preview audit**: production routes, IDs, dat
 
 **Visual parity note:** the Phase A.3 reference archive (`OpenHybrid-042-Reference.zip`) was not supplied in the upload/filesystem and the live URL returns HTTP 401. New-reference visual parity is therefore **unverified (blocked)**; do not treat the preview gallery as approved parity evidence until the owner supplies an accessible reference.
 
-## Destination inventory (all 140 stable IDs)
+## Destination inventory (all 141 stable IDs)
 
 | Stable ID | Kind | Label | Current path | Prerequisites / module | A.2 preview path | Owner | Status / verification |
 |---|---|---|---|---|---|---|---|
@@ -100,6 +100,7 @@ This is a **read-only Phase A.2/A.3 preview audit**: production routes, IDs, dat
 | `settings/appearance/home` | screen | Customise Home | `/settings/appearance/home` | app-boot, parent:settings/appearance | preview: preserved Settings surface sheet from Today gear; appearance preview is in-memory | `js/studio3/appearance-page.js` | preview-represented-readonly · preview-journey-covered-readonly |
 | `settings/appearance/icons` | screen | App icon | `/settings/appearance/icons` | app-boot, parent:settings/appearance | preview: preserved Settings surface sheet from Today gear; appearance preview is in-memory | `js/studio3/appearance-page.js` | preview-represented-readonly · preview-journey-covered-readonly |
 | `settings/appearance/seasons` | screen | Seasonal themes | `/settings/appearance/seasons` | app-boot, parent:settings/appearance | preview: preserved Settings surface sheet from Today gear; appearance preview is in-memory | `js/studio3/appearance-page.js` | preview-represented-readonly · preview-journey-covered-readonly |
+| `settings/appearance/backgrounds` | screen | Backgrounds | `/settings/appearance/backgrounds` | app-boot, parent:settings/appearance | preview: preserved Settings surface sheet from Today gear; appearance preview is in-memory | `js/studio3/backgrounds-page.js` | preview-represented-readonly · preview-journey-covered-readonly |
 | `settings/once.look` | screen | Look & Home | `/settings/look-home` | app-boot, parent:settings/personalisation | preview: preserved Settings surface sheet from Today gear; appearance preview is in-memory | `js/settings/render.js` | preview-represented-readonly · preview-journey-covered-readonly |
 | `settings/once.modules` | screen | Modules | `/settings/modules` | app-boot, parent:settings/training | preview: preserved Settings surface sheet from Today gear; appearance preview is in-memory | `js/settings/render.js` | preview-represented-readonly · preview-journey-covered-readonly |
 | `settings/connections.integrations` | screen | Connected services | `/settings/integrations` | app-boot, module:health=on, parent:settings/connected-apps | preview: preserved Settings surface sheet from Today gear; appearance preview is in-memory | `js/settings/render.js` | preview-represented-readonly · preview-journey-covered-readonly |
@@ -388,7 +389,7 @@ Every action ID is present in `baseline.json` under `capabilities[id="intent:...
 - **Progress section `balance`** — Balance
 - **Progress section `endurance`** — Endurance · children: `enduranceRunning`, `enduranceProjections`
 - **Progress section `fasting`** — Fasting
-- **Browser-check inventory** — 104 scripts; fingerprint `fnv1a-eeb8ff63`; this preview never edits or replaces the inventory.
+- **Browser-check inventory** — 105 scripts; fingerprint `fnv1a-abf1a302`; this preview never edits or replaces the inventory.
 
 ## Verification boundary
 

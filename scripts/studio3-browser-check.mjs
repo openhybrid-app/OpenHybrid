@@ -134,7 +134,9 @@ try {
   ok(homeStored.s3.readinessMode === 'expanded' && homeStored.s3.metrics.length >= 1 && homeStored.s3.metrics.length <= 4 && !('sections' in homeStored.s3) && !('hidden' in homeStored.s3), `canonical Studio 3 home prefs store readiness/metrics only (${JSON.stringify(homeStored.s3)})`);
   ok(homeStored.ui.order[0] === 'weekStrip' && homeStored.ui.hidden.includes('insight') && homeStored.ui.order.indexOf('recovery') < homeStored.ui.order.indexOf('insight'), `Home customisation writes one canonical ui.home layout (${JSON.stringify(homeStored.ui)})`);
   // Home reflects hidden coaching and selected metrics.
-  await page.locator('[data-action="close-settings"]:visible').first().click(); await page.waitForTimeout(700);
+  await page.goto(BASE + '/index.html', { waitUntil: 'load' });
+  await page.waitForSelector('#view-home.active .today-card', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(700);
   const homeApplied = await page.evaluate(() => ({
     insightCount: document.querySelectorAll('[data-home-card="insight"]').length,
     metrics: [...document.querySelectorAll('.home-metric')].map((el) => el.className),
@@ -153,7 +155,7 @@ try {
   // ── 4. Icons page on web: explicitly preview-only, never claims launcher changed ──
   await page.goto(BASE + '/#/settings/appearance/icons', { waitUntil: 'load' });
   await page.waitForSelector('#settingsPageHost [data-s3-page="appearance.icons"]', { timeout: 15000 });
-  ok(await page.locator('.s3-icon-choice').count() === 9, 'nine icon choices rendered');
+  ok(await page.locator('.s3-icon-choice').count() === 12, 'twelve icon choices rendered');
   ok(await page.locator('[data-s3-mask]').count() === 4 && await page.locator('.s3-mono__frame svg').count() === 1, 'launcher shape and themed icon previews render');
   ok(await page.locator('[data-s3-icon-mode="preview"]').count() === 1 && /Preview only/i.test(await page.locator('#settingsPageHost').innerText()), 'web/PWA icon page is explicitly preview-only');
   await page.click('[data-s3-icon="midnight"]'); await page.waitForTimeout(120);
@@ -362,7 +364,7 @@ try {
   await p2.waitForFunction(() => document.documentElement.dataset.studio3 === 'on');
   const freshInfo = await p2.evaluate(() => ({ mode: document.documentElement.dataset.appearanceMode, theme: document.documentElement.dataset.theme, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
   ok(freshInfo.mode === 'system' && freshInfo.theme === 'light', `new install defaults to Follow system and resolves light (${JSON.stringify(freshInfo)})`);
-  for (const route of ['appearance', 'appearance/home', 'appearance/icons', 'appearance/seasons']) {
+  for (const route of ['appearance', 'appearance/home', 'appearance/icons', 'appearance/seasons', 'appearance/backgrounds']) {
     await p2.goto(BASE + `/#/settings/${route}`, { waitUntil: 'load' });
     await p2.waitForSelector('#settingsPageHost .s-page', { timeout: 15000 });
     await p2.evaluate(() => { document.documentElement.style.fontSize = '32px'; }); await p2.waitForTimeout(100);

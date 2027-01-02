@@ -13,12 +13,18 @@ import { showToast } from '../toast.js';
 import { confirmModal } from '../ui/confirm-modal.js';
 import { escapeHtml } from '../util.js';
 import {
-  STUDIO3_ACCENTS, STUDIO3_APPEARANCE_MODES, STUDIO3_SURFACE_STYLES, STUDIO3_ICONS,
+  STUDIO3_ACCENTS, STUDIO3_APPEARANCE_MODES, STUDIO3_SURFACE_STYLES, STUDIO3_ICONS, STUDIO3_DENSITIES,
   STUDIO3_SEASONS, STUDIO3_HOME_METRICS, accentDefinition,
   normalizeStudio3Prefs, studio3PrefsFromState, normalizeHexColor, seasonDefinition,
-  defaultStudio3Prefs,
+  defaultStudio3Prefs, effectiveSeasonalAppIcon,
 } from '../theme/tokens.studio3.js';
-import { homeSectionGroups, moveHomeSection, setHomeSectionVisible, resetSurface, normalizeUi, normalizeDashboardUi, dashboardExperience } from '../ui/customize.js';
+import {
+  homeSectionGroups, moveHomeSection, setHomeSectionVisible, resetSurface, normalizeUi, normalizeDashboardUi, dashboardExperience,
+  homePresets, homePresetById, saveHomePreset, applyHomePreset, duplicateHomePreset, renameHomePreset, deleteHomePreset,
+  undoHomeLayout, recordHomeUndo, homeCardSize, setHomeCardSize, homeShowGreeting, setHomeShowGreeting,
+  homeQuickActions, homeQuickActionPrefs, moveQuickAction, setQuickActionVisible, resetQuickActions,
+  HOME_QUICK_ACTIONS, HOME_CARD_SIZES, homePreviewDensity, setHomePreviewDensity,
+} from '../ui/customize.js';
 import { settingsStore } from '../settings/store.js';
 import { appIconSvg, seasonGlyphSvg, STUDIO3_SEASON_ART } from './art.js';
 import { updateStudio3Prefs, setStudio3SeasonPreview, studio3PreviewSeason, syncNativeLauncherIconPreference } from './runtime.js';
@@ -30,7 +36,7 @@ const PAGE_TITLES = {
   'appearance.seasons': 'Seasonal themes',
 };
 
-const ui = { customOpen: false, hexDraft: '', hexError: '', colorDraft: null, mask: 'squircle', activeTab: 'appearance' };
+const ui = { customOpen: false, hexDraft: '', hexError: '', colorDraft: null, mask: 'squircle', activeTab: 'appearance', presetNameDraft: '', presetFeedback: '', renamingId: '', renameDraft: '' };
 let _iconChanging = false;
 let _host = null;
 let _pageId = 'appearance';
@@ -86,26 +92,54 @@ function applyNativeLauncherIcon(id) {
   }
 }
 
-function updateHomeUi(mutator, focus = '') {
+function dispatchHomeChanged() {
+  try { document.dispatchEvent(new CustomEvent('app:dashboard-preference-changed')); } catch { /* non-browser test */ }
+  try { document.dispatchEvent(new CustomEvent('appearance:backgrounds-changed')); } catch { /* non-browser test */ }
+}
+
+function updateHomeUi(mutator, focus = '', { refreshSurface = true } = {}) {
   const state = currentState();
   if (!state || !state.settings) return false;
-  const snapshot = normalizeUi(state.settings.ui);
-  const before = JSON.stringify(snapshot.home);
-  let next;
+  const beforeUi = normalizeUi(state.settings.ui);
+  const beforeStudio = normalizeStudio3Prefs(studio3PrefsFromState(state));
+  const detached = {
+    settings: {
+      ...state.settings,
+      ui: JSON.parse(JSON.stringify(beforeUi)),
+      studio3: JSON.parse(JSON.stringify(beforeStudio)),
+    },
+  };
+  let result;
   try {
-    // Mutate a detached copy; the validated store must see the real old value
+    // Mutate detached copies; the validated store must see the real old value
     // so its change detection, save and listeners all fire.
-    next = mutator({ settings: { ...state.settings, ui: snapshot } });
-  } catch { showToast('Could not save that Home layout preference', true); return false; }
-  if (!next || JSON.stringify(next.home || {}) === before) return false;
+    result = mutator(detached.settings, detached);
+  } catch (err) {
+    showToast('Could not save that Home layout preference', true);
+    return false;
+  }
+  if (result && typeof result === 'object' && result.ok === false) {
+    showToast(result.reason || 'Could not save that Home layout preference', true);
+    return false;
+  }
+  const afterUi = normalizeUi(detached.settings.ui);
+  const afterStudio = normalizeStudio3Prefs(studio3PrefsFromState(detached));
+  const uiChanged = JSON.stringify(afterUi) !== JSON.stringify(beforeUi);
+  const studioChanged = JSON.stringify(afterStudio) !== JSON.stringify(beforeStudio);
+  if (!uiChanged && !studioChanged) return false;
   const store = settingsStore();
-  if (store?.get('ui') !== undefined) {
-    try { store.set('ui', next, { save: true, source: 'studio3-home' }); }
+  const changes = {};
+  if (uiChanged) changes.ui = afterUi;
+  if (studioChanged) changes.studio3 = afterStudio;
+  if (store) {
+    try { store.setMany(changes, { save: true, source: 'studio3-home' }); }
     catch { showToast('Could not save that Home layout preference', true); return false; }
   } else {
-    state.settings.ui = next;
+    if (uiChanged) state.settings.ui = afterUi;
+    if (studioChanged) state.settings.studio3 = afterStudio;
   }
-  refresh(focus);
+  dispatchHomeChanged();
+  if (refreshSurface) refresh(focus);
   return true;
 }
 
@@ -156,9 +190,10 @@ function appearanceHtml(state, prefs) {
     label: 'Personalisation',
     plain: true,
     rows: [
-      settingsRow({ label: 'Customise Home', icon: 'sliders', tone: 'blue', summary: 'Readiness, metrics and optional sections', nav: true, action: 'open-settings-page', context: 'appearance.home' }),
+      settingsRow({ label: 'Backgrounds', icon: 'image', tone: 'purple', summary: prefs.backgrounds.activeId ? 'Personal image active · local only' : 'Local images · off', nav: true, action: 'open-settings-page', context: 'appearance.backgrounds' }),
+      settingsRow({ label: 'Customise Home', icon: 'sliders', tone: 'blue', summary: 'Presets, cards, quick actions, greeting and readiness', nav: true, action: 'open-settings-page', context: 'appearance.home' }),
       settingsRow({ label: 'Seasonal themes', icon: 'sparkle', tone: 'purple', summary: 'Off by default; optional seasonal personality', nav: true, action: 'open-settings-page', context: 'appearance.seasons' }),
-      settingsRow({ label: 'App icon', icon: 'grid', tone: 'teal', summary: 'Device-local launcher icon · never changed automatically', nav: true, action: 'open-settings-page', context: 'appearance.icons' }),
+      settingsRow({ label: 'App icon', icon: 'grid', tone: 'teal', summary: `${STUDIO3_ICONS.length} icons · seasonal automatic icon ${prefs.season.iconAuto ? 'on' : 'off'}`, nav: true, action: 'open-settings-page', context: 'appearance.icons' }),
     ],
   });
   return `<div class="s3-page" data-setting-key="studio3">
@@ -171,6 +206,7 @@ function appearanceHtml(state, prefs) {
       <section class="s3-card"><div class="s3-card__head"><div><h2>Appearance</h2><p class="s3-sub">Choose light, dark, true-black AMOLED, or follow your device.</p></div></div>
         ${segButtons('Appearance mode', STUDIO3_APPEARANCE_MODES, ap.mode, 'data-s3-mode', 'radiogroup')}
         <div class="s3-line"><div><strong>Surface style</strong><small>${ap.surfaceStyle === 'tinted' ? 'A subtle tint of your accent on surfaces' : 'Clean neutral surfaces'}</small></div>${segButtons('Surface style', STUDIO3_SURFACE_STYLES, ap.surfaceStyle, 'data-s3-surface')}</div>
+        <div class="s3-line"><div><strong>Density</strong><small>${ap.density === 'compact' ? 'Tighter spacing while keeping 44px touch targets' : 'Comfortable default spacing'}</small></div>${segButtons('Interface density', STUDIO3_DENSITIES, ap.density, 'data-s3-density', 'radiogroup')}</div>
       </section>
       <section class="s3-card"><div class="s3-card__head"><div><h2>Accent colour</h2><p class="s3-sub">${escapeHtml(selectedAccent.name)}${customSelected && customHex ? ' · ' + escapeHtml(customHex) : ''}</p></div><button type="button" class="s3-link" data-s3-custom-open="1">${icon('palette', { size: 16 })}Custom…</button></div>
         <div class="s3-swatches" role="group" aria-label="Accent colour">${swatches}${customSwatch}</div>
@@ -206,7 +242,84 @@ function homeHtml(state, prefs) {
       </div>
     </li>`;
   }).join('');
-  return `<div class="s3-page">
+
+  // Dashboard presets (layout-only curated layouts + named custom snapshots).
+  const uiHome = normalizeUi(state.settings?.ui).home;
+  const presets = homePresets(state.settings);
+  const builtins = presets.filter((preset) => preset.builtin);
+  const custom = presets.filter((preset) => !preset.builtin);
+  const activePresetId = uiHome.activePresetId || '';
+  const builtinCards = builtins.map((rawPreset) => {
+    const preset = /** @type {any} */ (rawPreset);
+    const applied = activePresetId === preset.id;
+    return `<li class="s3-preset${applied ? ' is-applied' : ''}" data-s3-preset="${escapeHtml(preset.id)}">
+      <div class="s3-preset__copy"><strong>${escapeHtml(preset.name)}</strong><small>${escapeHtml(preset.description || '')}</small></div>
+      <div class="s3-preset__actions">
+        <button type="button" class="s3-btn ${applied ? 's3-btn--quiet' : 's3-btn--primary'}" data-s3-preset-apply="${escapeHtml(preset.id)}" aria-label="Apply ${escapeHtml(preset.name)} layout">${applied ? 'Applied' : 'Apply'}</button>
+        <button type="button" class="s3-iconbtn" data-s3-preset-duplicate="${escapeHtml(preset.id)}" aria-label="Duplicate ${escapeHtml(preset.name)} as a saved preset" title="Duplicate">${icon('copy', { size: 16 })}</button>
+      </div>
+    </li>`;
+  }).join('');
+  const customCards = custom.map((preset) => {
+    if (ui.renamingId === preset.id) {
+      return `<li class="s3-preset s3-preset--renaming" data-s3-preset="${escapeHtml(preset.id)}">
+        <label class="s3-field"><span>Rename ${escapeHtml(preset.name)}</span><input type="text" data-s3-preset-rename-input value="${escapeHtml(ui.renameDraft || preset.name)}" maxlength="48" autocomplete="off"></label>
+        <div class="s3-preset__actions">
+          <button type="button" class="s3-btn s3-btn--primary" data-s3-preset-rename-save="${escapeHtml(preset.id)}">Save name</button>
+          <button type="button" class="s3-btn s3-btn--quiet" data-s3-preset-rename-cancel="1">Cancel</button>
+        </div>
+      </li>`;
+    }
+    const applied = activePresetId === preset.id;
+    return `<li class="s3-preset${applied ? ' is-applied' : ''}" data-s3-preset="${escapeHtml(preset.id)}">
+      <div class="s3-preset__copy"><strong>${escapeHtml(preset.name)}${applied ? ' <span class="s3-chip s3-chip--accent">Applied</span>' : ''}</strong><small>Saved layout${preset.layout?.backgroundId ? ' · includes a personal background' : ''}</small></div>
+      <div class="s3-preset__actions">
+        <button type="button" class="s3-btn ${applied ? 's3-btn--quiet' : 's3-btn--primary'}" data-s3-preset-apply="${escapeHtml(preset.id)}" aria-label="Apply ${escapeHtml(preset.name)} layout">${applied ? 'Applied' : 'Apply'}</button>
+        <button type="button" class="s3-iconbtn" data-s3-preset-rename="${escapeHtml(preset.id)}" aria-label="Rename ${escapeHtml(preset.name)}" title="Rename">${icon('edit', { size: 16 })}</button>
+        <button type="button" class="s3-iconbtn" data-s3-preset-duplicate="${escapeHtml(preset.id)}" aria-label="Duplicate ${escapeHtml(preset.name)}" title="Duplicate">${icon('copy', { size: 16 })}</button>
+        <button type="button" class="s3-iconbtn s3-btn--danger" data-s3-preset-delete="${escapeHtml(preset.id)}" aria-label="Delete ${escapeHtml(preset.name)}" title="Delete">${icon('trash', { size: 16 })}</button>
+      </div>
+    </li>`;
+  }).join('');
+  const undo = uiHome.undo;
+  const undoLabel = undo?.label ? `Undo · ${undo.label}` : 'Undo last change';
+
+  // Layout controls: size/density/greeting/quick actions.
+  const cardSize = homeCardSize(state.settings);
+  const previewDensity = homePreviewDensity(state.settings);
+  const showGreeting = homeShowGreeting(state.settings);
+  const quickPrefs = homeQuickActionPrefs(state.settings);
+  const quickRows = quickPrefs.order.map((id, idx) => {
+    const def = HOME_QUICK_ACTIONS.find((entry) => entry.id === id);
+    if (!def) return '';
+    const visible = !quickPrefs.hidden.includes(id);
+    return `<li class="s3-quick-row${visible ? '' : ' is-hidden'}" data-s3-quick="${escapeHtml(id)}">
+      <div class="s3-home-row__copy"><strong>${escapeHtml(def.label)}</strong><small>${visible ? 'Shown in Home quick actions' : 'Hidden (data untouched)'}</small></div>
+      <div class="s3-home-row__actions">
+        <button type="button" class="s3-iconbtn" data-s3-quick-move="${escapeHtml(id)}" data-s3-dir="up" aria-label="Move ${escapeHtml(def.label)} up" ${idx === 0 ? 'disabled' : ''}>${icon('chevron-up', { size: 16 })}</button>
+        <button type="button" class="s3-iconbtn" data-s3-quick-move="${escapeHtml(id)}" data-s3-dir="down" aria-label="Move ${escapeHtml(def.label)} down" ${idx === quickPrefs.order.length - 1 ? 'disabled' : ''}>${icon('chevron-down', { size: 16 })}</button>
+        <label class="s3-switch"><input type="checkbox" data-s3-quick-show="${escapeHtml(id)}" ${visible ? 'checked' : ''} aria-label="Show ${escapeHtml(def.label)} quick action"><span class="s3-switch__track" aria-hidden="true"><span></span></span></label>
+      </div>
+    </li>`;
+  }).join('');
+
+  return `<div class="s3-page s3-page--home" data-s3-home-page>
+    <section class="s3-card s3-presets" data-s3-presets>
+      <div class="s3-card__head"><div><p class="s3-eyebrow">Dashboard presets</p><h2>Starting layouts &amp; saved presets</h2><p class="s3-sub">Presets change Home layout only — cards, quick actions, greeting, density and an optional personal background. Programmes, history, goals and calculations are never changed.</p></div><span class="s3-chip">${builtins.length + custom.length} presets</span></div>
+      ${ui.presetFeedback ? `<p class="s3-hint" role="status" data-s3-preset-feedback>${escapeHtml(ui.presetFeedback)}</p>` : ''}
+      <p class="s3-toolbar-label">Curated layouts</p>
+      <ul class="s3-preset-list">${builtinCards}</ul>
+      <div class="s3-preset-save">
+        <label class="s3-field"><span>Save current layout as a named preset</span><input type="text" data-s3-preset-name value="${escapeHtml(ui.presetNameDraft || '')}" maxlength="48" placeholder="e.g. Travel week" autocomplete="off"></label>
+        <button type="button" class="s3-btn s3-btn--primary" data-s3-preset-save="1">${icon('bookmark', { size: 16 })}Save preset</button>
+      </div>
+      ${custom.length ? `<p class="s3-toolbar-label">Your saved presets</p><ul class="s3-preset-list">${customCards}</ul>` : '<p class="s3-hint">No saved presets yet. Saving captures the current layout; applying a preset updates the canonical Home layout in one step.</p>'}
+      <div class="s3-actions">
+        <button type="button" class="s3-btn s3-btn--quiet" data-s3-home-undo="1" ${undo ? '' : 'disabled'}>${icon('reset', { size: 16 })}${escapeHtml(undoLabel)}</button>
+        <button type="button" class="s3-btn s3-btn--quiet" data-s3-home-reset="1">${icon('reset', { size: 16 })}Restore recommended defaults</button>
+      </div>
+      <p class="s3-hint">Undo restores the layout before the last preset, reset or move. Saved presets survive resets; deleting a saved preset can also be undone.</p>
+    </section>
     <div class="s3-grid s3-grid--home">
       <section class="s3-card"><div class="s3-card__head"><div><h2>Readiness summary</h2><p class="s3-sub">Compact keeps Start or Resume high on phones.</p></div></div>
         ${segButtons('Readiness summary display', [{ id: 'auto', label: 'Auto' }, { id: 'compact', label: 'Compact' }, { id: 'expanded', label: 'Expanded' }], h.readinessMode, 'data-s3-readiness')}
@@ -217,10 +330,19 @@ function homeHtml(state, prefs) {
         <div class="s3-toggles" role="group" aria-label="Preferred performance metrics">${metrics}</div>
         <p class="s3-hint" role="status" data-s3-home-status></p>
       </section>
+      <section class="s3-card s3-home-appearance"><div class="s3-card__head"><div><h2>Card size &amp; greeting</h2><p class="s3-sub">Adjust dashboard cards and the optional greeting without changing any training data.</p></div></div>
+        <div class="s3-line"><div><strong>Card size</strong><small>${cardSize === 'compact' ? 'Compact cards fit more on screen' : cardSize === 'spacious' ? 'Spacious cards give each module room' : 'Standard dashboard card sizing'}</small></div>${segButtons('Dashboard card size', HOME_CARD_SIZES, cardSize, 'data-s3-card-size')}</div>
+        <div class="s3-line"><div><strong>Home card density</strong><small>${previewDensity === 'compact' ? 'Compact spacing for Classic Home modules' : 'Standard spacing for Classic Home modules'}</small></div>${segButtons('Home card density', [{ id: 'standard', label: 'Standard' }, { id: 'compact', label: 'Compact' }], previewDensity, 'data-s3-preview-density')}</div>
+        <div class="s3-line"><div><strong>Greeting</strong><small>${showGreeting ? 'Shows your time-of-day greeting' : 'Shows a neutral “Today” heading instead'}</small></div><label class="s3-switch"><input type="checkbox" data-s3-show-greeting="1" ${showGreeting ? 'checked' : ''} aria-label="Show greeting"><span class="s3-switch__track" aria-hidden="true"><span></span></span></label></div>
+      </section>
       <section class="s3-card s3-home-options"><div class="s3-card__head"><div><h2>Home sections</h2><p class="s3-sub">The weekly calendar stays directly below Today. Reorder other sections with buttons — no dragging required.</p></div></div>
         <ul class="s3-home-list">${sections}</ul>
         <p class="s3-hint">These controls share one saved layout with Customise Home, so hiding or moving a module in either place stays in sync. Use Customise Home for the remaining optional modules.</p>
-        <div class="s3-actions"><button type="button" class="s3-btn s3-btn--quiet" data-s3-home-reset="1">${icon('reset', { size: 16 })}Restore recommended defaults</button><button type="button" class="s3-btn s3-btn--primary" data-action="close-settings">${icon('eye', { size: 16 })}Preview Home</button></div>
+      </section>
+      <section class="s3-card s3-home-quick"><div class="s3-card__head"><div><h2>Quick actions</h2><p class="s3-sub">Choose which Home quick actions appear and in what order. Fasting status stays contextual when active.</p></div><span class="s3-chip">${quickPrefs.order.filter((id) => !quickPrefs.hidden.includes(id)).length} shown</span></div>
+        <ul class="s3-home-list">${quickRows}</ul>
+        <p class="s3-hint" role="status" data-s3-quick-status>At least one quick action stays visible. Reordering uses buttons for keyboard and touch parity.</p>
+        <div class="s3-actions"><button type="button" class="s3-btn s3-btn--quiet" data-s3-quick-reset="1">${icon('reset', { size: 16 })}Reset quick actions</button></div>
       </section>
     </div>
   </div>`;
@@ -234,13 +356,19 @@ function iconHtml(state, prefs) {
   const masks = [['circle', 'Circle'], ['squircle', 'Squircle'], ['rounded', 'Rounded'], ['square', 'Square']];
   const choices = STUDIO3_ICONS.map((ic) => {
     const sel = ic.id === selected.id;
-    const note = { original: 'OpenHybrid teal signature', studio: 'Warm paper and charcoal', midnight: 'Deep navy contrast', arctic: 'Pale ice and teal', 'signature-teal': 'Rich teal with mint', 'performance-blue': 'Focused blue', stealth: 'Understated monochrome', christmas: 'Pine, cranberry and gold', halloween: 'Near-black, pumpkin and moon' }[ic.id] || '';
+    const note = { original: 'OpenHybrid teal signature', studio: 'Warm paper and charcoal', midnight: 'Deep navy contrast', arctic: 'Pale ice and teal', 'signature-teal': 'Rich teal with mint', 'performance-blue': 'Focused blue', stealth: 'Understated monochrome', christmas: 'Pine, cranberry and gold', halloween: 'Near-black, pumpkin and moon', newyear: 'Navy, winter white and gold', easter: 'Lavender, mint and spring', birthday: 'Plum, blush and candlelight' }[ic.id] || '';
     return `<button type="button" class="s3-icon-choice${sel ? ' is-selected' : ''}" data-s3-icon="${escapeHtml(ic.id)}" aria-pressed="${sel}" aria-label="${escapeHtml(ic.name + ' app icon' + (sel ? (previewOnly ? ', previewing' : ', selected') : ''))}"><span class="s3-icon-mask s3-icon-mask--${ui.mask}">${appIconSvg(ic.id)}</span><span class="s3-icon-choice__name">${escapeHtml(ic.name)}</span><span class="s3-icon-choice__note">${escapeHtml(note)}</span>${sel ? `<span class="s3-icon-choice__sel">${icon('check', { size: 12 })}${previewLabel}</span>` : ''}</button>`;
   }).join('');
   const statusChip = previewOnly ? '<span class="s3-chip s3-chip--warn">Preview only</span>' : '<span class="s3-chip">Device-local</span>';
   const heroNote = previewOnly
     ? (native.hasBridge ? 'Launcher icon switching is unavailable on this device; icons are shown as previews only.' : 'This browser or installed PWA cannot change its Home screen icon. Icons are shown as previews only.')
-    : 'Choose a launcher icon for this device. It is applied on-device only and never changes with your accent or seasonal theme.';
+    : 'Choose a launcher icon for this device. It is applied on-device only and never changes with your accent. Seasonal automatic icons are opt-in and off by default.';
+  const seasonalAuto = prefs.season.iconAuto === true;
+  const effectiveId = effectiveSeasonalAppIcon(prefs, state, new Date());
+  const effectiveName = STUDIO3_ICONS.find((ic) => ic.id === effectiveId)?.name || effectiveId;
+  const autoNote = seasonalAuto
+    ? `On · currently ${effectiveName}${effectiveId !== prefs.appIcon ? ' (seasonal window)' : ''}. Base icon returns outside seasonal windows.`
+    : 'Off by default. Your chosen base icon stays until you change it.';
   const footNote = previewOnly
     ? 'Preview only: choosing an icon here does not change a browser or installed PWA Home screen icon. On the Android app, the icon is applied locally on that device.'
     : 'Changing the icon affects this device\'s launcher entry only. Launcher refresh timing varies by device; your training data and settings are not changed.';
@@ -248,7 +376,11 @@ function iconHtml(state, prefs) {
     <section class="s3-card s3-icon-hero"><div class="s3-icon-hero__preview"><div class="s3-icon-mask s3-icon-mask--${ui.mask} s3-icon-mask--lg">${appIconSvg(selected.id)}</div><div><p class="s3-eyebrow">${previewOnly ? 'Icon preview' : 'Selected icon'}</p><h2>${escapeHtml(selected.name)}</h2><p class="s3-sub">${escapeHtml(heroNote)}</p><div class="s3-chips">${statusChip}<span class="s3-chip">Independent of accent</span></div></div></div>
       <div class="s3-icon-hero__masks"><div><p class="s3-toolbar-label">Preview shape</p><div class="s3-mask-tabs" role="group" aria-label="Launcher shape preview">${masks.map(([id, label]) => `<button type="button" class="s3-mask-tab${ui.mask === id ? ' is-selected' : ''}" data-s3-mask="${id}" aria-pressed="${ui.mask === id}">${label}</button>`).join('')}</div></div><div class="s3-mono"><p class="s3-toolbar-label">Themed icon preview</p><div class="s3-mono__frame">${appIconSvg(selected.id, { mono: true })}</div><p class="s3-hint">On Android 13+, themed icons can tint this single-colour layer to match wallpaper colours.</p></div></div>
     </section>
-    <section class="s3-card"><div class="s3-card__head"><div><h2>OpenHybrid icon collection</h2><p class="s3-sub">Nine original icons · ${previewOnly ? 'preview selection stays local and does not change a launcher icon' : 'selection is stored on this device only'}</p></div><span class="s3-chip">9 icons</span></div><div class="s3-icon-grid">${choices}</div><div class="s3-actions"><button type="button" class="s3-btn s3-btn--quiet" data-s3-icon-reset="1">${icon('reset', { size: 16 })}Restore Original icon</button></div></section>
+    <section class="s3-card s3-icon-auto"><div class="s3-card__head"><div><h2>Seasonal automatic icon</h2><p class="s3-sub">Optional and off by default. When enabled, the launcher entry switches to a seasonal icon during its calendar window (Christmas, Halloween, New Year, Easter and your enabled birthday) and returns to your chosen base icon afterwards.</p></div><span class="s3-chip">${seasonalAuto ? 'On' : 'Off'}</span></div>
+      <div class="s3-line"><div><strong>Change launcher icon automatically for seasonal windows</strong><small>${escapeHtml(autoNote)}</small></div><label class="s3-switch"><input type="checkbox" data-s3-icon-auto="1" ${seasonalAuto ? 'checked' : ''} aria-label="Seasonal automatic launcher icon"><span class="s3-switch__track" aria-hidden="true"><span></span></span></label></div>
+      <p class="s3-hint">${previewOnly ? 'Preview only on this device: no Home screen icon is changed.' : 'Applied on this device only using the same verified icon switch and rollback as manual selection.'}</p>
+    </section>
+    <section class="s3-card"><div class="s3-card__head"><div><h2>OpenHybrid icon collection</h2><p class="s3-sub">${STUDIO3_ICONS.length} original icons · ${previewOnly ? 'preview selection stays local and does not change a launcher icon' : 'selection is stored on this device only'}</p></div><span class="s3-chip">${STUDIO3_ICONS.length} icons</span></div><div class="s3-icon-grid">${choices}</div><div class="s3-actions"><button type="button" class="s3-btn s3-btn--quiet" data-s3-icon-reset="1">${icon('reset', { size: 16 })}Restore Original icon</button></div></section>
     <p class="s3-hint s3-hint--lock">${icon('info', { size: 14 })}${escapeHtml(footNote)}</p>
   </div>`;
 }
@@ -278,7 +410,7 @@ function seasonsHtml(state, prefs) {
         <div class="s3-line"><div><strong>Seasonal animations</strong><small>Disabled automatically when reduced motion is on</small></div><label class="s3-switch"><input type="checkbox" data-s3-season-toggle="animations" ${sp.animations ? 'checked' : ''} aria-label="Seasonal animations"><span class="s3-switch__track" aria-hidden="true"><span></span></span></label></div>
         <div class="s3-line"><div><strong>Show during workouts</strong><small>Off keeps logging and rest clear</small></div><label class="s3-switch"><input type="checkbox" data-s3-season-toggle="showDuringWorkouts" ${sp.showDuringWorkouts ? 'checked' : ''} aria-label="Show during workouts"><span class="s3-switch__track" aria-hidden="true"><span></span></span></label></div>
         ${birthdayRow}
-        <p class="s3-hint s3-hint--lock">${icon('lock', { size: 14 })} Seasonal themes stay local and never change your launcher icon automatically.</p>
+        <p class="s3-hint s3-hint--lock">${icon('lock', { size: 14 })} Seasonal themes stay local and never change your launcher icon automatically unless you enable Seasonal automatic icon in App icon.</p>
       </aside>
     </div>
   </div>`;
@@ -307,6 +439,7 @@ function bind(host, pageId, state, prefs) {
   }));
   qa('[data-s3-mode]').forEach((el) => on(el, 'click', () => commit((p) => ({ ...p, appearance: { ...p.appearance, mode: el.dataset.s3Mode } }), `[data-s3-mode="${el.dataset.s3Mode}"]`)));
   qa('[data-s3-surface]').forEach((el) => on(el, 'click', () => commit((p) => ({ ...p, appearance: { ...p.appearance, surfaceStyle: el.dataset.s3Surface } }), `[data-s3-surface="${el.dataset.s3Surface}"]`)));
+  qa('[data-s3-density]').forEach((el) => on(el, 'click', () => commit((p) => ({ ...p, appearance: { ...p.appearance, density: el.dataset.s3Density } }), `[data-s3-density="${el.dataset.s3Density}"]`)));
   qa('[data-s3-accent]').forEach((el) => on(el, 'click', () => commit((p) => ({ ...p, appearance: { ...p.appearance, accent: el.dataset.s3Accent } }), `[data-s3-accent="${el.dataset.s3Accent}"]`)));
   qa('[data-s3-custom-open]').forEach((el) => on(el, 'click', () => { ui.customOpen = true; ui.hexDraft = el.dataset.s3RecentOpen || prefs.appearance.customHex || ''; ui.colorDraft = ui.hexDraft || null; ui.hexError = ''; refresh('[data-s3-hex]'); }));
   qa('[data-s3-hex]').forEach((el) => {
@@ -329,7 +462,7 @@ function bind(host, pageId, state, prefs) {
   });
   on(q('[data-s3-custom-cancel]'), 'click', () => { ui.customOpen = false; ui.hexError = ''; refresh('[data-s3-custom-open]'); });
   on(q('[data-s3-custom-reset]'), 'click', () => { ui.customOpen = false; ui.hexDraft = ''; ui.colorDraft = null; ui.hexError = ''; commit((p) => ({ ...p, appearance: { ...p.appearance, accent: 'teal' } })); showToast('Accent reset to OpenHybrid Teal'); });
-  on(q('[data-s3-appearance-reset]'), 'click', () => { commit((p) => ({ ...p, appearance: { mode: 'system', accent: 'teal', customHex: '', surfaceStyle: 'neutral', recent: [] } })); showToast('Appearance defaults restored'); });
+  on(q('[data-s3-appearance-reset]'), 'click', () => { commit((p) => ({ ...p, appearance: { mode: 'system', accent: 'teal', customHex: '', surfaceStyle: 'neutral', density: 'comfortable', recent: [] } })); showToast('Appearance defaults restored'); });
   // Home customisation — grouped controls backed by the canonical ui.home layout.
   qa('[data-s3-readiness]').forEach((el) => on(el, 'click', () => commit((p) => ({ ...p, home: { ...p.home, readinessMode: el.dataset.s3Readiness } }), `[data-s3-readiness="${el.dataset.s3Readiness}"]`)));
   qa('[data-s3-metric]').forEach((el) => on(el, 'click', () => {
@@ -343,19 +476,153 @@ function bind(host, pageId, state, prefs) {
   qa('[data-s3-move]').forEach((el) => on(el, 'click', () => {
     const id = el.dataset.s3Move; const dir = el.dataset.s3Dir === 'up' ? -1 : 1;
     if (id === 'week') return;
-    updateHomeUi((state) => moveHomeSection(state.settings, id, dir), `[data-s3-move="${id}"][data-s3-dir="${dir < 0 ? 'up' : 'down'}"]`);
+    updateHomeUi((settings) => moveHomeSection(settings, id, dir), `[data-s3-move="${id}"][data-s3-dir="${dir < 0 ? 'up' : 'down'}"]`);
   }));
   qa('[data-s3-home-show]').forEach((el) => on(el, 'change', () => {
     const id = el.dataset.s3HomeShow;
-    updateHomeUi((state) => setHomeSectionVisible(state.settings, id, el.checked), `[data-s3-home-show="${id}"]`);
+    updateHomeUi((settings) => setHomeSectionVisible(settings, id, el.checked), `[data-s3-home-show="${id}"]`);
   }));
-  on(q('[data-s3-home-reset]'), 'click', () => {
-    updateHomeUi((state) => resetSurface(state.settings, 'home'));
-    const defaults = defaultStudio3Prefs().home;
-    const next = updateStudio3Prefs((p) => ({ ...p, home: { ...p.home, readinessMode: defaults.readinessMode, metrics: defaults.metrics.slice() } }));
-    if (next) refresh('[data-s3-home-reset]');
-    showToast('Home layout defaults restored');
+
+  // Presets, undo, card size and quick actions (canonical settings.ui.home).
+  qa('[data-s3-preset-apply]').forEach((el) => on(el, 'click', () => {
+    const id = el.getAttribute('data-s3-preset-apply') || '';
+    const preset = homePresetById(currentState().settings, id);
+    if (!preset) return;
+    const ok = updateHomeUi((settings) => applyHomePreset(settings, id), '[data-s3-preset-apply]');
+    if (ok) {
+      ui.presetFeedback = `${preset.name} applied.`;
+      showToast(`${preset.name} layout applied`);
+      refresh(`[data-s3-preset-apply="${id}"]`);
+    }
+  }));
+  const nameInput = q('[data-s3-preset-name]');
+  if (nameInput) on(nameInput, 'input', () => { ui.presetNameDraft = /** @type {HTMLInputElement} */ (nameInput).value; });
+  on(q('[data-s3-preset-save]'), 'click', () => {
+    const input = q('[data-s3-preset-name]');
+    const name = input instanceof HTMLInputElement ? input.value : (ui.presetNameDraft || '');
+    ui.presetNameDraft = name;
+    /** @type {any} */ let saved = null;
+    const ok = updateHomeUi((settings) => {
+      const result = saveHomePreset(settings, name);
+      if (result.ok) saved = result.preset;
+      return result;
+    }, '[data-s3-preset-save]', { refreshSurface: false });
+    if (ok && saved) {
+      ui.presetNameDraft = '';
+      ui.presetFeedback = `Saved “${saved.name}” from the current layout.`;
+      showToast(`Preset saved: ${saved.name}`);
+      refresh('[data-s3-preset-name]');
+    }
   });
+  qa('[data-s3-preset-duplicate]').forEach((el) => on(el, 'click', () => {
+    const id = el.getAttribute('data-s3-preset-duplicate') || '';
+    /** @type {any} */ let copy = null;
+    const ok = updateHomeUi((settings) => {
+      const result = duplicateHomePreset(settings, id);
+      if (result.ok) copy = result.preset;
+      return result;
+    }, `[data-s3-preset="${id}"]`);
+    if (ok && copy) { ui.presetFeedback = `Duplicated as “${copy.name}”.`; showToast(`Saved preset duplicated: ${copy.name}`); refresh(`[data-s3-preset="${id}"]`); }
+  }));
+  qa('[data-s3-preset-rename]').forEach((el) => on(el, 'click', () => {
+    const id = el.getAttribute('data-s3-preset-rename') || '';
+    const preset = homePresetById(currentState().settings, id);
+    if (!preset) return;
+    ui.renamingId = id; ui.renameDraft = preset.name;
+    refresh('[data-s3-preset-rename-input]');
+  }));
+  const renameInput = q('[data-s3-preset-rename-input]');
+  if (renameInput) on(renameInput, 'input', () => { ui.renameDraft = /** @type {HTMLInputElement} */ (renameInput).value; });
+  qa('[data-s3-preset-rename-save]').forEach((el) => on(el, 'click', () => {
+    const id = el.getAttribute('data-s3-preset-rename-save') || '';
+    const input = q('[data-s3-preset-rename-input]');
+    const name = input instanceof HTMLInputElement ? input.value : (ui.renameDraft || '');
+    const ok = updateHomeUi((settings) => renameHomePreset(settings, id, name), '[data-s3-presets]', { refreshSurface: false });
+    if (ok) {
+      ui.renamingId = ''; ui.renameDraft = '';
+      ui.presetFeedback = `Preset renamed to “${name.trim().slice(0, 48)}”.`;
+      showToast('Preset renamed');
+      refresh('[data-s3-presets]');
+    }
+  }));
+  qa('[data-s3-preset-rename-cancel]').forEach((el) => on(el, 'click', () => { ui.renamingId = ''; ui.renameDraft = ''; refresh('[data-s3-presets]'); }));
+  qa('[data-s3-preset-delete]').forEach((el) => on(el, 'click', async () => {
+    const id = el.getAttribute('data-s3-preset-delete') || '';
+    const preset = homePresetById(currentState().settings, id);
+    if (!preset || preset.builtin) return;
+    const confirmed = await confirmModal({
+      title: `Delete “${preset.name}”?`,
+      message: 'The saved preset is removed. Your current Home layout and training data stay unchanged. Undo restores the preset.',
+      confirmLabel: 'Delete preset', cancelLabel: 'Keep preset', danger: true,
+    });
+    if (!confirmed) return;
+    const ok = updateHomeUi((settings) => deleteHomePreset(settings, id), '[data-s3-presets]', { refreshSurface: false });
+    if (ok) { ui.presetFeedback = `Deleted “${preset.name}”. Use Undo to restore it.`; showToast(`Preset deleted: ${preset.name}`); refresh('[data-s3-presets]'); }
+  }));
+  on(q('[data-s3-home-undo]'), 'click', () => {
+    /** @type {any} */ let undone = null;
+    const ok = updateHomeUi((settings) => {
+      const result = undoHomeLayout(settings);
+      if (result.ok) undone = result;
+      return result;
+    }, '[data-s3-home-undo]', { refreshSurface: false });
+    if (ok) {
+      ui.presetFeedback = undone?.label ? `Undid: ${undone.label}.` : 'Last layout change undone.';
+      showToast('Last Home layout change undone');
+      refresh('[data-s3-home-undo]');
+    }
+  });
+  qa('[data-s3-card-size]').forEach((el) => on(el, 'click', () => {
+    updateHomeUi((settings) => setHomeCardSize(settings, el.getAttribute('data-s3-card-size') || ''), `[data-s3-card-size="${el.getAttribute('data-s3-card-size')}"]`);
+  }));
+  qa('[data-s3-preview-density]').forEach((el) => on(el, 'click', () => {
+    updateHomeUi((settings) => setHomePreviewDensity(settings, el.getAttribute('data-s3-preview-density') || ''), `[data-s3-preview-density="${el.getAttribute('data-s3-preview-density')}"]`);
+  }));
+  qa('[data-s3-show-greeting]').forEach((el) => on(el, 'change', () => {
+    updateHomeUi((settings) => setHomeShowGreeting(settings, /** @type {HTMLInputElement} */ (el).checked), '[data-s3-show-greeting]');
+  }));
+  qa('[data-s3-quick-move]').forEach((el) => on(el, 'click', () => {
+    const id = el.getAttribute('data-s3-quick-move') || '';
+    const dir = el.getAttribute('data-s3-dir') === 'up' ? -1 : 1;
+    updateHomeUi((settings) => moveQuickAction(settings, id, dir), `[data-s3-quick-move="${id}"][data-s3-dir="${dir < 0 ? 'up' : 'down'}"]`);
+  }));
+  qa('[data-s3-quick-show]').forEach((el) => on(el, 'change', () => {
+    const id = el.getAttribute('data-s3-quick-show') || '';
+    const checked = /** @type {HTMLInputElement} */ (el).checked;
+    if (!checked) {
+      const visible = homeQuickActions(currentState().settings).filter((entry) => entry.id !== id).length;
+      if (visible < 1) {
+        /** @type {HTMLInputElement} */ (el).checked = true;
+        const status = q('[data-s3-quick-status]');
+        if (status) status.textContent = 'Keep at least one quick action visible.';
+        return;
+      }
+    }
+    updateHomeUi((settings) => setQuickActionVisible(settings, id, checked), `[data-s3-quick-show="${id}"]`);
+  }));
+  on(q('[data-s3-quick-reset]'), 'click', () => {
+    updateHomeUi((settings) => resetQuickActions(settings), '[data-s3-quick-reset]');
+  });
+  on(q('[data-s3-home-reset]'), 'click', () => {
+    let changed = false;
+    changed = updateHomeUi((settings) => {
+      recordHomeUndo(settings, 'Reset Home layout');
+      resetSurface(settings, 'home');
+      const currentStudio = normalizeStudio3Prefs(studio3PrefsFromState({ settings }));
+      const defaults = defaultStudio3Prefs().home;
+      settings.studio3 = normalizeStudio3Prefs({
+        ...currentStudio,
+        home: { ...currentStudio.home, readinessMode: defaults.readinessMode, metrics: defaults.metrics.slice() },
+      });
+      return true;
+    }, '[data-s3-home-reset]');
+    if (changed) {
+      ui.presetFeedback = 'Home layout restored to defaults. Undo restores the previous layout.';
+      showToast('Home layout defaults restored');
+      refresh('[data-s3-home-reset]');
+    }
+  });
+
   // Icons — native switching on Android, explicitly preview-only elsewhere.
   qa('[data-s3-mask]').forEach((el) => on(el, 'click', () => { ui.mask = el.dataset.s3Mask; refresh(`[data-s3-mask="${ui.mask}"]`); }));
   qa('[data-s3-icon]').forEach((el) => on(el, 'click', async () => {
@@ -363,9 +630,11 @@ function bind(host, pageId, state, prefs) {
     if (_iconChanging) return;
     const native = nativeIconCapability();
     const previewOnly = !native.supported;
-    if (id === currentPrefs().appIcon) { showToast(`${def.name} is already ${previewOnly ? 'previewed' : 'selected'}`); return; }
+    const prefsNow = currentPrefs();
+    if (id === prefsNow.appIcon) { showToast(`${def.name} is already ${previewOnly ? 'previewed' : 'selected'}${prefsNow.season.iconAuto ? ' as the base icon' : ''}`); return; }
     _iconChanging = true;
     try {
+      const seasonalOn = prefsNow.season.iconAuto === true;
       const ok = previewOnly
         ? await confirmModal({
             title: `Preview ${def.name} icon?`,
@@ -375,21 +644,61 @@ function bind(host, pageId, state, prefs) {
           })
         : await confirmModal({
             title: `Change app icon to ${def.name}?`,
-            message: 'The launcher icon changes on this device only. Launcher refresh timing varies by device; sometimes launcher shortcuts or pinned icons keep the old icon until the launcher refreshes. Your saved training data is not changed. You can restore Original at any time.',
+            message: `The launcher icon changes on this device only.${seasonalOn ? ' Seasonal automatic icons are on: a seasonal icon may temporarily override this base icon during its calendar window.' : ''} Launcher refresh timing varies by device; sometimes launcher shortcuts or pinned icons keep the old icon until the launcher refreshes. Your saved training data is not changed. You can restore Original at any time.`,
             confirmLabel: 'Change icon',
             cancelLabel: 'Keep current',
           });
       if (!ok) return;
       if (!previewOnly && !applyNativeLauncherIcon(id)) return;
       commit((p) => ({ ...p, appIcon: id }), `[data-s3-icon="${id}"]`);
-      showToast(previewOnly ? `Previewing ${def.name} — launcher icon not changed` : `Launcher icon changed on this device: ${def.name}`);
+      if (!previewOnly && seasonalOn) {
+        const effective = effectiveSeasonalAppIcon(currentPrefs(), currentState(), new Date());
+        const synced = syncNativeLauncherIconPreference(currentState());
+        const effectiveName = STUDIO3_ICONS.find((ic) => ic.id === effective)?.name || effective;
+        showToast(effective !== id && synced === effective
+          ? `Base icon saved: ${def.name}. Seasonal automatic icon active: ${effectiveName}`
+          : `Launcher icon changed on this device: ${def.name}`);
+      } else {
+        showToast(previewOnly ? `Previewing ${def.name} — launcher icon not changed` : `Launcher icon changed on this device: ${def.name}`);
+      }
+      refresh(`[data-s3-icon="${id}"]`);
     } finally { _iconChanging = false; }
+  }));
+  qa('[data-s3-icon-auto]').forEach((el) => on(el, 'change', async () => {
+    const want = /** @type {HTMLInputElement} */ (el).checked;
+    const native = nativeIconCapability();
+    const previewOnly = !native.supported;
+    if (want) {
+      const next = updateStudio3Prefs((p) => ({ ...p, season: { ...p.season, iconAuto: true } }));
+      if (!next) { refresh('[data-s3-icon-auto]'); return; }
+      if (!previewOnly) {
+        const effective = effectiveSeasonalAppIcon(next, currentState(), new Date());
+        const result = syncNativeLauncherIconPreference(currentState());
+        const effectiveName = STUDIO3_ICONS.find((ic) => ic.id === effective)?.name || effective;
+        if (result === effective) showToast(`Seasonal automatic icons on — active icon: ${effectiveName}`);
+        else showToast('Seasonal automatic icons on; the launcher icon could not be changed right now', true);
+      } else {
+        showToast('Seasonal automatic icons on (preview only — no launcher icon changed)');
+      }
+      refresh('[data-s3-icon-auto]');
+      return;
+    }
+    const base = currentPrefs().appIcon;
+    if (!previewOnly && !applyNativeLauncherIcon(base)) {
+      /** @type {HTMLInputElement} */ (el).checked = true;
+      return;
+    }
+    const next = updateStudio3Prefs((p) => ({ ...p, season: { ...p.season, iconAuto: false } }));
+    if (!next) { refresh('[data-s3-icon-auto]'); return; }
+    showToast(previewOnly ? 'Seasonal automatic icons off (preview only)' : `Seasonal automatic icons off — launcher icon: ${STUDIO3_ICONS.find((ic) => ic.id === base)?.name || base}`);
+    refresh('[data-s3-icon-auto]');
   }));
   on(q('[data-s3-icon-reset]'), 'click', async () => {
     if (_iconChanging) return;
     const native = nativeIconCapability();
     const previewOnly = !native.supported;
-    if (currentPrefs().appIcon === 'original') { showToast(`Original icon is already ${previewOnly ? 'previewed' : 'selected'}`); return; }
+    const prefsNow = currentPrefs();
+    if (prefsNow.appIcon === 'original') { showToast(`Original icon is already ${previewOnly ? 'previewed' : 'selected'}`); return; }
     _iconChanging = true;
     try {
       const ok = previewOnly
@@ -401,14 +710,16 @@ function bind(host, pageId, state, prefs) {
           })
         : await confirmModal({
             title: 'Restore Original app icon?',
-            message: 'This changes the device-local launcher icon back to Original. Launcher refresh timing varies by device, and shortcuts may update later when your launcher refreshes. Your saved training data is not changed.',
+            message: `This changes the device-local launcher icon back to Original.${prefsNow.season.iconAuto ? ' Seasonal automatic icons remain on and may apply a seasonal icon during its window.' : ''} Launcher refresh timing varies by device, and shortcuts may update later when your launcher refreshes. Your saved training data is not changed.`,
             confirmLabel: 'Restore Original',
             cancelLabel: 'Cancel',
           });
       if (!ok) return;
       if (!previewOnly && !applyNativeLauncherIcon('original')) return;
       commit((p) => ({ ...p, appIcon: 'original' }), '[data-s3-icon-reset]');
+      if (!previewOnly && prefsNow.season.iconAuto) syncNativeLauncherIconPreference(currentState());
       showToast(previewOnly ? 'Original icon preview restored — launcher icon not changed' : 'Launcher icon restored on this device: Original');
+      refresh('[data-s3-icon-reset]');
     } finally { _iconChanging = false; }
   });
   // Seasons

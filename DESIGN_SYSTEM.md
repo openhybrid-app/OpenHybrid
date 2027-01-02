@@ -33,7 +33,7 @@ owner; do not add a second palette/theme store or roll back Studio 3.0. 0.43.0
 personalisation extends this owner (density, local backgrounds, dashboard
 presets per the M0 design package), with contrast derivation and Studio tokens
 staying authoritative. Old proposals in Historical UI refresh notes are not
-source for new settings.
+source for new settings. **M1 personalisation (implemented):** compact density (`html[data-density]`), bounded local Home backgrounds behind a theme-aware scrim (`--s3-bg-scrim`, panel surface 78–92%), and layout-only dashboard presets/card sizes build on those same tokens — no second palette or theme owner.
 
 ## 2. Colour (resolved values; use tokens in implementation)
 

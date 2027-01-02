@@ -127,7 +127,10 @@ function markdown() {
   const c = baseline.counts;
   lines.push('# Phase A.3 — risk-prioritised production regression plan');
   lines.push('');
-  lines.push('Generated from the preserved 731-capability baseline and the executed representative production workflow results. **This is a plan and coverage ledger, not a claim that all 731 capabilities were individually exercised.** The isolated preview never proves production preservation by itself.');
+  const capCount = baseline.capabilities.length;
+  const destCount = baseline.registries?.destinations?.length || 0;
+  const actionCount = baseline.registries?.actionIntents?.length || 0;
+  lines.push(`Generated from the preserved ${capCount}-capability baseline and the executed representative production workflow results. **This is a plan and coverage ledger, not a claim that all ${capCount} capabilities were individually exercised.** The isolated preview never proves production preservation by itself.`);
   lines.push('');
   lines.push('## Coverage separation (mutually exclusive per capability)');
   lines.push('');
@@ -136,7 +139,7 @@ function markdown() {
   lines.push(`| real-production-workflow | ${coverageCounts['real-production-workflow'] || 0} | A representative existing production browser check executed and **passed** against the unchanged shipped app for an explicitly mapped representative capability. Only the listed representative IDs, not a whole domain. |`);
   lines.push(`| simulated-preview | ${coverageCounts['simulated-preview'] || 0} | Read-only Phase A.3 isolated preview journey exists over synthetic fixtures; production control is untouched. |`);
   lines.push(`| inventory-only | ${coverageCounts['inventory-only'] || 0} | Registry/source inventory only; no preview recreation and no representative production browser execution recorded for this exact capability. |`);
-  lines.push(`| **Total** | **${rows.length}** | Matches baseline 731 capabilities (destinations 140 + action intents 552 + preview controls/flows 39). |`);
+  lines.push(`| **Total** | **${rows.length}** | Matches baseline ${capCount} capabilities (destinations ${destCount} + action intents ${actionCount} + preview controls/flows ${Math.max(0, capCount - destCount - actionCount)}). |`);
   lines.push('');
   lines.push('### Representative production workflows executed (real app, unchanged production head)');
   lines.push('');
@@ -146,7 +149,7 @@ function markdown() {
     lines.push(`| ${workflow.id} | ${workflow.domain} | \`${workflow.script}\` | **${workflow.status}** | ${Math.round((workflow.durationMs || 0) / 1000)}s | ${(workflow.representativeCapabilities || []).length} |`);
   }
   lines.push('');
-  lines.push('> **Important boundary:** these ten existing production checks are representative high-risk journeys (Home, workout logging, plan activation, edits, History, recovery, import/export, maps, health providers, settings). They do **not** exercise every capability; every other capability remains inventory-only or simulated-preview as classified below. Full `npm run browser:verify` (99-check inventory) remains required for any production integration stage.');
+  lines.push('> **Important boundary:** these ten existing production checks are representative high-risk journeys (Home, workout logging, plan activation, edits, History, recovery, import/export, maps, health providers, settings). They do **not** exercise every capability; every other capability remains inventory-only or simulated-preview as classified below. Full `npm run browser:verify` (the complete browser-check inventory) remains required for any production integration stage.');
   lines.push('');
   lines.push('## Risk × coverage matrix (all capabilities)');
   lines.push('');

@@ -112,6 +112,7 @@ export const SETTINGS_SUBPAGE_DESTINATIONS = Object.freeze({
   'appearance.home': 'settings/appearance/home',
   'appearance.icons': 'settings/appearance/icons',
   'appearance.seasons': 'settings/appearance/seasons',
+  'appearance.backgrounds': 'settings/appearance/backgrounds',
 });
 
 export const SETTINGS_CATEGORY_DESTINATIONS = Object.freeze(
@@ -213,6 +214,7 @@ export const DESTINATIONS = Object.freeze([
   { id: 'settings/appearance/home', kind: 'screen', label: 'Customise Home', owner: 'js/studio3/appearance-page.js', parent: 'settings/appearance', module: null, open: { kind: 'hash', value: '/settings/appearance/home' }, status: 'live' },
   { id: 'settings/appearance/icons', kind: 'screen', label: 'App icon', owner: 'js/studio3/appearance-page.js', parent: 'settings/appearance', module: null, open: { kind: 'hash', value: '/settings/appearance/icons' }, status: 'live' },
   { id: 'settings/appearance/seasons', kind: 'screen', label: 'Seasonal themes', owner: 'js/studio3/appearance-page.js', parent: 'settings/appearance', module: null, open: { kind: 'hash', value: '/settings/appearance/seasons' }, status: 'live' },
+  { id: 'settings/appearance/backgrounds', kind: 'screen', label: 'Backgrounds', owner: 'js/studio3/backgrounds-page.js', parent: 'settings/appearance', module: null, open: { kind: 'hash', value: '/settings/appearance/backgrounds' }, status: 'live' },
   { id: 'settings/once.look', kind: 'screen', label: 'Look & Home', owner: 'js/settings/render.js', parent: settingsParentFor('once.look'), module: null, open: { kind: 'hash', value: '/settings/look-home' }, status: 'live' },
   { id: 'settings/once.modules', kind: 'screen', label: 'Modules', owner: 'js/settings/render.js', parent: settingsParentFor('once.modules'), module: null, open: { kind: 'hash', value: '/settings/modules' }, status: 'live' },
   { id: 'settings/connections.integrations', kind: 'screen', label: 'Connected services', owner: 'js/settings/render.js', parent: settingsParentFor('connections.integrations'), module: 'health', open: { kind: 'hash', value: '/settings/integrations' }, status: 'live' },

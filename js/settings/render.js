@@ -27,6 +27,7 @@ import {
   renderGarminDetailBody, renderHealthConnectDetailBody, renderActivityMatchingBody,
 } from '../health/connected-services-view.js';
 import { renderStudio3AppearancePage } from '../studio3/appearance-page.js';
+import { renderStudio3BackgroundsPage, disposeBackgroundsPage } from '../studio3/backgrounds-page.js';
 import { notificationPermissionState, restAlertPermissionState } from '../notifications.js';
 import { describeLastBackup } from '../portability/backup-status.js';
 import { listTrainingMaxes, trainingMaxUsage } from '../progression/training-max-store.js';
@@ -1013,6 +1014,8 @@ export function renderSettingsPage(host, route, state, store) {
     renderSettingsHome(host, state, store, '');
     return null;
   }
+  if (page.id === 'appearance.backgrounds') return renderStudio3BackgroundsPage(host, state, store);
+  disposeBackgroundsPage();
   if (page.id === 'appearance') return renderStudio3AppearancePage(host, 'appearance', state, store);
   if (page.id === 'appearance.home') return renderStudio3AppearancePage(host, 'appearance.home', state, store);
   if (page.id === 'appearance.icons') return renderStudio3AppearancePage(host, 'appearance.icons', state, store);

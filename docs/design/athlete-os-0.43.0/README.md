@@ -1,17 +1,17 @@
 # OpenHybrid 0.43.0 — The Personal Athlete OS
 
-**M0 discovery, architecture and product design — completed for independent review.**
+**M0 discovery, architecture and product design — completed for independent review. M1 personalisation implementation in progress on a dedicated branch — see [M1-PERSONALISATION.md](M1-PERSONALISATION.md).**
 
 | | |
 | --- | --- |
-| **Status** | **M0 COMPLETE — STOP FOR INDEPENDENT REVIEW.** Proposal, research, isolated prototypes and real visual evidence only. Nothing in this directory is implemented, merged, deployed, tagged or released. |
+| **Status** | **M0 COMPLETE (reviewed; R1–R4 corrections + D1–D19 recorded). M1 IMPLEMENTED on `opencode/0.43.0-m1-personalisation` — STOP FOR INDEPENDENT REVIEW.** No deployment, tag or release. |
 | **Integration branch** | `opencode/0.43.0-athlete-os` |
 | **Base (frozen 0.42.1 candidate)** | `0827d841694b0147b6b4b31fb982fa2066897589` (draft PR #48, branch `opencode/remediation-0.42.1`, frozen pending physical owner acceptance — untouched) |
 | **Provisional release identity** | Version **0.43.0**, Android `versionCode` **1667** (strictly greater than 1666 for the 0.42.1 candidate and 1665 for public 0.42.0; re-verify at implementation/release). Schema **v24 remains active** during M0; proposed additive milestones are v25 (personalisation), v26 (nutrition), v27 (coaching), with sync operational state kept outside portable `appState`. |
-| **Scope delivered** | All five workstreams researched and designed; 16 required high-quality visual concepts; multiple navigation/business alternatives; schema, sync, coaching, nutrition/licensing, privacy/threat model, performance/storage, migration/rollback, milestone and acceptance proposals; deterministic interactive prototype; 89 real Chromium captures + 4 comparison sheets; layout/accessibility measurements; interaction evidence. |
-| **Evidence** | [gallery/index.html](gallery/index.html) · [prototypes/index.html](prototypes/index.html) · [verification/interaction-checks.json](verification/interaction-checks.json) · [verification/layout-measurements.json](verification/layout-measurements.json) |
+| **Scope delivered** | M0: all five workstreams researched and designed; 16 required high-quality visual concepts; multiple navigation/business alternatives; schema, sync, coaching, nutrition/licensing, privacy/threat model, performance/storage, migration/rollback, milestone and acceptance proposals; deterministic interactive prototype; 89 real Chromium captures + 4 comparison sheets; layout/accessibility measurements; interaction evidence. |
+| **Evidence** | M0: [gallery/index.html](gallery/index.html) · [prototypes/index.html](prototypes/index.html) · [verification/interaction-checks.json](verification/interaction-checks.json) · [verification/layout-measurements.json](verification/layout-measurements.json). **M1:** [M1-PERSONALISATION.md](M1-PERSONALISATION.md) · [m1/gallery/index.html](m1/gallery/index.html) |
 
-> **Reviewer note:** M0 is deliberately isolated. New files are under `docs/design/athlete-os-0.43.0/`, `scripts/athlete-os-043-*` and one documentation-only Node test. No production `js/`, `css/`, `index.html`, `sw.js`, Android or package version file was changed. PR #48 was neither modified nor disturbed.
+> **Reviewer note:** M0 was deliberately isolated (documentation/prototype scripts only). M1 now changes production `js/`, `css/`, settings/navigation registries, Android resources/bridge, tests and package identity **0.43.0 / Android 1667** on its dedicated branch `opencode/0.43.0-m1-personalisation` stacked on the M0 corrected integration branch. PR #48 / the frozen 0.42.1 branch remains untouched; nothing is deployed, tagged or released.
 
 **M0 review corrections applied:** see [M0-REVIEW-CORRECTIONS.md](M0-REVIEW-CORRECTIONS.md) for R1–R4 evidence and owner decisions D1–D19 (all approved; D1 = modified Concept A preserving five-item default).
 
@@ -41,6 +41,7 @@
 | 19b | [M0-REVIEW-CORRECTIONS.md](M0-REVIEW-CORRECTIONS.md) | R1–R4 review corrections, owner decisions D1–D19 and updated evidence. |
 | 20 | [20-synthetic-fixtures-plan.md](20-synthetic-fixtures-plan.md) | The 13 deterministic synthetic athlete fixtures required by M6 and how they extend existing fixtures. |
 | 21 | [RECONCILIATION-0.42.1.md](RECONCILIATION-0.42.1.md) | Safe reconciliation when the frozen 0.42.1 PR #48 is squash-merged. |
+| 22 | [M1-PERSONALISATION.md](M1-PERSONALISATION.md) | M1 implementation evidence: backgrounds, presets, density, icons, data lifecycle, verification, limitations. |
 
 Supporting review material:
 
@@ -48,7 +49,7 @@ Supporting review material:
 - [gallery/README.md](gallery/README.md) — gallery legend and list of comparisons.
 - [verification/](verification/) — machine-readable M0 checks.
 - `scripts/athlete-os-043-capture.mjs` — regenerates the real-browser captures and indexed gallery.
-- `scripts/athlete-os-043-prototype-check.mjs` — reruns the 380-render layout sweep and 75 checks.
+- `scripts/athlete-os-043-prototype-check.mjs` — reruns the 399-render layout sweep and 93 checks.
 
 ## Recommended combined direction
 
@@ -64,7 +65,7 @@ Supporting review material:
 
 | Evidence | Where |
 | --- | --- |
-| 85 real Chromium prototype captures covering all 16 required concepts plus alternatives and supporting surfaces | [gallery/index.html](gallery/index.html) |
+| 89 real Chromium prototype captures covering all 16 required concepts plus alternatives and supporting surfaces | [gallery/index.html](gallery/index.html) |
 | Four comparison sheets: 0.42.1 vs proposed 0.43.0; themes; responsive dashboard; 200% text | [gallery/index.html#comparisons](gallery/index.html#comparisons) |
 | Current 0.42.1 reference captures (from frozen PR #48 gallery) | Used in `comparison-current-vs-proposed.png` only; original gallery remains under `docs/design/athlete-dashboard-0.42.1/gallery/` |
 | 399-render layout sweep: 21 routes × 10 widths + 200% text + Light/AMOLED, with stricter R4 clipping/truncation/SVG-text/dock-keyboard detection + regression fixtures | [verification/layout-measurements.json](verification/layout-measurements.json) — **0 failures** |
@@ -81,13 +82,13 @@ Captures inspected during M0: Home (dark/light/AMOLED/accent/320/768/200%), Home
 | **Proposed** | Architecture, schema, navigation, rules and acceptance criteria awaiting owner review. |
 | **Prototyped** | Isolated interactive prototype under `prototypes/` with synthetic data. Not production code. |
 | **Verified (prototype only)** | Real Chromium interaction/layout checks in `verification/`. This does **not** verify a production feature. |
-| **Implemented / Physically accepted / Released** | **None.** No production schema, server, runtime or release change was made in M0. |
+| **Implemented (M1) / Physically accepted / Released** | **M1 personalisation implementation is documented in M1-PERSONALISATION.md** (production code + tests + gallery on its branch). No schema/server/sync/nutrition/coaching implementation or release occurred; physical Android acceptance remains a human gate. |
 
 ## What M0 did not do (by instruction)
 
 - No production schema change, migration activation, server implementation, sync implementation or nutrition data import.
 - No modification, merge, tag, deploy or comment on the frozen 0.42.1 PR #48 branch.
-- No change to `package.json` version/`versionCode` yet (documentation-only work does not require a bump; see `docs/versioning.md`).
+- M0 made no change to `package.json` version/`versionCode` (documentation-only). M1 production work bumps to 0.43.0 / Android 1667 per D16.
 - No production README rewrite (M7 deferred until product stable).
 - One narrow repository-tooling fix was required: `scripts/lib/privacy-git.mjs` now reads staged blobs in bounded batches instead of one `git cat-file --batch` process. The existing repository already carried ~255 MiB of unique blobs under a 256 MiB process buffer, so the new visual evidence could not be staged without this reliability fix. All privacy rules, findings and fail-closed errors are unchanged; a boundary test was added in `tests/privacy_failclosed.test.js`.
 - No real athlete data, credentials, production server hostnames or unlicensed imagery. The home background is a procedural synthetic SVG fixture.

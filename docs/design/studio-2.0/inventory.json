@@ -954,6 +954,19 @@
       "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
     },
     {
+      "id": "settings/appearance/backgrounds",
+      "kind": "screen",
+      "label": "Backgrounds",
+      "owner": "js/studio3/backgrounds-page.js",
+      "parent": "settings/appearance",
+      "module": null,
+      "status": "live",
+      "aliasOf": null,
+      "disposition": "REFINED",
+      "rationale": "0.43.0 M1 personal backgrounds: local binary storage, metadata removal, bounds, backup pack and missing-resource recovery; shares Studio tokens and responsive layout layer.",
+      "evidence": "Shared Studio 2.0 component/layout layer; destination registry + tap-map + responsive DOM audit"
+    },
+    {
       "id": "settings/once.look",
       "kind": "screen",
       "label": "Look & Home",

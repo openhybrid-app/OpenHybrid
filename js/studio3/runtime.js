@@ -10,8 +10,9 @@
 import {
   STUDIO3_ACCENTS, STUDIO3_ICONS, normalizeStudio3Prefs, studio3PrefsFromState,
   applyStudio3Tokens, resolveStudio3Mode, activeSeasonForDate, seasonDefinition,
-  normalizeHexColor,
+  normalizeHexColor, effectiveSeasonalAppIcon,
 } from '../theme/tokens.studio3.js';
+import { getBackgroundBlob } from '../appearance/backgrounds.js';
 import { settingsStore } from '../settings/store.js';
 import { saveStateToLocalStorage } from '../state.js';
 import { seasonGlyphSvg } from './art.js';
@@ -21,6 +22,9 @@ let _initialized = false;
 let _mediaBound = false;
 let _current = null;
 let _previewSeason = null;
+let _bgObjectUrl = null;
+let _bgLoadedId = '';
+let _bgRevision = 0;
 
 function mediaPrefersDark() {
   try { return typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false; } catch { return false; }
@@ -111,6 +115,95 @@ export function decorateSeasonalRecap() {
   host.insertBefore(el, host.firstChild);
 }
 
+
+function clearBackgroundUrl() {
+  if (_bgObjectUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+    try { URL.revokeObjectURL(_bgObjectUrl); } catch { /* ignore */ }
+  }
+  _bgObjectUrl = null;
+  _bgLoadedId = '';
+}
+
+function ensureBackgroundLayer() {
+  if (typeof document === 'undefined' || !document.body) return null;
+  let layer = document.getElementById('s3BackgroundLayer');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.id = 's3BackgroundLayer';
+    layer.className = 's3-bg-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.innerHTML = '<div class="s3-bg-layer__image"></div><div class="s3-bg-layer__scrim"></div>';
+    document.body.insertBefore(layer, document.body.firstChild);
+  }
+  return layer;
+}
+
+function setBackgroundStatus(root, status) {
+  const changed = (root.dataset.s3Background || 'off') !== status;
+  root.dataset.s3Background = status;
+  if (changed && typeof document !== 'undefined' && typeof CustomEvent === 'function') {
+    document.dispatchEvent(new CustomEvent('appearance:background-status', { detail: { status } }));
+  }
+}
+
+function applyBackgroundProperties(root, prefs) {
+  const bg = prefs.backgrounds;
+  root.style.setProperty('--s3-bg-dim', String(Number(bg.dim) / 100));
+  root.style.setProperty('--s3-bg-blur', `${Number(bg.blur)}px`);
+  root.style.setProperty('--s3-bg-focus-x', `${Number(bg.focusX)}%`);
+  root.style.setProperty('--s3-bg-focus-y', `${Number(bg.focusY)}%`);
+  root.style.setProperty('--s3-bg-zoom', String(Number(bg.zoom) / 100));
+  root.dataset.s3BgScope = bg.scope;
+}
+
+async function syncBackground(prefs, force = false) {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  if (typeof document !== 'undefined') ensureBackgroundLayer();
+  const root = document.documentElement;
+  applyBackgroundProperties(root, prefs);
+  const activeId = prefs.backgrounds.activeId;
+  if (!activeId) {
+    const rev = ++_bgRevision;
+    void rev;
+    clearBackgroundUrl();
+    setBackgroundStatus(root, 'off');
+    root.style.removeProperty('--s3-user-bg-image');
+    return;
+  }
+  if (!force && activeId === _bgLoadedId && _bgObjectUrl) {
+    setBackgroundStatus(root, 'on');
+    return;
+  }
+  const rev = ++_bgRevision;
+  setBackgroundStatus(root, 'loading');
+  const record = await getBackgroundBlob(activeId);
+  if (rev !== _bgRevision) return;
+  if (!record || !(record.blob instanceof Blob)) {
+    clearBackgroundUrl();
+    root.style.removeProperty('--s3-user-bg-image');
+    setBackgroundStatus(root, 'missing');
+    return;
+  }
+  const url = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(record.blob) : '';
+  if (!url) {
+    clearBackgroundUrl();
+    setBackgroundStatus(root, 'missing');
+    return;
+  }
+  clearBackgroundUrl();
+  _bgObjectUrl = url;
+  _bgLoadedId = activeId;
+  root.style.setProperty('--s3-user-bg-image', `url("${url}")`);
+  setBackgroundStatus(root, 'on');
+}
+
+/** Re-read binary background state (after an editor save/delete/pack import). */
+export function refreshStudio3Background() {
+  const state = _getState?.();
+  const prefs = normalizeStudio3Prefs(studio3PrefsFromState(state));
+  return syncBackground(prefs, true);
+}
+
 function apply(forceSeasonOverride = undefined) {
   if (typeof document === 'undefined' || !document.documentElement?.style?.setProperty) return null;
   const state = _getState?.();
@@ -121,6 +214,7 @@ function apply(forceSeasonOverride = undefined) {
   const palette = applyStudio3Tokens(document.documentElement, prefs, { resolvedMode, rawMode: prefs.appearance.mode, seasonId: decorBase && prefs.season.accentOverride ? seasonId : null, seasonOverlay: prefs.season.accentOverride });
   _current = { prefs, resolvedMode, seasonId, seasonAnimations: prefs.season.animations, decorAllowed: decorBase, lastTraining: isTrainingSurface() };
   document.documentElement.dataset.s3Readiness = prefs.home.readinessMode;
+  void syncBackground(prefs);
   if (document.body) ensureSeasonLayer(prefs, seasonId, decorBase);
   if (document.body) document.body.dataset.s3Season = seasonId || '';
   document.documentElement.dataset.s3Season = seasonId || '';
@@ -175,6 +269,20 @@ export function syncNativeLauncherIconPreference(state = _getState?.()) {
   } catch { return null; }
   if (!STUDIO3_ICONS.some((entry) => entry.id === selected)) return null;
   const current = studio3PrefsFromState(state);
+  if (current.season.iconAuto === true) {
+    // Seasonal automatic icons change the launcher entry for the active date
+    // only; the athlete's chosen base appIcon stays untouched in storage.
+    const target = effectiveSeasonalAppIcon(current, state, new Date());
+    if (selected === target) return selected;
+    if (typeof bridge.setIcon === 'function') {
+      try {
+        if (bridge.setIcon(target) !== true) return selected;
+        if (typeof bridge.getSelected === 'function' && bridge.getSelected() !== target) return selected;
+        return target;
+      } catch { return selected; }
+    }
+    return selected;
+  }
   if (current.appIcon === selected) return selected;
   const next = normalizeStudio3Prefs({ ...current, appIcon: selected });
   const store = settingsStore();
@@ -239,6 +347,7 @@ export function initStudio3(options) {
     if (keys.includes('studio3') || keys.includes('theme') || keys.includes('palette') || keys.includes('birthDate') || keys.includes('textSize') || keys.includes('reducedMotion')) apply();
   });
   document.addEventListener('app:view-changed', () => setTimeout(apply, 0));
+  document.addEventListener('appearance:backgrounds-changed', () => { refreshStudio3Background(); apply(); });
   document.addEventListener('app:storage-loaded', () => {
     syncNativeLauncherIconPreference(_getState?.());
     apply();
@@ -271,6 +380,7 @@ export function initStudio3(options) {
       icons: STUDIO3_ICONS,
       validateHex: normalizeHexColor,
       syncNativeLauncherIconPreference,
+      refreshBackground: refreshStudio3Background,
     };
   }
 }

@@ -6,6 +6,12 @@
 
 ## 1. Scope and non-negotiable preservation
 
+*Implementation status: M1 is implemented on `opencode/0.43.0-m1-personalisation`;
+see [M1-PERSONALISATION.md](M1-PERSONALISATION.md) for code, tests, gallery and
+measured evidence. This document remains the design contract; sections below
+record the implemented shape where the original proposal changed (no schema
+v25, dedicated `HybridAppearanceDB`, actual preset fields).*
+
 M1 completes the shipped Studio 3.0 personalisation without creating a second
 theme system or compromising Studio/accessibility:
 
@@ -84,7 +90,7 @@ surface, Restore returns hero; 3 background treatment alternatives compared
 | Accepted input | `image/jpeg`, `image/png`, `image/webp`, `image/heic`/`heif` where browser/Android decode supports (fallback error if unsupported); reject animated/GIF/SVG uploads; max input file e.g. 25 MB before decode |
 | Orientation/EXIF | Use `createImageBitmap`/`Image` + canvas/`OffscreenCanvas`; respect orientation; **re-encode** to strip EXIF/GPS/device metadata (privacy requirement); optionally verify no metadata chunks survive |
 | Output | Max edge 2048 px; WebP quality ~82 with JPEG fallback; keep aspect ratio; store only the re-encoded bytes; target typically 150–600 KB, hard cap 12 MB per stored image |
-| Storage location | New IndexedDB object store (e.g. `appearanceMedia`) in a new `HybridTrainingDB` version bump (v5→v6) **or** a dedicated small DB if version bump migration risk is undesirable; blobs never in `appState`/localStorage. Prototype uses a local SVG fixture only |
+| Storage location | **Implemented:** dedicated IndexedDB database `HybridAppearanceDB` (demo-namespaced via `demoDatabaseName`), store `backgrounds` keyed by opaque `bg_…` id. `HybridTrainingDB` is untouched (no v5→v6 bump). Blobs never enter `appState`/localStorage; metadata is bounded under `settings.studio3.backgrounds`. Prototype remains a local SVG fixture only. |
 | Metadata in state | `settings.studio3.appearance.backgrounds` (or new additive `settings.studio3.backgrounds` versioned shape): { enabled, mediaId, mime, width, height, bytes, sha256?, fit/scale, mobileFocus, desktopFocus, dim, blur, scrim, updatedAt }. Local-only; never includes base64 image |
 | Limits | At most 3 stored background images per device (current + previous choices), total appearance media cap 24 MB; check `navigator.storage.estimate()`/quota before write; show clear error if quota exceeded and keep previous image |
 | Backup/export | Backgrounds are **not** in automatic sync. Full export includes background **only when the athlete opts in** (`Include appearance photos` checkbox in backup sheet explaining size/privacy); standard appearance metadata may be included without blobs but must not create broken state on restore. Encrypted backup preserves opt-in; restore validates metadata/blob matches and offers re-pick if missing |
@@ -117,16 +123,19 @@ surface, Restore returns hero; 3 background treatment alternatives compared
   their look without owner design approval. Preserve selections across upgrades
   and never leave zero or duplicate enabled launcher entries.
 
-### 4.2 Proposed 0.43.0 additions
+### 4.2 Implemented 0.43.0 additions
 
 - **Adaptive variants:** add light, dark and monochrome/themed adaptive icon
   layers (`ic_launcher_*` foreground/background/monochrome) using existing icon
   visual language; Android 13+ themed icons supported via monochrome layer.
   `minSdk 26` so adaptive icons apply to all supported devices.
-- **Seasonal icon options:** existing Christmas/Halloween remain; optionally
-  offer automatic seasonal icon switching tied to the existing seasonal
-  preference window, **off by default** and device-local, with explicit notice
-  that the launcher icon changes; no background auto-switch without opt-in.
+- **Seasonal icon options (implemented):** added New Year, Easter and Birthday
+  icons (12 total); every icon has adaptive XML plus background/foreground/
+  monochrome vector drawables. Optional seasonal automatic icon switching is
+  **off by default** (`season.iconAuto`), uses the calendar windows (and
+  opted-in birthday), preserves the chosen base icon in storage and restores it
+  outside windows through the verified native switch. Web/PWA remains
+  preview-only.
 - **Safe switching/recovery contract:**
   1. Only one launcher alias enabled at a time; package manager calls
      enable target → verify enabled state via `getComponentEnabledSetting` →
@@ -158,12 +167,12 @@ dashboard preference, and the 0.42.1 restored Home modules.
 | --- | --- | --- |
 | Drag-and-drop ordering | Pointer/touch drag handles in Customise Home, with live position feedback; existing 44 px up/down move buttons remain as the keyboard/accessible equivalent | Writes ordered ids to `settings.ui.home.order`; no new card-id catalogue; reduced motion disables animation only |
 | Widget visibility | Existing toggles + grouped Studio 3.0 sections; pinned weekStrip can be hidden but stays pinned; readiness/Today action/safety alerts cannot be hidden | Hidden never deletes data; deep links still work; at least Today/safety remain; Reset with Undo |
-| Compact / expanded cards | Per-card disclosure preference (e.g. collapsed summary vs expanded detail) for optional cards; Today remains expandable as 0.42.1 requires | Store bounded map `cardId → 'compact'|'expanded'` additive; default preserves current state; no hidden essential values in expanded-only content |
-| Adjustable card sizes | Only where meaningful on desktop: 1-column vs 2-column span within the 12-col grid for designated cards (e.g. week, fuel, charts); no arbitrary pixel resize | Constrained presets; fall back to 1 col at narrow/tablet/200%; not on Today/safety |
+| Compact / expanded cards | Implemented card size standard/compact/spacious for New dashboard cards plus existing Classic Home preview density standard/compact; Today remains expandable as 0.42.1 requires | Bounded `settings.ui.home.cardSize` and existing `previewDensity`; default standard preserves current state; CSS adjusts spacing only, never values, targets or data |
+| Adjustable card sizes (implementation note) | Implemented as global card size (standard/compact/spacious) and quick-action/greeting layout controls; per-card 12-col span presets are not added in M1 (deferred to M2 desktop work if needed) | Constrained global choice under `ui.home.cardSize`; Today/safety remain full-width and protected |
 | Quick actions | Reorder/hide optional quick actions (weigh-in, check-in, empty workout, log activity, log past, active fast, Log food when module enabled); Today primary pinned | Existing actions preserved; keyboard reorder; no control duplication with dock |
 | Personalised greeting | Use stored profile first name (never fabricated); optional greeting style/“show greeting” preference; date/locale aware; no emoji chrome | No new personal data collection; missing name falls back to “Good morning” or wordmark; settings copy explicit |
-| Sport-specific layouts | Extend existing experience presets (currently `strength`, `hybrid`, `running`, `custom` in `settings.experiencePreset`) with additive presets such as Nutrition focus or Coaching focus; applying presets changes presentation/layout only and never health/records/history | Presets map to canonical card/order/metric settings; user can still customize afterwards; existing presets unchanged; save current custom layout before switching |
-| User-defined dashboard presets | Save named snapshots of current Home layout/presentation (order, visibility, card styles, quick-action order, selected metrics, greeting flag; not data); apply, rename, duplicate, delete+Undo, reset to default | Stored under `settings.ui.home.presets` (bounded, e.g. max 8, names sanitised/length-limited); include in backup/export; device-local by default; applying preset never touches records; validation repairs invalid ids |
+| Curated layout presets (implemented) | Seven layout-only starting layouts: Balanced, Strength, Running & endurance, Hybrid, Conditioning, Motorsport, Minimal. Existing experience presets (`strength`, `hybrid`, `running`, `custom`) remain unchanged. | `HOME_PRESET_DEFS` + `applyHomePreset` map to canonical `ui.home` fields, existing dashboard card order/hidden and Studio home display; never touch programmes, history, goals or calculations |
+| User-defined dashboard presets (implemented) | Save named snapshots of current Home layout/presentation (card order/visibility, card size, Classic density, quick-action order/visibility, greeting flag, New-dashboard card order/hidden, Studio home display values, optional background id); apply, duplicate, rename, delete+Undo, reset to default | Stored under `settings.ui.home.presets` bounded to **12** custom presets; names sanitised ≤48 chars, unique case-insensitive; validation repairs/drops invalid ids; saved metadata only (never binaries) in backup/export; device-local by default; applying never touches records |
 | Restore/reset | Per-area Reset restores Studio defaults with Undo; Reset all appearance/layout separated from reset data | Reset uses existing `resetSurface` semantics; no hidden destructive data action |
 
 Avoid a settings maze: all Home layout/customisation lives in one Customise
@@ -248,15 +257,17 @@ treat unknown fields safely (existing import/export pattern) and not crash.
   persistent writes; Save strips metadata, caps size, stores blob in IndexedDB
   and metadata in appState; quota/decode/unsupported failures keep old
   background and explain inline; Remove/Restore/Undo work.
-- **AC-M1-4:** Background contrast blocks unreadable dimming and is verified in
-  Light and Dark; the photo never uploads, never appears in sync, and appears
-  in full backup only when the user opts in (restore handles missing blob).
+- **AC-M1-4:** Background contrast is maintained with a theme-aware scrim and
+  surface panels and is verified in Light/Dark/AMOLED; the photo never uploads,
+  never appears in sync or ordinary backups, and travels only via the explicit
+  opt-in background pack (missing blobs surface recovery).
 - **AC-M1-5:** Dashboard reorder/visibility/compact-expanded/quick actions/
   presets write only presentation prefs; Today/safety/History/record data
   unchanged; reset/Undo restores exact prior layout; invalid/legacy ids repaired.
 - **AC-M1-6:** Android launcher icon switching/repair/upgrade tests pass for
   existing and new variants with one enabled alias; physical device gate
   completed before release; web preview never triggers native change.
-- **AC-M1-7:** Backup/export/import/merge/restore round-trips new v25 prefs and
-  optional media without leaking device-local data or breaking older backups;
-  migration has snapshot/validation/recovery tests; no data writes on cancel.
+- **AC-M1-7:** Backup/export/import/merge/restore round-trips additive v24
+  preferences and optional background pack metadata without leaking
+  device-local data or breaking older backups; validation/merge/recovery tests
+  cover malformed settings; no data writes on cancel.

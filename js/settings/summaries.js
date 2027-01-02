@@ -193,6 +193,27 @@ export function pageSummary(pageId, state) {
       return [lookSummary(state), layoutSummary(state)].filter(Boolean).join(' · ');
     case 'once.modules':
       return modulesSummary(state);
+    case 'appearance':
+      return settingSummary(settingsEntry('studio3'), state);
+    case 'appearance.home': {
+      const ui = normalizeUi(state?.settings?.ui);
+      const presets = Array.isArray(ui.home.presets?.items) ? ui.home.presets.items.length : 0;
+      const bits = [];
+      if (ui.home.activePresetId) bits.push(`Preset: ${ui.home.activePresetId}`);
+      bits.push(`${ui.home.hidden.length} hidden`);
+      if (ui.home.cardSize) bits.push(`${ui.home.cardSize} cards`);
+      if (presets) bits.push(`${presets} saved`);
+      return bits.join(' · ');
+    }
+    case 'appearance.icons':
+      return settingSummary(settingsEntry('studio3'), state);
+    case 'appearance.seasons':
+      return settingSummary(settingsEntry('studio3'), state);
+    case 'appearance.backgrounds': {
+      const bg = state?.settings?.studio3?.backgrounds;
+      const count = Array.isArray(bg?.items) ? bg.items.length : 0;
+      return `${count} saved${bg?.activeId ? ' · in use' : ''}`;
+    }
     case 'connections.integrations':
       return connectionsSummary(state);
     case 'connections.diagnostics':

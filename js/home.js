@@ -1,7 +1,7 @@
 // ==========================================
 // HOME DASHBOARD — coordinator. UI sub-modules live in ./home/
 // ==========================================
-import { isCardVisible, orderedCards } from './ui/customize.js';
+import { isCardVisible, orderedCards, homeShowGreeting, homeCardSize } from './ui/customize.js';
 import { getProgramById, saveStateToLocalStorage } from './state.js';
 import { dashboardExperience } from './ui/customize.js';
 import { renderDashboardHome } from './dashboard/view.js';
@@ -351,8 +351,12 @@ function formatHomeHeadline(iso) {
 }
 
 function renderHomeGreeting(appState, details = null) {
+  const showGreeting = homeShowGreeting(appState?.settings);
   const el = document.getElementById('homeGreeting');
-  if (el) el.textContent = greetingFor(appState?.settings?.name);
+  if (el) {
+    el.hidden = !showGreeting;
+    el.textContent = showGreeting ? greetingFor(appState?.settings?.name) : '';
+  }
   const dateEl = document.getElementById('homeWeekBlockIndicator');
   if (dateEl) dateEl.textContent = formatHomeHeadline(todayKey());
   // The program phase belongs to the Today summary facts once, not a second
@@ -739,6 +743,10 @@ export function renderHome() {
   // backup/reminder surfaces keep their one canonical implementation.
   restoreClassicHomeNodes();
   const appState = _getState();
+  try {
+    const homeView = document.getElementById('view-home');
+    if (homeView) homeView.dataset.homeCardSize = homeCardSize(appState?.settings);
+  } catch { /* presentation only */ }
   const renderDay = todayKey();
   // Home is a calendar-today surface. The cockpit's selected day is navigation
   // state and may point at a session the athlete merely previewed.

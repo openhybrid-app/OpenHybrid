@@ -817,3 +817,12 @@ html[data-dashboard-experience="next"] .bottom-nav .nav-item > span:last-child {
 @media (prefers-reduced-motion: reduce) {
   .dsh-day, .dsh-indicator { transition: none; }
 }
+
+/* 0.43.0 M1 — card size preference + quick action wrapping */
+.dsh-home[data-card-size="compact"] .dsh-cards-grid { gap: 10px; margin-bottom: 10px; }
+.dsh-home[data-card-size="compact"] .dsh-home .dsh-panel,
+.dsh-home[data-card-size="compact"] .dsh-panel { padding: 10px 12px; border-radius: 14px; }
+.dsh-home[data-card-size="spacious"] .dsh-cards-grid { gap: 18px; margin-bottom: 16px; }
+.dsh-home[data-card-size="spacious"] .dsh-panel { padding: 18px 20px; border-radius: 20px; }
+.dsh-home[data-card-size="compact"] .dsh-hero { min-height: 190px; padding: 14px 16px; }
+.dsh-home[data-card-size="spacious"] .dsh-hero { min-height: 260px; padding: 22px 24px; }

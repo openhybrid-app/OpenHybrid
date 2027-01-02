@@ -100,6 +100,9 @@ export const BROWSER_CHECK_TIMEOUT_SECONDS = Object.freeze({
   // Profile/measures/equipment and the reversible New↔Classic switch).
   'scripts/athlete-dashboard-042-b1-new-navigation-browser-check.mjs': 240,
   'scripts/athlete-dashboard-0421-remediation-browser-check.mjs': 300,
+  // 0.43.0 M1 personalisation: backgrounds, presets, density, icons and
+  // seasonal automatic icon flows boot several synthetic contexts.
+  'scripts/m1-personalisation-browser-check.mjs': 300,
 });
 
 /**
@@ -139,6 +142,10 @@ export const BROWSER_CHECK_INVENTORY = Object.freeze([
   // protected readiness, pinned week, every grouped section hide/show, arbitrary
   // reorder, reset, legacy migration, reload and backup sanitisation/restore.
   { script: 'scripts/studio3-home-browser-check.mjs', seconds: 25.0 },
+  // 0.43.0 M1 personalisation: local backgrounds (draft/save/cancel/limits/
+  // missing recovery/pack), dashboard presets + undo, density, card size,
+  // greeting, quick actions and seasonal automatic launcher icons.
+  { script: 'scripts/m1-personalisation-browser-check.mjs', seconds: 35.0 },
   // Active workout reliability: debounce + visibility/pagehide flush,
   // navigation, stale-session guard, discard/finish cancellation, exactly-once
   // completion across replaced checkboxes and rapid one-tap races.

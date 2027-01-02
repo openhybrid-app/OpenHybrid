@@ -1,0 +1,117 @@
+{
+  "generatedBy": "scripts/m1-personalisation-capture.mjs",
+  "release": "0.43.0",
+  "phase": "M1",
+  "syntheticDataOnly": true,
+  "note": "Real production PWA captures from isolated synthetic data. No real athlete data, remote services or native Android device claims; physical-device behavior remains a human gate.",
+  "captures": [
+    {
+      "file": "01-appearance-overview-dark-390.png",
+      "title": "Appearance overview — density, accents, backgrounds entry",
+      "section": "settings",
+      "caption": "Studio 3.0 appearance with Light/Dark/AMOLED, surface style, density, 12 accents + custom, live preview and Backgrounds link."
+    },
+    {
+      "file": "02-appearance-compact-density-dark-390.png",
+      "title": "Compact density",
+      "section": "settings",
+      "caption": "Compact density trims spacing without reducing 44px targets; restored to comfortable before other captures."
+    },
+    {
+      "file": "03-backgrounds-empty-dark-390.png",
+      "title": "Backgrounds — empty local library",
+      "section": "backgrounds",
+      "caption": "Local-only background library: up to 3 optimised images, metadata stripping, bounded size, explicit opt-in background pack."
+    },
+    {
+      "file": "04-backgrounds-editor-draft-dark-390.png",
+      "title": "Background editor — live draft preview",
+      "section": "backgrounds",
+      "caption": "Draft preview with dim, blur, focus, zoom and scope controls; Cancel writes nothing, Save persists after optimisation and metadata removal."
+    },
+    {
+      "file": "05-backgrounds-saved-dark-390.png",
+      "title": "Backgrounds — saved image in use",
+      "section": "backgrounds",
+      "caption": "Saved background with thumbnail, dimensions/size, Use/Stop using/Adjust/Delete and local-only privacy note."
+    },
+    {
+      "file": "06-home-personal-background-dark-390.png",
+      "title": "Home — personal background (dark)",
+      "section": "home",
+      "caption": "New dashboard with personal background behind theme-aware scrim and 92% surface panels; five-item dock preserved."
+    },
+    {
+      "file": "07-home-personal-background-light-320.png",
+      "title": "Home — personal background (Light, 320px)",
+      "section": "home",
+      "caption": "Light theme with personal background at 320px: theme-aware light scrim, compact dock and readable panels."
+    },
+    {
+      "file": "08-home-personal-background-desktop-dark-1440.png",
+      "title": "Home — personal background (desktop 1440)",
+      "section": "desktop",
+      "caption": "Desktop sidebar + multi-column New Home with the same personal background and readable panels."
+    },
+    {
+      "file": "09-customise-home-presets-dark-390.png",
+      "title": "Customise Home — presets and undo",
+      "section": "presets",
+      "caption": "Seven curated layout-only presets plus named save/apply/duplicate/rename/delete/undo, background-per-preset and canonical owner note."
+    },
+    {
+      "file": "10-customise-home-layout-controls-dark-390.png",
+      "title": "Customise Home — card size, greeting, sections and quick actions",
+      "section": "presets",
+      "caption": "Card size/density, optional greeting, canonical sections and quick-action reorder/visibility controls with 44px buttons."
+    },
+    {
+      "file": "11-home-minimal-preset-dark-390.png",
+      "title": "Home — Minimal preset applied",
+      "section": "presets",
+      "caption": "Minimal layout: compact cards, no greeting heading, only two quick actions; training data and background remain intact."
+    },
+    {
+      "file": "12-app-icon-seasonal-auto-dark-390.png",
+      "title": "App icon — 12 icons + seasonal automatic toggle (off by default)",
+      "section": "icons",
+      "caption": "Twelve adaptive/monochrome icon previews (new New Year, Easter and Birthday) plus opt-in seasonal automatic switching, preview-only on web."
+    },
+    {
+      "file": "13-seasonal-themes-dark-390.png",
+      "title": "Seasonal themes",
+      "section": "seasons",
+      "caption": "Seasonal themes remain off by default; launcher icon auto-switch is a separate opt-in under App icon."
+    },
+    {
+      "file": "14-backgrounds-320-text200-dark.png",
+      "title": "Backgrounds — 320px / 200% text",
+      "section": "accessibility",
+      "caption": "No horizontal overflow or clipped controls at 320px with 200% root text."
+    },
+    {
+      "file": "15-customise-home-320-text200-dark.png",
+      "title": "Customise Home — 320px / 200% text",
+      "section": "accessibility",
+      "caption": "Preset list and layout controls reflow at 320px with 200% text; actions remain named and 44px."
+    },
+    {
+      "file": "16-backgrounds-missing-recovery-dark-390.png",
+      "title": "Backgrounds — missing resource recovery",
+      "section": "states",
+      "caption": "When a restored/retained record has no local binary, metadata stays and recovery offers Replace image, delete or background pack import."
+    },
+    {
+      "file": "17-home-missing-background-banner-dark-390.png",
+      "title": "Home — missing background recovery banner",
+      "section": "states",
+      "caption": "A quiet dashboard banner points to Appearance → Backgrounds; no crash, no silent deletion, theme background continues."
+    },
+    {
+      "file": "18-home-empty-new-profile-dark-390.png",
+      "title": "Home — empty new profile",
+      "section": "states",
+      "caption": "Empty profile Home with no fabricated training data: honest empty states and the five-item dock intact."
+    }
+  ]
+}
