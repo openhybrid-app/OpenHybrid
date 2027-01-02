@@ -460,7 +460,8 @@ test('M1 settings routes, search and Android resources are registered', () => {
       const file = path.join(ROOT, `android/app/src/main/res/drawable/ic_launcher_${slug}_${layer}.xml`);
       assert.ok(existsSync(file), `${id} ${layer}`);
       const xml = readFileSync(file, 'utf8');
-      assert.doesNotMatch(xml, /<circle[^>]*(?<!android:)\b(cx|cy|r)=/, `${id} ${layer} uses android-namespaced circle attributes`);
+      assert.doesNotMatch(xml, /<circle\b/, `${id} ${layer} uses VectorDrawable-valid paths instead of SVG circle tags`);
+      assert.match(xml, /<vector\b[^>]*android:viewportWidth="108"/, `${id} ${layer} is a valid vector drawable`);
     }
     assert.ok(manifest.includes(`android:icon="@mipmap/ic_launcher_${slug}"`));
   }
