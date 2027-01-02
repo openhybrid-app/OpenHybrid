@@ -40,6 +40,26 @@ exact candidate head.
 - Every Analytics chart point detail row exposes the label/value contract (no
   `undefined` rows in period detail dialogs).
 
+## Android 0.42.1 workout-audit pass
+
+A real API 36 Android WebView audit (see
+[`android-workout-audit.md`](android-workout-audit.md)) verified the same
+canonical owners without changing accounting definitions:
+
+- Live working volume/sets, finish summary, History and Analytics agreed on the
+  same session (1,060 kg / 4 working sets for barbell working + drop +
+  dumbbell pair + bodyweight).
+- Warm-up sets were excluded from working volume/sets; the drop row counted
+  once; a 20 kg per-hand dumbbell pair for 10 reps contributed 400 kg; a
+  bodyweight Push-Up for 15 reps added one working set and zero external
+  tonnage; no fabricated weight field appeared for bodyweight-only work.
+- Supersets/circuits started one rest only after the last member and updated
+  group progress/completion in place; exercise substitution preserved completed
+  work and updated stored order.
+- Existing unit/Chromium golden checks for 2,502.5 kg / 60 reps / 5 structured
+  working-set equivalents, independent sides, partial work and conditioning
+  minutes remain unchanged and pass.
+
 ## Browser model integrity
 
 `buildAthleteDashboard`/`buildAnalyticsModel` cache keys and pure models are

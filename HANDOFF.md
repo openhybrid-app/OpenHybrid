@@ -2,16 +2,34 @@
 
 *Current baseline snapshot: 30 December 2026.*
 
-## Draft candidate · 0.42.1 Critical UX remediation and feature restoration (not merged)
+## Draft candidate · 0.42.1 Critical UX remediation, notification reliability and workout audit (not merged)
 
 Branch `opencode/remediation-0.42.1` from public `main`
-`f2dc9a42da3a3fd538859f6a95a479787df5ae84`. Version **0.42.1**, Android
-`versionCode` **1666**, schema **v24 unchanged**. Full audit, defect register,
-A/B/C feature parity, navigation/layout measurements, restored Analytics
-reports, indexed gallery, journey/calculation evidence and deferred manual gates
-are in [`docs/design/athlete-dashboard-0.42.1/`](docs/design/athlete-dashboard-0.42.1/README.md).
+`f2dc9a42da3a3fd538859f6a95a479787df5ae84` (draft PR #48). Version **0.42.1**,
+Android `versionCode` **1666**, schema **v24 unchanged**. Final code commit
+`84afdfd732ea5ec4b84f174f119e85af20f1c57e` builds on the reviewed R1–R3
+baseline `6420af27077e4208af3f727d27d95c9cbb9bd044` and adds the Android
+notification-return fixes D22–D26 (WorkoutReturnGate integration, History/
+Settings close and scroll restoration, stale finish/discard landing, cold-start
+bootstrap queue, duplicate render/state-write removal). Local verification:
+`npm run verify` (5,012 tests), 104/104 Chromium inventory, contrast/performance/
+tap-map audits, Android 109 unit tests / lint 0 errors / 29 instrumentation
+tests, signed release identity verification, signed in-place public 0.42.0→
+0.42.1 upgrade preserving a 513,209-byte byte-identical synthetic athlete
+mirror, 37-check real Android WebView notification/workout audit and refreshed
+28-capture Android WebView gallery. Private candidate directory
+`OpenHybrid-Private-Migration/candidate-0.42.1-1666-workout-return/` (APK
+`5,154,421` bytes SHA-256
+`5e7a3737c955db990bb2b13445938d05e9349e811e308a87d731945818dbfe48`; AAB
+`6,158,727` bytes SHA-256
+`0f686ea2e9217087899349227c3c296b2af9afbc5ea35dce5a7406504a05c77d`; build
+`b2f1389d60cd6`, precache `openhybrid-v122-merge-h9551a30cf0dc`). Full audit,
+defect register, feature parity, navigation/layout measurements, restored
+Analytics reports, indexed gallery, journey/calculation/Android audit evidence
+and deferred manual gates are in
+[`docs/design/athlete-dashboard-0.42.1/`](docs/design/athlete-dashboard-0.42.1/README.md).
 This is a draft PR only — do not merge, deploy, tag or publish without owner
-review.
+review. Physical Pixel 8 Pro acceptance remains an outstanding owner gate.
 ## Current baseline · 0.42.0 (versionCode 1665, schema v24) · 30 December 2026
 
 **Released, deployed, tagged and publicly published.** Release title

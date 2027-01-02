@@ -24,11 +24,17 @@
 - **Physical Android hardware / WebView visual pass:** signed emulator
   candidate verification (unit, lint, instrumentation, signed 0.42.0→0.42.1
   upgrade with preserved synthetic athlete state, WebView interaction and
-  screenshots) is recorded separately. Physical Pixel 8 Pro behaviour (real
-  sensors, notifications/alarms, launcher transitions, real WebView rendering,
-  TalkBack, background GPS, Health Connect, live Garmin Connect Personal API)
-  and physical-device acceptance remain manual owner gates and are not claimed
-  complete.
+  screenshots) is recorded separately. The 0.42.1 notification/workout audit
+  adds 37 real WebView functional checks and 15 inspected native screenshots
+  (including real IME keyboard, force-stop cold start, offline launch,
+  supersets, substitution, rest/notification actions, calculations and
+  Light/Dark/AMOLED/200% states) with zero external requests and zero JS
+  exceptions; see
+  [`android-workout-audit.md`](android-workout-audit.md). Physical Pixel 8 Pro
+  behaviour (real sensors, notifications/alarms, launcher transitions, real
+  WebView rendering, TalkBack, background GPS, Health Connect, live Garmin
+  Connect Personal API) and physical-device acceptance remain manual owner
+  gates and are not claimed complete.
 - **R0 external visual reference archive** remains unavailable/HTTP 401 in the
   project record; parity against that archive is unverified. A/B/C/D
   comparisons use actual 0.41.2, 0.42.0, original PR #48 and final corrected

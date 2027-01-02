@@ -70,8 +70,12 @@ and schema remains **v24**. Production web serves 0.42.0.
 
 The **0.42.1 Critical UX remediation candidate** uses explicit **1666**
 (version **0.42.1**, schema **v24** unchanged) so it upgrades over public
-0.42.0/1665. It is a draft review candidate only: not merged, deployed, tagged
-or published.
+0.42.0/1665. Final code commit `84afdfd7` / build `b2f1389d60cd6` / cache
+`openhybrid-v122-merge-h9551a30cf0dc` has a refreshed private candidate at
+`OpenHybrid-Private-Migration/candidate-0.42.1-1666-workout-return/` (APK SHA-256
+`5e7a3737c955db990bb2b13445938d05e9349e811e308a87d731945818dbfe48`; AAB SHA-256
+`0f686ea2e9217087899349227c3c296b2af9afbc5ea35dce5a7406504a05c77d`). It is a
+draft review candidate only: not merged, deployed, tagged or published.
 
 ## Increment rules
 

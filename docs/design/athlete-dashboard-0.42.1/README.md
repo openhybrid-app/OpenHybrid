@@ -4,9 +4,11 @@
 `opencode/remediation-0.42.1` (draft PR #48) from public `main`
 `f2dc9a42da3a3fd538859f6a95a479787df5ae84`. Target version **0.42.1**, Android
 `versionCode` **1666**, schema **v24 unchanged**. Nothing has been merged,
-deployed, tagged or published. The final corrected code commit is
-`7696af528957a3cea6e460019bfecd073ca54eda`, which addresses the independent
-review corrections R1–R3 on top of the earlier refined candidate.
+deployed, tagged or published. The final code commit is
+`84afdfd732ea5ec4b84f174f119e85af20f1c57e`, which addresses the independent
+review corrections R1–R3 and the final Android notification reliability /
+workout audit corrections D22–D26 on top of the earlier refined candidate; the
+previous preserved review baseline is `6420af27077e4208af3f727d27d95c9cbb9bd044`.
 
 This directory is the canonical evidence index for the corrective release
 authorised after owner use of the published 0.42.0 application and the
@@ -92,6 +94,34 @@ delivered and verified:
      Arrow/Home/End navigation and focus return, and fixed a 320px/200%
      support-grid overflow exposed by the same audit.
 
+## Final Android notification reliability and workout audit pass
+
+After the R1–R3 review, a dedicated Android reliability pass integrated and
+reviewed the supplied `WorkoutReturnGate` native patch (D22) and then exercised
+the real API 36 WebView on the emulator. It corrected four additional defects
+(D23–D26 in the [defect register](defect-register.md)):
+
+- **History return:** notification return from New primary History or the
+  Classic History overlay now closes History and restores cockpit scroll
+  without rebuilding/preserving conflicts.
+- **Stale taps after finish/discard:** always land safely on Train without
+  mounting the stale cockpit face; orphaned timer identities are cancelled.
+- **Cold-start race:** native return intents arriving during JS bootstrap are
+  queued until storage/timer/rest restoration is ready; native foreground
+  events no longer consume timer events before restoration.
+- **Duplicate return render:** removed the redundant second cockpit render/state
+  write on launch/return (measured 2→1 container rebuilds, 12→6 cards, 1→0
+  state writes) while preserving active exercise, unfinished inputs, rest and
+  scroll.
+
+The real Android audit covered active logging, warm-up/drop/dumbbell/bodyweight
+calculations, supersets, substitution, IME keyboard, pause/finish/discard, rest
+timers and notification actions, background/lock/unlock, process death cold
+start, offline launch and responsive Dark/Light/AMOLED/200% states: **37
+functional checks passed with zero JS exceptions and zero external requests**.
+Full method, measurements and physical-only gates are in
+[`android-workout-audit.md`](android-workout-audit.md).
+
 ## Deliverables
 
 | Deliverable | Record |
@@ -106,6 +136,7 @@ delivered and verified:
 | Real user journey results | [user-journeys.md](user-journeys.md) |
 | Calculation integrity evidence | [calculation-integrity.md](calculation-integrity.md) |
 | Android candidate verification | [android-candidate.md](android-candidate.md) |
+| Android notification reliability + workout audit | [android-workout-audit.md](android-workout-audit.md) |
 | Verification and exact-head CI results | [verification.md](verification.md) |
 | Remaining limitations and unresolved defects | [remaining-limitations.md](remaining-limitations.md) |
 
@@ -119,14 +150,18 @@ delivered and verified:
 
 ## Final candidate verification status
 
-Code commit `7696af528957a3cea6e460019bfecd073ca54eda` passed local
-`npm run verify` (5,011 tests), the full 104-check local Chromium inventory,
-contrast/performance/tap-map audits, Android unit/lint/instrumentation, signed
-upgrade with preserved athlete data (513,200-byte byte-identical mirror), Android
-WebView checks (28 CDP captures, 6/6 groups) and exact-head GitHub CI checks
-including security scanning and dependency review. Final exact-head results
-are recorded in [`verification.md`](verification.md); the private candidate is
-documented in [`android-candidate.md`](android-candidate.md).
+Code commit `84afdfd732ea5ec4b84f174f119e85af20f1c57e` passed local
+`npm run verify` (5,012 tests), the full 104-check local Chromium inventory,
+contrast/performance/tap-map audits, Android unit (109 tests)/lint
+(0 errors/88 warnings)/instrumentation (29 tests, 0 failed, 3 skipped), signed
+release verification, signed in-place upgrade public 0.42.0→0.42.1 with
+preserved athlete data (513,209-byte byte-identical mirror), the 37-check real
+Android WebView notification/workout audit and refreshed 28-capture Android
+WebView gallery, and exact-head GitHub CI checks including security scanning and
+dependency review. Final exact-head results are recorded in
+[`verification.md`](verification.md); the private candidate artifacts, hashes
+and evidence are documented in [`android-candidate.md`](android-candidate.md)
+and [`android-workout-audit.md`](android-workout-audit.md).
 
 ## Stop boundary
 
