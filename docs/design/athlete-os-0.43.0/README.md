@@ -8,10 +8,12 @@
 | **Integration branch** | `opencode/0.43.0-athlete-os` |
 | **Base (frozen 0.42.1 candidate)** | `0827d841694b0147b6b4b31fb982fa2066897589` (draft PR #48, branch `opencode/remediation-0.42.1`, frozen pending physical owner acceptance — untouched) |
 | **Provisional release identity** | Version **0.43.0**, Android `versionCode` **1667** (strictly greater than 1666 for the 0.42.1 candidate and 1665 for public 0.42.0; re-verify at implementation/release). Schema **v24 remains active** during M0; proposed additive milestones are v25 (personalisation), v26 (nutrition), v27 (coaching), with sync operational state kept outside portable `appState`. |
-| **Scope delivered** | All five workstreams researched and designed; 16 required high-quality visual concepts; multiple navigation/business alternatives; schema, sync, coaching, nutrition/licensing, privacy/threat model, performance/storage, migration/rollback, milestone and acceptance proposals; deterministic interactive prototype; 85 real Chromium captures + 4 comparison sheets; layout/accessibility measurements; interaction evidence. |
+| **Scope delivered** | All five workstreams researched and designed; 16 required high-quality visual concepts; multiple navigation/business alternatives; schema, sync, coaching, nutrition/licensing, privacy/threat model, performance/storage, migration/rollback, milestone and acceptance proposals; deterministic interactive prototype; 89 real Chromium captures + 4 comparison sheets; layout/accessibility measurements; interaction evidence. |
 | **Evidence** | [gallery/index.html](gallery/index.html) · [prototypes/index.html](prototypes/index.html) · [verification/interaction-checks.json](verification/interaction-checks.json) · [verification/layout-measurements.json](verification/layout-measurements.json) |
 
 > **Reviewer note:** M0 is deliberately isolated. New files are under `docs/design/athlete-os-0.43.0/`, `scripts/athlete-os-043-*` and one documentation-only Node test. No production `js/`, `css/`, `index.html`, `sw.js`, Android or package version file was changed. PR #48 was neither modified nor disturbed.
+
+**M0 review corrections applied:** see [M0-REVIEW-CORRECTIONS.md](M0-REVIEW-CORRECTIONS.md) for R1–R4 evidence and owner decisions D1–D19 (all approved; D1 = modified Concept A preserving five-item default).
 
 ## Read in this order
 
@@ -36,6 +38,7 @@
 | 17 | [17-acceptance-criteria-and-verification-strategy.md](17-acceptance-criteria-and-verification-strategy.md) | Acceptance gates, tests, browser/Android/server verification and M0 results. |
 | 18 | [18-risks-and-owner-decisions.md](18-risks-and-owner-decisions.md) | Risk register and the decisions requiring owner approval before M1+ implementation. |
 | 19 | [19-sync-protocol-appendix.md](19-sync-protocol-appendix.md) | Normative entity identifiers, operation log, conflicts, tombstones and endpoints. |
+| 19b | [M0-REVIEW-CORRECTIONS.md](M0-REVIEW-CORRECTIONS.md) | R1–R4 review corrections, owner decisions D1–D19 and updated evidence. |
 | 20 | [20-synthetic-fixtures-plan.md](20-synthetic-fixtures-plan.md) | The 13 deterministic synthetic athlete fixtures required by M6 and how they extend existing fixtures. |
 | 21 | [RECONCILIATION-0.42.1.md](RECONCILIATION-0.42.1.md) | Safe reconciliation when the frozen 0.42.1 PR #48 is squash-merged. |
 
@@ -49,7 +52,7 @@ Supporting review material:
 
 ## Recommended combined direction
 
-1. **Navigation — Concept A (four destinations + contextual modules).** Keep the mobile dock at Home / Train / Progress / Plans exactly as shipped. Add Fuel as an optional module reached from a Home Fuel card, a Log food quick action and a Progress Nutrition band; add Coach as a Home brief/note plus a Progress review entry and a desktop sidebar entry. Do not add five mobile tabs or overcrowd Home. On desktop, a persistent sidebar exposes every module directly.
+1. **Navigation — modified Concept A (owner-approved D1).** Preserve the existing New five-item default **Home | Train | History | Analytics | Plans**, the reversible optional four-item mode (Home | Train | Analytics | Plans plus persistent History action) and Classic (Home | Train | Progress | Plans). History remains a genuine primary destination. Add Fuel contextually through Home cards/quick actions, Analytics bands, Settings and desktop sidebar; add Coach as a Home brief/note, Analytics review entries and desktop sidebar. Do not add a sixth/seventh tab or overcrowd Home. On desktop, a persistent sidebar exposes every module directly.
 2. **Visual customisation — Studio, extended.** Keep `css/tokens.css`, `js/theme/tokens.js` and Studio 3.0. Add personal photo backgrounds only as a bounded Home hero with dimming, blur, focus, contrast guard, save/cancel, metadata stripping and local-only storage. Extend existing Studio 3.0 appearance (modes, 12 accents, seasons, launcher icons) rather than creating a second theme store.
 3. **Desktop/tablet — deliberate large-screen shell.** Persistent sidebar (collapsible, hidden in active-workout focus mode), 12-column dashboard, seven-day calendar, three-pane Plan → Week → Day editor, master/detail History, larger analytics and desktop food diary. All existing mobile logging stays unchanged and first in the loop.
 4. **Nutrition — optional, fast, provenance-first.** Local bundle/provenance for Australian foods (AFCD under its specific licence, legal review required), optional consented online search/barcode via a configured provider/self-hosted proxy (no API keys in the client), custom foods/recipes, snapshot history, training/rest-day targets and estimates clearly separated from observations. No automatic target changes and no double-counting exercise.
@@ -64,8 +67,8 @@ Supporting review material:
 | 85 real Chromium prototype captures covering all 16 required concepts plus alternatives and supporting surfaces | [gallery/index.html](gallery/index.html) |
 | Four comparison sheets: 0.42.1 vs proposed 0.43.0; themes; responsive dashboard; 200% text | [gallery/index.html#comparisons](gallery/index.html#comparisons) |
 | Current 0.42.1 reference captures (from frozen PR #48 gallery) | Used in `comparison-current-vs-proposed.png` only; original gallery remains under `docs/design/athlete-dashboard-0.42.1/gallery/` |
-| 380-render layout sweep: 20 routes × 10 widths + 200% text + Light/AMOLED | [verification/layout-measurements.json](verification/layout-measurements.json) — **0 failures** |
-| 75 real interaction/accessibility checks | [verification/interaction-checks.json](verification/interaction-checks.json) — **75/75 passed** |
+| 399-render layout sweep: 21 routes × 10 widths + 200% text + Light/AMOLED, with stricter R4 clipping/truncation/SVG-text/dock-keyboard detection + regression fixtures | [verification/layout-measurements.json](verification/layout-measurements.json) — **0 failures** |
+| 93 real interaction/accessibility checks (incl. R1/R2/R4 regressions) | [verification/interaction-checks.json](verification/interaction-checks.json) — **93/93 passed** |
 | 16 required concepts with at least one capture each | Manifest validates `16 / 16` in [gallery/manifest.json](gallery/manifest.json) |
 
 Captures inspected during M0: Home (dark/light/AMOLED/accent/320/768/200%), Home photo (shown, removed, picker), desktop dashboard (1024/1440/1920/2560/768/390/200%), calendar, editor (saved/draft), food diary (dark/light/AMOLED/320/200%/kJ/added food), search, scan, recipe (default/saved), nutrition analytics (desktop/mobile/200%), daily coaching (default/accepted/200%), weekly review (default/accepted), server setup (install/access/backup), sync status (pairing/regenerated code), conflicts (open/resolved), appearance (dark/light/320/200%/full page), navigation A/B/C, alternatives, background treatments and desktop food. Images were opened and visually checked, not only generated.
@@ -106,8 +109,8 @@ See [18-risks-and-owner-decisions.md](18-risks-and-owner-decisions.md) for all 1
 
 | Check | Result |
 | --- | --- |
-| `node scripts/athlete-os-043-prototype-check.mjs` | **PASS** — 380 Chromium renders, 0 failures, 0 external requests, 0 page errors; **75/75** checks (including 74 interaction assertions); no document overflow, clipped visible element or sub-44px control. |
-| `node scripts/athlete-os-043-capture.mjs` | **PASS** — 85 prototype screens + 4 comparison sheets, 16.49 MiB, all 16 concept groups covered. Screenshots inspected individually. |
+| `node scripts/athlete-os-043-prototype-check.mjs` | **PASS** — 399 Chromium renders, 0 failures, 0 external requests, 0 page errors; **93/93** checks (incl. R1 History/four-item, R2 readiness separation, R4 detector fixtures); no document overflow, clipping, truncation, cut-off SVG label, obscured control or sub-44px target. |
+| `node scripts/athlete-os-043-capture.mjs` | **PASS** — 89 prototype screens + 4 comparison sheets, 17.32 MiB, all 16 concept groups covered (incl. History primary destination, optional four-item mode, readiness date provenance). Screenshots inspected individually. |
 | `npm run verify` | **PASSED** on final M0 working tree — 5,020 Node tests (5,012 baseline + 8 M0 tests), typecheck/version/build-id/precache/workflow/theme/evidence/privacy checks and smoke OK. Production 104-check browser suite not rerun because no shipped runtime/UI changed. |
 | Privacy publication checks | Run before every commit/push via repository hooks (`npm run privacy:setup` in this worktree first); no personal paths, credentials, real athlete data or PNG text metadata. |
 | Production runtime / precache / Android | Unchanged; no regeneration required because no shipped file changed. |

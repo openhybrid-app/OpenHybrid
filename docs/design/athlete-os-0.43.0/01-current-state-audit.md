@@ -70,7 +70,7 @@ architect keeps all of it as the mandatory baseline; see
 - `.view-container` max-width 600 px is the default mobile column; `data-dashboard-experience="next"` has a wider `.dsh` layout up to 1440 px (added in 0.42, corrected in 0.42.1).
 - Analytics at ≤900 px uses the compact expandable category picker; at desktop all nine categories are a persistent segmented bar. Desktop dashboard and History have been measured at 320–1440 px and fixed for gutters/width.
 - There is **no** persistent desktop sidebar, no multi-column desktop app shell, no master/detail History layout, no desktop training calendar week grid with drag/keyboard scheduling, no multi-pane Plan → Week → Day editor, no desktop nutrition/coaching surfaces. Existing desktop support is responsive scaling of the mobile app plus the wide dashboard/analytics work.
-- Bottom dock is fixed 4 destinations with safe-area padding; active workout cockpit hides/suppresses competing chrome.
+- Bottom dock is fixed 4 destinations in Classic and optional four-item New mode; the New experience default is **five items** (Home, Train, History, Analytics, Plans) with `navHistoryItem` shown by default and reversible to four items via `settings.ui.dashboard.presentation.nav`. Active workout cockpit hides/suppresses competing chrome.
 - Touch-target, focus, reduced-motion, Back and 200% text checks exist in the 104-check browser inventory and Node tests.
 
 ### 2.4 Existing sync, backup and identity (M3 baseline)
@@ -112,7 +112,7 @@ decision.
 
 ### 2.7 Existing design-system constraints and documentation conflicts
 
-- **Studio is the approved visual language** (`DESIGN_SYSTEM.md`): warm paper/charcoal, teal action, system font, flat/divider content, no new palette/framework/glow/card stacks, four bottom destinations, Settings is Home gear, History is exact-record destination, 44 px targets, accessibility and 200% text. M0 concepts conform.
+- **Studio is the approved visual language** (`DESIGN_SYSTEM.md`): warm paper/charcoal, teal action, system font, flat/divider content, no new palette/framework/glow/card stacks, Settings is Home gear, History is exact-record destination, 44 px targets, accessibility and 200% text. New defaults to five items (Home/Train/History/Analytics/Plans); optional four-item and Classic four-item modes are preserved. M0 concepts conform.
 - **Conflicts flagged rather than silently resolved** (per AGENTS.md):
   1. `PRODUCT.md` non-goals, `ROADMAP.md` non-goals and AGENTS active direction exclude backend/cloud sync, new platform scope and several modules unless a new product/privacy/security decision is made. The 0.43.0 programme is that proposed decision; maintainers must explicitly record approval and update the owning canonical documents before implementation. M0 does not edit those canonical files.
   2. `DESIGN_SYSTEM.md` §1 says no independent accent picker/paper palette is implemented, but shipped 0.42.1 has Studio 3.0 12 accents + custom hex (`JS tokens.studio3.js`, `appearance-page.js`). The M0 proposal extends the shipped Studio 3.0 model; docs should be reconciled before M1 implementation.

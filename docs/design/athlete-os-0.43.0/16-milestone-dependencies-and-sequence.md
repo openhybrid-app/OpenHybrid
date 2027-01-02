@@ -54,7 +54,7 @@ evidence.
 
 ### Foundation (between M0 and M1)
 
-- Owner decisions closed (or explicitly deferred); canonical `PRODUCT.md`,
+- **Owner decisions D1–D19 recorded/approved in M0 review corrections; D1 = modified Concept A preserving five-item default, optional four-item mode and Classic.** Canonical `PRODUCT.md`,
   `ROADMAP.md`, `AGENTS.md`, `docs/IMPROVEMENT_ROADMAP.md` updated to reflect
   approved scope (only after approval; not M0).
 - Reconcile 0.42.1 squash per `RECONCILIATION-0.42.1.md`; retarget draft 0.43.0
@@ -104,13 +104,13 @@ search/favourites/recent, barcode flow (permission/dependency decision), diary
 (meals/custom groups/water/alcohol/quick/copy/undo/kJ), recipes versions/
 per-serving/per-100g, targets/goals/training-rest day/weekly averages, body
 trend + guarded expenditure estimate, insights, desktop diary, integration with
-Home/Progress/Body/Fasting/Recovery/Coaching/Calendar/Sync/Backup, disabled
+Home/Analytics/Progress/Body/Fasting/Recovery/Coaching/Calendar/Sync/Backup, disabled
 module behavior. Full accessibility/visual evidence. See doc 09.
 
 ### M5 — Intelligent coaching
 
 Deliver: coaching contract/pure model, decision store v27, rule catalogue with
-owner-approved thresholds, daily coaching, weekly review, Home/Progress coach
+owner-approved thresholds, daily coaching, weekly review, Home/Analytics/Progress coach
 entries, confidence/missing/evidence/alternatives/actions, preview-only
 acceptance + reversible decisions, no-wearable/no-nutrition graceful behavior,
 tests with synthetic fixtures/invariants, accessibility/visuals. See doc 10.

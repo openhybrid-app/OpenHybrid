@@ -38,9 +38,9 @@ or released.*
 | Milestone dependencies | `16-milestone-dependencies-and-sequence.md` | Complete proposal |
 | Acceptance criteria & verification strategy | this document + milestone ACs in docs 07–12 | Complete |
 | Risks & owner decisions | `18-risks-and-owner-decisions.md` | 18 decisions + risk register |
-| 16 high-quality visual concepts + multiple design alternatives | prototype + gallery + `06`, `05`, `18` | Complete: 16/16 concept groups, 85 captures, 4 comparison sheets |
+| 16 high-quality visual concepts + multiple design alternatives | prototype + gallery + `06`, `05`, `18` | Complete: 16/16 concept groups, 89 captures, 4 comparison sheets (including R1 History/four-item, R2 readiness provenance) |
 | Functional interactive prototypes with deterministic synthetic data | `prototypes/` (`data.js`, `app.js`, `prototype.css`, `index.html`) | Complete: 20 routes, 74 interaction assertions, no network |
-| Real rendered screenshots, visual comparisons, indexed gallery | `gallery/index.html`, `gallery/manifest.json`, verification JSON | Complete, 16.49 MiB evidence; visually inspected |
+| Real rendered screenshots, visual comparisons, indexed gallery | `gallery/index.html`, `gallery/manifest.json`, verification JSON | Complete, 17.32 MiB evidence; visually inspected; R4 stronger detector + fixtures |
 | Isolated from production behaviour | docs-only under `docs/design/...`; not imported by `js/`, not in `sw.js`/staged root | Verified by test/check + existing precache/staging guards |
 | Frozen 0.42.1 untouched | no changes to PR #48 branch/head; M0 branch from its head | Verified by branch/commit evidence |
 | Reconciliation strategy documented | `RECONCILIATION-0.42.1.md` | Complete |
@@ -58,13 +58,13 @@ node scripts/athlete-os-043-capture.mjs
 `verification/layout-measurements.json` and
 `verification/interaction-checks.json`:
 
-- **380 renders** (20 routes × widths 320, 360, 390, 412, 768, 1024, 1280, 1440,
-  1920, 2560 at 100% dark; 20 routes × 320/390/768/1024/1440 at 200% text;
-  20 routes × 390/1440 in Light and AMOLED).
+- **399 renders** (21 routes × widths 320, 360, 390, 412, 768, 1024, 1280, 1440,
+  1920, 2560 at 100% dark; 21 routes × 320/390/768/1024/1440 at 200% text;
+  21 routes × 390/1440 in Light and AMOLED).
 - **0 failures** for document horizontal overflow, visible element clipped
   outside viewport (excluding inner scroll containers), interactive controls
   <44×44 CSS px, page errors, external network requests.
-- **75/75 checks passed** (including 74 real click/input interaction assertions
+- **93/93 checks passed** (including 92 real click/input/verification assertions and the R4 detector regression fixtures
   across appearance, home background, diary/search/barcode, recipe, coaching,
   weekly review, conflicts, sync, server wizard, editor, calendar, navigation,
   Home↔Food navigation).
@@ -89,7 +89,7 @@ node scripts/athlete-os-043-capture.mjs
 `scripts/athlete-os-043-capture.mjs` result recorded in
 `gallery/manifest.json`:
 
-- **85 screen captures** + **4 comparison sheets** (16.49 MiB), covering all
+- **89 screen captures** + **4 comparison sheets** (17.32 MiB), covering all
   **16 required concepts** with at least one real capture each (validated by
   script); sections: core concepts, design alternatives/comparisons, responsive
   widths, themes, 200% text, interactive states, supporting surfaces.
@@ -118,7 +118,16 @@ bug hiding the hero image; calendar mid-word breaks from nowrap/chip width;
 conflict chip overflow, pair-code/inline min-width overflow, desktop table/
 insight path overflow, calendar 200% column squeeze, home 200% CTA basis
 overflow; accent contrast assertion selector; several test string case fixes.
-All re-run after fixes: layout 0 failures, interactions 75/75.
+All re-run after fixes: layout 0 failures (399 renders), interactions 93/93.
+
+M0 review corrections R1–R4 subsequently applied and verified:** see
+[M0-REVIEW-CORRECTIONS.md](M0-REVIEW-CORRECTIONS.md). The corrected prototype
+sweep now includes 21 routes (History added), a stricter R4 detector (ancestor
+clipping, truncation/text-enlargement, clipped SVG chart labels, dock clearance,
+focused-input overlap, obscured controls) with positive/negative regression
+fixtures, R1 five-item default/optional four-item/History checks, and R2
+readiness observation separation checks; final counts are 399 renders / 0
+failures and 93/93 checks.
 
 ### 2.4 Repository verification (docs-only change)
 
@@ -142,7 +151,7 @@ Actual result on the final M0 working tree (recorded before commit):
 - Repository tooling note: `scripts/lib/privacy-git.mjs` `readGitBlobs()` was changed from one `git cat-file --batch` (256 MiB `maxBuffer`) to bounded 256-blob batches because the existing index's unique blobs (~255 MiB) plus the M0 gallery exceeded the single buffer. Fail-closed error rules and scanning of every blob are preserved; `tests/privacy_failclosed.test.js` gained a 270-blob batch-boundary test. This is the only non-docs/prototype/test change in the M0 branch and is separated in its own commit.
 - The prototype scripts above were run separately and are not part of
   `npm run verify`/the production browser inventory (they test isolated docs
-  prototypes only): 380 renders / 0 failures; 75/75 checks; 85 captures + 4
+  prototypes only): 399 renders / 0 failures; 93/93 checks; 89 captures + 4
   sheets.
 - `npm run browser:verify` (104 production checks) and `preflight` were **not**
   run for M0 because no shipped runtime/UI/Android file changed; the existing

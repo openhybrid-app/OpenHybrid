@@ -32,13 +32,13 @@ personalisation data.
 | # | Fixture id | Persona/state | Training | Nutrition | Recovery/wearable | Server/sync/devices | Key assertions / use |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `new-user` | Fresh onboarding/profile, explicit sex required | No plan/history | Nutrition off/empty, no targets | No wearable | No server | Empty Home/Today honest, no fake cards/data, onboarding modules optional, no network until consent |
-| 2 | `strength-only` | Strength-focused lifter | 4-day strength block, completed/current weeks, PRs | Nutrition off (and variant on but quiet) | None | Standalone | Today/Cockpit/Progress/Strength/Plans unchanged; no Food clutter when off; when on no workout interference |
+| 2 | `strength-only` | Strength-focused lifter | 4-day strength block, completed/current weeks, PRs | Nutrition off (and variant on but quiet) | None | Standalone | Today/Cockpit/Analytics/Progress/Strength/Plans unchanged; no Food clutter when off; when on no workout interference |
 | 3 | `runner` | Endurance runner + easy/long/tempo runs | Running history/FIT route/splits, minimal strength | Optional simple targets | Optional HR/sleep partial | Standalone | Running metrics/pace/projections/maps/gaps preserved; coaching running/hybrid rules evidence-only |
 | 4 | `hybrid` | Strength + running + conditioning athlete | Mixed week: strength, easy run, long run, recovery | Typical logger/targets | Good coverage sleep/HRV/RHR | Standalone | Modality-separated load/balance; no double count; hybrid interference/schedule suggestions; Fuel + Coach integrated |
 | 5 | `f45-conditioning` | F45/functional class participant | Class sessions with duration/sRPE, no invented exercises; walking | Typical targets | Partial HR | Standalone | Conditioning category/class logging preserved; coaching conditioning/hybrid spacing; motorised/human separation |
 | 6 | `motorsport` | Motocross/enduro athlete | Enduro/motorised sessions + strength, travel | Targets optional | Partial | Standalone | Motorised category separate from human distance/load; recovery/load notes; no distance conflation |
 | 7 | `nutrition-only` | Tracks food/weight, no training plan/wearable | Empty/no plan | Full diary, recipes, custom foods, water, targets, weight trend | Weight only, no wearable | Standalone | Food diary reachable/usable without training setup; Nutrition-only Home; no fabricated readiness/plan |
-| 8 | `experienced-full` | Experienced athlete, full history | Multi-year training (≥2 years), plans, routines, PRs, routes/photos/streams | Multi-year nutrition, recipes, custom foods | Good HRV/sleep/RHR/wellness | Standalone + optionally sync-enabled later | Large dataset performance/DOM bounds; all Analytics/Progress/detailed reports; migration/backup/restore; charts/accessibility |
+| 8 | `experienced-full` | Experienced athlete, full history | Multi-year training (≥2 years), plans, routines, PRs, routes/photos/streams | Multi-year nutrition, recipes, custom foods | Good HRV/sleep/RHR/wellness | Standalone + optionally sync-enabled later | Large dataset performance/DOM bounds; all Analytics/Progress/detailed reports; migration/backup/restore; charts/accessibility; five-item default and optional four-item navigation preserved |
 | 9 | `incomplete-wearable` | Missing/stale wearable data | Training present | Some nutrition days missing | Gaps/stale (no HRV/sleep; unrated sessions) | Standalone | Confidence decreases; missing data shown explicitly; no fabricated readiness/estimate; no punishment; still useful coaching for recorded evidence |
 | 10 | `offline-athlete` | No connectivity long-term | Pending local changes; offline logging | Offline search/custom foods/favourites | Local only | Sync configured but unreachable; pending queue | All features work offline; pending indicator; barcode online off; service worker install/offline launch; retry later idempotent |
 | 11 | `multi-device-conflicts` | Two/three devices editing concurrently | Desktop plan edit vs phone active workout; same-field edits; different-field merges; delete/edit | Diary entry/recipe edit conflicts across devices | Weight entry conflict | Localhost server with synthetic profiles; 3 devices | Protocol matrix: field merge, explicit conflicts, no silent overwrite, active workout protected, finished record wins over stale active draft, idempotent retry, clocks skewed, revoke/device list, restore epoch |
@@ -50,6 +50,19 @@ themes Light/Dark/AMOLED/accent; 200% text; modules on/off; plans Classic/New
 dashboard; locale/timezone Australia/Sydney + DST boundary + non-AU timezone
 for date tests; unit kg/lbs/km/mi; large values/empty/error/malformed import
 cases; encrypted backup password; no-network external-blocked context.
+
+## 2b. R2 observation-integrity fixture rule
+
+All readiness/recovery fixtures must explicitly separate **today's observations**,
+**most recent observations with dates**, **historical baselines**, **rolling
+averages**, **missing entries**, **stale entries**, **recorded zero** and
+**estimated values**. A fixture may not present a previous-day HRV/RHR/sleep
+value as today's while also listing today's value as missing. Every displayed
+observation carries its date/window or source owner; estimates are labelled
+with range/confidence. The M0 prototype fixture was audited and corrected under
+R2 (today HRV missing; latest HRV 61 ms dated 3 Jan; 28-day baseline 58 ms;
+7-day rolling 59 ms over 6 of 7 days), with diary/series/weekly-review values
+derived or aligned together.
 
 ## 3. Determinism and isolation rules
 

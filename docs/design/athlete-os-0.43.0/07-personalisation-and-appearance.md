@@ -17,8 +17,9 @@ theme system or compromising Studio/accessibility:
   seasonal windows/art/animations/opt-out, text size, reduced motion, existing
   launcher icon selections and Android repair behaviour.
 - Preserve Studio tokens, typography, flat/divider surfaces, chart/data
-  semantics and four mobile destinations. New features are preferences, not a
-  visual redesign.
+  semantics and existing navigation (New five-item default Home | Train | History |
+  Analytics | Plans, optional four-item mode and Classic). New features are
+  preferences, not a visual redesign.
 - Every choice is **device-local by default**, reversible, and separated from
   training data; nothing is uploaded.
 
@@ -170,7 +171,32 @@ Home page reached from the Home sliders icon; Appearance holds theme/icons/
 backgrounds; presets are a disclosure inside Customise Home, not a new top-level
 settings category.
 
-## 6. Data model additions (proposed; additive schema v25)
+## 6. Canonical storage ownership (R3 resolved)
+
+- **Home layout configuration** is owned by the existing canonical
+  `settings.ui.home` (`js/ui/customize.js` + settings store): order, hidden,
+  card compact/expanded display, meaningful card span/size, quick-action order/
+  visibility, named dashboard presets and greeting presentation. Presets live
+  under `settings.ui.home.presets` as bounded saved snapshots; applying one
+  writes the canonical fields in one validated transaction, never a second
+  authoritative store.
+- **Appearance** is owned by the existing Studio owner
+  `settings.studio3` (`js/theme/tokens.studio3.js`, `studio3/runtime.js`):
+  mode, accent/custom hex, surface style, density, seasonal prefs, app icon and
+  seasonal auto-icon, background metadata (blob in local binary store), and the
+  already-shipped `studio3.home.readinessMode`/`metrics` display preferences.
+  Presets capture those display values as saved snapshots but current authority
+  remains canonical.
+- **Backup/migration/merge/restore:** both owners are validated additive
+  preference shapes; existing v24 validation/normalisation is extended without
+  a schema bump for M1 (no new root data required). Import/merge/restore keep
+  device-local appearance/background metadata according to the existing
+  device-local preference policy; an explicit full backup may include
+  preference metadata (and opt-in background blobs per D3); reset uses the
+  owning surface with Undo; future sync treats both owners as device-local by
+  default unless explicitly opted in.
+
+## 7. Data model additions (proposed; additive schema v25 assessment)
 
 ```ts
 // settings.studio3 v2 (device-local preference extension; validated/migrated)
@@ -210,7 +236,7 @@ invalid ids; older app versions still read version-1 fields? Forward
 compatibility: v25 migrations in later app versions only; older clients must
 treat unknown fields safely (existing import/export pattern) and not crash.
 
-## 7. M1 acceptance criteria (implementation gate)
+## 8. M1 acceptance criteria (implementation gate)
 
 - **AC-M1-1:** Existing 0.42.1 appearance choices (all modes/accents/surface/
   seasons/text size/reduced motion/launcher icons) survive upgrade and behave

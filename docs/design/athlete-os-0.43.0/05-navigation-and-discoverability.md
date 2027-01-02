@@ -1,205 +1,240 @@
 # 05 — Navigation and discoverability
 
-*Related visual evidence: [gallery/index.html#concept-16](gallery/index.html#concept-16)
-and `16-navigation-*`, `16-navigation-concept-b-*`,
-`16-navigation-concept-c-*` captures; live interactive page
-`prototypes/prototype.html#/navigation`.*
+*M0 review correction R1 applied. Related visual evidence:
+[gallery/index.html](gallery/index.html) concepts 16 and the History captures
+`16-history-*`, `16-home-four-item-*`; live interactive pages
+`prototypes/prototype.html#/navigation` and `#/history`.*
 
 ## 1. Navigation requirements and constraints
 
-Non-negotiable for 0.43.0:
+The owner rejected a four-destination-only recommendation (R1 / D1). The
+existing 0.42.1 navigation capabilities are mandatory and preserved:
 
-1. **Mobile workout logging remains the highest-priority interaction.** No
-   nutrition, coaching or server control may appear inside or interrupt the
-   active workout cockpit, rest timer, set input, finish review or saved
-   receipt.
-2. **Four bottom destinations stay** Home / Train / Progress / Plans under the
-   recommended direction. History stays the exact-record destination (reached
-   from Home/Train/Progress/desktop sidebar; not a new bottom tab). Settings is
-   the Home gear. No fifth tab, no settings tab, no nested bottom bar.
-3. **No orphan destinations or dead controls.** Every new surface is declared
+1. **New experience default is five items:**
+   **Home | Train | History | Analytics | Plans**. History is a genuine
+   primary destination with persistent navigation, correct Back behaviour,
+   search, filters, calendar/list views and exact record details.
+2. **The existing reversible four-item option is preserved:** Home | Train |
+   Analytics | Plans with a persistent History header/action. It is not
+   replaced by a new navigation model.
+3. **Classic experience is preserved unchanged:** Home | Train | Progress |
+   Plans with the existing History overlay action.
+4. **No sixth or seventh permanent mobile tab.** Nutrition and Coach integrate
+   contextually through Home (cards/quick actions), Analytics bands/insights,
+   Settings, and the desktop navigation. They are never inserted into the
+   primary mobile dock.
+5. **Mobile workout logging remains the highest-priority interaction.** No
+   nutrition, coaching or server control appears inside or interrupts the
+   active workout cockpit, rest timer, set input, finish review or receipt.
+6. **No orphan destinations or dead controls.** Every new surface is declared
    in `js/navigation/destinations.js` with parent, back behaviour, module gate
    and owner, and every new `data-action` in the intent registry. Existing 140
-   destinations and 552 intents stay reachable.
-4. **Progressive disclosure, not a settings maze.** New capabilities appear
-   where the athlete needs them, with one canonical Settings entry for
-   configuration and search (including synonyms) to reach the exact row/anchor.
-5. **Module enablement changes presentation, never data.** Disabling Nutrition
-   hides its Home card/quick action/Progress band/sidebar links but preserves
-   stored diary/recipes/targets and deep links remain safe (module guard).
-   Server sync absent/unconfigured is the default and silent.
-6. **Android/system Back and browser Back/Forward** must keep working across
-   new pushed screens/sheets; focus returns to the triggering control; scroll
-   position survives re-render where relevant.
-7. **200% text / 320 px** must not clip labels or overflow. The prototype
-   sweep measured every route at those sizes; the implementation must repeat it
-   with the full app shell.
+   destinations and 552 intents remain reachable.
+7. **Progressive disclosure, not a settings maze.** New modules appear where
+   needed with one canonical Settings entry for configuration and search
+   (synonyms, exact rows/anchors). Disabling Nutrition hides its card/quick
+   action/band/sidebar links but preserves all stored data; server sync stays
+   silent until configured.
+8. **Android/system Back and browser Back/Forward** continue to work across
+   all pushed screens and sheets; focus returns to the trigger; scroll state
+   is preserved where relevant. History detail returns to the list with prior
+   search/filter state preserved.
+9. **320 px and 200% text** must not clip labels or overflow. The updated
+   prototype sweep measures all routes across widths/themes/text scales; the
+   production implementation repeats it in the real app shell.
 
-## 2. Three mobile navigation concepts (owner decision D1)
+## 2. Three mobile navigation concepts (owner-approved D1 = modified Concept A)
 
-### Concept A — Four destinations + contextual modules **(recommended)**
+All three concepts preserve the five-item default, optional four-item mode,
+Classic behaviour and History as a primary destination. They differ only in how
+optional Fuel/Coach surfaces are discovered.
 
-- **Dock remains** Home · Train · Progress · Plans (exactly as 0.42.1).
-- **Nutrition (Fuel)** is a pushed module:
-  - Home shows a **Fuel** card only when Nutrition is enabled: remaining energy,
-    three macro bars, logged meals count, “Open diary” and “Log food”.
-  - Home quick actions include **Log food** when enabled (existing weigh-in,
-    check-in, empty workout actions remain).
-  - Progress adds a **Nutrition** band (when enabled) linking to insights and
-    diary.
-  - Settings → Training/Fuel leaf contains module toggle, targets, meal groups,
-    energy unit, online-lookup consent.
+### Concept A — Five-item default + optional four-item + contextual modules **(recommended/approved)**
+
+- **New default dock:** Home · Train · History · Analytics · Plans.
+- **Optional four-item mode:** Home · Train · Analytics · Plans with a
+  persistent History header action; reversible in Customise/Personalise.
+- **Classic:** Home · Train · Progress · Plans + existing History action.
+- **Nutrition (Fuel)** is contextual:
+  - Home Fuel card (only when Nutrition is enabled) with remaining energy,
+    macro bars, logged meals, Open diary/Log food.
+  - Home quick action **Log food** when enabled (existing weigh-in/check-in/
+    empty-workout/activity actions stay).
+  - Analytics (New)/Progress (Classic) adds a **Nutrition** band linking to
+    insights and diary when enabled.
+  - Settings → Training/Fuel leaf contains module toggle, targets, meal
+    groups, energy unit, online-lookup consent.
   - Desktop sidebar exposes **Fuel → Food diary / Nutrition insights / Recipes**
-    directly (one click).
+    directly.
 - **Coaching (Coach)** is a lens over existing data, always available:
-  - Home Coach note appears below Fuel/Today when there is a recommendation
-    worth showing; if no recommendation, it stays quiet rather than showing a
-    fake card.
-  - Progress review/insight surfaces link to Daily coaching/Weekly review.
-  - Desktop sidebar exposes **Coach → Daily coaching / Weekly review** directly.
-  - Settings → Training/Coach leaf holds presentation prefs and decision reset.
+  - Home Coach note appears below Today/Fuel when a meaningful recommendation
+    exists; otherwise quiet state without a fake card.
+  - Analytics/Progress review/insight surfaces link to Daily coaching and
+    Weekly review.
+  - Desktop sidebar exposes **Coach → Daily coaching / Weekly review**.
+  - Settings leaf holds presentation prefs and decision reset.
 - **Sync/server** is invisible until configured:
-  - Header shows a quiet sync status chip only after pairing/connecting.
-  - Configuration lives in Settings → Data & privacy → Self-hosted server &
-    sync; conflict review is reachable from the sync status chip/screen and has
-    a small unresolved indicator (never a blocking modal).
-- **Tap paths (from Home):** Food diary = 1 tap (Fuel card/Log food); Daily
-  coaching = 1 tap (Coach note) or 2 via Progress; Weekly review = 2 from Home
-  Coach note (or 1 from desktop sidebar); Sync status = header chip after
-  setup; Server setup = Settings → Data & privacy (2 taps) or desktop sidebar.
-- **Why recommended:** preserves workout-first loop and 320 px dock breathing
-  room; matches OpenHybrid’s local-first optional-module philosophy; zero
-  learning cost for existing users; discoverable once modules are on; desktop
-  gets direct access without compromising mobile.
+  - Header sync chip only after pairing/connecting; conflict indicator only
+    when unresolved.
+  - Configuration in Settings → Data & privacy → Self-hosted server & sync;
+    Sync & devices/Conflict review reachable from chip/screen/desktop sidebar.
+- **Tap paths from Home:** Food diary = 1 tap (Fuel card/quick action); Daily
+  coaching = 1 tap (Coach note) or 2 via Analytics; Weekly review = 2 from Home
+  Coach note (1 via desktop sidebar); History = 1 tap in five-item mode /
+  persistent header action in four-item; Sync status = header chip when
+  configured; Server setup = Settings → Data & privacy (2 taps).
+- **Why approved:** preserves every existing navigation capability and user
+  muscle memory, keeps History first-class, avoids 320 px dock squeeze or
+  sixth tab, and still provides one-tap contextual access to Food/Coach and
+  direct desktop navigation.
 
-### Concept B — Five destinations adding Fuel
+### Concept B — Five-item default + Home module hub
 
-- Dock: Home · Train · **Food** · Progress · Plans; Coach remains contextual.
-- **Pros:** daily food logging one tap from anywhere; clear mental model for
-  nutrition-first users; strong discoverability for food.
-- **Cons:** five dock items at 320 px squeeze labels/targets (need careful
-  reflow/short labels: Home/Train/Food/Progress/Plans still tight with 200%
-  text); makes Food look mandatory even when hidden/off; competes visually with
-  Train as the core loop; existing muscle memory changes for all users.
-- **Verdict:** acceptable alternative if owner prioritises nutrition-first
-  daily logging over the four-destination contract, but not recommended.
+- Same five-item default, optional four-item mode, Classic and History.
+- Optional Fuel and Coach entry points grouped into a single quiet
+  **Modules** area on Home, with Analytics bands below; Settings remains the
+  configuration home.
+- **Pros:** one predictable optional-module hub; easier to hide when modules
+  are off.
+- **Cons:** adds one grouping layer on Home; Analytics-led discovery is less
+  direct than Concept A.
+- **Verdict:** acceptable alternative; not recommended.
 
-### Concept C — Personalised modular dock
+### Concept C — Five-item default + Analytics-led modules
 
-- Athlete chooses any four of six destinations (Home, Train, Food, Coach,
-  Progress, Plans) to pin in the dock; the rest live under a compact “More”
-  entry on Home.
-- **Pros:** strongest personalisation; can serve nutrition-only or
-  coaching-heavy users perfectly.
-- **Cons:** hidden features feel missing; inconsistent instructions/support
-  across users; another preference store and sync concern; accessibility/
-  discoverability burden; risk of athlete accidentally hiding a core
-  destination. Existing rail anchors/first-run expectations break.
-- **Verdict:** not recommended for 0.43.0; could be revisited after core
-  modules mature if owner still wants it.
+- Same five-item default, optional four-item mode, Classic and History.
+- Analytics becomes primary discoverability for nutrition insights and
+  coaching review, with single Home quick actions/cards.
+- **Pros:** strong link between training data and insights; History/nav
+  untouched.
+- **Cons:** Food logging feels less connected to daily Home context; depends
+  on Analytics discoverability.
+- **Verdict:** acceptable alternative; not recommended.
 
 **Visual comparison:** `16-navigation-desktop-dark-1440.png` (A selected),
-`16-navigation-concept-b-dark-1440.png`, `16-navigation-concept-c-dark-1440.png`.
-A/B/C selector is interactive on `#/navigation`.
+`16-navigation-concept-b-dark-1440.png`, `16-navigation-concept-c-dark-1440.png`,
+`16-history-mobile-dark-390.png`, `16-history-calendar-mobile-dark-390.png`,
+`16-history-exact-detail-mobile-dark-390.png`,
+`16-home-four-item-mobile-dark-390.png`. A/B/C selector is interactive on
+`#/navigation`; the History route and optional four-item mode are interactive in
+the prototype.
 
-## 3. Desktop navigation concept
+## 3. History primary destination (R1 proof)
 
-- **Persistent left sidebar ≥900 px** (recommended), 240 px at ≥1280, ~200 px
-  compact at 1024, collapsible for focus/tablet; brand+version chip top, grouped
-  links matching mobile owners; footer sync status/Server setup.
+The revised prototype routes include a genuine History destination (`#/history`)
+with:
+
+- persistent five-item dock while History and its exact record detail are
+  active (History is the active item);
+- explicit search input over the same records;
+- modality filters (All, Strength, Running, Conditioning, Motorsport, Recovery)
+  that preserve selected filter state;
+- List/Calendar presentation switch reading the same records;
+- exact record detail opened from a row with an explicit **Back to History**
+  action restoring the prior search/filter/list state;
+- honest provenance/source chips and demonstration that unknown effort is
+  shown as unknown, never zero.
+
+In production the route uses the canonical `js/activities.js`/`js/activities/*`
+owners and existing History row/detail models; no duplicate History dataset or
+second surface is introduced. The prototype is a design representation only.
+
+## 4. Desktop navigation concept
+
+- **Persistent left sidebar ≥900 px** (recommended/approved), 240 px at ≥1280,
+  ~200 px compact at 1024, collapsible for focus/tablet; brand+version chip top,
+  grouped links matching mobile owners; footer sync status/Server setup.
+  Dashboard, Calendar, Plan editor, History, Fuel (Diary/Insights/Recipes) and
+  Coach (Daily/Weekly review) are directly reachable.
 - At <900 px the sidebar collapses to the existing mobile top bar + bottom dock
   (or compact top bar for desktop routes on small viewports in prototype). At
-  768 tablet the sidebar collapses and content becomes one/two columns; tablet
-  retains touch-sized targets and safe-area handling.
+  768 tablet the sidebar collapses and content becomes one/two columns; touch
+  targets and safe-area handling remain.
 - **Active workout focus mode:** entering the cockpit hides/collapses the
   sidebar and any Fuel/Coach/server chrome; a quiet “back to workout”/Finish
   remains; on exit the previous desktop layout/scroll restores. No
   nutrition/coach/server panel is rendered beside set inputs.
 - **Keyboard and pointer model (proposed, implementation verified):**
-  - `Tab`/`Shift+Tab` logical order; skip-to-content link; visible 2 px focus
-    ring; 44 px targets preserved on desktop (no tiny pointer-only controls).
-  - Landmark shortcuts use `Alt`-modifiers or non-character chords to avoid
-    conflicting with typing/screen readers: e.g. `Alt+1..4` for Home/Train/
-    Progress/Plans, `Alt+F` diary, `Alt+C` daily coaching, `/` focus search
-    when not in an input, `[`/`]` previous/next week/day in calendar/review,
-    `E` edit selected item in calendar/editor list context, `Ctrl/Cmd+S` save
-    draft in editor, `Esc` close sheet/dismiss conflict preview. A “Keyboard
-    shortcuts” help sheet is reachable from Settings/About; shortcuts never
-    replace visible controls or gesture-free navigation.
-  - Drag-and-drop has keyboard/button equivalents (existing 44 px up/down move
-    buttons/actions) — never drag-only.
-- **Resizable panels (M2 optional):** programme editor week/day columns and
-  desktop calendar side panel may persist bounded widths (min 180 px / max 360
-  px) via pointer drag and keyboard resize handles with `role="separator"`,
-  `aria-valuenow/min/max`; layout resets to defaults; not required on first
-  M2 pass if complexity/risk is high (owner decision D18).
+  - `Tab`/`Shift+Tab` logical order; skip-to-content; visible 2 px focus ring;
+    44 px targets preserved on desktop (no tiny pointer-only controls).
+  - Proposed landmarks: `Alt+1..4` destinations, `Alt+F` diary, `Alt+C` daily
+    coaching, `/` focus search outside inputs, `[`/`]` week/day navigation in
+    calendar/review, `E` edit selected item in list context, `Ctrl/Cmd+S` save
+    draft in editor, `Esc` close sheet/dismiss preview. A Keyboard shortcuts
+    help sheet is reachable from Settings/About; shortcuts supplement visible,
+    gesture-free controls.
+  - Drag-and-drop always has keyboard/button equivalents (existing 44 px
+    up/down move buttons/actions) — never drag-only.
+- **Resizable panels (D18 approved for responsive multi-pane; evaluate resize
+  based on usability evidence):** programme-editor week/day columns and
+  desktop calendar side panel may persist bounded widths (min 180 / max 360 px)
+  with pointer + keyboard separator semantics; not required for the initial
+  desktop implementation unless usability evidence supports it.
 
-## 4. Route and destination map (proposed)
+## 5. Route and destination map (proposed)
 
-Final route ids to be registered in `js/navigation/destinations.js` during the
-owning milestone; conceptual map below (not implemented in M0):
+Final route ids are registered in `js/navigation/destinations.js` during the
+owning milestone; the map below is conceptual/not production-implemented in M0
+except where already existing.
 
 | Surface | Proposed route (illustrative) | Parent / Back | Gate |
 | --- | --- | --- | --- |
-| Food diary | `#/nutrition` | Home / Progress / desktop sidebar | `nutrition` module |
-| Add food search | `#/nutrition/search` (sheet/route) | Food diary | `nutrition` |
+| History (existing primary) | existing `activities` route | Persistent dock (five) / header action (four) / Classic overlay | none |
+| Food diary | `#/nutrition` | Home / Analytics / desktop sidebar | `nutrition` module |
+| Add food search | `#/nutrition/search` | Food diary | `nutrition` |
 | Barcode scan | within search sheet/route | Food search | `nutrition` + camera permission |
-| Recipes list/detail/edit | `#/nutrition/recipes`, `#/nutrition/recipes/:id` | Food diary / desktop sidebar | `nutrition` |
-| Nutrition insights | `#/nutrition/insights` | Food diary / Progress | `nutrition` |
-| Nutrition targets/settings | Settings leaf `#/settings/nutrition` | Settings | `nutrition` (module toggle visible when off) |
-| Daily coaching | `#/coach` | Home / Progress / desktop sidebar | none |
-| Weekly review | `#/coach/weekly` (or Progress review link for existing reviews) | Coach / Progress | none |
+| Recipes list/detail/edit | `#/nutrition/recipes` | Food diary / desktop sidebar | `nutrition` |
+| Nutrition insights | `#/nutrition/insights` | Food diary / Analytics | `nutrition` |
+| Nutrition targets/settings | Settings leaf `#/settings/nutrition` | Settings | `nutrition` (toggle visible when off) |
+| Daily coaching | `#/coach` | Home / Analytics / desktop sidebar | none |
+| Weekly review | `#/coach/weekly` (or existing Progress review link) | Coach / Analytics | none |
 | Coaching settings | Settings leaf `#/settings/coaching` | Settings | none |
-| Sync & devices | Settings panel/route `#/settings/data-storage/sync` | Settings → Data & privacy | sync configured |
+| Sync & devices | Settings panel/route | Settings → Data & privacy | sync configured |
 | Pair device | sheet/route from Sync | Sync & devices | sync configured |
 | Conflict review | route/sheet from Sync | Sync & devices | unresolved conflicts only |
-| Server setup | within Settings → Data & privacy (expandable setup guide/sheet) | Settings | none (optional) |
+| Server setup | within Settings → Data & privacy | Settings | none |
 | Background editor | `#/settings/appearance/background` | Appearance | none |
 | Dashboard presets | sheet/page within Appearance/Customise Home | Appearance | none |
 
 Rules: existing compatibility aliases/legacy hashes remain; no new route may
-reuse an existing destination id; module-off routes must show a safe explanation
-or redirect to the owning enable row rather than an error/orphan; deep links
-carry exact dates/ids; Back restores actual origin, focus and scroll.
+reuse an existing destination id; module-off routes show a safe explanation or
+redirect to the owning enable row rather than an orphan; deep links carry exact
+dates/ids; Back restores origin/focus/scroll/filter state.
 
-## 5. Discoverability content rules
+## 6. Discoverability content rules
 
 - **Empty/disabled states explain value without nagging.** Disabled Nutrition:
-  Settings → Nutrition shows “Food tracking is off. Your training data is
-  unchanged. Turn on to log meals, recipes and targets.” Home does not show a
-  teaser card (no fake data / no marketing clutter).
-- **No false urgency.** Sync pending/conflict chips show counts and last sync
-  time; no red badge unless a conflict needs attention/error; no modal on app
-  launch for sync.
-- **One primary action per screen.** Food diary primary action is Add food (or
-  contextual Log food); Today still one Start/Resume/Review; Coaching primary
-  action is preview/accept suggestion, secondary dismiss; server wizard one
-  Next/Test primary per step.
-- **Coach entry only when meaningful.** If no recommendation (insufficient data
-  or all dismissed), show quiet state with Weekly review/Settings links rather
-  than an invented recommendation or a permanent promo.
-- **Search and deep links.** Settings search includes new rows; Progress report
-  links and existing deep links keep working; desktop sidebar highlights the
-  active owner; mobile back gestures/system Back follow the existing navigation
-  history/bookmark rules.
+  Settings → Nutrition states it is off and training data unchanged. Home shows
+  no teaser card when off.
+- **No false urgency.** Sync pending/conflict chips show counts/last sync; no
+  red badge without a conflict/error; no modal on launch for sync.
+- **One primary action per screen.** Today stays Start/Resume/Review; Food
+  diary primary Add food; Coaching primary preview/accept suggestion; server
+  wizard one primary per step.
+- **Coach entry only when meaningful.** No recommendation → quiet state with
+  Weekly review/Settings links, not an invented suggestion.
+- **Search and deep links.** Settings search includes new rows with synonyms;
+  Analytics/Progress report links and existing deep links keep working;
+  desktop sidebar highlights active owner; mobile Back follows existing rules.
 
-## 6. Acceptance criteria for navigation (implementation gates)
+## 7. Acceptance criteria for navigation (implementation gates)
 
 1. All 140 existing destinations and 552 intents remain reachable; new
    destinations/intents declared with parent/gate/owner and probed.
-2. Four mobile destinations and existing active-workout dock suppression are
-   unchanged; no nutrition/coaching/server control is visible in cockpit/rest/
-   finish/receipt.
-3. Concept A routes reach Food diary, Coach, Server setup, Sync status and
-   Appearance within the documented tap counts from Home; disabled module
-   leaves no dead control and no Home card.
-4. Active workout on mobile/desktop remains protected during sync conflict,
-   coaching acceptance, plan edit, personalisation change or background save;
+2. **New five-item default** Home | Train | History | Analytics | Plans is
+   preserved; **optional four-item** mode and **Classic** remain working and
+   reversible; no sixth/seventh mobile tab is added.
+3. History remains a genuine primary destination in five-item mode with
+   persistent navigation, correct Back, search, filters, calendar/list and
+   exact record details; History detail Back restores prior search/filter.
+4. Nutrition/Coach are contextual via Home, Analytics, quick actions, Settings
+   and desktop navigation; disabled Nutrition leaves no dead control/home card.
+5. Active workout remains protected from all new modules/actions; no
+   nutrition/coaching/server control is visible in cockpit/rest/finish/receipt;
    Back/notification return restores cockpit with inputs/rest/scroll intact.
-5. Desktop sidebar collapses at <900 px; no horizontal overflow at 320–2560 px;
+6. Desktop sidebar collapses at <900 px; no horizontal overflow at 320–2560 px;
    keyboard reaches every new control; Escape/Back closes sheets; focus returns
    to trigger.
-6. 200% text on Home/Food/Coaching/Appearance/Calendar/Editor/Sync/Conflicts has
-   no clipped controls or document horizontal scroll (prototype measured 0
-   failures across 380 renders; production must verify in its own browser
-   checks).
+7. 200% text on Home/Food/Coaching/Appearance/Calendar/Editor/Sync/Conflicts/
+   History has no clipped controls or document horizontal scroll. Updated
+   prototype verification: **399 renders / 0 failures, 93/93 checks**.

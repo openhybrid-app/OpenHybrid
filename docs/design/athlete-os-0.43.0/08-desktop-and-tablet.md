@@ -19,7 +19,7 @@ data owners.
 
 | Viewport | Shell | Navigation | Content |
 | --- | --- | --- | --- |
-| ≤899 px | Mobile app shell | Four bottom destinations + required safe areas; desktop routes collapse to top bar | Single column; existing mobile layout unchanged |
+| ≤899 px | Mobile app shell | New five-item default (Home | Train | History | Analytics | Plans) or optional four-item mode; Classic four-item preserved; required safe areas; desktop routes collapse to top bar | Single column; existing mobile layout unchanged |
 | 768–899 tablet | Tablet enhancement of mobile shell | Bottom dock retained; optional top-level segmented links for desktop-style views | Wider cards, 2-column where meaningful (dashboard/analytics); 44 px targets; no desktop-only hover requirement |
 | 900–1279 | Desktop shell: compact persistent sidebar | Grouped Train/Fuel/Coach links; footer sync/server/settings; collapsible | 12-col grid; 8/4, 6/6, 12 spans; calendar side panel stacks under at <1100; editor adapted |
 | 1280–1919 | Desktop shell: full sidebar | Full labels/current status | Dashboard 1440 reference; calendar 7-col + day detail; editor 3 panes; food diary 2-pane; coaching review 2-col |
@@ -172,7 +172,7 @@ No server/sync controls appear during active workouts.
 | --- | --- |
 | Pointer/mouse | Standard hover/focus states; visible affordances; no tiny <44 px targets; drag-and-drop has click/button alternative; right-click shortcuts optional and never required |
 | Trackpad scroll | Natural page scroll; no nested scroll traps; side panes scroll independently only when bounded and with keyboard reach/focus containment; sticky headers/sidebar do not obscure focused content |
-| Keyboard | Full tab order; skip link; Enter/Space activate; Esc closes sheet/dialog/returns focus; arrow keys on segmented controls/calendar day grid/menus; visible 2 px focus ring; `Alt+1..4` destinations, `/` search focus outside inputs, `[`/`]` week/day nav, `Ctrl/Cmd+S` save draft, `?` shortcut sheet (proposed; verify no conflict with browser/screen-reader and list in help) |
+| Keyboard | Full tab order; skip link; Enter/Space activate; Esc closes sheet/dialog/returns focus; arrow keys on segmented controls/calendar day grid/menus; visible 2 px focus ring; `Alt+1..5` destinations (matching the five-item default; four-item/Classic map their visible slots), `/` search focus outside inputs, `[`/`]` week/day nav, `Ctrl/Cmd+S` save draft, `?` shortcut sheet (proposed; verify no conflict with browser/screen-reader and list in help) |
 | Resizable panels (optional gate D18) | Bounded min/max, persisted visibility/width in device-local settings, keyboard resize separator, reset layout, no horizontal overflow at 200% |
 | Clipboard/share | Copy workout/programme JSON/recipes if existing share owners allow; no silent remote upload; controls labelled |
 | Hover dependency | No information/action exists only on hover; tooltips supplement accessible names |
@@ -217,7 +217,7 @@ No server/sync controls appear during active workouts.
 - **AC-M2-2:** Dashboard/calendar/editor/food/review/sync pages render with no
   document horizontal scroll, clipped controls or <44 px targets at 320, 360,
   390, 412, 768, 1024, 1280, 1440, 1920, 2560 px and at 200% text/Light/AMOLED
-  (prototype achieved 0 failures across 380 renders; production browser checks
+  (prototype achieved 0 failures across 399 renders with the R4 stronger detector; production browser checks
   must verify its real shell).
 - **AC-M2-3:** Desktop sidebar collapses at <900 px; active workout focus mode
   hides sidebar and Fuel/Coach/server controls; leaving restores previous

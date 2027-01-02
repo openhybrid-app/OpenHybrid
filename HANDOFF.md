@@ -2,6 +2,10 @@
 
 *Current baseline snapshot: 30 December 2026.*
 
+## 0.43.0 — The Personal Athlete OS (owner-approved; M0 corrections + M1 in development)
+
+Owner approval of the consolidated 0.43.0 scope was given after independent M0 review (2 January 2027); M0 review corrections R1–R4 and decisions D1–D19 are recorded in `docs/design/athlete-os-0.43.0/M0-REVIEW-CORRECTIONS.md` and `18-risks-and-owner-decisions.md`. The M0 package (research, architecture, isolated interactive prototype, real-browser gallery and verification) lives in `docs/design/athlete-os-0.43.0/`. Integration branch `opencode/0.43.0-athlete-os` (draft PR #49) remains stacked on the frozen 0.42.1 candidate branch until PR #48 is squash-merged; reconciliation is documented in `docs/design/athlete-os-0.43.0/RECONCILIATION-0.42.1.md`. M1 implementation proceeds on a dedicated `opencode/0.43.0-m1-personalisation` branch. The frozen 0.42.1 candidate below is unchanged and not merged, deployed, tagged or released.
+
 ## Draft candidate · 0.42.1 Critical UX remediation, notification reliability and workout audit (not merged)
 
 Branch `opencode/remediation-0.42.1` from public `main`

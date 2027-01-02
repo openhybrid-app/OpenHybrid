@@ -249,7 +249,7 @@ licence clarity, recommendation is:
 | --- | --- |
 | Home | Optional Fuel card (remaining/macros/Quick Log) and Log food quick action only when Nutrition on; no card when off; Today remains first; no nutrition data in active workout |
 | Train / active workout | **None**; fasting/nutrition never appears in cockpit/rest/finish/receipt |
-| Progress | Optional Nutrition band linking to insights/targets/recipes; weight/measurements/fasting reports remain canonical; no duplicate chart models |
+| Analytics (New label; Classic label Progress) | Optional Nutrition band linking to insights/targets/recipes; weight/measurements/fasting reports remain canonical; no duplicate chart models |
 | Bodyweight / measurements | Read existing canonical logs/trends; targets may reference target weight; adding a weigh-in from diary uses existing weigh-in flow/owner |
 | Fasting | Existing fasting module independent; optional correlation/notes in insights clearly labelled observational; no forced coupling; fasting status can show as a quiet context line |
 | Recovery | Optional coach insight may use nutrition adherence (logged days only); never blocks training or claims medical recovery |
@@ -257,7 +257,7 @@ licence clarity, recommendation is:
 | Calendar | Optional training-day/rest-day target lookup based on canonical schedule for the day; if schedule changes, targets remain user-confirmed rules, no silent retroactive diary rewrite |
 | Self-hosting/sync | Custom foods, recipes, diary entries, water, targets, favourites/recents (bounded) and food corrections are synced entities; online lookup consent/cache/device settings local; server may proxy lookup; no diary/profile sent in lookup |
 | Backup/export | Nutrition included in validation/merge/restore/export from first migration; custom CSV/JSON addition optional; encrypted/full backup covers; recipe version/snapshot preserved; no silent discard |
-| Module disable | Toggle hides Home/Progress/Settings entries and stops lookups; no data deletion; re-enable restores; exporting data still possible from Data & backup |
+| Module disable | Toggle hides Home/Analytics/Progress/Settings entries and stops lookups; no data deletion; re-enable restores; exporting data still possible from Data & backup |
 
 ## 7. Proposed local model (extended in doc 11)
 
@@ -309,7 +309,7 @@ from kcal unless explicitly labelled as an estimate and marked source-specific.
 
 ### Acceptance criteria (implementation gates)
 
-- **AC-M4-1:** With Nutrition off (existing/default), zero Home/Progress/
+- **AC-M4-1:** With Nutrition off (existing/default), zero Home/Analytics/Progress/
   Settings clutter, no network calls, all existing app checks unchanged; toggle
   on/off never deletes data; deep link routes gated safely.
 - **AC-M4-2:** Adding/removing entries updates totals live; Undo restores exact

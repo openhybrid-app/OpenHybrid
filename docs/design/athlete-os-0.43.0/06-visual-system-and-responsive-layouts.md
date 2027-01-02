@@ -15,8 +15,8 @@ accent application table is illustrative of the shipped Studio 3.0 token model
 | Typography-led hierarchy, system font, tabular numerals | Desktop dashboards/editor use display headline + compact factual rows; no downloaded fonts; rem-based text and controls reflow at 200% |
 | Flat, divider-separated sections; cards only for real grouping | Desktop grids group real panels (Today, readiness, week, Fuel, load, bodyweight); avoid nested cards/card walls; desktop food diary uses grouped flattish panels |
 | Semantic domain colours | Strength/indigo, endurance/orange, conditioning/accent, recovery/green; motorised uses data colour and never human-distance styling; charts keep `--data-1..8` and text alternatives |
-| Four bottom destinations / History exact record / Settings Home gear | Unchanged in Concept A; module surfaces are pushed/contextual |
-| 44 px targets, safe areas, focus ring, reduced motion | Verified in prototype (no interactive control under 44×44 across all 380 renders/screens); production adds its own measured checks |
+| Existing navigation: New five-item default Home | Train | History | Analytics | Plans, optional four-item mode, Classic four-item | Preserved (R1); module surfaces are pushed/contextual; no sixth/seventh tab |
+| 44 px targets, safe areas, focus ring, reduced motion | Verified in prototype (no interactive control under 44×44 across all 399 renders/screens); production adds its own measured checks |
 | No unlicensed assets | Home background is a procedural synthetic SVG fixture, explicitly labelled synthetic; launcher icon glyphs are synthetic abstract previews, not copied brand assets; production uses the project's existing/approved icon set |
 | Empty/missing/estimated honesty | Dashed/`est.` labels, gaps for unlogged days, “Medium confidence”, “missing” rows, protected/unknown states — never zero for missing |
 
@@ -77,7 +77,7 @@ interactive prototype reproduces each screen with synthetic data.
 | 13 | Device pairing and sync status | `#/sync` | `13-sync-status-*` | Connected status/last sync/pending; protected active workout; device list + revoke; sync receipt; pairing code + synthetic QR + expiry; verified backup info; disconnect keeps local data |
 | 14 | Sync conflict resolution | `#/conflicts` | `14-conflict-*` | Unresolved same-field conflict with both candidates; keep desktop/Android/both; resolved + Undo; protected active workout; clock-independent explanation; no silent overwrite |
 | 15 | Appearance and launcher icon settings | `#/appearance` | `15-appearance-*` | Mode, accent grid + live contrast readout, seasonal control, text size/density, background entry, adaptive launcher icon grid, device-local/storage notes, reset |
-| 16 | Integrated navigation across all features | `#/navigation` | `16-navigation-*` | Three mobile concepts (A/B/C) with live dock preview, tap paths, workout-priority rule, integrated entry map, recommended direction |
+| 16 | Integrated navigation across all features | `#/navigation`, `#/history` | `16-navigation-*`, `16-history-*`, `16-home-four-item-*` | Modified Concept A (five-item default Home|Train|History|Analytics|Plans), optional four-item, Classic, History primary destination (search/filters/calendar/detail/Back), contextual Fuel/Coach, tap paths, workout-priority rule, integrated map |
 
 Extra supporting captures: design alternatives overview, background treatment
 options (full-bleed vs contained card vs top wash), desktop food diary (M2),
@@ -111,15 +111,15 @@ mobile/reflow/200% variants, light/AMOLED variants.
 
 `scripts/athlete-os-043-prototype-check.mjs` ran 380 real Chromium renders:
 
-- 20 routes × 10 widths (320, 360, 390, 412, 768, 1024, 1280, 1440, 1920, 2560)
+- 21 routes × 10 widths (320, 360, 390, 412, 768, 1024, 1280, 1440, 1920, 2560)
   at 100% text, dark theme;
-- 20 routes × 5 widths (320, 390, 768, 1024, 1440) at 200% root text;
-- 20 routes × 2 widths (390, 1440) in Light and AMOLED;
+- 21 routes × 5 widths (320, 390, 768, 1024, 1440) at 200% root text;
+- 21 routes × 2 widths (390, 1440) in Light and AMOLED;
 - checks per render: document `scrollWidth <= clientWidth`, no visible element
   bounding box extending beyond viewport (excluding inner scroll containers),
   interactive controls ≥44×44 CSS px, zero external requests, zero page errors.
 
-Result: **380 renders, 0 failures**. This is prototype evidence only, not
+Result: **399 renders, 0 failures** (93/93 checks, including R4 clipping/truncation/SVG-text/dock-keyboard regression fixtures). This is prototype evidence only, not
 production acceptance; production must run its own checks on the real shell
 with the full app data.
 

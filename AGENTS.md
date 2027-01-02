@@ -35,6 +35,7 @@ public OpenHybrid repository.*
   acceptance and live Garmin/Health Connect validation remain separate
   post-release owner manual gates. See
   [`docs/release-0.42.0/README.md`](docs/release-0.42.0/README.md).
+- **0.43.0 programme:** The owner approved the consolidated **0.43.0 — The Personal Athlete OS** scope on 2 January 2027 (M1 personalisation, M2 desktop/tablet, M3 optional self-hosted sync, M4 opt-in nutrition, M5 deterministic coaching, M6 integration/quality, M7 deferred README/release prep). M0 review corrections and decisions D1–D19 are recorded in [`docs/design/athlete-os-0.43.0/M0-REVIEW-CORRECTIONS.md`](docs/design/athlete-os-0.43.0/M0-REVIEW-CORRECTIONS.md) and [`18-risks-and-owner-decisions.md`](docs/design/athlete-os-0.43.0/18-risks-and-owner-decisions.md). The frozen 0.42.1 candidate / PR #48 remains untouched until owner acceptance; do not merge/deploy/tag/publish without explicit approval.
 - Historical repositories are private maintainer archives; never target them
   for new development. Operational, CI and release details live in
   [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
@@ -57,10 +58,7 @@ of silently choosing a new architecture or changing product direction.
 
 ## Division of responsibilities
 
-Active goal: experience-first, strength-first Studio refinement and reliable
-daily training. New running/platform scope remains parked; public beta release
-steps follow owner approval and the protected release process.
-Do not create parallel progress, audit, or checklist trackers.
+Active goal: experience-first, strength-first Studio refinement and reliable daily training, delivered through the owner-approved 0.43.0 Personal Athlete OS gated milestones. New running/platform scope remains parked; public beta release steps follow owner approval and the protected release process. Do not create parallel progress, audit, or checklist trackers.
 
 | Role | Owns | Does not do unilaterally |
 |---|---|---|
@@ -75,10 +73,13 @@ Do not create parallel progress, audit, or checklist trackers.
 
 ## Engineering and product rules
 
-- Vanilla JavaScript ES modules + plain CSS, no bundler/framework in runtime,
-  no backend/account/cloud sync. The PWA and Android WebView are the same app.
-  A new dependency, remote service, permission or storage model needs product
-  and security review.
+- Vanilla JavaScript ES modules + plain CSS, no bundler/framework in runtime.
+  Standalone PWA/Android need no backend/account/cloud sync; optional 0.43.0
+  self-hosted sync/nutrition lookup/desktop features require their approved
+  gates, privacy/security review and explicit opt-in (no central backend or
+  compulsory account). The PWA and Android WebView are the same app. A new
+  dependency, remote service, permission or storage model needs product and
+  security review.
 - Data stays on the device. One `appState` in `js/state.js`; localStorage is the
   browser source, IndexedDB holds routes/photos/streams, and Android adds an
   atomic app-private mirror. Validate/backup before migration, import or
@@ -127,9 +128,7 @@ Do not create parallel progress, audit, or checklist trackers.
   flat/divider-separated content; reuse `css/tokens.css`, `js/theme/tokens.js`
   and feature CSS. No competing palette, framework, decorative gradients or
   card stacks. No copying competitor code or imagery.
-- Four bottom destinations (Home, Train, Progress, Plans), one primary action
-  per screen, quiet secondary actions and the existing push/sheet/back pattern.
-  History is the exact record destination; Settings is the Home gear.
+- Preserve the existing New five-item navigation default (Home | Train | History | Analytics | Plans), the reversible optional four-item mode and Classic (Home | Train | Progress | Plans); History is the exact record destination in five-item mode with persistent navigation, and no sixth/seventh permanent tab is added for optional modules. One primary action per screen, quiet secondary actions and the existing push/sheet/back pattern. Settings is the Home gear. Fuel/Coach integrate contextually through Home, Analytics, quick actions, Settings and desktop navigation.
 - Distinguish planned/logged/finished, estimates/measurements and
   no-data/zero/failed/offline. Never invent training data or label a first-ever
   lift a PR.
@@ -149,7 +148,7 @@ Do not create parallel progress, audit, or checklist trackers.
 | `npm run precache:gen` | Regenerate `sw.js` after shipped changes; review generated output. |
 | `npm run version:check` | Verify `package.json` version/versionCode and mirrors stay synced. |
 | `npm run verify` | Required before commit: typecheck, version/build-id/precache/workflow/theme guards, Node tests and smoke. |
-| `npm run browser:verify` | 104 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs`; bounded timeout/retry. |
+| `npm run browser:verify` | 104 real-Chromium product checks from `scripts/lib/browser-check-inventory.mjs` (baseline count; new milestone checks extend the inventory and this count together); bounded timeout/retry. |
 | `npm run preflight` | `verify` plus the full browser suite; required for high-risk changes (storage/schema, PWA/SW, Android/release/signing, shared UI/navigation/theme, CI). |
 | `npm run contrast:audit`, `npm run perf:baseline`, `npm run tap:map` | Extra audits for visual/performance/navigation changes. |
 
@@ -162,7 +161,7 @@ only when the aggregate independently confirms the exact diff is docs-only; any
 uncertainty runs the full suite. Branch protection and security settings are
 documented in `docs/DEPLOYMENT.md`.
 
-Current ratcheted facts (change the owning inventory/registry and docs together):
+Current ratcheted facts (change the owning inventory/registry and docs together; 0.43.0 additions update these counts with tests):
 navigation has one declared intent registry (there are 552 today); exercises are
 163 reviewed core + 5,555 imported = 5,718 entries with 185 reviewed instruction
 sets (163 core + 5,555 = 5,718; 22 imported entries promoted in place).

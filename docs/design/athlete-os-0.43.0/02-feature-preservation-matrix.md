@@ -43,7 +43,7 @@ names the only acceptable change surface; anything else is a regression.
 
 | Capability | Owner | Preservation obligation | 0.43 risk |
 | --- | --- | --- | --- |
-| Primary History destination + Classic overlay compatibility | `js/activities.js`, `js/activities/*`, `js/navigation/*` | Exact record destination; list/calendar/search/filter; same-date strength/run distinct; Back/Forward/scroll | Master/detail desktop layout uses same rows/models; no duplicate History surface or new date rules |
+| Primary History destination (five-item default) + optional four-item History action + Classic overlay compatibility | `js/activities.js`, `js/activities/*`, `js/navigation/*`, `js/dashboard/view.js` | Exact record destination; persistent five-item dock active state; list/calendar/search/filter; same-date strength/run distinct; Back/Forward/scroll; four-item header action preserved; Classic unchanged | Master/detail desktop layout uses same rows/models; no duplicate History surface or new date rules; no sixth/seventh mobile tab |
 | Activity detail/edit/delete+Undo/repeat/share/export; exact provenance | `js/activities/activity-detail.js`, `activity-share.js`, `edit-saved.js`, `manual-activities.js` | Stable identities, provenance, same-record corrections | Sync maps same identities/tombstones; no auto-merge of same-day duplicates |
 | Running: native GPS, manual/walk entries, FIT import, pace/distance/time/splits/best efforts; 25 metric details/projections | `js/gps/*`, `js/run-logger.js`, `js/analytics/running-detail.js`, `best-efforts.js`, `js/state/run-sessions.js` | Running scope parked for expansion; all shipped behaviour preserved | No new running feature scope; sync/desktop may read existing running models only |
 | Maps/routes: offline SVG/Route default, Hidden, OSM tile consent, CSP exact host, overlays/laps/gaps | `js/map/*`, `js/ui/route-map.js`/map loader, decisions docs | No external request before consent; CSP remains strict; map privacy preference unchanged | No new location data leaves device (sync encrypted/HTTPS, opt-in; never include map tile data) |
@@ -76,7 +76,7 @@ names the only acceptable change surface; anything else is a regression.
 
 ## 6. Explicit 0.43.0 invariants
 
-1. **Four mobile destinations remain** Home, Train, Progress, Plans; History stays the exact record destination; Settings stays Home gear. No fifth bottom tab unless the owner chooses Navigation Concept B (not recommended).
+1. **Existing navigation is preserved:** New default is five items **Home | Train | History | Analytics | Plans**; the reversible four-item mode (Home | Train | Analytics | Plans + persistent History action) and Classic (Home | Train | Progress | Plans) remain. History stays the genuine primary exact-record destination in five-item mode; Settings stays Home gear. No sixth or seventh permanent mobile tab is added; Fuel and Coach are contextual.
 2. **One calculation owner per metric.** Nutrition targets/estimates are new owners; coaching emits explanations referencing existing owners; renderers never compute facts from DOM.
 3. **No compulsory account/server/network.** Standalone PWA and Android APK work with zero server configuration; all new modules are optional and disableable; disabling hides surfaces but never deletes data/history.
 4. **Active workout is sacred.** No sync operation, coaching action, recipe edit, background/customisation change or desktop plan edit may overwrite or modify an in-progress workout or completed workout without an explicit user action on that record.
@@ -88,7 +88,7 @@ names the only acceptable change surface; anything else is a regression.
 
 | Milestone | Preservation evidence (minimum) |
 | --- | --- |
-| M1 Personalisation | Existing Studio 3.0 appearance/launcher tests + 104-check inventory subset for Home/Progress/Settings/Train/History/Plans; existing 0.42.1 remediation suite; new background/card preset tests; contrast audit; Android icon JVM/instrumented + physical gate |
+| M1 Personalisation | Existing Studio 3.0 appearance/launcher/navigation-mode tests + 104-check inventory subset for Home/Analytics/Progress/Settings/Train/History/Plans/four-item mode/Classic; existing 0.42.1 remediation suite; new background/card preset tests; contrast audit; Android icon JVM/instrumented + physical gate |
 | M2 Desktop/tablet | Full 104-check inventory at mobile widths; new desktop browser checks at 1024/1280/1440/1920/2560 + 200% text; tablet 768; History/Analytics/Plans/Train/Settings preservation; performance baseline |
 | M4 Nutrition | Existing fasting/bodyweight/measurements/recovery/Progress/Fasting/Analytics tests; nutrition unit/model/migration/import/merge/restore/browser checks; optional module off state has no new Home clutter; permission/network tests; attribution checks |
 | M5 Coaching | Existing progression/target/readiness/Today/brief tests; rule unit tests with fixtures; invariant that accept/dismiss never mutates programme/completed workout/targets; no-coaching-data state; existing 104-check inventory |
