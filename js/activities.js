@@ -423,8 +423,12 @@ export function closeActivities(options = {}) {
     for (const { element, inert } of origin.background) element.toggleAttribute('inert', inert);
   }
   document.dispatchEvent(new CustomEvent('app:history-changed', { detail: { open: false } }));
-  if (options.restoreFocus === false) return;
-  if (origin.trigger instanceof HTMLElement) origin.trigger.focus({ preventScroll: true });
+  const restoreFocus = options.restoreFocus !== false;
+  // Programmatic departures normally suppress focus return; a notification
+  // return needs the originating surface's scroll restored without moving
+  // focus to the History trigger.
+  if (!restoreFocus && options.restoreScroll !== true) return;
+  if (restoreFocus && origin.trigger instanceof HTMLElement) origin.trigger.focus({ preventScroll: true });
   window.scrollTo(0, origin.primary ? origin.pageScroll : origin.scroll);
 }
 

@@ -50,9 +50,8 @@ class MainActivity : AppCompatActivity() {
 
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var lastBackPressTime = 0L
-    private var activityResumed = false
-    private var webPageReady = false
-    private var pendingOpenWorkout = false
+    private val workoutReturn = WorkoutReturnGate()
+    private val pendingWorkoutKey = "openhybrid.pendingOpenWorkout"
 
     /**
      * Latest top inset (status bar / display cutout) in CSS pixels, published to
@@ -132,12 +131,13 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState?.getBoolean(pendingWorkoutKey) == true) workoutReturn.request()
         // A notification launch (ongoing timer or completed-rest alert) carries
         // the same OPEN_WORKOUT action; dispatch it only after the WebView page
         // and JS bootstrap are ready, then hand off to onResume/onPageFinished.
         if (intent?.action == WorkoutLiveNotification.ACTION_OPEN_WORKOUT) {
             intent.action = null
-            pendingOpenWorkout = true
+            workoutReturn.request()
         }
         // Repair the Studio 3.0 device-local launcher alias state on every launch.
         Studio3LauncherIconBridge.repair(this)
@@ -231,23 +231,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        activityResumed = true
+        workoutReturn.resume()
         AppVisibility.resumed = true
         webView.onResume()
         webView.resumeTimers()
         webView.requestApplyInsets()
         RestAlertScheduler.onAppResumed(this)
         HealthBackgroundGate.reconcile(this)
-        webView.post {
-            webView.evaluateJavascript(
-                "window.dispatchEvent(new Event('app:foreground'));",
-                null,
-            )
-            // If the athlete arrived by tapping a workout/rest notification,
-            // foreground reconciliation runs first, then the return event lets
-            // JS preserve the existing cockpit DOM/scroll instead of rebuilding.
-            dispatchPendingOpenWorkoutIfReady()
-        }
+        dispatchPendingOpenWorkoutIfReady()
         // Re-publish insets once layout settles after a warm return (status bar,
         // navigation bar, cutout and keyboard safe-area values stay current).
         webView.post { applySafeAreaToDocument() }
@@ -263,26 +254,34 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         if (intent.action == WorkoutLiveNotification.ACTION_OPEN_WORKOUT) {
             intent.action = null
-            pendingOpenWorkout = true
+            workoutReturn.request()
             // Repeated taps while already foreground must still reach JS (which
             // no-ops in the active cockpit and only navigates when elsewhere).
-            if (activityResumed) dispatchPendingOpenWorkoutIfReady()
+            dispatchPendingOpenWorkoutIfReady()
         }
     }
 
     private fun dispatchPendingOpenWorkoutIfReady() {
-        if (!pendingOpenWorkout || !activityResumed || !webPageReady) return
-        pendingOpenWorkout = false
+        val ticket = workoutReturn.generation()
         webView.post {
-            webView.evaluateJavascript(
-                "window.dispatchEvent(new Event('hybrid:open-workout'));",
-                null,
+            if (isFinishing || isDestroyed) return@post
+            // Queue both JS events in order on the same WebView. A paused or
+            // replaced document leaves the request for the next ready callback.
+            workoutReturn.drain(
+                ticket,
+                { webView.evaluateJavascript("window.dispatchEvent(new Event('app:foreground'));", null) },
+                { webView.evaluateJavascript("window.dispatchEvent(new Event('hybrid:open-workout'));", null) },
             )
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(pendingWorkoutKey, workoutReturn.hasPending())
+    }
+
     override fun onPause() {
-        activityResumed = false
+        workoutReturn.pause()
         AppVisibility.resumed = false
         super.onPause()
         webView.onPause()
@@ -513,14 +512,22 @@ class MainActivity : AppCompatActivity() {
             request: WebResourceRequest,
         ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
 
+        override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+            super.onPageStarted(view, url, favicon)
+            workoutReturn.pageStarted()
+        }
+
         override fun onPageFinished(view: WebView, url: String) {
+            val currentUrl = view.url ?: return
+            if (!TrustedOrigin.isTrusted(url) || !TrustedOrigin.isTrusted(currentUrl)) return
+            if (url.substringBefore('#') != currentUrl.substringBefore('#')) return
             // The insets listener usually fires before there is a document to set
             // the property on, so republish the current value once the page exists.
             applySafeAreaToDocument()
             // A cold start can deliver the first insets callback before the
             // layout has its final size; ask again now that the document exists.
             webView.requestApplyInsets()
-            webPageReady = true
+            workoutReturn.pageFinished()
             dispatchPendingOpenWorkoutIfReady()
         }
 

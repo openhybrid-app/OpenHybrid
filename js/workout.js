@@ -1619,7 +1619,9 @@ export function renderWorkout() {
       const badge = dayData?.badge || dayKey.charAt(0).toUpperCase() + dayKey.slice(1);
       const shortDay = dayKey.charAt(0).toUpperCase() + dayKey.slice(1, 3);
       pill.textContent = `${shortDay} (${badge})`;
-      // Mark the real calendar day so the selected chip and today are distinct.
+      // Mark the selected day and the real calendar day so the active chip and
+      // today are always distinct, including after notification returns.
+      pill.classList.toggle('active', dayKey === selectedDay);
       pill.classList.toggle('day-pill--today', dayKey === todayKey);
     });
     // Centre the selected day in the horizontally-scrolling bar. On Sat/Sun the

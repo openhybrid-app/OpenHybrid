@@ -44,6 +44,8 @@ const liveSyncs = [];
 let restSyncs = [];
 let queuedEvents = [];
 let cancelCount = 0;
+let consumeCalls = 0;
+const windowListeners = new Map();
 
 globalThis.document = /** @type {any} */ ({
   getElementById: (id) => nodes[id] || null,
@@ -54,12 +56,19 @@ globalThis.document = /** @type {any} */ ({
   hidden: false,
 });
 globalThis.window = /** @type {any} */ ({
-  addEventListener: () => {},
+  addEventListener: (name, listener) => {
+    const list = windowListeners.get(name) || [];
+    list.push(listener);
+    windowListeners.set(name, list);
+  },
   visualViewport: null,
   HybridNotifyBridge: {
     syncWorkoutNotification: (payload) => liveSyncs.push(JSON.parse(payload)),
     cancelWorkoutNotification: () => { cancelCount += 1; },
-    consumeWorkoutNotificationEvents: (sinceSeq) => JSON.stringify(queuedEvents.filter((e) => e.seq > sinceSeq)),
+    consumeWorkoutNotificationEvents: (sinceSeq) => {
+      consumeCalls += 1;
+      return JSON.stringify(queuedEvents.filter((e) => e.seq > sinceSeq));
+    },
     syncRestAlert: (payload) => restSyncs.push(JSON.parse(payload)),
     cancelRestAlert: () => {},
     restAlertPermissionState: () => JSON.stringify({ notifications: 'granted', channel: 'allowed', exact: 'granted', asked: true }),
@@ -101,6 +110,15 @@ beforeEach(() => {
 afterEach(() => {
   dismissRestTimer();
   stopAndResetWorkoutTimer();
+});
+
+test('cold-start foreground events wait for timer/rest restoration before consuming native actions', () => {
+  const syncsBefore = liveSyncs.length;
+  for (const listener of windowListeners.get('app:foreground') || []) listener({});
+  assert.equal(consumeCalls, 0, 'foreground before init must not consume native events');
+  assert.equal(liveSyncs.length, syncsBefore, 'foreground before init must not cancel/rewrite the restored notification');
+  initWorkoutLiveNotifications();
+  assert.ok(consumeCalls >= 1, 'init consumes queued native events after restoration');
 });
 
 test('active training mirrors an absolute startedAt/context and cancels when finished', () => {

@@ -105,7 +105,7 @@ import {
   restoreWorkoutFocusAfterRestDismiss, dismissWorkoutSwipeRow, reconcileWorkoutAfterRollback,
 } from './workout.js';
 
-import { startWorkoutTimer, dismissRestTimer, toggleRestPause, checkActiveTimerOnLoad, restoreRestTimer, isRestTimerActive, restBelongsToSession, getWorkoutTimerSessionKey, restHasKnownSession, getRestSource, initWorkoutLiveNotifications } from './timers.js';
+import { startWorkoutTimer, stopAndResetWorkoutTimer, dismissRestTimer, toggleRestPause, checkActiveTimerOnLoad, restoreRestTimer, isRestTimerActive, restBelongsToSession, getWorkoutTimerSessionKey, restHasKnownSession, getRestSource, initWorkoutLiveNotifications } from './timers.js';
 import { closeSwapModal, toggleExerciseFavourite, handleSubstitutionPreferenceAction } from './workout/exercise-picker.js';
 import { openScheduleSheet } from './schedule/adaptive-sheet.js';
 import { openEnvironmentSheet } from './equipment/environment-sheet.js';
@@ -509,6 +509,8 @@ function toggleQuickStart(show) {
 
 /** Last session key the app reconciled, used to classify legacy snapshots. */
 let _lastReconciledSessionKey = null;
+let _workoutReturnReady = false;
+let _pendingWorkoutReturn = false;
 
 /**
  * A rest belongs to the workout identity that started it, not to a weekday
@@ -948,7 +950,6 @@ export function launchActiveWorkoutCockpit(trigger, previewDay = null) {
   };
   if (activeTab === 'workout' && _trainFace === 'cockpit') enter();
   else pushPrimary('cockpit', enter, trigger);
-  if (!previewDay) setCockpitActiveDay(selectedDay);
 }
 
 /**
@@ -962,9 +963,14 @@ export function launchActiveWorkoutCockpit(trigger, previewDay = null) {
 export function returnToActiveWorkoutFromNotification() {
   const timerKey = getWorkoutTimerSessionKey();
   if (!timerKey) {
-    // Stale notification after finish/discard: never open an ended workout.
-    if (activeTab !== 'workout') {
-      try { switchGlobalAppTab('workout', { resetScroll: true }); } catch (_) { /* best effort */ }
+    // Stale notification after finish/discard: never open an ended workout or
+    // leave the stale cockpit face mounted. Land on Train's landing surface.
+    if (isActivitiesOpen()) {
+      try { closeActivities({ force: true, restoreFocus: false }); } catch (_) { /* best effort */ }
+    }
+    if (activeTab !== 'workout' || _trainFace !== 'landing' || _datedWorkoutPreview
+      || document.documentElement.classList.contains('settings-route')) {
+      try { switchGlobalAppTab('workout', { resetScroll: true, trainFace: 'landing' }); } catch (_) { /* best effort */ }
     }
     return false;
   }
@@ -981,18 +987,47 @@ export function returnToActiveWorkoutFromNotification() {
     }
     if (targetDay) break;
   }
-  if (targetWeek && targetDay) {
-    const oneOff = targetWeek === appState.activeStrengthSessionKey || String(targetWeek).startsWith('session:');
-    if (!oneOff && String(appState.currentWeek) !== String(targetWeek)) {
-      appState.currentWeek = String(targetWeek);
-      try { verifyWeekStorageSchema(appState.currentWeek); } catch (_) { /* best effort */ }
+  if (!targetWeek || !targetDay) {
+    // The timer names no live session (orphaned by a replaced activation or a
+    // stale callback). Never open a different workout on its behalf.
+    try { stopAndResetWorkoutTimer(timerKey); } catch (_) { /* best effort */ }
+    if (isActivitiesOpen()) {
+      try { closeActivities({ force: true, restoreFocus: false }); } catch (_) { /* best effort */ }
     }
-    if (selectedDay !== targetDay) setSelectedDayReconciled(targetDay);
+    if (document.documentElement.classList.contains('settings-route')) {
+      try { closeSettings({ replaceHash: true }); } catch (_) { /* best effort */ }
+    }
+    if (activeTab !== 'workout' || _trainFace !== 'landing') {
+      try { switchGlobalAppTab('workout', { resetScroll: true, trainFace: 'landing' }); } catch (_) { /* best effort */ }
+    }
+    return false;
   }
+  const oneOff = targetWeek === appState.activeStrengthSessionKey || String(targetWeek).startsWith('session:');
+  if (!oneOff && String(appState.currentWeek) !== String(targetWeek)) {
+    appState.currentWeek = String(targetWeek);
+    try { verifyWeekStorageSchema(appState.currentWeek); } catch (_) { /* best effort */ }
+  }
+  if (selectedDay !== targetDay) setSelectedDayReconciled(targetDay);
   if (document.documentElement.classList.contains('settings-route')) {
     try { closeSettings({ replaceHash: true }); } catch (_) { /* best effort */ }
   }
-  const alreadyCockpit = activeTab === 'workout' && _trainFace === 'cockpit' && !_datedWorkoutPreview;
+  // History may be a full-screen overlay (Classic/four-tab) or the New primary
+  // destination layered over the still-mounted cockpit. Close it without
+  // rebuilding the cockpit and restore the surface's own scroll position.
+  if (isActivitiesOpen()) {
+    try {
+      closeActivities({
+        force: true, restoreFocus: false, restoreScroll: true, keepNavigation: false,
+      });
+    } catch (_) { /* best effort */ }
+  }
+  const cockpitView = document.getElementById('view-workout');
+  const cockpitPanel = document.getElementById('trainCockpit');
+  const alreadyCockpit = activeTab === 'workout' && _trainFace === 'cockpit' && !_datedWorkoutPreview
+    && !document.documentElement.classList.contains('settings-route')
+    && !isActivitiesOpen()
+    && !!cockpitView?.classList.contains('active')
+    && !!cockpitPanel && !cockpitPanel.hidden;
   if (alreadyCockpit) {
     // Preserve the exact DOM, inputs, open cards, focus, rest dock and scroll.
     try {
@@ -4039,8 +4074,11 @@ async function bootstrapApp() {
       openSessionRecap(e.detail?.week, e.detail?.day, e.detail?.sessionId, { finished: true });
     });
     // Notification "Return to workout" opens the active cockpit, not the Train
-    // landing, so the athlete lands back on the set they left.
+    // landing, so the athlete lands back on the set they left. A cold-start
+    // native event can arrive while storage/timer restoration is still
+    // awaiting; preserve it and process once bootstrap has restored the session.
     document.addEventListener('hybrid:open-workout', () => {
+      if (!_workoutReturnReady) { _pendingWorkoutReturn = true; return; }
       try { returnToActiveWorkoutFromNotification(); } catch (_) { /* best effort */ }
     });
     document.addEventListener('app:open-recap',   (e) => openSessionRecap(e.detail?.week, e.detail?.day));
@@ -4114,6 +4152,11 @@ async function bootstrapApp() {
     }
     if (isDemoActive()) {
       try { document.documentElement.removeAttribute('data-demo-boot'); } catch { /* ignore */ }
+    }
+    _workoutReturnReady = true;
+    if (_pendingWorkoutReturn) {
+      _pendingWorkoutReturn = false;
+      try { returnToActiveWorkoutFromNotification(); } catch (_) { /* best effort */ }
     }
 
   } catch (fatalLifecycleError) {

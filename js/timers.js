@@ -373,15 +373,24 @@ function consumeNativeWorkoutEvents() {
   } catch (_) { /* foreground timer remains authoritative */ }
 }
 
+let _liveNotificationsReady = false;
+
 export function initWorkoutLiveNotifications() {
   _loadLiveConfig();
+  // Bootstrap calls this only after checkActiveTimerOnLoad/restoreRestTimer, so
+  // an early cold-start foreground event can never cancel the restored timer or
+  // consume an ordered native action before the rest it names exists.
+  _liveNotificationsReady = true;
   consumeNativeWorkoutEvents();
   _syncWorkoutLiveNotification();
 }
 
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-  window.addEventListener('hybrid:rest-action', (event) => _applyNativeWorkoutEvent(event?.detail));
+  window.addEventListener('hybrid:rest-action', (event) => {
+    if (_liveNotificationsReady) _applyNativeWorkoutEvent(event?.detail);
+  });
   window.addEventListener('app:foreground', () => {
+    if (!_liveNotificationsReady) return;
     consumeNativeWorkoutEvents();
     _syncWorkoutLiveNotification();
   });
@@ -390,7 +399,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
   });
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && _liveNotificationsReady) {
         consumeNativeWorkoutEvents();
         _syncWorkoutLiveNotification();
       }
